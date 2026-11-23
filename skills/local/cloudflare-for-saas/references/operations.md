@@ -32,3 +32,24 @@ Verified 2026-11-13/14 against [Troubleshooting](https://developers.cloudflare.c
 - Backup of the control plane, with a restore drill into a scratch database.
 - Purge cache per hostname when a tenant's domain or content changes
   ([purge by hostname](https://developers.cloudflare.com/cache/how-to/purge-cache/purge-by-hostname/)).
+
+## Fleet scripts: every tenant by default
+
+An operator script that fixes or migrates tenant data (backfill, re-encode, re-index, repair)
+**runs over every tenant by default**, not one store per invocation (owner, 2026-11-23: "edit
+1/1 … gak otomatis jalan semua?"). The shape that held on adsbook.id
+(`scripts/backfill-image-copies.ts`, `npm run backfill:images`):
+
+- No arguments = the whole fleet, listed from the control-plane table (read-only). `--host` +
+  `--tenant` narrow it to one store for debugging.
+- Dry run by default; `--apply` writes. One summary at the end: written, missing, and the
+  tenants that could not be reached.
+- Idempotent: check each target first and skip what is already right, so a re-run is safe and
+  cheap. When the edge caches the old bytes, confirm against the store itself (R2, the DB), not
+  the public URL, or a finished item looks unfinished for a day.
+- A tenant that is not public yet (503, 404) is skipped and named, never an abort: one store
+  must not stop the run for the others.
+- Writes go through the same per-tenant key function the Worker uses (`tenantR2Key`), never a
+  hand-built prefix.
+- `--apply` on production is still an approval gate; the default being "all" is about scope, not
+  authority.
