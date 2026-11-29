@@ -130,6 +130,24 @@ wording-only rewrites (`caveman-compress/scripts/validate.py`) waits until such 
 rewrite has actually regressed; `writer/references/preservation.md` covers it by
 hand.
 
+## Deep AI-coding dictionary and skills re-audit — 2026-11-29
+
+Cloned read-only into `~/Projects/mattpocock-dictionary-of-ai-coding` (`8a56b8a`,
+~73 entries) and `~/Projects/mattpocock-skills` (`bbadaa6`, MIT; delta since
+`5863806` plus full review of `engineering/`, `productivity/`, `in-progress/`,
+`misc/`, and `docs/`). No upstream installer, plugin, or hook script was run.
+All local adaptations use local wording and respect existing byte budgets
+(`CORE.md` untouched).
+
+| Upstream source | Local adoption | Deliberate non-adoption |
+|---|---|---|
+| `dictionary-of-ai-coding` (`Hallucination.md`, `Smart zone.md`, `Primary source.md`, `Handoff artifact.md`, `AX.md`) + `ask-matt/PHASE-BOUNDARIES.md` | `config/ai/memory/long-task-efficiency.md` §5 adds the factuality-vs-faithfulness diagnostic split, the 5-step phase-boundary decision ladder (Continue → Clear → Handoff w/ "why" → Fresh-context subagent → Compact), primary-vs-secondary source verification, and the AX / mechanical-first / implementer-vs-reviewer pressure framework. | No fixed token threshold enforced as policy; no separate `handoff` or `ask-matt` router skill (`resume-brief`, `STATUS.md`, and `development-kit` already own these). |
+| `mattpocock/skills` `retro`, `setup-ts-deep-modules`, `diagnosing-bugs` (`f3fc563`) | `continuous-learning/SKILL.md` classifies recurring failures into mechanical (deterministic check verified to fail on violation) vs judgement before writing prose rules. `long-task-debugging.md` adds `git diff` confirmation that a temporary revert/mutation actually landed before trusting a forced-red test. | No standalone `retro` or `setup-ts-deep-modules` skill; `dependency-cruiser` remains a per-project opt-in, not a global mandate. |
+| `mattpocock/skills` `codebase-design/DESIGN-IT-TWICE.md` | `adr-record/SKILL.md` §3 strengthens option exploration to contrast structurally distinct designs by depth, locality, and test-seam placement rather than minor variants of a first idea. | No mandatory 3–4 parallel subagent fan-out on every design choice (`long-task-efficiency.md` §4 caps unnecessary subagent duplication); no separate `codebase-design` vocabulary skill. |
+| `mattpocock/skills` `code-review`, `implement-spec`, `Sycophancy.md` | `cross-cli/SKILL.md` Rule 4 adds fresh-context neutral framing (anti-sycophancy) and separates contract/spec findings (quote violated line) from code-standards findings without cross-axis reranking. | No separate `code-review` or `implement-spec` skill; `lean-code-review`, `cross-cli`, and `TASKS.md`/`delivery-ledger` remain canonical. |
+| `mattpocock/skills` `writing-for-agents` + `SKILL-MECHANICS.md` | `writer/references/prompt-writing.md` adds the branching test for progressive disclosure, co-location + anti-sediment pruning, and context-load vs cognitive-load discipline. | No blanket `disable-model-invocation: true` / `agents/openai.yaml` rollout because cross-CLI semantics vary across the 6 supported runtimes (Claude, Codex, OMP, Pi, Antigravity, Devin). |
+| `git-guardrails-claude-code`, `check-frontmatter.mjs`, `chief-of-staff`, `software-factory`, `wayfinder`, `triage`, `teach`, `loop-me`, `writing-*`, `wizard` | None imported directly. Dotfiles `config/ai/hooks/git-guard.sh` and `skills/agents-bin/skill-check` already exceed upstream guardrails/validators. Full comparative notes archived in `~/Documents/work/research/2026-11-29 - mattpocock-dictionary-and-skills-audit.md`. | Avoids rival task queues (`wayfinder`/`triage`/`to-tickets`), experimental `in-progress/` loops (`software-factory`/`chief-of-staff`/`loop-me`), and weak regex hooks (`block-dangerous-git.sh`). |
+
 ## PRD conclusion
 
 No first-party Anthropic, OpenAI, shadcn, or Kimi source above defines a

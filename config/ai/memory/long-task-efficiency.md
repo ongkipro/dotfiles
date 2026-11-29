@@ -44,3 +44,31 @@ Eliminate multi-round review ping-pong, duplicate full-suite runs, `workerd`/Pla
    - NEVER run `pnpm test:worker` and `pnpm check` separately on the same tree when `pnpm check` already includes `test:unit` + `test:worker`.
    - NEVER run a full `delivery-ledger` suite *before* review if the run must close `BLOCKED` pending review and then re-run everything in a "release run" afterward. Keep iteration checks focused; run ONE final `delivery-ledger` gate (`PASS`) right before merge & deploy.
 4. **No heavy parallel subagents fighting one lock:** Inside an Executor session, do not spawn multiple `general-purpose` subagents that each re-read 200k–300k tokens of repo context only to queue behind the same `heavy-run` lock. Execute edits sequentially in the main thread and run one combined verification pass. Cap local `workerd`/Vitest concurrency (`maxWorkers: 3`) on shared multi-project hosts to prevent port/teardown flakes.
+
+## 5. Session hygiene, failure diagnosis, and AX
+
+### Factuality vs faithfulness (diagnose before adding context)
+
+When an agent emits a confident error, separate the two failure modes because their fixes are opposites:
+
+- **Factuality failure** (invented API, wrong signature, post-cutoff behavior): knowledge is missing → **add context** (read official docs, type definitions, or source files).
+- **Faithfulness failure** (output drifts from rules or facts already loaded earlier in the session): attention is diluted → **remove context** (clear, compact at a phase boundary, or dispatch a fresh-context subagent). Adding more docs to a faithfulness failure worsens drift.
+
+### Phase-boundary decision ladder
+
+Decide context transitions at phase boundaries (planning → implementation → review), never mid-refactor. Work top to bottom; the first **yes** wins:
+
+1. **Continue** — the next phase needs this session verbatim as a primary source and the session still operates cleanly in its smart zone.
+2. **Clear** — prior exploration and dead ends are disposable; cheapest reset with zero carried noise.
+3. **Handoff artifact** — work crosses a harness/CLI, repository/directory, collaborator, or mid-phase side fork. Record concrete paths, settled decisions **with their "why"** (prevents relitigation), and remaining work.
+4. **Fresh-context subagent** — scoped AFK work (review, noisy exploration, isolated slice) that should not inherit full session noise.
+5. **Compact** — default fallback when context is still relevant in the same harness/repo; pass an explicit focus instruction.
+
+Every move below **Continue** turns a primary source into a lossy secondary summary. Verify consequential claims against disk/code before acting on a handoff or compaction summary.
+
+### AX and mechanical-first retrospectives
+
+Agent experience (AX) rests on three pillars: fast deterministic automated checks, navigable deep-module architecture (high behavior behind small clear interfaces), and lean always-loaded context. When the same model underperforms in one repo compared to another, inspect repo AX before rewriting prompts.
+
+- **Mechanical vs judgement:** recurring mechanical mistakes (banned API, import boundary, schema/frontmatter format, file placement) belong in a deterministic check (linter, architecture boundary check, pre-commit, CI, test) — first check whether an existing check is unwired. Reserve prose standards for genuine judgement calls.
+- **Context-pressure asymmetry:** the implementer carries exploration, editing, and debugging context; the reviewer receives a clean diff. Push coding-standard checks to automated checks and the review lane rather than bloating always-loaded implementation prompts.

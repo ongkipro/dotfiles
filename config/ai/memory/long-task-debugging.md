@@ -13,7 +13,7 @@ Use this sequence for a defect, regression, or failing system check:
 3. **Locate the earliest divergence.** Follow input → transformation → state → output. Compare a working path or invariant and identify where state first becomes wrong, not where the final error is displayed.
 4. **Test one hypothesis at a time.** Prefer a targeted observation, breakpoint, existing diagnostic, or temporary local instrumentation. Remove temporary instrumentation after proof.
 5. **Fix the owning boundary.** Change the smallest shared source that restores the invariant. Do not scatter guards across callers, suppress the exception, weaken validation, or special-case only the reported input.
-6. **Prove the repair.** Re-run the original reproduction, then the smallest existing changed-contract check. Add a permanent test only when the observable regression was previously uncovered and repository conventions support it.
+6. **Prove the repair.** Re-run the original reproduction, then the smallest existing changed-contract check. Add a permanent test only when the observable regression was previously uncovered and repository conventions support it. When proving a new test fails via a temporary revert or forced mutation, inspect `git diff` to confirm the mutation actually altered the executed path rather than triggering an unrelated error.
 7. **Escalate deliberately.** After one reasonable path fails or evidence shows a hard defect, route a bounded reproduction and collected evidence to the OMP `debugger`; do not make it rediscover the entire project.
 
 ### DAP with `xd://debug`

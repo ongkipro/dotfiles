@@ -40,6 +40,9 @@ Adapted from `mattpocock/skills` `writing-for-agents` (see
 - **Pointer wording decides loading.** A skill description or an `AGENTS.md`
   line is what triggers reading the target: one trigger per distinct case,
   leading word first, no synonyms for the same case.
+- **Branching test for progressive disclosure.** Keep instructions needed by every path inline in the entrypoint; move branch-only detail behind a pointer (`references/`). Disclosing mandatory steps buries them and turns compliance into a coin flip.
+- **Co-location and anti-sediment.** Keep a concept's definition, rules, and caveats under one heading. When revising instructions, delete stale or no-op lines rather than appending corrective paragraphs on top of old sediment.
+- **Context load vs cognitive load.** Every always-loaded rule or skill description taxes every turn. Extend an existing owner or reference file before creating a new skill whose description must stay in context permanently.
 
 ## Handoff prompt to another model or CLI
 

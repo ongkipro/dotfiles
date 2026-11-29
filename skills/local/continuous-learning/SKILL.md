@@ -1,7 +1,7 @@
 ---
 name: continuous-learning
 description: >-
-  Route relevant memory and curated recall into a session, and turn verified evidence into reviewed memory or skill candidates. Not a source of repository status or truth; never auto-promotes unverified narration. Use before work and after a fix.
+  Route session memory/recall before work and turn verified fixes into reviewed memory/skill candidates. Not repo status or truth; never auto-promotes unverified claims.
 ---
 
 # Continuous Learning
@@ -60,9 +60,13 @@ discard. `ai-learn promote … --yes` only after that review. Promotion never
 authorizes commit or push.
 
 Progression: observation → verified lesson → recurring pattern →
-methodology → skill → deterministic automation. A one-off fix never becomes
-a skill; extend the closest existing owner. Lifecycle and evolution reports
-are advisory: never auto-delete, archive, rewrite, or create from a score.
+methodology → skill → deterministic automation. Before adding prose to memory
+or `AGENTS.md`, classify the failure: **mechanical** violations (banned API,
+import boundary, format/schema invariant, unwired check) belong in a
+deterministic check (lint, test, hook, CI) verified to fail on violation; reserve
+prose rules for genuine **judgement** calls. A one-off fix never becomes a skill;
+extend the closest existing owner. Lifecycle and evolution reports are advisory:
+never auto-delete, archive, rewrite, or create from a score.
 
 ## Anti-patterns
 

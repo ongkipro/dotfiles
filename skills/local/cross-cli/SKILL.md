@@ -63,18 +63,21 @@ ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--dry-r
 3. **Fallback, never a silent skip.** If a runtime fails (quota, expired login,
    401), use the next capable candidate and say so. A separate same-vendor agent
    is eligible immediately. Never replace independent review with self-review.
-4. **Give the reviewer the contract.** Include the task's requirement,
-   invariants, and the exact files or diff; ask for APPROVE / CHANGES REQUIRED
-   with `file:line` and a failing scenario. Fix, then re-review the fix.
-   Pin the range first: collect the diff from the task's base (`git merge-base`
-   or the pre-task `HEAD`) plus untracked files
+4. **Give the reviewer the contract, with neutral framing.** Include the task's
+   requirement, invariants, and the exact files or diff; ask for APPROVE /
+   CHANGES REQUIRED with `file:line` and a failing scenario. Fix, then re-review
+   the fix. Pin the range first: collect the diff from the task's base
+   (`git merge-base` or the pre-task `HEAD`) plus untracked files
    (`git ls-files --others --exclude-standard`, which `git diff` omits), and
-   confirm the combined change set is non-empty. Send
-   the artifact and the contract only: no author rationale, no "do not flag
-   X", no suggested severity. Before accepting an approval, read the diff for
-   checks that were lowered to get green: new `@ts-ignore`, lint or coverage
-   disables, `.skip`, deleted assertions, empty `catch`. These are leads for
-   the conductor to judge, not automatic failures.
+   confirm the combined change set is non-empty. Send a fresh context with the
+   artifact and contract only: no author rationale, no leading steer ("confirm
+   this looks good", "do not flag X"), and no suggested severity. Separate
+   **contract/spec findings** (quote the violated requirement line) from
+   **code-standards findings** (repo standards override generic smells; do not
+   merge or rerank them into one score). Before accepting an approval, read the
+   diff for checks that were lowered to get green: new `@ts-ignore`, lint or
+   coverage disables, `.skip`, deleted assertions, empty `catch`. These are
+   leads for the conductor to judge, not automatic failures.
 5. **Keep secrets out.** Never attach `.env`, credential files, or customer
    data; `ai-ask` sends the prompt to the other vendor.
 6. **Smallest useful delegation.** Do not fan out for a one-line change; R0–R1
