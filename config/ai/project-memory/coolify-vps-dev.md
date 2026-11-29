@@ -19,10 +19,12 @@ metadata:
    provisions the machine.
 3. **Credentials:** names only, values via `secrets-env`. Vultr account: `dotfiles-a1` (`dotfiles-a1-vultr`).
 
-As of 2026-11-10 there are three active Coolify hosts (99ribu production, TokoΦ production, GeraiExpress), all on
-Vultr `dotfiles-a1`, Singapore, behind Cloudflare with Access one-time PIN on each dashboard and `/api` + `/webhooks`
-bypassed. Addresses and IDs are device-local only. Before acting, re-verify the host; when it differs, fix the
-inventory in the same session.
+As of 2026-11-26 there are three active Coolify hosts: 99ribu production (also co-hosts the GeraiExpress
+`partner-relay`) and TokoΦ production, both on Vultr `dotfiles-a1`, Singapore, behind Cloudflare with Access one-time
+PIN on each dashboard and `/api` + `/webhooks` bypassed; and `klinikmu-indo` (Biznet Gio, Indonesia, its own
+Cloudflare account, no Access). KlinikMu never runs on `99ribu-prod`: its trial project there was deleted 2026-11-26.
+The standalone GeraiExpress host was retired 2026-11-17. Addresses and IDs are device-local only. Before acting,
+re-verify the host; when it differs, fix the inventory in the same session.
 
 ## Durable invariants
 

@@ -6,7 +6,7 @@ WordPress-like multi-tenant business CMS for Indonesian businesses: company prof
 
 ## Where truth lives
 
-- Code + development contract: `~/Projects/punyasitus` (`ongkipro/punyasitus`, intended public). Root contract files, `docs/adr/`, `docs/themes/`, `docs/plugins/`, `.delivery/`. Check `STATUS.md` and `.delivery/` before assuming a task is done.
+- Code + development contract: `~/Projects/punyasitus` (`ongkipro/punyasitus`, public since 2026-11-22; history before that in private `ongkipro/punyasitus-history`). `TASKS.md` is an index; contracts in `docs/tasks/` (DEC-048). Root contract files, `docs/adr/`, `docs/themes/`, `docs/plugins/`, `.delivery/`. Check `STATUS.md` and `.delivery/` before assuming a task is done.
 - Research, frozen CMSPRO archive, HTML prototype: `~/Projects/punyasitus-docs` (private, DEC-044, split 2026-11-22). Cited from the code repo as `punyasitus-docs/docs/...`; never canonical.
 - Restarted from zero 2026-11-17 (DEC-033): old `dev/m1` code and worktrees are history, never reused.
 

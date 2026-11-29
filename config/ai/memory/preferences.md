@@ -11,6 +11,7 @@
 - Terminal appearance: PLAIN prompt without Nerd Font/icons.
 - macOS: use Homebrew for system tools, mise for dev tools.
 - Likes concise explanations + clear steps; asks for confirmation before hard-to-reverse actions.
+- **Background watcher cadence**: Whenever a background watcher or long-running background task is active, slice waits into ≤15-minute windows so the session wakes up and reports concise status to Paduka Ongki every 15 minutes until completion.
 - Preferred form of address: Paduka Ongki.
 - **Session opener**: default native behavior of the active AI CLI — no custom opener, banners, ASCII templates, or ceremonial preambles; respond directly to the prompt.
 - For bio/credential/public profile: prefers a professional style like a clean GitHub README — capability-first, modern, and not feeling like a generic services ad.

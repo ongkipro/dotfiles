@@ -89,3 +89,9 @@ Run `caches.default.match()` after authoritative host resolution (5 s in-isolate
 Load `/produk/x?fbclid=1` twice -> second hit skips tenant DB (`X-Edge-Cache: HIT`) yet sets `adsbook_click_ids` cookie; edit product price or pixel in admin -> very next anonymous GET sees the new value (`v<n+1>`).
 
 > Recorded on Paduka Ongki's instruction on 2026-11-18 (`adsbook.id`).
+
+## Lesson: Prove SQLite Durable Object PITR separately from app recovery
+
+Local workerd can return a bookmark while rejecting the restore operation; this is expected per the [SQLite storage API](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/). A synthetic edge probe verified that restoring a bookmark and restarting removed the later row and returned an undo bookmark. Use an isolated Worker/namespace, with no public URL or production bindings, and invoke it via a private service binding. Primitive success does not prove application write fencing, tenant isolation, executing the undo, safe reopening, or D1 backup restoration. Prove those separately where applicable.
+
+For account email, [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/platform/pricing/) and inbound Email Routing are separate. Verify eligibility and sender onboarding before choosing a transport; a confirmation email is not proof of mailbox ownership.
