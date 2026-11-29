@@ -41,7 +41,7 @@ resolves, so an entry here is a mention, not a gated reference.
 | [`web-perf`](web-perf/SKILL.md) | F | Page load/interaction perf: Core Web Vitals, Lighthouse, traces, network, bundles (Chrome DevTools MCP first, else static). | `admin-dashboard`, `content`, `design-taste`, `storefront-ux`, `ui-validation` |
 | [`threejs`](threejs/SKILL.md) |  | Architect, build, and optimize 3D WebGL scenes with Three.js in vanilla JS, Vite, Astro, or React Three Fiber: shaders, GLTF, cameras, lighting, materials, canvas animation. | `gsap-core`, `gsap-scrolltrigger` |
 | [`dotuiux`](dotuiux/SKILL.md) |  | Start any UI/UX build or redesign: brief, live-site teardown, DESIGN.md, rendered checks via dotuiux. | `admin-dashboard`, `admin-product-ux`, `copywriting`, `cross-cli`, `design-taste`, `seo-website-builder`, `shadcn-ui`, `storefront-ux`, `ui-validation`, `web-perf`, `writer` |
-| [`stitch`](stitch/SKILL.md) |  | Use when the user invokes /stitch, onboards a repo to Stitch Loop, turns an existing app into Stitch designs, captures or uploads screens, generates or edits screens, extracts or reviews DESIGN.md,... | — |
+| [`stitch`](stitch/SKILL.md) |  | Google Stitch CLI, Canvas, and Loop: onboard repos, capture/upload/generate/edit screens, DESIGN.md, design systems, workspaces, priorities, insights, connections, wiki. | — |
 
 ## Animation (GSAP)
 

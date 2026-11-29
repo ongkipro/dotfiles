@@ -1,12 +1,7 @@
 ---
 name: stitch
 description: >-
-  Use when the user invokes /stitch, onboards a repo to Stitch Loop, turns an
-  existing app into Stitch designs, captures or uploads screens, generates or
-  edits screens, extracts or reviews DESIGN.md, manages design systems, or works
-  with Loop workspaces, priorities, insights, solutions, workspace skills,
-  connections, or the wiki. Also use to find the biggest-impact or quickest
-  solution, prove a finding, or answer product questions.
+  Google Stitch CLI, Canvas, and Loop: onboard repos, capture/upload/generate/edit screens, DESIGN.md, design systems, workspaces, priorities, insights, connections, wiki. Not dotuiux/code edits. Triggers: /stitch.
 ---
 
 # Stitch
