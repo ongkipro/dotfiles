@@ -1,7 +1,7 @@
 ---
 name: automated-traffic-pipeline
 description: >-
-  Automated traffic pipeline: pSEO generation, auto-indexing, RSS/visual flywheels, freshness crons, closed-loop attribution. Not pSEO template/indexation strategy (seo-website-builder) or AEO/GEO (ai-traffic-os). Triggers: traffic engine, pseo.
+  pSEO generation, auto-indexing, RSS/visual flywheels, freshness crons, attribution. Not pSEO template/indexation strategy (seo-website-builder) or AEO/GEO (ai-traffic-os). Triggers: traffic engine.
 ---
 
 # Automated Traffic Pipeline Engine
@@ -40,6 +40,7 @@ An architecture for building self-sustaining, scalable, and automated traffic sy
 - `seo-website-builder` owns IndexNow, sitemap and robots rules, `scripts/sitemap.mjs` and `scripts/check-page.mjs`; load its `IMPLEMENTATION_SPEC.md` before generating pages or sitemaps.
 - `ai-traffic-os` owns answer-engine crawler policy; `copywriting`/`writer` own page copy.
 - Google's spam policies (scaled content abuse, doorway abuse, SpamBrain updates in March, June, August and September 2026) are the limit on this pipeline; a pipeline that cannot show information gain per page should not run.
+- Google's AI optimization guide names one pSEO trap directly: creating separate content for every possible variation of how people might search, fan-out queries included, primarily to manipulate rankings or generative AI responses violates the scaled content abuse policy. Generate a page only when it answers a distinct need with its own data.
 
 ## Reference Manifest
 

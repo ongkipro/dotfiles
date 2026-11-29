@@ -153,7 +153,7 @@ recheck task-relevant changing facts rather than treating this as an auto-update
 - Google now documents dedicated generative-AI visibility reports in Search
   Console alongside overall reporting. Use only the metrics/dimensions actually
   available for that property; do not infer AI-only clicks, CTR, conversions, or
-  API access. The AI owner covers participation controls and other vendors.
+  API access. The AI owner (`ai-traffic-os`) covers participation controls, other vendors' crawlers and `ai-bots.mjs`.
 
 ## Deliverable and authority
 

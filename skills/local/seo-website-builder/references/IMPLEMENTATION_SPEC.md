@@ -86,12 +86,14 @@ by script. [http-status-codes, javascript-seo-basics]
 Root of the host, UTF-8, at most 500 KiB. Google reads only `user-agent`, `allow`,
 `disallow`, `sitemap`; `crawl-delay`, `noindex` and `host` are ignored. One group per
 crawler, the most specific user agent wins, same-agent groups merge, a specific
-group is **not** combined with `*`. Per URL the longest matching path wins; a tie goes
+group is **not** combined with `*`. A user-agent value must equal the crawler token (case-insensitive; text after the token is ignored: `googlebot/1.2` and `googlebot*` mean `googlebot`); it is never a prefix match, and an empty value matches nothing. Some Google crawlers list two tokens and fall back from the first to the second (`Googlebot-Image` to `Googlebot`, `GoogleOther-Image` to `GoogleOther`); `Storebot-Google` has no fallback. Per URL the longest matching path wins; a tie goes
 to the least restrictive rule; `*` and `$` work; paths are case-sensitive. A
 `sitemap:` line may sit anywhere and is absolute. 3xx followed up to five hops then
 treated as 404; other 4xx mean no restriction; 5xx pauses crawling 12 hours, then the
 last good copy is used for up to 30 days; cache up to 24 hours. Test rules with
-`isAllowed()` in `scripts/robots.mjs` before deploying.
+`isAllowed()` in `scripts/robots.mjs` before deploying. For AI crawlers, per purpose, use
+`ai-traffic-os/scripts/ai-bots.mjs`: it imports the same matcher (`groupFor`, `matchRules`), so there is one engine to trust.
+The matcher is linear-time on purpose: robots.txt is untrusted input, and a regex built from `/a*a*a*...b` took 838 ms at 8 wildcards and had not finished after 60 s at 12.
 
 ```text
 User-agent: *

@@ -1,143 +1,146 @@
-# AI Referral Tracking & PostgreSQL Event Ingestion
+# AI Referral Tracking
 
-Use observed HTTP referrers and explicit campaign parameters as separate attribution signals. `sessionStorage` can preserve a source already observed during the same browser session; it cannot recover a source when neither a referrer nor a campaign parameter was present. Label such traffic `unknown` rather than assigning an AI source.
+Measure what was observed, label the rest `unknown`. Three signals exist and none is complete: the HTTP referrer, an explicit campaign parameter, and the vendor's own first-party report. Never assign an AI source to a visit that carried none of them, and never present a classifier output as a vendor-reported number.
 
-Two documented facts shape the classifier (OpenAI source accessed 2026-10-02;
-Google reporting rechecked 2026-10-26):
+## What is documented, what is not
 
-- OpenAI: ChatGPT adds `utm_source=chatgpt.com` to referral URLs from ChatGPT search ([Publishers and Developers FAQ](https://help.openai.com/en/articles/12627856-publishers-and-developers-faq)).
-- Google: overall reporting still includes generative-AI data, and
-  [dedicated visibility reports](https://developers.google.com/search/blog/2026/06/gen-ai-performance-reports)
-  now expose documented impressions and dimensions. They do not create a browser
-  referrer signal for an individual AI visit. Classify an observed `google.*`
-  referrer as `google_search`, not `google_aio`; do not invent a `source=aio`
-  parameter or infer AI-only clicks, conversions, or API attribution. Missing
-  report data stays unknown; inspect the property's documented reporting scope.
+| Fact | Evidence | Retrieved |
+| --- | --- | --- |
+| ChatGPT adds `utm_source=chatgpt.com` to referral URLs from ChatGPT search | OpenAI [Publishers and Developers FAQ](https://help.openai.com/en/articles/12627856-publishers-and-developers-faq): the live URL now serves an unrelated article, the text was read from an [archived copy of 2026-10-04](https://web.archive.org/web/20261004224023/https://help.openai.com/en/articles/12627856-publishers-and-developers-faq). OpenAI's current [search help page](https://help.openai.com/en/articles/9237897-searching-the-web-with-chatgpt) says only to allow `OAI-SearchBot` and its IPs | 2026-11-21 |
+| GA4's default **AI Assistant** channel exists | Google: users from sources like ChatGPT, Gemini, Deepseek, Copilot or Grok; it **excludes AI Overviews and AI Mode**; it is set when the referrer matches a list of AI assistants, and `medium = ai-assistant` | [Analytics Help](https://support.google.com/analytics/answer/9756891), 2026-11-21 |
+| Google reports generative-AI **impressions**, not clicks | [Generative AI performance report](https://support.google.com/webmasters/answer/16984139): impressions by page, country, device, date; AI Overviews and AI Mode; absent when impressions are too few | 2026-11-21 |
+| Bing reports **citations** | [AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/): total citations, average cited pages, grounding queries (a sample), page-level activity; Copilot, AI summaries in Bing, select partners | 2026-11-21 |
+| A tag can vanish | October 2026: inline answer links lost `utm_source` (links in the Sources panel kept it) and, per Adobe's Cedric Huesler, the referrer, for about a week; Huesler reported OpenAI confirmed a bug and a fix from Oct 15 ([Search Engine Journal, 2026-10-15](https://www.searchenginejournal.com/chatgpt-traffic-drop-appears-to-be-a-tracking-problem/593157/); a trade-press report of a vendor statement made to one person, not an OpenAI page) | 2026-11-21 |
+| Gemini began tagging links with UTM parameters, **undocumented** | [Search Engine Journal](https://www.searchenginejournal.com/google-gemini-adds-utm-parameters-for-referral-attribution/591754/); Google's John Mueller confirmed he saw it; no Google page describes when it applies | 2026-11-21 |
 
-The examples below are a local analytics pattern, not a vendor-reported recovery guarantee. Apply consent, retention, minimization, and access-control requirements before collecting referrers or user-agent data.
+What this means for the classifier:
 
-## 1. Client-Side Tracker (`referral-tracker.ts`)
+- Treat `utm_source=chatgpt.com` as the one documented tag, **not as permanent**. Annotate 2026-10-08 to 2026-10-15 in any trend line before reading a drop as lost interest, and compare "ChatGPT" and "Direct" per landing page side by side.
+- A `google.*` referrer is `google_search`, never an AI source: AI Overviews and AI Mode are not separable from Search by referrer, and the report counts impressions. Do not invent a `google_aio` source or AI-only clicks, CTR or conversions. Missing report data means "not enough impressions or not enabled", not zero.
+- The hostnames and `utm_source` values below are a **local heuristic**. Confirm them against your own referrer logs before trusting `high`.
 
-```ts
-// src/scripts/referral-tracker.ts
+## Classifier and endpoint validation
 
-export function trackAISession() {
-  if (typeof window === "undefined") return;
+Copy the region verbatim (valid JavaScript and TypeScript). It is pure: no DOM, no network, so a unit test can exercise it. `scripts/ai-traffic.test.mjs` fails if this block differs from `scripts/measure.mjs`.
 
-  const ref = (document.referrer || "").toLowerCase();
-  const urlParams = new URLSearchParams(window.location.search);
-  const utmSource = (urlParams.get("utm_source") || "").toLowerCase();
-  const utmMedium = (urlParams.get("utm_medium") || "").toLowerCase();
-  // Own campaign links only; never trust a free-form value from the URL.
-  const KNOWN_AI_SOURCES = new Set(["chatgpt", "perplexity", "claude", "gemini", "copilot"]);
-  const refAi = (urlParams.get("ref_ai") || "").toLowerCase();
+<!-- measure.mjs:begin -->
+```js
+export const AI_SOURCES = ['chatgpt', 'perplexity', 'claude', 'gemini', 'copilot'];
 
-  let source = "unknown";
-  let confidence = "low";
+const HOSTS = {
+  chatgpt: ['chatgpt.com', 'chat.openai.com'],
+  perplexity: ['perplexity.ai'],
+  claude: ['claude.ai'],
+  gemini: ['gemini.google.com'],
+  copilot: ['copilot.microsoft.com'],
+};
+// Exact (lower-cased) utm_source values only. Substring matching would turn "?utm_source=notclaude-fan" into a claude visit.
+const UTM_SOURCES = {
+  'chatgpt.com': 'chatgpt', chatgpt: 'chatgpt', perplexity: 'perplexity', 'perplexity.ai': 'perplexity',
+  claude: 'claude', 'claude.ai': 'claude', gemini: 'gemini', 'gemini.google.com': 'gemini',
+  copilot: 'copilot', 'copilot.microsoft.com': 'copilot',
+};
 
-  // Path A: Referrer Match. Host list is a local heuristic, not vendor documentation;
-  // confirm hosts against your own referrer logs before trusting "high" confidence.
-  if (ref.includes("chatgpt.com")) { source = "chatgpt"; confidence = "high"; }
-  else if (ref.includes("perplexity.ai")) { source = "perplexity"; confidence = "high"; }
-  else if (ref.includes("claude.ai")) { source = "claude"; confidence = "high"; }
-  else if (ref.includes("gemini.google.com")) { source = "gemini"; confidence = "high"; }
-  else if (ref.includes("copilot.microsoft.com")) { source = "copilot"; confidence = "high"; }
-  // google.* stays unclassified here: AI Overviews / AI Mode are not separable from Search by referrer.
+const hostOf = (value) => { try { return new URL(value).hostname.toLowerCase(); } catch { return ''; } };
+const onHost = (host, domain) => host === domain || host.endsWith('.' + domain);
 
-  // Path B: UTM / Parameter Fallback
-  if (source === "unknown") {
-    if (utmSource === "chatgpt.com" || utmSource.includes("chatgpt") || utmMedium.includes("chatgpt")) { source = "chatgpt"; confidence = "medium"; }
-    else if (utmSource.includes("perplexity")) { source = "perplexity"; confidence = "medium"; }
-    else if (utmSource.includes("claude")) { source = "claude"; confidence = "medium"; }
-    else if (KNOWN_AI_SOURCES.has(refAi)) { source = refAi; confidence = "medium"; }
-  }
-
-  if (source !== "unknown") {
-    sessionStorage.setItem("ai_traffic_source", source);
-    sessionStorage.setItem("ai_traffic_confidence", confidence);
-
-    const payload = JSON.stringify({
-      source,
-      confidence,
-      page: window.location.pathname,
-      referrer: document.referrer,
-      timestamp: new Date().toISOString()
-    });
-
-    if (navigator.sendBeacon) {
-      navigator.sendBeacon("/api/referral", payload);
-    } else {
-      fetch("/api/referral", { method: "POST", body: payload, headers: { "Content-Type": "application/json" }, keepalive: true });
-    }
-  }
+/**
+ * { referrer, search } -> { source, confidence, via }. via: 'referrer' | 'utm' | 'none'.
+ * A google.* referrer stays unclassified on purpose: AI Overviews and AI Mode are not separable from Search by referrer,
+ * and Search Console's generative-AI report gives impressions, not clicks. Do not invent a "google_aio" source.
+ */
+export function classifyReferral({ referrer = '', search = '' } = {}) {
+  const host = hostOf(referrer);
+  for (const [source, domains] of Object.entries(HOSTS)) if (domains.some((d) => onHost(host, d))) return { source, confidence: 'high', via: 'referrer' };
+  const utm = new URLSearchParams(search).get('utm_source')?.trim().toLowerCase();
+  if (utm && UTM_SOURCES[utm]) return { source: UTM_SOURCES[utm], confidence: 'medium', via: 'utm' };
+  return { source: 'unknown', confidence: 'low', via: 'none' };
 }
 
-// Auto-initialize on load
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", trackAISession);
-} else {
-  trackAISession();
+/**
+ * Trust boundary for POST /api/referral. Returns a minimal event or null. Stores the referrer HOST only (a full referrer URL can carry
+ * query strings and search terms) and a landing PATH only; user agent and IP are deliberately not part of the event.
+ */
+export function cleanReferralEvent(data) {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
+  if (!AI_SOURCES.includes(data.source)) return null;
+  if (typeof data.page !== 'string' || data.page.length === 0 || data.page.length > 2048 || !data.page.startsWith('/') || data.page.startsWith('//') || /[\u0000-\u001f\u007f]/.test(data.page)) return null;   // control chars: PostgreSQL text cannot store NUL
+  const confidence = ['high', 'medium', 'low'].includes(data.confidence) ? data.confidence : 'low';
+  const referrerHost = typeof data.referrer === 'string' ? hostOf(data.referrer).slice(0, 253) || null : null;
+  return { source: data.source, confidence, landingPath: data.page.split(/[?#]/)[0], referrerHost };
+}
+```
+<!-- measure.mjs:end -->
+
+Why it is shaped this way (each point is an executed test):
+
+- **Hostname match, not `includes`.** `"https://evil-chatgpt.com.attacker.test/".includes("chatgpt.com")` is true; a hostname comparison is not fooled, and neither is the vendor name in a path or query.
+- **`utm_source` is compared exactly.** A substring test turns `?utm_source=notclaude-fan` into a claude visit. `utm_medium` is not a source. A free-form `ref_ai` value is not trusted.
+- **The endpoint stores a host and a path, not the referrer URL or the user agent.** A full referrer URL can carry a search query, and user agent plus IP is a fingerprint; neither is needed to count visits. The endpoint is a trust boundary: the page must be a same-site path, with no control characters (PostgreSQL text cannot store NUL).
+- **Referrer outranks the query string**, because it is set by the browser; the query string is whatever was in the link.
+
+## Wiring
+
+Browser (Astro or any framework):
+
+```ts
+import { classifyReferral } from "./ai-referral.js";
+
+const { source, confidence } = classifyReferral({ referrer: document.referrer, search: location.search });
+if (source !== "unknown") {
+  // sessionStorage may remember a source already observed in this session; it cannot recover one that was never seen.
+  sessionStorage.setItem("ai_traffic_source", source);
+  const body = JSON.stringify({ source, confidence, page: location.pathname + location.search, referrer: document.referrer });
+  if (!navigator.sendBeacon?.("/api/referral", body)) {
+    fetch("/api/referral", { method: "POST", body, headers: { "Content-Type": "application/json" }, keepalive: true });
+  }
 }
 ```
 
----
+The endpoint reads the body as text, so it does not depend on the request's `Content-Type`. Apply consent, retention, minimization and access-control rules for your jurisdiction before collecting even this; a referrer host is still behavioral data.
 
-## 2. Server-Side Ingestion API (`/api/referral.ts`)
+Endpoint (Astro shown; the same body works in any runtime):
 
 ```ts
-// src/pages/api/referral.ts
 import type { APIRoute } from "astro";
+import { cleanReferralEvent } from "../../lib/ai-referral.js";
 
 export const POST: APIRoute = async ({ request }) => {
-  try {
-    const data = await request.json();
-
-    const ALLOWED = new Set(["chatgpt", "perplexity", "claude", "gemini", "copilot"]);
-    if (!ALLOWED.has(data.source) || typeof data.page !== "string" || data.page.length > 2048) {
-      return new Response(JSON.stringify({ error: "Invalid payload" }), { status: 400 });
-    }
-
-    console.log("[AI-REFERRAL-EVENT]", {
-      source: data.source,
-      confidence: data.confidence || "unknown",
-      landingPage: data.page,
-      referrer: data.referrer || null,
-      userAgent: request.headers.get("user-agent"),
-      timestamp: new Date().toISOString()
-    });
-
-    return new Response(JSON.stringify({ success: true }), {
-      status: 200,
-      headers: { "Content-Type": "application/json" }
-    });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: "Server error" }), { status: 500 });
-  }
+  // lazy: a chunked body without Content-Length is still read in full; set a body-size limit at the CDN or WAF
+  if (Number(request.headers.get("content-length") ?? 0) > 4096) return new Response(null, { status: 413 });
+  const raw = await request.text();
+  if (raw.length > 4096) return new Response(null, { status: 413 });
+  let data: unknown;
+  try { data = JSON.parse(raw); } catch { return new Response(null, { status: 400 }); }
+  const event = cleanReferralEvent(data);
+  if (!event) return new Response(null, { status: 400 });
+  // insert with a parameterized query; never build SQL from event fields
+  await db.insert(referralEvents).values(event); // db, referralEvents: your Drizzle client and table
+  return new Response(null, { status: 204 });
 };
 ```
 
----
+Rate-limit this route and apply your CSRF stance: it is unauthenticated by design, so anyone can post to it, and the counts are indicative, not evidence. Do not log the raw body.
 
-## 3. PostgreSQL Database Schema
+## Schema and query
 
 ```sql
 CREATE TABLE referral_events (
-    id BIGSERIAL PRIMARY KEY,
-    source VARCHAR(50) NOT NULL,
-    confidence VARCHAR(20) DEFAULT 'low',
-    referrer TEXT,
-    landing_page TEXT NOT NULL,
-    user_agent TEXT,
-    created_at TIMESTAMPTZ DEFAULT NOW()
+  id            bigserial PRIMARY KEY,
+  source        text NOT NULL CHECK (source IN ('chatgpt','perplexity','claude','gemini','copilot')),
+  confidence    text NOT NULL CHECK (confidence IN ('high','medium','low')),
+  landing_path  text NOT NULL CHECK (length(landing_path) <= 2048),
+  referrer_host text,
+  created_at    timestamptz NOT NULL DEFAULT now()
 );
+CREATE INDEX referral_events_created_idx ON referral_events (created_at);
 
--- AI Referral Traffic Query
-SELECT
-    source,
-    confidence,
-    COUNT(*) AS visits
+-- observed AI visits per source and landing path, last 30 days
+SELECT source, landing_path, count(*) AS visits
 FROM referral_events
-WHERE created_at >= NOW() - INTERVAL '30 days'
-GROUP BY source, confidence
+WHERE created_at >= now() - interval '30 days'
+GROUP BY source, landing_path
 ORDER BY visits DESC;
 ```
+
+Add a retention job (delete rows older than your stated retention). Compare these counts with the analytics tool's own AI channel and with the engine reports in [AI visibility monitoring](AI_VISIBILITY_MONITORING.md); where they disagree, say so rather than averaging.

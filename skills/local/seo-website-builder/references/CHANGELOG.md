@@ -2,6 +2,14 @@
 
 This file records the retired `/home/fantastico/Documents/SEO` source pack and subsequent changes to the active skill.
 
+## 2026-11-21 — Matcher hardening, found while building ai-traffic-os/scripts/ai-bots.mjs
+
+- `scripts/robots.mjs`: a `User-agent:` value now has to **equal** the crawler token (it was a prefix match, so `User-agent: g` blocked Googlebot and `User-agent: claude` blocked ClaudeBot), an empty value matches nothing (it behaved like `*`), and text after the token is ignored as Google documents (`googlebot/1.2`, `googlebot*`).
+- Path matching is a linear-time glob instead of a generated regex: `Disallow: /a*a*a*...b` took 838 ms with 8 wildcards and had not finished after 60 s with 12 (process killed), and robots.txt is untrusted input. Checked against the old regex on 200,000 random pattern/path pairs: 0 differences.
+- New exports `groupFor`, `matchRules`; `isAllowed` accepts one token or a token list, returns `matched`, and applies Google's documented two-token fallbacks (`Googlebot-Image` to `Googlebot`, `GoogleOther-Image` to `GoogleOther`). `parse` also returns unsupported fields as `other`.
+- `scripts/seo.test.mjs`: 30 assertions added; 10 mutants of `robots.mjs` (prefix match, empty-as-wildcard, fallback, wildcard inheritance, tie rule, `$` anchoring, ordered segments) all fail the suite.
+- Not changed: rule precedence, `$` handling, group merging, the 500 KiB limit.
+
 ## 2026-10-31 — Google 2026 refresh and executable checks
 
 - Added `references/IMPLEMENTATION_SPEC.md` (page elements, Open Graph, structured

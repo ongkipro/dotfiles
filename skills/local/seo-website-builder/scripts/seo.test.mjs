@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { serialize, breadcrumb, webSite, organization, article, product } from './jsonld.mjs';
 import { buildSitemap, buildIndex, validateSitemap, chunk, LIMIT_URLS } from './sitemap.mjs';
-import { parse, isAllowed, build } from './robots.mjs';
+import { parse, isAllowed, build, groupFor, matchRules } from './robots.mjs';
 const HERE = dirname(fileURLToPath(import.meta.url));
 
 // 1. serialize must neutralise script breakouts
@@ -87,6 +87,49 @@ assert.equal(isAllowed(parse(out), 'GPTBot', '/').allowed, false);
 assert.equal(isAllowed(parse(out), 'Googlebot', '/produk/x').allowed, true);
 assert.equal(isAllowed(parse(out), 'Googlebot', '/list?sort=price').allowed, false, 'faceted URL blocked');
 
+
+
+// ---------- robots: user-agent matching (regressions found 2026-11-21 while building ai-traffic-os/scripts/ai-bots.mjs) ----------
+// A user-agent value must EQUAL a crawler token (RFC 9309 2.2.1), not merely prefix it; an empty value is not the wildcard.
+assert.equal(t('User-agent:\nDisallow: /', '/', 'Googlebot'), true, 'an empty user-agent value matches nothing (it used to behave like "*")');
+assert.equal(t('User-agent: g\nDisallow: /', '/', 'Googlebot'), true, '"g" is not a prefix match for Googlebot');
+assert.equal(t('User-agent: claude\nDisallow: /', '/', 'ClaudeBot'), true, '"claude" is not ClaudeBot');
+assert.equal(t('User-agent: Applebot\nDisallow: /', '/', 'Applebot-Extended'), true, 'a group for Applebot does not speak for Applebot-Extended');
+assert.equal(t('User-agent: Applebot\nDisallow: /', '/', 'Applebot'), false);
+// Google: "googlebot/1.2" and "googlebot*" are equivalent to "googlebot"; names are case-insensitive
+assert.equal(t('User-agent: Googlebot/1.2\nDisallow: /x', '/x', 'googlebot'), false, 'trailing non-token text is ignored');
+assert.equal(t('User-agent: googlebot*\nDisallow: /x', '/x', 'Googlebot'), false);
+assert.equal(t('USER-AGENT: GPTBOT\nDISALLOW: /x', '/x', 'gptbot'), false);
+// a crawler with several tokens: the most specific group wins, then the next token, then "*"
+const fam = 'User-agent: googlebot\nDisallow: /g\nUser-agent: *\nDisallow: /star';
+assert.equal(t(fam, '/g', 'Googlebot-Image'), false, 'Googlebot-Image falls back to the googlebot group (Google lists both tokens)');
+assert.equal(t(fam, '/star', 'Googlebot-Image'), true, '...and not to "*" when a googlebot group exists');
+assert.equal(t('User-agent: googlebot-image\nAllow: /\nUser-agent: googlebot\nDisallow: /', '/', 'Googlebot-Image'), true, 'the specific token wins');
+assert.equal(isAllowed(parse('User-agent: googleother\nDisallow: /o'), ['GoogleOther-Image', 'GoogleOther'], '/o').allowed, false, 'explicit token list');
+assert.equal(isAllowed(parse(fam), 'Storebot-Google', '/star').allowed, false, 'Storebot-Google has no fallback to googlebot, only to "*"');
+assert.equal(isAllowed(parse(fam), 'Googlebot', '/g').matched, 'googlebot', 'result names the group that applied');
+assert.equal(isAllowed(parse(fam), 'Foo', '/star').matched, '*');
+assert.equal(isAllowed(parse('User-agent: a\nDisallow: /'), 'b', '/').matched, null, 'no group, no wildcard: nothing applies');
+// glob matching: segments must appear IN ORDER and without overlap; a pattern with many wildcards must finish (the regex version hung at 12)
+assert.equal(t('User-agent: *\nDisallow: /*b*a', '/ab', 'x'), true, '"b" must come after the start, "a" after that: /ab does not match /*b*a');
+assert.equal(t('User-agent: *\nDisallow: /*b*a', '/xbya', 'x'), false, 'in-order segments match');
+assert.equal(t('User-agent: *\nDisallow: /a*a*b', '/ab', 'x'), true, 'a middle segment may not reuse a character of the literal prefix');
+assert.equal(t('User-agent: *\nDisallow: /a*a*b', '/aab', 'x'), false, '...but /aab has the prefix, the middle "a" and the "b"');
+assert.equal(t('User-agent: *\nDisallow: /a*a$', '/a', 'x'), true, 'the two "a" may not share one character');
+assert.equal(t('User-agent: *\nDisallow: /a*a$', '/aa', 'x'), false);
+assert.equal(t('User-agent: *\nDisallow: /*.php$', '/x.php', 'x'), false, 'trailing segment anchored at the end');
+assert.equal(t('User-agent: *\nDisallow: /*?*sort=$', '/l?a=1&sort=', 'x'), false);
+assert.equal(t('User-agent: *\nDisallow: /*?*sort=$', '/l?sort=price', 'x'), true, '$ after sort= requires the URL to END there');
+{
+  const t0 = Date.now();
+  const storm = 'User-agent: *\nDisallow: /' + 'a*'.repeat(40) + 'b';
+  assert.equal(isAllowed(parse(storm), 'Googlebot', '/' + 'a'.repeat(200)).allowed, true);
+  assert.ok(Date.now() - t0 < 1000, 'catastrophic-backtracking pattern must finish quickly');
+}
+// a policy token never inherits "*" (draft-kelley-aipref-training-preference-signal 4.2)
+assert.equal(groupFor(parse('User-agent: *\nDisallow: /'), '__usage_ai-training', { wildcard: false }), null);
+assert.equal(groupFor(parse('User-agent: *\nDisallow: /'), '__usage_ai-training').token, '*', 'ordinary crawlers do fall back to "*"');
+assert.equal(matchRules(groupFor(parse('User-agent: __usage_ai-training\nDisallow: /\nAllow: /press/'), '__usage_ai-training', { wildcard: false }).rules, '/press/kit').allowed, true);
 
 
 // ---------- check-page: the checker itself must be able to FAIL ----------
