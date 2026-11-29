@@ -287,7 +287,9 @@ installed `pi-ai` package, so a Pi upgrade updates the rows on the next sync:
 - `cx/<id>` copies `openai-codex/<id>` thinking levels and compat and uses
   `openai-responses` (9Router's `/v1/responses`), which carries
   `reasoning.effort` up to `max`, returns reasoning summaries and reads the
-  prompt cache; `openai-completions` did not.
+  prompt cache; `openai-completions` did not. The gateway override
+  `supportsStrictMode: true` lets Pi send `strict: false` explicitly for
+  non-strict tools; omitting `strict` can cause `invalid_json_schema`.
 - Other chat rows use the provider's `openai-completions` with no compat guess.
 - Rows whose `/v1/models/info` kind is not `llm` (Jev is a `systemone`
   classifier) are dropped; Pi lists classifiers separately.

@@ -90,8 +90,7 @@ function modelMeta(row, existing = {}, official = { anthropic: {}, codex: {} }, 
       model[key] = value;
     }
   }
-  if (keepDerived) return model;
-  if (row.id.startsWith('cc/')) {
+  if (!keepDerived && row.id.startsWith('cc/')) {
     // The Anthropic client appends /v1/messages itself; a /v1 base doubles it.
     model.api = 'anthropic-messages';
     model.baseUrl = providerBase.replace(/\/v1\/?$/, '');
@@ -105,9 +104,9 @@ function modelMeta(row, existing = {}, official = { anthropic: {}, codex: {} }, 
       model.compat = { supportsStrictTools: false };
       if (caps.thinkingFormat === 'claude-adaptive') model.compat.forceAdaptiveThinking = true;
     }
-  } else if (row.id.startsWith('cx/')) {
+  } else if (!keepDerived && row.id.startsWith('cx/')) {
     // 9Router serves /v1/responses; it carries reasoning effort and prompt cache.
-    // Codex compat is copied whole: verified 2026-10-31 that effort reaches the
+    // Verified 2026-10-31 that effort reaches the
     // gateway as sent and tool calls work through additional_tools/tool search.
     model.api = 'openai-responses';
     // Unlisted 6.2 rows have no official Pi entry; borrow the closest release's
@@ -115,6 +114,10 @@ function modelMeta(row, existing = {}, official = { anthropic: {}, codex: {} }, 
     const o = official.codex[row.id.slice(3)] || official.codex[CODEX_LEVELS_FROM[row.id.slice(3)]];
     if (o?.compat) model.compat = clone(o.compat);
     if (o?.thinkingLevelMap) model.thinkingLevelMap = clone(o.thinkingLevelMap);
+  }
+  // 9Router rejects some non-strict schemas unless Pi sends explicit strict: false.
+  if (row.id.startsWith('cx/') && model.api === 'openai-responses') {
+    model.compat = { ...model.compat, supportsStrictMode: true };
   }
   return model;
 }

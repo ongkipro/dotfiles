@@ -287,7 +287,8 @@ try {
   assert.deepEqual(Object.keys(byId),['cx/gpt-6.1-sol','cc/claude-opus-5-5','cc/claude-unlisted','cx/gpt-6.2-sol','cx/gpt-6.2-astra']); // classifier and retired rows dropped; 6.2 rows borrowed from 6.1 Sol
   const sol=byId['cx/gpt-6.1-sol'];
   assert.equal(sol.contextWindow,272000);assert.equal(sol.maxTokens,128000);assert.equal(sol.headers['x-fixture'],'keep');
-  assert.equal(sol.api,'openai-responses');assert.deepEqual(sol.compat,{supportsToolSearch:true}); // stale compat replaced
+  assert.equal(sol.api,'openai-responses');assert.deepEqual(sol.compat,{supportsToolSearch:true,supportsStrictMode:true}); // stale compat replaced
+  assert.equal(byId['cx/gpt-6.2-sol'].compat.supportsStrictMode,true);
   assert.deepEqual(sol.thinkingLevelMap,{xhigh:'xhigh',max:'max'});
   const opus=byId['cc/claude-opus-5-5'];
   assert.equal(opus.api,'anthropic-messages');assert.equal(opus.baseUrl,baseUrl.replace(/\/v1$/,''));
@@ -297,6 +298,8 @@ try {
   assert.equal(byId['cc/claude-unlisted'].thinkingLevelMap,undefined);
   // A run that cannot see Pi's catalog keeps fields an earlier run derived.
   const before=await readFile(file,'utf8');
+  delete sol.compat.supportsStrictMode;
+  await writeFile(file,JSON.stringify(synced));
   await run(join(fixture,'missing'));
   assert.equal(await readFile(file,'utf8'),before);
   // On a fresh file the gateway metadata alone stays conservative.
@@ -305,6 +308,7 @@ try {
   const bare=JSON.parse(await readFile(file,'utf8')).providers['9router-fantastico'].models;
   assert.deepEqual(bare.find(m=>m.id==='cc/claude-opus-5-5').compat,{supportsStrictTools:false,forceAdaptiveThinking:true});
   assert.deepEqual(bare.find(m=>m.id==='cx/gpt-6.1-sol').compat,{supportsReasoningEffort:true}); // existing fields kept, not guessed
+  assert.deepEqual(bare.find(m=>m.id==='cx/gpt-6.2-sol').compat,{supportsStrictMode:true});
   // A pi.dev managed install is found with no override: its `pi` is a launcher
   // script, so only ~/.pi/agent/install/current-version leads to the catalog.
   const managed=join(fixture,'.pi/agent/install');
