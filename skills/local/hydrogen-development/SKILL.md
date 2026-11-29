@@ -1,7 +1,7 @@
 ---
 name: hydrogen-development
 description: >-
-  Build, link, debug, upgrade, or deploy a Shopify Hydrogen storefront on Oxygen (React Router 7): live Storefront API, cart/account/session, full-page cache, GitHub CI/CD. Not store/theme CLI (shopify-development), headless architecture (headless-shopify), or tracking.
+  Shopify Hydrogen storefronts on Oxygen (React Router 7): Storefront API, cart/account/session, caching, Oxygen deploy, GitHub CI. Not store/theme CLI (shopify-development), headless-shopify, or tracking.
 ---
 
 # Shopify Hydrogen & Oxygen Development

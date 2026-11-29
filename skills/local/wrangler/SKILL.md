@@ -1,6 +1,7 @@
 ---
 name: wrangler
-description: Run or troubleshoot Wrangler CLI commands and configure Worker projects for local development, Previews, deployment, and Cloudflare resource management. Not for Worker code review (workers-best-practices) or product choice (cloudflare).
+description: >-
+  Wrangler CLI and wrangler.toml config: local dev, Previews, deploy, Cloudflare resource bindings. Not Worker code review (workers-best-practices) or product choice.
 ---
 
 # Wrangler CLI

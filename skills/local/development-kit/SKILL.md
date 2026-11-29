@@ -1,7 +1,7 @@
 ---
 name: development-kit
 description: >-
-  Route ideas, features, repositories, and skill-system changes to the canonical product, spec, UX, implementation, verification, and release owners. Not specialist methodology or approval; does not implement. Use when unsure which skill applies.
+  Route ideas, features, repos, and skill changes to canonical product, spec, UX, implementation, QA, and release owners; use when unsure which skill applies. Not specialist work or approval.
 ---
 
 # Development Kit Control Plane
@@ -84,6 +84,17 @@ Match implementation owners to the installed stack. If no dedicated skill
 exists, keep the framework and use its installed-version official documentation
 plus the relevant domain/testing owners. Do not invent a skill, switch stacks,
 or install an ecosystem bundle merely to complete the owner map.
+
+For account lifecycle, transactional email, or data recovery, explicitly
+check signup confirmation, verified-identity password reset, session revocation,
+and recovery/reopen criteria as applicable. Record non-goals and the proof needed
+before release; do not make support inbox or role expansion prerequisites unless
+the accepted contract requires them. Route account boundaries to
+`application-security`. On Cloudflare, route transactional send vs inbound
+routing to `cloudflare-email-service`, SQLite tenant restore to `durable-objects`,
+and control-plane D1 backup/restore to `cloudflare` with `wrangler` for CLI work.
+Verify provider eligibility and distinguish local contract tests from isolated
+edge rehearsal; a backup or primitive-only restore does not prove app recovery.
 
 Before experience work, resolve the product context: audience segments and
 jobs, evidence-backed behavior, geography/market, language and locale, device

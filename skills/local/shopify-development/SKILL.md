@@ -1,7 +1,7 @@
 ---
 name: shopify-development
 description: >-
-  Operate Shopify stores and Shopify CLI 5.x (store info/list/auth/execute/bulk, HTTP 402 triage, Admin GraphQL catalog/CMS/policies/menus/metaobjects, Liquid theme CLI). Not Hydrogen code (hydrogen-development) or headless architecture (headless-shopify).
+  Shopify store ops, Shopify CLI 5.x (auth/bulk/HTTP 402), Admin GraphQL (catalog, metaobjects, menus, policies), and Liquid theme CLI. Not Hydrogen code (hydrogen-development) or headless-shopify.
 ---
 
 # Shopify Platform & CLI 5.x Operations

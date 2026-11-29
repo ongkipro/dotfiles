@@ -1,7 +1,7 @@
 ---
 name: storefront-development
 description: >-
-  Implement ecommerce storefronts with a restrained HTML-first progressive-enhancement baseline: home, PLP, search, PDP, variants, cart, checkout handoff, account, in Liquid, Astro, Next.js, Hydrogen. Journey → storefront-ux; visuals → design-taste.
+  HTML-first ecommerce storefront code (Liquid, Astro, Next.js, Hydrogen): PLP, search, PDP, variants, cart, checkout handoff, account. Not journeys (storefront-ux) or visuals (design-taste).
 ---
 
 # Storefront Development

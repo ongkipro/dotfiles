@@ -14,10 +14,10 @@ resolves, so an entry here is a mention, not a gated reference.
 
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
-| [`cloudflare`](cloudflare/SKILL.md) | F | Cloudflare entry point: choose and use products (Pages, KV, D1, R2, Workers AI, Vectorize, AI Gateway, Queues, Tunnel, WAF, Terraform). | `agents-sdk`, `cloudflare-email-service`, `cloudflare-for-saas`, `cloudflare-one`, `cloudflare-one-migrations`, `durable-objects`, `sandbox-migrate-to-next`, `sandbox-next`, `sandbox-stable`, `turnstile-spin`, `web-perf`, `workers-best-practices`, `wrangler` |
+| [`cloudflare`](cloudflare/SKILL.md) | F | Cloudflare product choice/usage: Pages, KV, D1, R2, Workers AI, Vectorize, AI Gateway, Queues, Tunnel, WAF, Terraform. | `agents-sdk`, `cloudflare-email-service`, `cloudflare-for-saas`, `cloudflare-one`, `cloudflare-one-migrations`, `durable-objects`, `sandbox-migrate-to-next`, `sandbox-next`, `sandbox-stable`, `turnstile-spin`, `web-perf`, `workers-best-practices`, `wrangler` |
 | [`cloudflare-for-saas`](cloudflare-for-saas/SKILL.md) |  | Multi-tenant customer domains on Cloudflare for SaaS. | `cloudflare`, `durable-objects`, `workers-best-practices`, `wrangler` |
 | [`workers-best-practices`](workers-best-practices/SKILL.md) | F | Cloudflare Workers best practices for production applications. | `durable-objects`, `wrangler` |
-| [`wrangler`](wrangler/SKILL.md) | F | Run or troubleshoot Wrangler CLI commands and configure Worker projects for local development, Previews, deployment, and Cloudflare resource management. | — |
+| [`wrangler`](wrangler/SKILL.md) | F | Wrangler CLI and wrangler.toml config: local dev, Previews, deploy, Cloudflare resource bindings. | — |
 | [`durable-objects`](durable-objects/SKILL.md) | F | Build, debug, or review Cloudflare Durable Objects code for persistent state and coordination. | — |
 | [`agents-sdk`](agents-sdk/SKILL.md) | F | Build, debug, or review Cloudflare Agents SDK applications using the agents package. | — |
 | [`cloudflare-email-service`](cloudflare-email-service/SKILL.md) | F | Cloudflare Email Sending (Beta) and Email Routing: send_email binding, REST API, inbound email() handlers, wrangler email setup, SPF/DKIM/DMARC, Agents SDK email. | — |
@@ -31,14 +31,14 @@ resolves, so an entry here is a mention, not a gated reference.
 
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
-| [`astro-development`](astro-development/SKILL.md) |  | Astro architecture and implementation: pages, content collections, islands, Actions, endpoints, middleware, adapters, static vs on-demand, Cloudflare deploy, Astro CLI. | `admin-dashboard`, `better-auth-security`, `cms-content`, `design-taste`, `headless-shopify`, `seo-website-builder`, `shadcn-ui`, `storefront-development`, `ui-validation`, `workers-best-practices`, `wrangler` |
-| [`nextjs-development`](nextjs-development/SKILL.md) |  | Next.js App Router architecture and implementation: routes, layouts, Server/Client Components, caching, Route Handlers, Server Actions, forms, metadata, streaming, runtime. | `application-security`, `better-auth-security`, `native-first`, `observability-engineering`, `postgres-drizzle`, `seo-website-builder`, `ui-validation`, `vercel`, `web-perf`, `workers-best-practices` |
-| [`shadcn-ui`](shadcn-ui/SKILL.md) |  | Add, compose, and customize shadcn/ui components through the official CLI in React projects (Next.js, Vite, React Router, TanStack Start, Astro islands): components.json, registries, forms, data ta... | `admin-dashboard`, `admin-product-ux`, `design-taste`, `dotuiux`, `storefront-ux`, `ui-validation` |
-| [`design-taste`](design-taste/SKILL.md) |  | Visual direction and critique for public web pages: company profiles, landing/sales pages, portals, docs, storefront visuals. | `admin-dashboard`, `admin-product-ux`, `astro-development`, `copywriting`, `dotuiux`, `native-first`, `nextjs-development`, `seo-website-builder`, `shadcn-ui`, `storefront-development`, `storefront-ux`, `ui-validation`, `web-perf`, `writer` |
+| [`astro-development`](astro-development/SKILL.md) |  | Astro pages, content collections, islands, Actions, endpoints, middleware, adapters, SSR/static, Cloudflare deploy, CLI. | `admin-dashboard`, `better-auth-security`, `cms-content`, `design-taste`, `headless-shopify`, `seo-website-builder`, `shadcn-ui`, `storefront-development`, `ui-validation`, `workers-best-practices`, `wrangler` |
+| [`nextjs-development`](nextjs-development/SKILL.md) |  | Next.js App Router: routes, layouts, Server/Client Components, caching, Route Handlers, Server Actions, forms, metadata, streaming. | `application-security`, `better-auth-security`, `native-first`, `observability-engineering`, `postgres-drizzle`, `seo-website-builder`, `ui-validation`, `vercel`, `web-perf`, `workers-best-practices` |
+| [`shadcn-ui`](shadcn-ui/SKILL.md) |  | Add/customize shadcn/ui components via CLI in React (Next.js, Vite, React Router, TanStack, Astro islands): components.json, registries, forms, tables, charts. | `admin-dashboard`, `admin-product-ux`, `design-taste`, `dotuiux`, `storefront-ux`, `ui-validation` |
+| [`design-taste`](design-taste/SKILL.md) |  | Public web visual direction and critique: company profiles, landing/sales pages, portals, docs, storefront visuals. | `admin-dashboard`, `admin-product-ux`, `astro-development`, `copywriting`, `dotuiux`, `native-first`, `nextjs-development`, `seo-website-builder`, `shadcn-ui`, `storefront-development`, `storefront-ux`, `ui-validation`, `web-perf`, `writer` |
 | [`admin-dashboard`](admin-dashboard/SKILL.md) |  | Presentation of admin panels and dashboards: screen shape, IA, KPI hierarchy, charts, responsive tables, density. | `admin-product-ux`, `astro-development`, `dotuiux`, `nextjs-development`, `shadcn-ui`, `ui-validation` |
-| [`admin-product-ux`](admin-product-ux/SKILL.md) |  | Model admin/SaaS/CRM/ERP workflows: roles, jobs, objects, lifecycles, permissions, list-detail, forms, bulk ops, approvals, audit, screen contracts, state matrices. | `admin-dashboard`, `mermaid-diagram`, `native-first`, `shadcn-ui`, `ui-validation`, `web-perf` |
-| [`ui-validation`](ui-validation/SKILL.md) |  | Prove a browser-visible change with the smallest real-browser evidence before calling UI done: Playwright or browser tool, narrow and wide viewports, keyboard, states, hydration, themes. | `admin-dashboard`, `design-taste`, `dotuiux`, `web-perf` |
-| [`web-perf`](web-perf/SKILL.md) | F | Audit, diagnose, or optimize page load and interaction performance: Core Web Vitals, Lighthouse, traces, network, bundles; Chrome DevTools MCP preferred, static audit otherwise. | `admin-dashboard`, `content`, `design-taste`, `storefront-ux`, `ui-validation` |
+| [`admin-product-ux`](admin-product-ux/SKILL.md) |  | Admin/SaaS/CRM/ERP workflows: roles, permissions, object lifecycles, list-detail, forms, bulk ops, approvals, audit, state contracts. | `admin-dashboard`, `mermaid-diagram`, `native-first`, `shadcn-ui`, `ui-validation`, `web-perf` |
+| [`ui-validation`](ui-validation/SKILL.md) |  | Real-browser QA after UI edits (Playwright/browser tool): narrow/wide viewports, keyboard, states, hydration, themes. | `admin-dashboard`, `design-taste`, `dotuiux`, `web-perf` |
+| [`web-perf`](web-perf/SKILL.md) | F | Page load/interaction perf: Core Web Vitals, Lighthouse, traces, network, bundles (Chrome DevTools MCP first, else static). | `admin-dashboard`, `content`, `design-taste`, `storefront-ux`, `ui-validation` |
 | [`threejs`](threejs/SKILL.md) |  | Architect, build, and optimize 3D WebGL scenes with Three.js in vanilla JS, Vite, Astro, or React Three Fiber: shaders, GLTF, cameras, lighting, materials, canvas animation. | `gsap-core`, `gsap-scrolltrigger` |
 | [`dotuiux`](dotuiux/SKILL.md) |  | Start any UI/UX build or redesign: brief, live-site teardown, DESIGN.md, rendered checks via dotuiux. | `admin-dashboard`, `admin-product-ux`, `copywriting`, `cross-cli`, `design-taste`, `seo-website-builder`, `shadcn-ui`, `storefront-ux`, `ui-validation`, `web-perf`, `writer` |
 
@@ -46,25 +46,25 @@ resolves, so an entry here is a mention, not a gated reference.
 
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
-| [`gsap-core`](gsap-core/SKILL.md) | F | Official GSAP core API: gsap.to/from/fromTo, easing, duration, stagger, defaults, gsap.matchMedia for responsive and reduced motion. | `design-taste` |
-| [`gsap-timeline`](gsap-timeline/SKILL.md) | F | Official GSAP timelines: gsap.timeline(), position parameter, nesting, labels, playback control. | `design-taste` |
-| [`gsap-scrolltrigger`](gsap-scrolltrigger/SKILL.md) | F | Official GSAP ScrollTrigger: scroll-linked animation, pinning, scrub, triggers, parallax, pinned sections. | — |
-| [`gsap-plugins`](gsap-plugins/SKILL.md) | F | Official GSAP plugins: registration, ScrollTo, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG and physics plugins, CustomEase/Wiggle/Bounce, GSDevTools. | — |
-| [`gsap-react`](gsap-react/SKILL.md) | F | Official GSAP skill for React and Next.js: useGSAP hook, refs, gsap.context(), cleanup on unmount. | `design-taste` |
-| [`gsap-frameworks`](gsap-frameworks/SKILL.md) | F | Official GSAP skill for Vue, Nuxt, Svelte, SvelteKit, and other non-React frameworks: lifecycle hooks, scoped selectors, cleanup on unmount. | — |
-| [`gsap-utils`](gsap-utils/SKILL.md) | F | Official GSAP skill for gsap.utils — clamp, mapRange, normalize, interpolate, random, snap, toArray, wrap, pipe. | — |
-| [`gsap-performance`](gsap-performance/SKILL.md) | F | Official GSAP skill for performance — prefer transforms, avoid layout thrashing, will-change, batching. | `design-taste` |
+| [`gsap-core`](gsap-core/SKILL.md) | F | GSAP core API for JS/DOM/SVG animation: gsap.to/from/fromTo, easing, stagger, defaults, gsap.matchMedia (responsive/reduced motion). | `design-taste` |
+| [`gsap-timeline`](gsap-timeline/SKILL.md) | F | GSAP timelines for sequencing/choreography: gsap.timeline(), position parameter, nesting, labels, playback. | `design-taste` |
+| [`gsap-scrolltrigger`](gsap-scrolltrigger/SKILL.md) | F | GSAP ScrollTrigger: scroll-linked animation, pinning, scrub, triggers, parallax. | — |
+| [`gsap-plugins`](gsap-plugins/SKILL.md) | F | GSAP plugins: registration, ScrollTo, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG/physics, CustomEase/Wiggle/Bounce, GSDevTools. | — |
+| [`gsap-react`](gsap-react/SKILL.md) | F | GSAP in React/Next.js: useGSAP hook, refs, gsap.context(), unmount cleanup. | `design-taste` |
+| [`gsap-frameworks`](gsap-frameworks/SKILL.md) | F | GSAP in Vue, Nuxt, Svelte, SvelteKit, and non-React frameworks: lifecycle hooks, scoped cleanup. | — |
+| [`gsap-utils`](gsap-utils/SKILL.md) | F | GSAP gsap.utils helpers: clamp, mapRange, normalize, interpolate, random, snap, toArray, wrap, pipe. | — |
+| [`gsap-performance`](gsap-performance/SKILL.md) | F | Optimize GSAP animation performance (60fps, jank, FPS): GPU transforms, avoiding layout thrashing, will-change, batching. | `design-taste` |
 
 ## Commerce and Shopify
 
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
-| [`storefront-development`](storefront-development/SKILL.md) |  | Implement ecommerce storefronts with a restrained HTML-first progressive-enhancement baseline: home, PLP, search, PDP, variants, cart, checkout handoff, account, in Liquid, Astro, Next.js, Hydrogen. | `design-taste`, `headless-shopify`, `hydrogen-development`, `hydrogen-headless-tracking`, `native-first`, `seo-website-builder`, `shadcn-ui`, `shopify-development`, `storefront-ux`, `ui-validation`, `web-perf` |
+| [`storefront-development`](storefront-development/SKILL.md) |  | HTML-first ecommerce storefront code (Liquid, Astro, Next.js, Hydrogen): PLP, search, PDP, variants, cart, checkout handoff, account. | `design-taste`, `headless-shopify`, `hydrogen-development`, `hydrogen-headless-tracking`, `native-first`, `seo-website-builder`, `shadcn-ui`, `shopify-development`, `storefront-ux`, `ui-validation`, `web-perf` |
 | [`storefront-ux`](storefront-ux/SKILL.md) |  | Design, audit, or repair commerce flows and state: search, listing, filters, PDP, variants, cart, checkout handoff, account, COD/single-page order forms; edge states. | `admin-dashboard`, `ai-traffic-os`, `content`, `copywriting`, `design-taste`, `dotuiux`, `headless-shopify`, `storefront-development`, `ui-validation`, `web-perf` |
-| [`shopify-development`](shopify-development/SKILL.md) |  | Operate Shopify stores and Shopify CLI 5.x (store info/list/auth/execute/bulk, HTTP 402 triage, Admin GraphQL catalog/CMS/policies/menus/metaobjects, Liquid theme CLI). | `cms-content`, `headless-shopify`, `hydrogen-development`, `hydrogen-headless-tracking`, `seo-website-builder`, `storefront-development`, `storefront-ux`, `ui-validation` |
-| [`headless-shopify`](headless-shopify/SKILL.md) |  | Architect, migrate, or audit Shopify headless storefronts (Storefront API, Hydrogen, custom): suitability, domain split, API/token boundaries, CMS/policy parity, cart/checkout, Markets, caching. | `application-security`, `hydrogen-development`, `hydrogen-headless-tracking`, `seo-website-builder`, `shopify-development`, `storefront-development`, `storefront-ux`, `ui-validation`, `web-perf` |
-| [`hydrogen-development`](hydrogen-development/SKILL.md) |  | Build, link, debug, upgrade, or deploy a Shopify Hydrogen storefront on Oxygen (React Router 7): live Storefront API, cart/account/session, full-page cache, GitHub CI/CD. | `application-security`, `github-actions`, `google-ads-signal-engine`, `headless-shopify`, `hydrogen-headless-tracking`, `meta-ads-signal-engine`, `seo-website-builder`, `shopify-development`, `storefront-development`, `storefront-ux`, `tiktok-ads-signal-engine`, `ui-validation`, `web-perf` |
-| [`hydrogen-headless-tracking`](hydrogen-headless-tracking/SKILL.md) |  | Consent-aware analytics and ad signals for Shopify Hydrogen: Hydrogen analytics, Web Pixels, cart-to-checkout attribution, provider browser/server events, purchase webhook evidence. | `google-ads-signal-engine`, `headless-shopify`, `hydrogen-development`, `meta-ads-signal-engine`, `shopify-development`, `tiktok-ads-signal-engine` |
+| [`shopify-development`](shopify-development/SKILL.md) |  | Shopify store ops, Shopify CLI 5.x (auth/bulk/HTTP 402), Admin GraphQL (catalog, metaobjects, menus, policies), and Liquid theme CLI. | `cms-content`, `headless-shopify`, `hydrogen-development`, `hydrogen-headless-tracking`, `seo-website-builder`, `storefront-development`, `storefront-ux`, `ui-validation` |
+| [`headless-shopify`](headless-shopify/SKILL.md) |  | Shopify headless architecture, migration, or audit: suitability, domain split, Storefront API/tokens, CMS/policy parity, cart/checkout, Markets, caching. | `application-security`, `hydrogen-development`, `hydrogen-headless-tracking`, `seo-website-builder`, `shopify-development`, `storefront-development`, `storefront-ux`, `ui-validation`, `web-perf` |
+| [`hydrogen-development`](hydrogen-development/SKILL.md) |  | Shopify Hydrogen storefronts on Oxygen (React Router 7): Storefront API, cart/account/session, caching, Oxygen deploy, GitHub CI. | `application-security`, `github-actions`, `google-ads-signal-engine`, `headless-shopify`, `hydrogen-headless-tracking`, `meta-ads-signal-engine`, `seo-website-builder`, `shopify-development`, `storefront-development`, `storefront-ux`, `tiktok-ads-signal-engine`, `ui-validation`, `web-perf` |
+| [`hydrogen-headless-tracking`](hydrogen-headless-tracking/SKILL.md) |  | Consent-aware Shopify Hydrogen tracking: Hydrogen analytics, Web Pixels, cart-to-checkout attribution, browser/server events, purchase webhooks. | `google-ads-signal-engine`, `headless-shopify`, `hydrogen-development`, `meta-ads-signal-engine`, `shopify-development`, `tiktok-ads-signal-engine` |
 
 ## Payments, logistics and anti-abuse
 
@@ -72,7 +72,7 @@ resolves, so an entry here is a mention, not a gated reference.
 |---|---|---|---|
 | [`autolaris-h2h`](autolaris-h2h/SKILL.md) |  | Integrate AutoLaris H2H: Indonesian shipping, payment channels (QRIS/VA), Create Order /submit, Cek Ongkir, Advice reconciliation. | — |
 | [`mengantar-api`](mengantar-api/SKILL.md) |  | Integrate the Mengantar API (Indonesian courier aggregator): estimates, COD, idempotent orders, batching, labels, webhooks, sandbox, per-seller keys. | — |
-| [`stripe-best-practices`](stripe-best-practices/SKILL.md) | F | Stripe integration decisions: sandboxes vs test mode, Checkout Sessions vs PaymentIntents, Connect (Accounts v2), Billing, Stripe Tax, Treasury, Payment Element, deprecated-API migration, key/webho... | — |
+| [`stripe-best-practices`](stripe-best-practices/SKILL.md) | F | Stripe integration: sandboxes vs test mode, Checkout vs PaymentIntents, Connect (Accounts v2), Billing, Tax, Treasury, Payment Element, API migrations, webhook/key/OAuth security. | — |
 | [`turnstile-spin`](turnstile-spin/SKILL.md) | F | Set up, repair, or migrate Cloudflare Turnstile end-to-end where an existing backend can call Siteverify: scan codebase, create widget via API, embed on forms/endpoints. | — |
 
 ## Data, auth and API
@@ -80,9 +80,9 @@ resolves, so an entry here is a mention, not a gated reference.
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
 | [`postgres-drizzle`](postgres-drizzle/SKILL.md) |  | Plain PostgreSQL with Drizzle: schemas, constraints, migrations (expand-contract), transactions, isolation, locking, RLS, tenant boundaries, indexes, pagination, pooling. | `application-security`, `better-auth-security`, `observability-engineering`, `supabase-stack`, `testing-engineering` |
-| [`supabase-stack`](supabase-stack/SKILL.md) |  | Supabase on cloud or self-hosted Docker: Auth (@supabase/ssr), Postgres, RLS + pgTAP, declarative schemas, Storage, Realtime, Edge Functions, pgvector, pgmq, pg_cron, advisors. | `postgres-drizzle` |
+| [`supabase-stack`](supabase-stack/SKILL.md) |  | Supabase (cloud/self-hosted): Auth (@supabase/ssr), RLS+pgTAP, declarative schemas, Storage, Realtime, Edge Functions, pgvector, pgmq, pg_cron, advisors. | `postgres-drizzle` |
 | [`better-auth-security`](better-auth-security/SKILL.md) |  | Harden Better Auth: rate limits, secrets, CSRF, trusted origins, sessions/cookies, OAuth tokens, IP tracking, audit hooks; auth-flow UX. | `application-security`, `ui-validation` |
-| [`openapi-spec`](openapi-spec/SKILL.md) |  | Generate, review, and validate an OpenAPI 3.1/3.2 spec from an endpoint description, codebase, or routes; feeds Redoc, Swagger UI, codegen. | `black-magic` |
+| [`openapi-spec`](openapi-spec/SKILL.md) |  | Write, review, or validate OpenAPI 3.1/3.2 specs from routes, code, or descriptions (Redoc/Swagger/codegen). | `black-magic` |
 | [`application-security`](application-security/SKILL.md) |  | Cross-stack AppSec with reachable exploit evidence: trust boundaries, authz and tenant isolation, injection, SSRF, uploads, webhook replay, sessions/CSRF/CORS/CSP, secrets, deps. | `better-auth-security`, `github-actions`, `observability-engineering`, `postgres-drizzle`, `stripe-best-practices`, `supabase-stack`, `testing-engineering`, `turnstile-spin`, `workers-best-practices` |
 
 ## Advertising signal
@@ -91,31 +91,31 @@ resolves, so an entry here is a mention, not a gated reference.
 |---|---|---|---|
 | [`meta-ads-cli`](meta-ads-cli/SKILL.md) |  | Automate Meta Ads campaigns, ad sets, creatives (image/video/DCO), insights, and catalogs from the terminal via the official meta-ads CLI and dotads-meta. | `content`, `copywriting`, `dotuiux`, `meta-ads-scout`, `meta-ads-signal-engine` |
 | [`meta-ads-signal-engine`](meta-ads-signal-engine/SKILL.md) |  | Meta Ads conversion signals: Pixel + Conversions API, event_id dedup, Advanced Matching, _fbp/_fbc preservation, COD vs prepaid Purchase, EMQ, CAPI event outbox. | `copywriting`, `full-stack-development`, `meta-ads-cli`, `meta-ads-scout` |
-| [`meta-ads-scout`](meta-ads-scout/SKILL.md) |  | Research competitor ads in the Meta Ad Library: official API first, public UI for manual review when the API lacks the market or category. | — |
+| [`meta-ads-scout`](meta-ads-scout/SKILL.md) |  | Competitor ad research in Meta Ad Library (official API first, public UI fallback). | — |
 | [`google-ads-signal-engine`](google-ads-signal-engine/SKILL.md) |  | Google Ads conversion signals: gtag/GTM/sGTM, Enhanced Conversions, Consent Mode v2, transaction_id dedup, gclid/gbraid/wbraid, COD vs prepaid, offline uploads via Data Manager API. | `meta-ads-signal-engine` |
-| [`tiktok-ads-signal-engine`](tiktok-ads-signal-engine/SKILL.md) |  | TikTok Ads conversion signals: Pixel + Events API v2, event_id dedup, Advanced Matching (SHA-256 email/phone), ttclid preservation, VBO/low-CPA signals, server-side purchase. | `google-ads-signal-engine`, `meta-ads-signal-engine` |
+| [`tiktok-ads-signal-engine`](tiktok-ads-signal-engine/SKILL.md) |  | TikTok Ads signals: Pixel + Events API v2, event_id dedup, SHA-256 Advanced Matching, ttclid, VBO/server-side purchase. | `google-ads-signal-engine`, `meta-ads-signal-engine` |
 
 ## SEO, content and traffic
 
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
 | [`seo-website-builder`](seo-website-builder/SKILL.md) |  | Classic SEO for building and auditing sites: technical SEO, IA, metadata, JSON-LD, sitemap/robots, canonical/noindex, internal links, Search Console, pSEO templates and indexation. | `ai-traffic-os`, `automated-traffic-pipeline`, `copywriting`, `writer` |
-| [`ai-traffic-os`](ai-traffic-os/SKILL.md) |  | AEO/GEO: AI traffic architecture for search and answer engines — crawler controls, answer content, structured media, AI referral measurement. | `automated-traffic-pipeline`, `copywriting`, `seo-website-builder`, `writer` |
-| [`automated-traffic-pipeline`](automated-traffic-pipeline/SKILL.md) |  | Automated traffic pipeline: pSEO generation, auto-indexing, RSS/visual flywheels, freshness crons, closed-loop attribution. | `ai-traffic-os`, `copywriting`, `seo-website-builder`, `writer` |
+| [`ai-traffic-os`](ai-traffic-os/SKILL.md) |  | AEO/GEO: AI-bot/agent access (robots.txt, IP verification), answer content, AI visibility/referral tracking. | `application-security`, `automated-traffic-pipeline`, `cloudflare`, `copywriting`, `seo-website-builder`, `storefront-ux`, `writer` |
+| [`automated-traffic-pipeline`](automated-traffic-pipeline/SKILL.md) |  | pSEO generation, auto-indexing, RSS/visual flywheels, freshness crons, attribution. | `ai-traffic-os`, `copywriting`, `seo-website-builder`, `writer` |
 | [`content`](content/SKILL.md) |  | Multi-asset content pipeline: articles, listings, social posts, landing copy — templates, voice, batching/calendar, image+alt, cross-posting. | `ai-traffic-os`, `copywriting`, `prd-taskbreaker`, `seo-website-builder`, `writer` |
 | [`copywriting`](copywriting/SKILL.md) |  | Copy rules and templates: char limits, no-CTA (Meta ads: soft CTA), brand voice, headlines, meta/SEO, ALT, social and Meta ad text. | `content`, `prd-taskbreaker`, `seo-website-builder`, `writer` |
 | [`writer`](writer/SKILL.md) |  | Write, rewrite, localize, or clarify text and two-way dialogue while preserving meaning: informal Indonesian intent, locale-native register, English artifacts, humanization. | `content`, `copywriting`, `seo-website-builder` |
-| [`cms-content`](cms-content/SKILL.md) |  | Choose and implement the client content-editing layer: Astro collections, git CMS (Keystatic, Decap, Tina), Payload, Shopify metaobjects; roles, previews, media, migration, handover. | `seo-website-builder`, `vps-deploy` |
+| [`cms-content`](cms-content/SKILL.md) |  | Client content-editing layer: Astro collections, git CMS (Keystatic/Decap/Tina), Payload, Shopify metaobjects; roles, previews, media, handover. | `seo-website-builder`, `vps-deploy` |
 
 ## Planning and specification
 
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
-| [`prd-taskbreaker`](prd-taskbreaker/SKILL.md) |  | Turn an idea or feature into PRD.md (goals, non-goals, EARS requirements) + TASKS.md (one task → one requirement, runnable Done-when), PLAN.md only if architectural. | `admin-dashboard`, `adr-record`, `application-security`, `design-taste`, `development-kit`, `development-spec-suite`, `mermaid-diagram`, `openapi-spec`, `product-intelligence`, `writer` |
-| [`development-spec-suite`](development-spec-suite/SKILL.md) |  | Select, initialize, and audit a traceable multi-document spec pack (product, architecture, data, IAM, API, security, privacy, ops, UI). | `admin-dashboard`, `admin-product-ux`, `adr-record`, `application-security`, `autolaris-h2h`, `design-taste`, `lean-code-review`, `mengantar-api`, `mermaid-diagram`, `native-first`, `openapi-spec`, `prd-taskbreaker`, `shadcn-ui`, `storefront-ux`, `stripe-best-practices`, `ui-validation`, `web-perf` |
-| [`development-kit`](development-kit/SKILL.md) |  | Route ideas, features, repositories, and skill-system changes to the canonical product, spec, UX, implementation, verification, and release owners. | `admin-dashboard`, `admin-product-ux`, `adr-record`, `application-security`, `black-magic`, `cms-content`, `cross-cli`, `design-taste`, `development-spec-suite`, `dotuiux`, `full-stack-development`, `prd-taskbreaker`, `product-intelligence`, `shadcn-ui`, `storefront-ux`, `ui-validation` |
+| [`prd-taskbreaker`](prd-taskbreaker/SKILL.md) |  | Feature/idea → PRD.md (goals, non-goals, EARS) + TASKS.md (1 task → 1 requirement, runnable Done-when), optional PLAN.md. | `admin-dashboard`, `adr-record`, `application-security`, `design-taste`, `development-kit`, `development-spec-suite`, `mermaid-diagram`, `openapi-spec`, `product-intelligence`, `writer` |
+| [`development-spec-suite`](development-spec-suite/SKILL.md) |  | Traceable multi-doc spec packs (product, architecture, data, IAM, API, security, privacy, ops, UI). | `admin-dashboard`, `admin-product-ux`, `adr-record`, `application-security`, `autolaris-h2h`, `design-taste`, `lean-code-review`, `mengantar-api`, `mermaid-diagram`, `native-first`, `openapi-spec`, `prd-taskbreaker`, `shadcn-ui`, `storefront-ux`, `stripe-best-practices`, `ui-validation`, `web-perf` |
+| [`development-kit`](development-kit/SKILL.md) |  | Route ideas, features, repos, and skill changes to canonical product, spec, UX, implementation, QA, and release owners; use when unsure which skill applies. | `admin-dashboard`, `admin-product-ux`, `adr-record`, `application-security`, `black-magic`, `cloudflare`, `cloudflare-email-service`, `cms-content`, `cross-cli`, `design-taste`, `development-spec-suite`, `dotuiux`, `durable-objects`, `full-stack-development`, `prd-taskbreaker`, `product-intelligence`, `shadcn-ui`, `storefront-ux`, `ui-validation`, `wrangler` |
 | [`adr-record`](adr-record/SKILL.md) |  | Create, supersede, or deprecate an Architecture Decision Record for costly-to-reverse technical decisions. | `development-spec-suite`, `prd-taskbreaker`, `writer` |
-| [`mermaid-diagram`](mermaid-diagram/SKILL.md) |  | Generate a Mermaid diagram (flowchart, ERD, sequence, C4, class, state, gantt, mindmap, timeline, git graph, architecture) from a description, codebase, or schema. | `adr-record`, `development-spec-suite`, `openapi-spec`, `prd-taskbreaker` |
+| [`mermaid-diagram`](mermaid-diagram/SKILL.md) |  | Mermaid diagrams from code, schema, or prose: flowchart, ERD, sequence, C4, class, state, gantt, mindmap, timeline, git graph, architecture. | `adr-record`, `development-spec-suite`, `openapi-spec`, `prd-taskbreaker` |
 | [`product-intelligence`](product-intelligence/SKILL.md) |  | Turn an uncertain business or software idea into evidence-backed market, product, UX, and spec direction before implementation. | `development-spec-suite`, `prd-taskbreaker` |
 | [`chain-of-thought`](chain-of-thought/SKILL.md) |  | Structured reasoning for hard engineering problems: decomposition, invariants, hypothesis tests, edge cases, root-cause deduction, architecture trade-offs. | `adr-record`, `lean-code-review`, `mermaid-diagram`, `prd-taskbreaker`, `product-intelligence` |
 
@@ -124,29 +124,29 @@ resolves, so an entry here is a mention, not a gated reference.
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
 | [`full-stack-development`](full-stack-development/SKILL.md) |  | Orchestrate end-to-end feature delivery or cross-layer bug repair: contracts, UI, backend, data, IAM, API, security, tests, telemetry, CI, runtime evidence. | `admin-dashboard`, `admin-product-ux`, `application-security`, `better-auth-security`, `cloudflare`, `continuous-learning`, `development-spec-suite`, `github-actions`, `native-first`, `nextjs-development`, `postgres-drizzle`, `prd-taskbreaker`, `product-intelligence`, `shadcn-ui`, `supabase-stack`, `testing-engineering`, `ui-validation`, `vercel`, `vps-deploy`, `web-perf` |
-| [`testing-engineering`](testing-engineering/SKILL.md) |  | Design, implement, review, and stabilize automated behavioral tests for Node/TypeScript systems: unit vs integration vs contract vs E2E, fixtures, flaky tests, CI failures. | `application-security`, `better-auth-security`, `native-first`, `openapi-spec`, `postgres-drizzle`, `ui-validation`, `web-perf` |
-| [`observability-engineering`](observability-engineering/SKILL.md) |  | Cross-stack observability contracts from operator decisions: structured events, OTel logs/metrics/traces, correlation, SLI/SLO/error budgets, alerts, async jobs, LLM telemetry. | `agents-sdk`, `application-security`, `astro-development`, `github-actions`, `nextjs-development`, `postgres-drizzle`, `testing-engineering`, `web-perf`, `workers-best-practices` |
-| [`github-actions`](github-actions/SKILL.md) |  | Engineer and review GitHub Actions workflows and run evidence: triggers, permissions, SHA pinning, matrices, reusable workflows, caches, artifacts, secrets, OIDC, fork safety, failed jobs. | `application-security`, `hydrogen-development`, `observability-engineering`, `shopify-development`, `testing-engineering`, `vercel`, `vps-deploy`, `wrangler` |
-| [`lean-code-review`](lean-code-review/SKILL.md) |  | Review a diff (or, when asked, a repository) for unnecessary complexity and safe deletions: dead flexibility, duplicate helpers, speculative abstractions, avoidable deps, wrappers. | `native-first` |
-| [`native-first`](native-first/SKILL.md) |  | Per-stack cheatsheet: what the platform already gives you before adding a dependency, wrapper, or abstraction, plus the smallest validation command. | `application-security`, `nextjs-development`, `ui-validation` |
-| [`continuous-learning`](continuous-learning/SKILL.md) |  | Route relevant memory and curated recall into a session, and turn verified evidence into reviewed memory or skill candidates. | — |
+| [`testing-engineering`](testing-engineering/SKILL.md) |  | Node/TS behavioral testing: unit, integration, contract, E2E selection, fixtures, flaky/CI failures. | `application-security`, `better-auth-security`, `native-first`, `openapi-spec`, `postgres-drizzle`, `ui-validation`, `web-perf` |
+| [`observability-engineering`](observability-engineering/SKILL.md) |  | Observability contracts: structured events, OTel logs/metrics/traces, correlation, SLI/SLO/error budgets, alerts, async/LLM telemetry. | `agents-sdk`, `application-security`, `astro-development`, `github-actions`, `nextjs-development`, `postgres-drizzle`, `testing-engineering`, `web-perf`, `workers-best-practices` |
+| [`github-actions`](github-actions/SKILL.md) |  | GitHub Actions workflows and failed runs: triggers, permissions, SHA pinning, matrices, reusable workflows, caches, artifacts, secrets, OIDC, fork safety. | `application-security`, `hydrogen-development`, `observability-engineering`, `shopify-development`, `testing-engineering`, `vercel`, `vps-deploy`, `wrangler` |
+| [`lean-code-review`](lean-code-review/SKILL.md) |  | Review diffs (or repos when asked) for unnecessary complexity and safe deletions: dead code, duplicate helpers, wrappers, avoidable deps. | `native-first` |
+| [`native-first`](native-first/SKILL.md) |  | Per-stack platform-native cheatsheet and smallest validation command; use before adding deps or helpers. | `application-security`, `nextjs-development`, `ui-validation` |
+| [`continuous-learning`](continuous-learning/SKILL.md) |  | Route session memory/recall before work and turn verified fixes into reviewed memory/skill candidates. | — |
 | [`cross-cli`](cross-cli/SKILL.md) |  | Hand one lane (research, review, second opinion, bulk draft) to another installed AI CLI — claude, codex, agy, pi, omp — via ai-ask, read-only by default. | — |
-| [`codebase-navigation`](codebase-navigation/SKILL.md) |  | Trace cross-file calls, dependencies, and change impact with repository search or optional Graphify graphs. | `black-magic` |
+| [`codebase-navigation`](codebase-navigation/SKILL.md) |  | Trace cross-file calls, dependencies, and change impact via repo search or optional Graphify. | `black-magic` |
 | [`black-magic`](black-magic/SKILL.md) | F | Reverse engineer native, Electron/JS, web, HAR, APK, SQLite, WASM, and firmware targets with REA; build AgentEnv bundles from captures. | `application-security`, `codebase-navigation`, `design-taste`, `full-stack-development`, `google-ads-signal-engine`, `gsap-core`, `gsap-scrolltrigger`, `meta-ads-signal-engine`, `openapi-spec`, `postgres-drizzle`, `prd-taskbreaker`, `storefront-development`, `storefront-ux`, `supabase-stack`, `testing-engineering`, `tiktok-ads-signal-engine`, `ui-validation` |
 
 ## Infrastructure and runtime
 
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
-| [`vercel`](vercel/SKILL.md) |  | Deploy, configure, inspect, and manage Vercel projects via the CLI and git integration: linking, preview/production deploys, env vars, domains, logs, edge config, crons. | `cloudflare`, `github-actions`, `native-first`, `nextjs-development`, `ui-validation`, `vps-deploy` |
+| [`vercel`](vercel/SKILL.md) |  | Vercel projects via CLI/git: linking, preview/prod deploys, env vars, domains, logs, edge config, crons. | `cloudflare`, `github-actions`, `native-first`, `nextjs-development`, `ui-validation`, `vps-deploy` |
 | [`vultr`](vultr/SKILL.md) |  | Provision and manage Vultr instances with vultr-cli (create, plan/region, firewall groups, reserved IPs). | `vps-deploy` |
-| [`vps-deploy`](vps-deploy/SKILL.md) |  | Deploy and operate Node/Next.js/Astro SSR apps with PostgreSQL on an Ubuntu VPS via Coolify v4 or Docker Compose: health checks, zero-downtime deploys, workers/cron, backup/restore drills. | `cloudflare`, `postgres-drizzle`, `vultr`, `wrangler` |
+| [`vps-deploy`](vps-deploy/SKILL.md) |  | Deploy Node/Next.js/Astro SSR + PostgreSQL on Ubuntu VPS (Coolify v4 or Docker Compose): health checks, zero-downtime, workers/cron, backup drills. | `cloudflare`, `postgres-drizzle`, `vultr`, `wrangler` |
 
-## Unclassified
+## Operations and team
 
-Not in `DOMAINS` in `bin/skill-map`. Add it there rather than leaving it here.
-
-- [`dottask`](dottask/SKILL.md)
+| Skill | | What it owns | Routes to |
+|---|---|---|---|
+| [`dottask`](dottask/SKILL.md) |  | Operate dottask (tasks, projects, DAG flow, IDR expense/reimburse ledger) via dottask CLI or MCP; sole operational write path. | — |
 
 ## Skills nothing mentions, and that mention nothing
 

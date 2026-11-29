@@ -1,7 +1,7 @@
 ---
 name: admin-product-ux
 description: >-
-  Model admin/SaaS/CRM/ERP workflows: roles, jobs, objects, lifecycles, permissions, list-detail, forms, bulk ops, approvals, audit, screen contracts, state matrices. Not visual layout (admin-dashboard), components (shadcn-ui), or storefront journeys.
+  Admin/SaaS/CRM/ERP workflows: roles, permissions, object lifecycles, list-detail, forms, bulk ops, approvals, audit, state contracts. Not visual layout (admin-dashboard), shadcn-ui, or storefront.
 ---
 
 # Admin Product UX

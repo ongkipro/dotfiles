@@ -1,7 +1,7 @@
 ---
 name: cms-content
 description: >-
-  Choose and implement the client content-editing layer: Astro collections, git CMS (Keystatic, Decap, Tina), Payload, Shopify metaobjects; roles, previews, media, migration, handover. Not visual design, commerce flows, schema engineering, or deploy.
+  Client content-editing layer: Astro collections, git CMS (Keystatic/Decap/Tina), Payload, Shopify metaobjects; roles, previews, media, handover. Not visual design, commerce flows, DB, or deploy.
 ---
 
 # CMS: content the client edits

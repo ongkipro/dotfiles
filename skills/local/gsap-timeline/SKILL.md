@@ -1,7 +1,7 @@
 ---
 name: gsap-timeline
 description: >-
-  Official GSAP timelines: gsap.timeline(), position parameter, nesting, labels, playback control. Use when sequencing or choreographing animations; single tweens are gsap-core.
+  GSAP timelines for sequencing/choreography: gsap.timeline(), position parameter, nesting, labels, playback. Not single tweens (gsap-core).
 license: MIT
 ---
 

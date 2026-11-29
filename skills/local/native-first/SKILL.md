@@ -1,7 +1,7 @@
 ---
 name: native-first
 description: >-
-  Per-stack cheatsheet: what the platform already gives you before adding a dependency, wrapper, or abstraction, plus the smallest validation command. Not a task router. Use before npm i/pnpm add or writing a helper. Triggers: pakai library apa.
+  Per-stack platform-native cheatsheet and smallest validation command; use before adding deps or helpers. Not a task router. Triggers: npm i, pnpm add, pakai library apa.
 ---
 
 # Native-first

@@ -1,7 +1,7 @@
 ---
 name: gsap-core
 description: >-
-  Official GSAP core API: gsap.to/from/fromTo, easing, duration, stagger, defaults, gsap.matchMedia for responsive and reduced motion. Use for JS/DOM/SVG animation in any framework. Timelines, scroll, plugins, React, Vue/Svelte: sibling gsap-* skills.
+  GSAP core API for JS/DOM/SVG animation: gsap.to/from/fromTo, easing, stagger, defaults, gsap.matchMedia (responsive/reduced motion). Not timelines, ScrollTrigger, plugins, or framework hooks.
 license: MIT
 ---
 

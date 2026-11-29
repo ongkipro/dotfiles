@@ -1,7 +1,7 @@
 ---
 name: testing-engineering
 description: >-
-  Design, implement, review, and stabilize automated behavioral tests for Node/TypeScript systems: unit vs integration vs contract vs E2E, fixtures, flaky tests, CI failures. Not browser visual QA (ui-validation), perf (web-perf), or Actions YAML.
+  Node/TS behavioral testing: unit, integration, contract, E2E selection, fixtures, flaky/CI failures. Not browser visual QA (ui-validation), perf (web-perf), or Actions YAML (github-actions).
 ---
 
 # Testing Engineering

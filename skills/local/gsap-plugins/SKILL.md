@@ -1,7 +1,7 @@
 ---
 name: gsap-plugins
 description: >-
-  Official GSAP plugins: registration, ScrollTo, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG and physics plugins, CustomEase/Wiggle/Bounce, GSDevTools. Use for any GSAP plugin; ScrollTrigger has its own skill.
+  GSAP plugins: registration, ScrollTo, ScrollSmoother, Flip, Draggable, Inertia, Observer, SplitText, ScrambleText, SVG/physics, CustomEase/Wiggle/Bounce, GSDevTools. Not ScrollTrigger.
 license: MIT
 ---
 

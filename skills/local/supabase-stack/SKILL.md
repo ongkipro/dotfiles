@@ -1,7 +1,7 @@
 ---
 name: supabase-stack
 description: >-
-  Supabase on cloud or self-hosted Docker: Auth (@supabase/ssr), Postgres, RLS + pgTAP, declarative schemas, Storage, Realtime, Edge Functions, pgvector, pgmq, pg_cron, advisors. Not plain Postgres/Drizzle (postgres-drizzle) or Cloudflare D1.
+  Supabase (cloud/self-hosted): Auth (@supabase/ssr), RLS+pgTAP, declarative schemas, Storage, Realtime, Edge Functions, pgvector, pgmq, pg_cron, advisors. Not plain Postgres/Drizzle or D1.
 ---
 
 # Supabase Stack

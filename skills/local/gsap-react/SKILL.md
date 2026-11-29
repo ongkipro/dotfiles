@@ -1,7 +1,7 @@
 ---
 name: gsap-react
 description: >-
-  Official GSAP skill for React and Next.js: useGSAP hook, refs, gsap.context(), cleanup on unmount. Use for any GSAP animation in React; other frameworks use gsap-frameworks.
+  GSAP in React/Next.js: useGSAP hook, refs, gsap.context(), unmount cleanup. Not Vue/Svelte/other frameworks (gsap-frameworks).
 license: MIT
 ---
 

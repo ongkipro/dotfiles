@@ -1,7 +1,7 @@
 ---
 name: mermaid-diagram
 description: >-
-  Generate a Mermaid diagram (flowchart, ERD, sequence, C4, class, state, gantt, mindmap, timeline, git graph, architecture) from a description, codebase, or schema. Not architecture decisions (adr-record) or API contracts (openapi-spec).
+  Mermaid diagrams from code, schema, or prose: flowchart, ERD, sequence, C4, class, state, gantt, mindmap, timeline, git graph, architecture. Not ADRs (adr-record) or OpenAPI (openapi-spec).
 ---
 
 # Mermaid Diagram

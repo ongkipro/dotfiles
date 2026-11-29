@@ -1,7 +1,7 @@
 ---
 name: gsap-frameworks
 description: >-
-  Official GSAP skill for Vue, Nuxt, Svelte, SvelteKit, and other non-React frameworks: lifecycle hooks, scoped selectors, cleanup on unmount. For React use gsap-react.
+  GSAP in Vue, Nuxt, Svelte, SvelteKit, and non-React frameworks: lifecycle hooks, scoped cleanup. Not React (gsap-react).
 license: MIT
 ---
 

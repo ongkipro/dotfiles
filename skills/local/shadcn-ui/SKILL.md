@@ -1,7 +1,7 @@
 ---
 name: shadcn-ui
 description: >-
-  Add, compose, and customize shadcn/ui components through the official CLI in React projects (Next.js, Vite, React Router, TanStack Start, Astro islands): components.json, registries, forms, data tables, charts. Not workflow, IA, or browser proof.
+  Add/customize shadcn/ui components via CLI in React (Next.js, Vite, React Router, TanStack, Astro islands): components.json, registries, forms, tables, charts. Not workflow, IA, or browser QA.
 ---
 
 # shadcn/ui

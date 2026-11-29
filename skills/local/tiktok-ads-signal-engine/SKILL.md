@@ -1,7 +1,7 @@
 ---
 name: tiktok-ads-signal-engine
 description: >-
-  TikTok Ads conversion signals: Pixel + Events API v2, event_id dedup, Advanced Matching (SHA-256 email/phone), ttclid preservation, VBO/low-CPA signals, server-side purchase. Not Meta or Google signals. Triggers: tiktok pixel, events api v2, ttclid.
+  TikTok Ads signals: Pixel + Events API v2, event_id dedup, SHA-256 Advanced Matching, ttclid, VBO/server-side purchase. Not Meta or Google signals. Triggers: tiktok pixel, events api v2, ttclid.
 ---
 
 # TikTok Ads Signal Engine

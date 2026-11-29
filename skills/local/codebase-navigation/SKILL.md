@@ -1,7 +1,7 @@
 ---
 name: codebase-navigation
 description: >-
-  Trace cross-file calls, dependencies, and change impact with repository search or optional Graphify graphs. Not correctness review (testing-engineering), architecture decisions (adr-record), or shipped binary/bundle/HAR analysis (black-magic).
+  Trace cross-file calls, dependencies, and change impact via repo search or optional Graphify. Not test review (testing-engineering), ADRs (adr-record), or shipped binaries (black-magic).
 ---
 
 # Codebase Navigation

@@ -1,7 +1,7 @@
 ---
 name: gsap-scrolltrigger
 description: >-
-  Official GSAP ScrollTrigger: scroll-linked animation, pinning, scrub, triggers, parallax, pinned sections. Use for any scroll-driven animation; core tweens are gsap-core, sequencing is gsap-timeline.
+  GSAP ScrollTrigger: scroll-linked animation, pinning, scrub, triggers, parallax. Not core tweens (gsap-core) or timeline sequencing (gsap-timeline).
 license: MIT
 ---
 

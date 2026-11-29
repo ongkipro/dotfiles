@@ -1,7 +1,7 @@
 ---
 name: vps-deploy
 description: >-
-  Deploy and operate Node/Next.js/Astro SSR apps with PostgreSQL on an Ubuntu VPS via Coolify v4 or Docker Compose: health checks, zero-downtime deploys, workers/cron, backup/restore drills. Not provider console (vultr), Cloudflare, or schema.
+  Deploy Node/Next.js/Astro SSR + PostgreSQL on Ubuntu VPS (Coolify v4 or Docker Compose): health checks, zero-downtime, workers/cron, backup drills. Not Vultr console, Cloudflare, or DB.
 ---
 
 # VPS deploy: Coolify v4 or Docker Compose

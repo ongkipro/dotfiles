@@ -39,8 +39,12 @@ if python3 -c 'import yaml' 2>/dev/null; then
   out_vendored="$(SKILL_SOURCE="$TMP" "$CHECK" vendored 2>&1 || true)"
   case "$out_late" in *'boundary clause starts after character 240'*) ;;
     *) echo "skill-check-test: FAILED (late boundary not reported)"; exit 1 ;; esac
+  case "$out_late" in *'Codex truncates near 250'*) ;;
+    *) echo "skill-check-test: FAILED (over-245 Codex length warning not reported)"; exit 1 ;; esac
   case "$out_early" in *'boundary clause'*) echo "skill-check-test: FAILED (front-loaded boundary reported)"; exit 1 ;; esac
-  case "$out_vendored" in *'boundary clause'*) echo "skill-check-test: FAILED (vendored upstream text judged)"; exit 1 ;; esac
+  case "$out_early" in *'Codex truncates near 250'*) ;;
+    *) echo "skill-check-test: FAILED (over-245 length warning missed on front-loaded long description)"; exit 1 ;; esac
+  case "$out_vendored" in *'boundary clause'*|*'Codex truncates near 250'*) echo "skill-check-test: FAILED (vendored upstream text judged)"; exit 1 ;; esac
 fi
 rm -rf "$TMP/late" "$TMP/early" "$TMP/vendored"
 

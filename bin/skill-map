@@ -78,6 +78,9 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     "Infrastructure and runtime": (
         "vercel", "vultr", "vps-deploy",
     ),
+    "Operations and team": (
+        "dottask",
+    ),
 }
 
 FRONTMATTER = re.compile(r"\A---\s*\n(.*?)\n---", re.S)

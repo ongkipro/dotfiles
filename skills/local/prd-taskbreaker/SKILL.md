@@ -1,7 +1,7 @@
 ---
 name: prd-taskbreaker
 description: >-
-  Turn an idea or feature into PRD.md (goals, non-goals, EARS requirements) + TASKS.md (one task → one requirement, runnable Done-when), PLAN.md only if architectural. Not code, copy, diagrams, or rewriting a PRD. Triggers: buat PRD, pecah jadi task.
+  Feature/idea → PRD.md (goals, non-goals, EARS) + TASKS.md (1 task → 1 requirement, runnable Done-when), optional PLAN.md. Not code, copy, diagrams, or PRD rewrites. Triggers: buat PRD, pecah jadi task.
 ---
 
 # PRD Taskbreaker

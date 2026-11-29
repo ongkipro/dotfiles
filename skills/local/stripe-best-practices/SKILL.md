@@ -1,7 +1,7 @@
 ---
 name: stripe-best-practices
 description: >-
-  Stripe integration decisions: sandboxes vs test mode, Checkout Sessions vs PaymentIntents, Connect (Accounts v2), Billing, Stripe Tax, Treasury, Payment Element, deprecated-API migration, key/webhook/OAuth security. Use for any Stripe work.
+  Stripe integration: sandboxes vs test mode, Checkout vs PaymentIntents, Connect (Accounts v2), Billing, Tax, Treasury, Payment Element, API migrations, webhook/key/OAuth security.
 ---
 
 Latest Stripe API version: **2026-11-18.endive**. Always use the latest API version and SDK unless the user specifies otherwise.

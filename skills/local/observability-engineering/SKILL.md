@@ -1,7 +1,7 @@
 ---
 name: observability-engineering
 description: >-
-  Cross-stack observability contracts from operator decisions: structured events, OTel logs/metrics/traces, correlation, SLI/SLO/error budgets, alerts, async jobs, LLM telemetry. Not web performance (web-perf), vendor choice, or audit-log storage.
+  Observability contracts: structured events, OTel logs/metrics/traces, correlation, SLI/SLO/error budgets, alerts, async/LLM telemetry. Not web perf (web-perf), vendor picks, or audit logs.
 ---
 
 # Observability Engineering

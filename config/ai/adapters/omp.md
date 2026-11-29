@@ -1,10 +1,9 @@
 ## Runtime adapter — OMP
 
-- Runtime facts: OMP owns its config, profiles, models, providers, fallbacks, bundled agents, auth, sessions, and updates. Dotfiles never wraps `omp`, sets `PI_CONFIG_FILES`, or installs OMP config; the tracked role graph loads only via explicit `omp --config ~/dotfiles/config/omp/config.yml`. Native defaults never impose a required model, provider, or reasoning level; named models in older docs are examples.
-- Whether and how to orchestrate is yours to choose; the core's boundaries and evidence rules still apply.
-- New surfaces, material redesigns, reference-driven UI, or unsettled UX require `designer`/`vision` before visual edits. Small fixes in an accepted visual system may stay local and use proportional `ui-validation`. Pure data/API wiring is exempt; if a required visual role cannot start, surface the failure.
-- OMP native memory stays off; verified lessons return only through `ai-learn`.
-- No dotfiles hooks and no `bash.patterns` backstop exist in OMP: core Git and approval rules rely on your behavior alone.
+- Runtime facts: OMP owns config, profiles, models, providers, fallbacks, bundled agents, auth, sessions, and updates. Dotfiles never wraps `omp`, sets `PI_CONFIG_FILES`, or installs OMP config; the tracked role graph loads only via `omp --config ~/dotfiles/config/omp/config.yml`. Native defaults impose no required model/provider/reasoning level; named models in older docs are examples.
+- Orchestration is yours to choose; CORE boundaries, evidence rules, and `ui-validation` still apply. New surfaces, material redesigns, reference-driven UI, or unsettled UX require `designer`/`vision` first (surface failure if unavailable); pure data/API wiring is exempt.
+- OMP native memory stays off; verified lessons return only via `ai-learn`.
+- No dotfiles hooks or `bash.patterns` backstop exist in OMP: CORE Git and approval rules rely on behavior alone.
 
 ### OMP autonomous repository goals
 

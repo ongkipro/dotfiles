@@ -1,7 +1,7 @@
 ---
 name: development-spec-suite
 description: >-
-  Select, initialize, and audit a traceable multi-document spec pack (product, architecture, data, IAM, API, security, privacy, ops, UI). Not a PRD/TASKS-only request (prd-taskbreaker), a single contract, implementation, or legal conclusions.
+  Traceable multi-doc spec packs (product, architecture, data, IAM, API, security, privacy, ops, UI). Not PRD/TASKS-only (prd-taskbreaker), single contracts, implementation, or legal advice.
 ---
 
 # Adaptive Development Specification Suite

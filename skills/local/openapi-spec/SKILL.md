@@ -1,7 +1,7 @@
 ---
 name: openapi-spec
 description: >-
-  Generate, review, and validate an OpenAPI 3.1/3.2 spec from an endpoint description, codebase, or routes; feeds Redoc, Swagger UI, codegen. Not API implementation, auth design, or diagrams (mermaid-diagram). Triggers: buat openapi, api spec, swagger.
+  Write, review, or validate OpenAPI 3.1/3.2 specs from routes, code, or descriptions (Redoc/Swagger/codegen). Not API implementation, auth, or diagrams (mermaid-diagram). Triggers: buat openapi, api spec, swagger.
 ---
 
 # OpenAPI Spec

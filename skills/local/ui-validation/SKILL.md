@@ -1,7 +1,7 @@
 ---
 name: ui-validation
 description: >-
-  Prove a browser-visible change with the smallest real-browser evidence before calling UI done: Playwright or browser tool, narrow and wide viewports, keyboard, states, hydration, themes. Not visual direction (design-taste), admin IA, or perf.
+  Real-browser QA after UI edits (Playwright/browser tool): narrow/wide viewports, keyboard, states, hydration, themes. Not visual direction (design-taste), admin IA, or perf (web-perf).
 ---
 
 # UI Validation

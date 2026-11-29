@@ -1,7 +1,7 @@
 ---
 name: meta-ads-scout
 description: >-
-  Research competitor ads in the Meta Ad Library: official API first, public UI for manual review when the API lacks the market or category. Not campaign operations (meta-ads-cli) or tracking. Triggers: riset ads, cari iklan kompetitor, spy ads.
+  Competitor ad research in Meta Ad Library (official API first, public UI fallback). Not campaign ops (meta-ads-cli) or tracking. Triggers: riset ads, cari iklan kompetitor, spy ads.
 ---
 
 # Meta Ads Scout

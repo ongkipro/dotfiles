@@ -1,7 +1,7 @@
 ---
 name: lean-code-review
 description: >-
-  Review a diff (or, when asked, a repository) for unnecessary complexity and safe deletions: dead flexibility, duplicate helpers, speculative abstractions, avoidable deps, wrappers. Not correctness, security, perf, or a11y review. Findings only.
+  Review diffs (or repos when asked) for unnecessary complexity and safe deletions: dead code, duplicate helpers, wrappers, avoidable deps. Not correctness, security, perf, or a11y.
 ---
 
 # Lean Code Review

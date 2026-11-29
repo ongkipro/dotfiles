@@ -1,7 +1,7 @@
 ---
 name: dottask
 description: >-
-  Operate the dottask team app (tasks, projects, DAG flow, IDR cash/reimburse ledger) through the `dottask` CLI or stdio MCP. Sole write path for operational data; the Web App is read-only except personal PIN change. Triggers: dottask, catat expense, buat task, TSK-, TRX-.
+  Operate dottask (tasks, projects, DAG flow, IDR expense/reimburse ledger) via dottask CLI or MCP; sole operational write path. Not Web App edits. Triggers: dottask, catat expense, buat task, TSK-, TRX-.
 ---
 
 # dottask

@@ -1,7 +1,7 @@
 ---
 name: design-taste
 description: >-
-  Visual direction and critique for public web pages: company profiles, landing/sales pages, portals, docs, storefront visuals. Not admin UI (admin-dashboard), commerce behavior (storefront-ux), copy, or SEO. Triggers: bikin website, compro, redesign.
+  Public web visual direction and critique: company profiles, landing/sales pages, portals, docs, storefront visuals. Not admin-dashboard, storefront-ux, copy, or SEO. Triggers: bikin website, compro, redesign.
 ---
 
 # Design Taste — public frontend

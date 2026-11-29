@@ -134,6 +134,7 @@ PYCOUNT
 # between 247 and 251, so the guard uses 240 for margin. Vendored skills
 # (.source) are upstream text and are not judged.
 CODEX_DESCRIPTION_CUT=240
+CODEX_DESCRIPTION_MAX=245
 boundary_after_cut() {
   [ "$yaml_available" -eq 1 ] || return 1
   [ -e "$(dirname "$1")/.source" ] && return 1
@@ -155,14 +156,18 @@ for dir in "${skills[@]}"; do
   folder="$(basename "$dir")"
   name="$(frontmatter_value name "$file" | tr -d '\r')"
   description="$(frontmatter_value description "$file" | tr -d '\r')"
-  description_chars=$((description_chars + $(description_length "$file" "${#description}")))
+  desc_len="$(description_length "$file" "${#description}")"
+  description_chars=$((description_chars + desc_len))
 
   [ -n "$name" ] || bad "$folder: missing frontmatter name"
   [ -n "$description" ] || bad "$folder: missing frontmatter description"
   case "$description" in
     Describe\ what*|Describe\ exactly*|TODO*) bad "$folder: placeholder description is still active" ;;
   esac
-  [ "${#description}" -le "$DESCRIPTION_MAX" ] || wrn "$folder: description is ${#description} characters; guideline is ~$DESCRIPTION_MAX"
+  [ "$desc_len" -le "$DESCRIPTION_MAX" ] || wrn "$folder: description is $desc_len characters; guideline is ~$DESCRIPTION_MAX"
+  if [ ! -e "$dir/.source" ] && [ "$desc_len" -gt "$CODEX_DESCRIPTION_MAX" ]; then
+    wrn "$folder: description is $desc_len characters (>$CODEX_DESCRIPTION_MAX); Codex truncates near 250, which may cut trailing triggers or boundaries"
+  fi
   if boundary_after_cut "$file"; then
     wrn "$folder: its boundary clause starts after character $CODEX_DESCRIPTION_CUT, where Codex cuts descriptions; move it forward"
   fi

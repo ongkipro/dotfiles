@@ -1,7 +1,7 @@
 ---
 name: cloudflare
 description: >-
-  Cloudflare entry point: choose and use products (Pages, KV, D1, R2, Workers AI, Vectorize, AI Gateway, Queues, Tunnel, WAF, Terraform). Not sibling-owned work: Worker code, wrangler, durable-objects, agents-sdk, sandbox-*, cloudflare-one*, email.
+  Cloudflare product choice/usage: Pages, KV, D1, R2, Workers AI, Vectorize, AI Gateway, Queues, Tunnel, WAF, Terraform. Not Worker code, wrangler, durable-objects, agents-sdk, sandbox-*, email, ZTNA.
 ---
 
 # Discover and build with Cloudflare

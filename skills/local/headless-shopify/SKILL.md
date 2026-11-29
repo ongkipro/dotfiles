@@ -1,7 +1,7 @@
 ---
 name: headless-shopify
 description: >-
-  Architect, migrate, or audit Shopify headless storefronts (Storefront API, Hydrogen, custom): suitability, domain split, API/token boundaries, CMS/policy parity, cart/checkout, Markets, caching. Not Hydrogen code, store CLI, or Liquid themes.
+  Shopify headless architecture, migration, or audit: suitability, domain split, Storefront API/tokens, CMS/policy parity, cart/checkout, Markets, caching. Not Hydrogen code, CLI, or Liquid.
 ---
 
 # Shopify Headless Storefront Architecture

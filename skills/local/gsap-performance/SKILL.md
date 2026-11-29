@@ -1,6 +1,7 @@
 ---
 name: gsap-performance
-description: Official GSAP skill for performance — prefer transforms, avoid layout thrashing, will-change, batching. Use when optimizing GSAP animations, reducing jank, or when the user asks about animation performance, FPS, or smooth 60fps.
+description: >-
+  Optimize GSAP animation performance (60fps, jank, FPS): GPU transforms, avoiding layout thrashing, will-change, batching. Not basic tween syntax.
 license: MIT
 ---
 

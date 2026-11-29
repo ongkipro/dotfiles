@@ -1,7 +1,7 @@
 ---
 name: github-actions
 description: >-
-  Engineer and review GitHub Actions workflows and run evidence: triggers, permissions, SHA pinning, matrices, reusable workflows, caches, artifacts, secrets, OIDC, fork safety, failed jobs. Not deploy execution, test strategy, or non-GitHub CI.
+  GitHub Actions workflows and failed runs: triggers, permissions, SHA pinning, matrices, reusable workflows, caches, artifacts, secrets, OIDC, fork safety. Not deploys, test strategy, or other CI.
 ---
 
 # GitHub Actions

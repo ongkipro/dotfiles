@@ -1,7 +1,7 @@
 ---
 name: web-perf
 description: >-
-  Audit, diagnose, or optimize page load and interaction performance: Core Web Vitals, Lighthouse, traces, network, bundles; Chrome DevTools MCP preferred, static audit otherwise. Not UI behavior QA (ui-validation) or visual design (design-taste).
+  Page load/interaction perf: Core Web Vitals, Lighthouse, traces, network, bundles (Chrome DevTools MCP first, else static). Not UI QA (ui-validation) or visual design (design-taste).
 ---
 
 # Web Performance Audit

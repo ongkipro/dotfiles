@@ -1,7 +1,7 @@
 ---
 name: nextjs-development
 description: >-
-  Next.js App Router architecture and implementation: routes, layouts, Server/Client Components, caching, Route Handlers, Server Actions, forms, metadata, streaming, runtime. Not React tutorials, visual design, SEO, tests, AppSec, or Vercel infra.
+  Next.js App Router: routes, layouts, Server/Client Components, caching, Route Handlers, Server Actions, forms, metadata, streaming. Not React basics, visual design, SEO, tests, AppSec, or Vercel ops.
 ---
 
 # Next.js Development

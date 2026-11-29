@@ -1,7 +1,7 @@
 ---
 name: hydrogen-headless-tracking
 description: >-
-  Consent-aware analytics and ad signals for Shopify Hydrogen: Hydrogen analytics, Web Pixels, cart-to-checkout attribution, provider browser/server events, purchase webhook evidence. Not storefront UI, SEO, or pixel config changes without approval.
+  Consent-aware Shopify Hydrogen tracking: Hydrogen analytics, Web Pixels, cart-to-checkout attribution, browser/server events, purchase webhooks. Not UI, SEO, or unapproved pixel config changes.
 ---
 
 # Shopify Hydrogen Headless Tracking & Signal Engine

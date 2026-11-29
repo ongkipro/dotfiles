@@ -1,7 +1,7 @@
 ---
 name: vercel
 description: >-
-  Deploy, configure, inspect, and manage Vercel projects via the CLI and git integration: linking, preview/production deploys, env vars, domains, logs, edge config, crons. Not Next.js code (nextjs-development), Actions YAML (github-actions), or VPS.
+  Vercel projects via CLI/git: linking, preview/prod deploys, env vars, domains, logs, edge config, crons. Not Next.js code (nextjs-development), Actions YAML (github-actions), or VPS.
 ---
 
 # Vercel

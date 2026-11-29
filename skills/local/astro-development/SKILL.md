@@ -1,7 +1,7 @@
 ---
 name: astro-development
 description: >-
-  Astro architecture and implementation: pages, content collections, islands, Actions, endpoints, middleware, adapters, static vs on-demand, Cloudflare deploy, Astro CLI. Not native-feature questions (native-first), SEO strategy, or visual direction.
+  Astro pages, content collections, islands, Actions, endpoints, middleware, adapters, SSR/static, Cloudflare deploy, CLI. Not native-first checks, SEO strategy (seo-website-builder), or visual design.
 ---
 
 # Astro Development
