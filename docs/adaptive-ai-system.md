@@ -131,7 +131,7 @@ Codex trust still requires its interactive `/hooks` flow. Pi instruction injecti
 must be checked in the calling shell. No command here prints credentials or
 resets native provider/session/model state.
 
-`dev-ready [--runtime auto|claude|codex|agy|pi|omp] [repo]` retains positional
+`dev-ready [--runtime auto|claude|codex|agy|pi|omp|devin] [repo]` retains positional
 repository usage. Auto uses supported native markers or exactly one discovered
 CLI. Conflicting markers or several possible CLIs produce an explicit advisory
 unknown; select a runtime instead of guessing.

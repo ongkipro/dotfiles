@@ -14,7 +14,7 @@ fails=0
 expect() { # expect <name> <expected-substring> <dir> [env-prefix...]
   local name="$1" want="$2" dir="$3"; shift 3
   local out
-  out="$(env -u CODEX_THREAD_ID -u CLAUDECODE DEV_READY_CLAUDE="$TMP/no-claude" DEV_READY_CODEX="$TMP/no-codex" DEV_READY_AGY="$TMP/no-agy" DEV_READY_PI="$TMP/no-pi" DOTFILES_DIR="${DOT_OK:-$ROOT}" DEV_READY_OMP="${OMP_OK:-omp}" DEV_READY_LEDGER="${LEDGER_OK:-$ROOT/bin/delivery-ledger}" "$@" "$DR" --runtime "${RUNTIME_OK:-omp}" "$dir" 2>&1)"
+  out="$(env -u CODEX_THREAD_ID -u CLAUDECODE DEV_READY_CLAUDE="$TMP/no-claude" DEV_READY_CODEX="$TMP/no-codex" DEV_READY_AGY="$TMP/no-agy" DEV_READY_PI="$TMP/no-pi" DEV_READY_DEVIN="$TMP/no-devin" DOTFILES_DIR="${DOT_OK:-$ROOT}" DEV_READY_OMP="${OMP_OK:-omp}" DEV_READY_LEDGER="${LEDGER_OK:-$ROOT/bin/delivery-ledger}" "$@" "$DR" --runtime "${RUNTIME_OK:-omp}" "$dir" 2>&1)"
   if printf '%s' "$out" | grep -qF -- "$want"; then
     printf '  ok   %s\n' "$name"
   else
@@ -242,6 +242,21 @@ fi
 printf '#!/bin/sh\nexec sleep 30\n' > "$TMP/hung-codex"; chmod +x "$TMP/hung-codex"
 RUNTIME_OK=codex expect "native version probe is bounded" \
   "--version failed, timed out or returned no version" "$TMP/good" "DEV_READY_CODEX=$TMP/hung-codex"
+
+# Devin CLI parity (6th runtime): explicit selection, missing executable, and native paths.
+printf '#!/bin/sh\necho devin-fixture\n' > "$TMP/devin-ok"; chmod +x "$TMP/devin-ok"
+DEVINHOME="$TMP/devinhome"
+mkdir -p "$DEVINHOME/.config/devin/skills/example"
+printf 'rules\n' > "$DEVINHOME/.config/devin/AGENTS.md"
+printf 'name: example\n' > "$DEVINHOME/.config/devin/skills/example/SKILL.md"
+RUNTIME_OK=devin expect "explicit Devin succeeds without OMP" \
+  "PROJECT READY" "$TMP/good" "HOME=$DEVINHOME" "DEV_READY_DEVIN=$TMP/devin-ok" "DEV_READY_OMP=$TMP/no-omp"
+RUNTIME_OK=devin expect "Devin checks ~/.config/devin/AGENTS.md" \
+  "runtime instructions: PASS" "$TMP/good" "HOME=$DEVINHOME" "DEV_READY_DEVIN=$TMP/devin-ok"
+RUNTIME_OK=devin expect "Devin checks ~/.config/devin/skills" \
+  "runtime skill discovery: PASS" "$TMP/good" "HOME=$DEVINHOME" "DEV_READY_DEVIN=$TMP/devin-ok"
+RUNTIME_OK=devin expect "missing explicit Devin blocks executable" \
+  "runtime executable: BLOCKED" "$TMP/good"
 
 echo
 [ "$fails" -eq 0 ] && { echo "dev-ready-test: all cases hold"; exit 0; }

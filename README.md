@@ -92,7 +92,7 @@ cd ~/dotfiles && git checkout home/profile && sed -i '/^# Added by Antigravity C
 gh auth login && gh auth setup-git
 ssh-keygen -t ed25519 -C "$(hostname)" && gh ssh-key add ~/.ssh/id_ed25519.pub --title "$(hostname)"
 claude && codex login && agy    # inside Codex, run /hooks to trust definitions
-ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && skill-update && ai-mcp-sync
+ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && ai-hooks-install --runtime agy && skill-update && ai-mcp-sync
 ai-doctor && ai-policy-lint && device-register
 ```
 
@@ -151,7 +151,7 @@ Every runtime retains independent login, provider config, and session ownership.
 |---|---|---|---|---|
 | **Claude Code** (`claude`) | `~/.claude/CLAUDE.md` | `~/.claude/skills/<skill>` *(preserves `synced/`)* | `~/.claude.json` | Wired (`PreToolUse`, `UserPromptSubmit`, `SessionStart`) |
 | **Codex CLI** (`codex`) | `~/.codex/AGENTS.md` | `~/.codex/skills/<skill>` *(preserves `.system`)* | `~/.codex/config.toml` | Wired (`~/.codex/hooks.json`; requires `/hooks` trust) |
-| **Antigravity** (`agy`) | `~/.gemini/GEMINI.md` | `~/.gemini/config/skills` *(dir link)* | `~/.gemini/config/mcp_config.json` | Policy-enforced (`CORE.md`) |
+| **Antigravity** (`agy`) | `~/.gemini/GEMINI.md` | `~/.gemini/config/skills` *(dir link)* | `~/.gemini/config/mcp_config.json` | Wired (`~/.gemini/config/hooks.json`: `git-guard`) |
 | **OMP** (`omp`) | `~/.omp/agent/AGENTS.md` | `~/.omp/agent/skills` *(dir link)* | `~/.omp/agent/mcp.json` | Policy-enforced (upstream-native config untouched) |
 | **Pi** (`pi`) | `pi()` wrapper → `context/pi.md` | `~/.pi/agent/skills` *(dir link)* | `~/.pi/agent/mcp.json` | Policy-enforced (`CORE.md`) |
 | **Devin CLI** (`devin`) | `~/.config/devin/AGENTS.md` | `~/.config/devin/skills` *(dir link)* | `~/.config/devin/mcp_config.json` | Policy-enforced (`read_config_from.claude: false`) |
@@ -166,7 +166,7 @@ Interactive shells run a background `dotsync autopull` (ff-only, clean `main`, t
 # Sync & health
 dotsync pull                    # ff-only pull + ai-memory-link + skill-update + ai-mcp-sync
 ai-doctor                       # read-only check of symlinks, contexts, hooks, skills, MCP
-dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|pi|omp
+dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|pi|omp|devin
 
 # Discovery, learning & recall
 system-map --find <terms>       # search sitemap, project memory, and 79 skills (--json for agents)
@@ -244,7 +244,7 @@ Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · 
 3. **`git push` fails with `"could not read Username"`:**
    `gh auth login && gh auth setup-git`
 4. **Context, skill, hook, or MCP drift after a pull or new CLI install:**
-   `ai-memory-link && skill-update && ai-mcp-sync && ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && ai-doctor` *(re-trust Codex definitions via `/hooks`)*.
+   `ai-memory-link && skill-update && ai-mcp-sync && ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && ai-hooks-install --runtime agy && ai-doctor` *(re-trust Codex definitions via `/hooks`)*.
 5. **Wrong commit email inside one repo:**
    `git config --local --unset user.email` *(local repo config overrides `~/.gitconfig`)*.
 6. **Global npm CLIs missing after a Node pin upgrade in `mise`:**

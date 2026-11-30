@@ -192,9 +192,11 @@ working tree is this repository.
   only which memory files were routed and their byte counts, and fails open.
   Claude Code and Codex share the canonical hooks; Codex wiring uses
   `ai-hooks-install --runtime codex`. Codex also requires trusting each exact
-  hook definition through `/hooks` in an interactive session. `ai-doctor`
-  verifies wiring, not trust or actual execution. Antigravity, Pi, and OMP
-  rely on the Git rules in `CORE.md` alone.
+  hook definition through `/hooks` in an interactive session. Antigravity (`agy`)
+  wires `hooks/git-guard.sh` (`PreToolUse` on `run_command`) into
+  `~/.gemini/config/hooks.json` via `ai-hooks-install --runtime agy`. `ai-doctor`
+  verifies wiring, not trust or actual execution. OMP, Pi, and Devin rely on the
+  Git rules in `CORE.md` alone.
 
 ## Learning loop
 

@@ -206,9 +206,10 @@ for dst in ~/.local/bin/*; do
   case "$target" in "$DOT/bin/"*) [ -e "$target" ] || { unlink "$dst"; echo "   pruned stale command link: $dst"; } ;; esac
 done
 
-echo "==> Wire canonical Claude Code and Codex hooks..."
+echo "==> Wire canonical Claude Code, Codex, and Antigravity hooks..."
 "$HOME/.local/bin/ai-hooks-install" --runtime claude --settings "$HOME/.claude/settings.json"
 "$HOME/.local/bin/ai-hooks-install" --runtime codex --settings "$HOME/.codex/hooks.json"
+"$HOME/.local/bin/ai-hooks-install" --runtime agy --settings "$HOME/.gemini/config/hooks.json"
 # ~/.claude is THE profile; ~/.claude-accounts/* is retired and must not be recreated
 # (retire_claude_account_profiles above reports any survivor). It is still wired here
 # deliberately: on a device where such a profile lingers, an unguarded one is worse than

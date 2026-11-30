@@ -62,7 +62,7 @@
     <rect x="0" y="140" width="284" height="58" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
     <rect x="12" y="152" width="4" height="34" rx="2" fill="#8250df"/>
     <text x="26" y="166" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#1f2328">ai-hooks-install · ai-mcp-sync</text>
-    <text x="26" y="184" font-size="11.5" fill="#59636e">Wires Claude/Codex hooks &amp; 4 MCPs</text>
+    <text x="26" y="184" font-size="11.5" fill="#59636e">Wires Claude/Codex/agy hooks &amp; 4 MCPs</text>
 
     <rect x="0" y="212" width="284" height="72" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-opacity="0.45" stroke-width="1"/>
     <text x="14" y="236" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#0969da">dotsync autopull</text>

@@ -108,5 +108,32 @@ got=$(printf '%s' '{"turn_id":"x","tool_name":"Bash","tool_input":{"command":"gi
 out=$(printf '%s' 'git status' | jq -Rc '{tool_name:"Bash",tool_input:{command:.}}' | AI_HOOK_RUNTIME=codex "$guard")
 [ -z "$out" ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  codex mode spoke on a safe command" >&2; }
 
+# Antigravity (agy) uses toolCall.args.CommandLine on stdin and requires top-level
+# {"decision": "allow"|"deny"|"force_ask"} JSON on every exit path.
+for cmd in 'git status' 'git push origin main'; do
+  got=$(printf '%s' "$cmd" | jq -Rc '{hookEventName:"PreToolUse",toolCall:{name:"run_command",args:{CommandLine:.}}}' | AI_HOOK_RUNTIME=agy "$guard" | jq -r '.decision')
+  [ "$got" = allow ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL  agy safe want=allow got=%s  %s\n' "$got" "$cmd" >&2; }
+done
+for cmd in 'git push --force' 'git commit --amend'; do
+  got=$(printf '%s' "$cmd" | jq -Rc '{hookEventName:"PreToolUse",toolCall:{name:"run_command",args:{CommandLine:.}}}' | AI_HOOK_RUNTIME=agy "$guard" | jq -r '.decision')
+  [ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL  agy deny want=deny got=%s  %s\n' "$got" "$cmd" >&2; }
+done
+for cmd in 'git push --mirror' 'git push origin :old' 'git push origin +main'; do
+  got=$(printf '%s' "$cmd" | jq -Rc '{hookEventName:"PreToolUse",toolCall:{name:"run_command",args:{CommandLine:.}}}' | AI_HOOK_RUNTIME=agy "$guard" | jq -r '.decision')
+  [ "$got" = force_ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL  agy ask want=force_ask got=%s  %s\n' "$got" "$cmd" >&2; }
+done
+# Auto-detect agy from toolCall payload even when AI_HOOK_RUNTIME is unset.
+got=$(printf '%s' 'git push --mirror' | jq -Rc '{hookEventName:"PreToolUse",toolCall:{name:"run_command",args:{CommandLine:.}}}' | "$guard" | jq -r '.decision')
+[ "$got" = force_ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  agy payload without AI_HOOK_RUNTIME got $got" >&2; }
+got=$(printf '%s' 'git status' | jq -Rc '{hookEventName:"PreToolUse",toolCall:{name:"run_command",args:{CommandLine:.}}}' | "$guard" | jq -r '.decision')
+[ "$got" = allow ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  agy safe payload without AI_HOOK_RUNTIME got $got" >&2; }
+# Empty payload under AI_HOOK_RUNTIME=agy must still emit allow JSON (empty stdout fails protojson).
+got=$(printf '' | AI_HOOK_RUNTIME=agy "$guard" | jq -r '.decision')
+[ "$got" = allow ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  empty agy payload got $got" >&2; }
+# Unparseable payload (no jq, no python3) under agy must force_ask, not fail open or emit Claude shape.
+NOPARSE="$(mktemp -d)"; ln -s "$(command -v cat)" "$NOPARSE/cat"
+got=$(printf '%s' '{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"git push --force"}}}' | env PATH="$NOPARSE" AI_HOOK_RUNTIME=agy /bin/bash "$guard" | jq -r '.decision'); rm -rf "$NOPARSE"
+[ "$got" = force_ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  unparseable agy payload got $got" >&2; }
+
 printf 'git-guard: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

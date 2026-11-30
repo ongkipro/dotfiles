@@ -12,19 +12,19 @@
 # Read-only. It repairs nothing and installs nothing. A blocker here is a
 # precise instruction to the caller, never a reason to proceed anyway.
 #
-# Usage: dev-ready [--runtime auto|claude|codex|agy|pi|omp] [REPO]
+# Usage: dev-ready [--runtime auto|claude|codex|agy|pi|omp|devin] [REPO]
 set -uo pipefail
 
 runtime=auto; repo_arg=.; repo_seen=0
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --runtime) [ "$#" -ge 2 ] || { echo 'dev-ready: --runtime needs a value'; exit 2; }; runtime="$2"; shift 2 ;;
-    --help|-h) echo 'Usage: dev-ready [--runtime auto|claude|codex|agy|pi|omp] [REPO]'; exit 0 ;;
+    --help|-h) echo 'Usage: dev-ready [--runtime auto|claude|codex|agy|pi|omp|devin] [REPO]'; exit 0 ;;
     --*) echo "dev-ready: unknown option: $1"; exit 2 ;;
     *) [ "$repo_seen" -eq 0 ] || { echo 'dev-ready: only one repository allowed'; exit 2; }; repo_arg="$1"; repo_seen=1; shift ;;
   esac
 done
-case "$runtime" in auto|claude|codex|agy|pi|omp) ;; *) echo "dev-ready: unsupported runtime: $runtime"; exit 2 ;; esac
+case "$runtime" in auto|claude|codex|agy|pi|omp|devin) ;; *) echo "dev-ready: unsupported runtime: $runtime"; exit 2 ;; esac
 REPO="$(cd "$repo_arg" 2>/dev/null && pwd -P)" || { echo "dev-ready: no such directory: $repo_arg"; exit 2; }
 ROOT="${DOTFILES_DIR:-$HOME/dotfiles}"
 # One definition of the toolchain path, shared with every other owned command.
@@ -84,6 +84,7 @@ runtime_cmd() {
     agy) printf '%s' "${DEV_READY_AGY:-agy}" ;;
     pi) printf '%s' "${DEV_READY_PI:-pi}" ;;
     omp) printf '%s' "${DEV_READY_OMP:-omp}" ;;
+    devin) printf '%s' "${DEV_READY_DEVIN:-devin}" ;;
   esac
 }
 # All native probes have a deadline; never spawn inference or inspect auth/session
@@ -109,7 +110,7 @@ if [ "$runtime" = auto ]; then
     runtime=unknown
   else
     available=()
-    for candidate in claude codex agy pi omp; do
+    for candidate in claude codex agy pi omp devin; do
       type -P "$(runtime_cmd "$candidate")" >/dev/null 2>&1 && available+=("$candidate")
     done
     if [ "${#available[@]}" -eq 1 ]; then runtime="${available[0]}"; else runtime=unknown; fi
@@ -135,6 +136,7 @@ else
     agy) instruction="$HOME/.gemini/GEMINI.md"; native_skills="$HOME/.gemini/config/skills" ;;
     pi) instruction="$ROOT/config/ai/context/pi.md"; native_skills="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/skills" ;;
     omp) native_dir="${PI_CODING_AGENT_DIR:-$HOME/.omp/agent}"; instruction="$native_dir/AGENTS.md"; native_skills="$native_dir/skills" ;;
+    devin) native_dir="${DEVIN_CONFIG_DIR:-$HOME/.config/devin}"; instruction="$native_dir/AGENTS.md"; native_skills="$native_dir/skills" ;;
   esac
   if [ -s "$instruction" ]; then
     pass "runtime instructions" "file exists; consumption unverified"

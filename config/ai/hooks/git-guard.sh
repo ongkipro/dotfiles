@@ -17,7 +17,22 @@
 # upgrade path is a real shell parser, which is not worth the cost here.
 set -u
 
+allow_pass() {
+  if [ "${AI_HOOK_RUNTIME:-claude}" = agy ]; then
+    printf '{"decision":"allow"}\n'
+  fi
+  exit 0
+}
+
 decide() { # <allow|deny|ask> <reason>
+  # Antigravity (agy) expects top-level {"decision": "allow"|"deny"|"force_ask", "reason": "..."}.
+  # force_ask always prompts even when "Always Allow" is cached.
+  if [ "${AI_HOOK_RUNTIME:-claude}" = agy ]; then
+    local agy_dec="$1"
+    [ "$agy_dec" = ask ] && agy_dec="force_ask"
+    printf '{"decision":"%s","reason":"%s"}\n' "$agy_dec" "$2"
+    exit 0
+  fi
   # Codex cannot ask: an "ask" there fails the hook and the command RUNS
   # (TASK-106). Fail closed instead and tell the user to run it themselves.
   if [ "$1" = ask ] && [ "${AI_HOOK_RUNTIME:-claude}" = codex ]; then
@@ -40,15 +55,18 @@ decide() { # <allow|deny|ask> <reason>
 # git command is loud and annoying, which is the point: a security control that
 # cannot run should be visible, not absent.
 payload=$(cat)
-[ -n "$payload" ] || exit 0
-# Codex payloads carry `turn_id`; detect Codex from the payload too, so a lost
-# AI_HOOK_RUNTIME cannot turn a Codex "ask" back into a fail-open.
-case "$payload" in *'"turn_id"'*) AI_HOOK_RUNTIME=codex ;; esac
+[ -n "$payload" ] || allow_pass
+# Codex payloads carry `turn_id`; Antigravity payloads carry `toolCall`.
+# Detect both from the payload too, so a lost AI_HOOK_RUNTIME cannot misroute decisions.
+case "$payload" in
+  *'"turn_id"'*) AI_HOOK_RUNTIME=codex ;;
+  *'"toolCall"'*) AI_HOOK_RUNTIME=agy ;;
+esac
 
 cmd=""
 parsed=0
 if command -v jq >/dev/null 2>&1 \
-  && cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // ""' 2>/dev/null); then
+  && cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // .toolCall.args.CommandLine // ""' 2>/dev/null); then
   parsed=1
 fi
 # A jq that is present but broken must not count as a successful read — that was
@@ -56,13 +74,14 @@ fi
 # reader did not return cleanly.
 if [ "$parsed" -eq 0 ] && command -v python3 >/dev/null 2>&1 \
   && cmd=$(printf '%s' "$payload" | python3 -c 'import json,sys
-print(json.load(sys.stdin).get("tool_input", {}).get("command", "") or "")' 2>/dev/null); then
+d = json.load(sys.stdin)
+print((d.get("tool_input") or {}).get("command") or ((d.get("toolCall") or {}).get("args") or {}).get("CommandLine") or "")' 2>/dev/null); then
   parsed=1
 fi
 if [ "$parsed" -eq 0 ]; then
   decide ask "git-guard could not read the hook payload: no working jq or python3, so destructive-git protection is OFF on this machine. Verify the command yourself."
 fi
-[ -n "$cmd" ] || exit 0
+[ -n "$cmd" ] || allow_pass
 
 # Drop heredoc bodies first: a commit message that *describes* a forbidden
 # command (`git commit -F - <<'EOF' ... git push --force ... EOF`) is data, not
@@ -157,4 +176,4 @@ done <<EOF
 $segments
 EOF
 
-exit 0
+allow_pass

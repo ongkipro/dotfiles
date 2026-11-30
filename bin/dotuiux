@@ -673,6 +673,11 @@ async function pageCollect(o) {
   const f = { width: vw, height: vh, viewportMeta: ((m) => m.length ? m : null)([...document.querySelectorAll('meta[name="viewport" i]')].map((e) => e.content).filter(Boolean)) };
 
   // 1. Motion, at scroll 0 before anything else moves the page.
+  // Headless software compositing under load (e.g. macOS CI at the first 360px viewport)
+  // can finish `load` before flushing the buffered largest-contentful-paint entry.
+  for (let w = 0; !rec.lcp && w < 8; w++) {
+    await new Promise((r) => requestAnimationFrame(() => setTimeout(r, 40)));
+  }
   const lcpEl = rec.lcp && rec.lcp.element;
   if (lcpEl) {
     const HIDES = /^(opacity|clip-path|clipPath|visibility)$/;

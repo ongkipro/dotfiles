@@ -64,11 +64,11 @@ Each line answers one question with the page that owns it.
 
 ## 1. System Topology Overview
 
-The `dotfiles` repository shares developer configuration, AI policy, owned skills, and verified tooling across Linux and macOS. Native adapters connect **Claude Code**, **Codex**, **Antigravity `agy`**, **OMP**, and **Pi**; each runtime keeps ownership of its execution and provider configuration.
+The `dotfiles` repository shares developer configuration, AI policy, owned skills, and verified tooling across Linux and macOS. Native adapters connect **Claude Code**, **Codex**, **Antigravity `agy`**, **OMP**, **Pi**, and **Devin CLI**; each runtime keeps ownership of its execution and provider configuration.
 
 ```mermaid
 graph TD
-    Kernel["Shared Policy<br/><code>config/ai/CORE.md</code>"] --> Runtimes["AI CLI Runtimes<br/>Claude · Codex · Antigravity · OMP · Pi"]
+    Kernel["Shared Policy<br/><code>config/ai/CORE.md</code>"] --> Runtimes["AI CLI Runtimes<br/>Claude · Codex · Antigravity · OMP · Pi · Devin"]
     Kernel --> Memory["Durable Memory<br/><code>config/ai/memory/</code>"]
     Kernel --> ProjectMemory["Project Memory<br/><code>config/ai/project-memory/</code>"]
     Kernel --> Skills["Owned Skills Registry<br/><code>skills/local/</code>"]
@@ -100,7 +100,7 @@ Rules that hold by absence; the code rarely states them.
 - Each collection has one index; no second list of the same members exists.
 - Recall and harvest are advisory: they cite and propose, never apply canonical changes.
 - Each runtime keeps its own execution and provider configuration; the shared core only sets policy.
-- Canonical hooks are wired for Claude Code and Codex; Codex also requires trust of the exact definitions. Antigravity, Pi, and OMP rely on policy text.
+- Canonical hooks are wired for Claude Code, Codex, and Antigravity (`agy` — `git-guard`); Codex also requires trust of the exact definitions. OMP, Pi, and Devin rely on policy text.
 
 ### Inventory
 
@@ -141,7 +141,7 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Section | Directory / File | Description & Function | Target Audience / Consumer |
 |---|---|---|---|
 | **Core Kernel** | [`config/ai/CORE.md`](../config/ai/CORE.md) | Canonical cross-CLI operating rules, approval gates, coding standards. | All AI CLIs & Developers |
-| **CLI Adapters** | [`config/ai/adapters/`](../config/ai/adapters) | Runtime-specific context adapters (`claude`, `codex`, `antigravity`, `omp`, `pi`). | AI CLI Runtimes |
+| **CLI Adapters** | [`config/ai/adapters/`](../config/ai/adapters) | Runtime-specific context adapters (`claude`, `codex`, `antigravity`, `omp`, `pi`, `devin`). | AI CLI Runtimes |
 | **Durable Memory** | [`config/ai/memory/`](../config/ai/memory) | Cross-session, durable operational facts. | `ai-memory-access`, AI sessions |
 | **Project Memory** | [`config/ai/project-memory/`](../config/ai/project-memory) | Project reference documents indexed by [`MEMORY.md`](../config/ai/project-memory/MEMORY.md); a file count is not a count of client systems. | On-demand context retrieval |
 | **Kelola Memory** | [`config/ai/project-memory-kelola/`](../config/ai/project-memory-kelola) | Specialized knowledge pack for Kelola HRIS infrastructure. | Kelola deployment & maintenance |
@@ -176,7 +176,7 @@ Central repository for AI behavior, context distribution, and safety guards.
 - [`config/ai/memory-hygiene.json`](../config/ai/memory-hygiene.json):
   **Function:** Memory budget, scope, privacy-marker, stale-claim, authority, and duplicate/conflict rules; link and secret checks have separate owners.
 - [`config/ai/claude-hooks.json`](../config/ai/claude-hooks.json):
-  **Function:** Canonical Claude Code hook declarations, adapted for Codex by `ai-hooks-install`: `PreToolUse` git-guard, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore.
+  **Function:** Canonical Claude Code hook declarations, adapted for Codex and Antigravity (`agy` `git-guard`) by `ai-hooks-install`: `PreToolUse` git-guard, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore.
 - [`config/ai/claude-home-memory/MEMORY.md`](../config/ai/claude-home-memory/MEMORY.md):
   **Function:** Read-only bootstrap for Claude sessions started at `$HOME` to prevent accidental auto-memory clutter in dotfiles.
 
@@ -427,7 +427,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-memory-mcp`](../bin/ai-memory-mcp) (+ [`test`](../bin/ai-memory-mcp-test)): Read-only MCP stdio server exposing `memory_route` and `memory_recall` across all MCP-capable AI CLIs.
 - [`ai-memory-route`](../bin/ai-memory-route) (+ [`test`](../bin/ai-memory-route-test)): Selects scoped memory references using prompt/path triggers and file/byte budgets.
 - [`ai-skill-evolution`](../bin/ai-skill-evolution) (+ [`test`](../bin/ai-skill-evolution-test)): Reports advisory recurring-pattern candidates for skill improvement; it does not promote or rewrite skills automatically.
-- [`ai-hooks-install`](../bin/ai-hooks-install) (+ [`test`](../bin/ai-hooks-install-test)): Installs and checks canonical Claude Code and Codex hooks; native Codex trust remains an interactive runtime step.
+- [`ai-hooks-install`](../bin/ai-hooks-install) (+ [`test`](../bin/ai-hooks-install-test)): Installs and checks canonical Claude Code, Codex, and Antigravity (`agy` `git-guard`) hooks; native Codex trust remains an interactive runtime step.
 - [`ai-mcp-sync`](../bin/ai-mcp-sync) (+ [`test`](../bin/ai-mcp-sync-test)): Synchronizes and checks global MCP servers across AI CLI runtimes.
 - [`ai-ask`](../bin/ai-ask) (+ [`test`](../bin/ai-ask-test)): Hands one lane of work to another AI CLI, read-only by default.
 - [`ai-health-daily`](../bin/ai-health-daily) (+ [`test`](../bin/ai-health-daily-test)): Daily read-only health report for this device, built from existing checks.
@@ -640,7 +640,7 @@ TASK-135 and the delivery ledger own implementation and verification status.
 | Skill maintenance | Complete download staging, visible transport failures, managed fork preservation. |
 | Design tooling | [`design-tools-test`](../bin/design-tools-test) runs all five existing suites; dedicated CI requires Pillow and working browser coverage. |
 
-The Node toolchain pin is 24.22.1. Hosted CI, macOS installation/mutation evidence,
+The Node toolchain pin is 24.22.3. Hosted CI, macOS installation/mutation evidence,
 provider availability and production restore drills remain distinct from local
 fixture results. Checkpoint/mobile and future advertising platforms stay deferred.
 

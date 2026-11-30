@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
-RUNTIMES = ('claude', 'codex', 'pi', 'omp', 'agy', 'unknown')
+RUNTIMES = ('claude', 'codex', 'pi', 'omp', 'agy', 'devin', 'unknown')
 
 
 def runtime_name(explicit=None):

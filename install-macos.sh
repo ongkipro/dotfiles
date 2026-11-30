@@ -226,9 +226,10 @@ for dst in "$HOME/.local/bin"/*; do
     "$DOT/bin/"*) [ -e "$target" ] || { unlink "$dst"; say "   pruned stale command link: $dst"; } ;;
   esac
 done
-say "==> Wire canonical Claude Code and Codex hooks..."
+say "==> Wire canonical Claude Code, Codex, and Antigravity hooks..."
 "$HOME/.local/bin/ai-hooks-install" --runtime claude --settings "$HOME/.claude/settings.json"
 "$HOME/.local/bin/ai-hooks-install" --runtime codex --settings "$HOME/.codex/hooks.json"
+"$HOME/.local/bin/ai-hooks-install" --runtime agy --settings "$HOME/.gemini/config/hooks.json"
 
 
 say "==> Link local skills + skill commands..."

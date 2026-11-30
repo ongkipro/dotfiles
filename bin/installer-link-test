@@ -401,13 +401,16 @@ for name in ('install.sh', 'install-macos.sh'):
     block = source[source.index('"==> Wire canonical'):]
     block = ('echo ' if name == 'install.sh' else 'say ') + block
     block = block.split('retire_omp_overrides\n', 1)[0] if name == 'install.sh' else block.split('say "==> Link local skills', 1)[0]
-    env = dict(os.environ, HOME=str(home), DOTFILES_DIR=str(root), CLAUDE_CONFIG_DIR=str(home / 'foreign'), CODEX_HOME=str(home / 'other'))
+    env = dict(os.environ, HOME=str(home), DOTFILES_DIR=str(root), CLAUDE_CONFIG_DIR=str(home / 'foreign'), CODEX_HOME=str(home / 'other'), AGY_CONFIG_DIR=str(home / 'foreign-agy'))
     for _ in range(2):
         subprocess.run(['bash', '-euc', 'say() { :; }; ' + block], env=env, check=True, stdout=subprocess.DEVNULL)
-        for rel in ('.claude/settings.json', '.codex/hooks.json'):
+        for rel in ('.claude/settings.json', '.codex/hooks.json', '.gemini/config/hooks.json'):
             path = home / rel
             data = json.loads(path.read_text())
-            assert data['hooks'], rel
+            if rel == '.gemini/config/hooks.json':
+                assert data['git-guard']['PreToolUse'], rel
+            else:
+                assert data['hooks'], rel
             if _:
                 assert data['fixture_setting'] == 'preserved'
             data['fixture_setting'] = 'preserved'
@@ -415,7 +418,8 @@ for name in ('install.sh', 'install-macos.sh'):
     assert not (home / '.claude-accounts').exists()
     assert not (home / 'foreign').exists()
     assert not (home / 'other').exists()
-    print('✓ ' + name + ': fresh Claude/Codex hooks, explicit primary paths, settings preserved')
+    assert not (home / 'foreign-agy').exists()
+    print('✓ ' + name + ': fresh Claude/Codex/Antigravity hooks, explicit primary paths, settings preserved')
 PYTEST
 
 # Exercise the real folder-bootstrap block without running the full installer.

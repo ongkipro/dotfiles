@@ -78,13 +78,53 @@ def find_group(groups: list, match: str) -> int:
     return -1
 
 
+AGY_GUARD_CMD = (
+    'export AI_HOOK_RUNTIME=agy; g="$HOME/dotfiles/config/ai/hooks/git-guard.sh"; '
+    'if [ -x "$g" ] && decision=$(exec "$g") && [ -n "$decision" ]; then '
+    'printf \'%s\\n\' "$decision"; exit 0; fi; '
+    'printf \'%s\\n\' \'{"decision":"deny","reason":"Git guard is missing, not executable, or failed. Restore the guard before running shell commands."}\''
+)
+
+
 def for_runtime(manifest: dict, runtime: str) -> dict:
-    """Codex reads the same hook shape as Claude Code (TASK-106), with two
+    """Adapt the canonical Claude Code hook manifest for Codex or Antigravity.
+
+    Codex reads the same hook shape as Claude Code (TASK-106), with two
     differences: it has no `if` filter, and it cannot answer "ask" (an "ask"
     is reported as a failed hook and the command runs). Every command gets
-    AI_HOOK_RUNTIME so a hook can turn "ask" into "deny" there."""
+    AI_HOOK_RUNTIME so a hook can turn "ask" into "deny" there.
+
+    Antigravity (`agy`) stores top-level named hooks in `~/.gemini/config/hooks.json`
+    (`{"git-guard": {"PreToolUse": [...]}}`), matches `run_command`, and expects
+    top-level `{"decision": "allow"|"deny"|"force_ask"}` JSON on stdout."""
     if runtime == "claude":
         return manifest
+    if runtime == "agy":
+        guard_spec = next((s for s in manifest.get("hooks", []) if s.get("id") == "git-guard"), None)
+        if guard_spec is None:
+            raise ValueError("hook manifest missing required 'git-guard' entry for agy")
+        legacy = list(guard_spec.get("legacyCommands", []))
+        return {
+            "schemaVersion": manifest.get("schemaVersion", 1),
+            "hooks": [
+                {
+                    "id": "git-guard",
+                    "event": "PreToolUse",
+                    "match": guard_spec["match"],
+                    "legacyCommands": [f"export AI_HOOK_RUNTIME=agy; {cmd}" for cmd in legacy] + legacy,
+                    "entry": {
+                        "matcher": "run_command",
+                        "hooks": [
+                            {
+                                "type": "command",
+                                "command": AGY_GUARD_CMD,
+                                "timeout": 10,
+                            }
+                        ],
+                    },
+                }
+            ],
+        }
     out = json.loads(json.dumps(manifest))
     for spec in out.get("hooks", []):
         spec["legacyCommands"] = [f"export AI_HOOK_RUNTIME={runtime}; " + cmd
@@ -99,6 +139,49 @@ def for_runtime(manifest: dict, runtime: str) -> dict:
                 # (TASK-111, found by a live Codex probe).
                 hook["command"] = f"export AI_HOOK_RUNTIME={runtime}; " + hook["command"]
     return out
+
+
+def reconcile_agy(settings: dict, manifest: dict, force: bool) -> list:
+    """Reconcile Antigravity's top-level named hooks map (`{"git-guard": {"PreToolUse": [...]}}`)."""
+    actions = []
+    for spec in manifest.get("hooks", []):
+        hook_id = spec["id"]
+        existing = settings.get(hook_id)
+        if existing is not None and not isinstance(existing, dict):
+            raise ValueError(f"hooks.json '{hook_id}' is not an object; refusing to overwrite it")
+        entry_obj = settings.setdefault(hook_id, {})
+        was_disabled = entry_obj.get("enabled") is False
+        disabled = was_disabled
+        if disabled and force:
+            entry_obj.pop("enabled", None)
+            disabled = False
+        groups = entry_obj.setdefault(spec["event"], [])
+        if not isinstance(groups, list):
+            raise ValueError(f"hooks.json {hook_id}.{spec['event']} is not a list; refusing to overwrite it")
+        migrated = False
+        for group in groups:
+            if not isinstance(group, dict):
+                continue
+            for hook in group.get("hooks", []):
+                if isinstance(hook, dict) and hook.get("command") in spec.get("legacyCommands", []):
+                    hook["command"] = spec["entry"]["hooks"][0]["command"]
+                    migrated = True
+        index = find_group(groups, spec["match"])
+        if index < 0:
+            groups.append(spec["entry"])
+            actions.append((hook_id, "disabled (enable or --force)" if disabled else "installed"))
+        elif force and (groups[index] != spec["entry"] or was_disabled):
+            groups[index] = spec["entry"]
+            actions.append((hook_id, "replaced"))
+        elif disabled:
+            actions.append((hook_id, "disabled (enable or --force)"))
+        elif migrated:
+            actions.append((hook_id, "unsafe launcher (migration needed)"))
+        elif groups[index] != spec["entry"]:
+            actions.append((hook_id, "present (differs from canonical; --force to replace)"))
+        else:
+            actions.append((hook_id, "present"))
+    return actions
 
 
 def reconcile(settings: dict, manifest: dict, force: bool) -> list:
@@ -142,8 +225,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="report drift, write nothing")
     parser.add_argument("--force", action="store_true", help="replace matching entries with the canonical form")
-    parser.add_argument("--runtime", choices=["claude", "codex"], default="claude",
-                        help="claude: ~/.claude/settings.json (default); codex: ~/.codex/hooks.json")
+    parser.add_argument("--runtime", choices=["claude", "codex", "agy"], default="claude",
+                        help="claude: ~/.claude/settings.json (default); codex: ~/.codex/hooks.json; agy: ~/.gemini/config/hooks.json")
     parser.add_argument("--settings")
     parser.add_argument("--dotfiles")
     args = parser.parse_args()
@@ -160,6 +243,9 @@ def main() -> int:
     ).expanduser() / "settings.json"
     if args.runtime == "codex":
         default_settings = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).expanduser() / "hooks.json"
+        settings_path = Path(args.settings or default_settings).expanduser()
+    elif args.runtime == "agy":
+        default_settings = Path(os.environ.get("AGY_CONFIG_DIR", Path.home() / ".gemini" / "config")).expanduser() / "hooks.json"
         settings_path = Path(args.settings or default_settings).expanduser()
     else:
         settings_path = Path(
@@ -190,7 +276,10 @@ def main() -> int:
 
     before = json.dumps(settings, sort_keys=True)
     try:
-        actions = reconcile(settings, manifest, args.force)
+        if args.runtime == "agy":
+            actions = reconcile_agy(settings, manifest, args.force)
+        else:
+            actions = reconcile(settings, manifest, args.force)
     except ValueError as exc:
         print(f"ai-hooks-install: ERROR: {exc}", file=sys.stderr)
         return 1
@@ -199,7 +288,12 @@ def main() -> int:
     for hook_id, action in actions:
         print(f"  {hook_id}: {action}")
 
-    missing = [i for i, a in actions if a in {"installed", "replaced", "unsafe launcher (migration needed)"}]
+    missing = [i for i, a in actions if a in {
+        "installed",
+        "replaced",
+        "unsafe launcher (migration needed)",
+        "disabled (enable or --force)",
+    }]
     if args.check:
         if missing:
             print(f"ai-hooks-install: {len(missing)} hook(s) NOT wired safely in {settings_path}: {', '.join(missing)}", file=sys.stderr)

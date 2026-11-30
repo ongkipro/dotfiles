@@ -663,7 +663,14 @@ if command -v codex >/dev/null 2>&1 && [ -x "$DOT/bin/ai-hooks-install" ]; then
     wrn "Codex hooks: BELUM terpasang — perbaiki dengan: ai-hooks-install --runtime codex"
   fi
 fi
-for rt in agy omp pi devin; do
+if command -v agy >/dev/null 2>&1 && [ -x "$DOT/bin/ai-hooks-install" ]; then
+  if hook_out="$("$DOT/bin/ai-hooks-install" --runtime agy --check --dotfiles "$DOT" 2>&1)"; then
+    ok "Antigravity hooks: git-guard terpasang di ~/.gemini/config/hooks.json"
+  else
+    wrn "Antigravity hooks: BELUM terpasang — perbaiki dengan: ai-hooks-install --runtime agy"
+  fi
+fi
+for rt in omp pi devin; do
   command -v "$rt" >/dev/null 2>&1 && note_hookless="${note_hookless:-}${note_hookless:+, }$rt"
 done
 [ -z "${note_hookless:-}" ] || ok "tanpa hook dotfiles (aturan Git ditegakkan lewat CORE.md saja): $note_hookless"

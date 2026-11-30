@@ -194,4 +194,81 @@ for runtime in ('claude','codex'):
     subprocess.run(args + ['--check'],check=True,capture_output=True)
 PY
 
+# --- agy runtime: top-level named hook map (`{"git-guard": {"PreToolUse": [...]}}`) ---
+python3 - "$TMP" "$INSTALL" "$DOT" <<'PY' || fail "agy runtime hook install or fail-closed contract failed"
+import json, os, pathlib, subprocess, sys
+tmp, installer, dot = map(pathlib.Path, sys.argv[1:])
+agy_hooks = tmp / 'agy-hooks.json'
+args = [str(installer), '--runtime', 'agy', '--settings', str(agy_hooks), '--dotfiles', str(dot)]
+
+# 1. Fresh install writes top-level git-guard (no outer "hooks" wrapper) and is idempotent.
+subprocess.run(args, check=True, capture_output=True)
+data = json.loads(agy_hooks.read_text())
+assert 'hooks' not in data, f'agy hooks.json must not wrap in Claude-style "hooks": {data}'
+group = data['git-guard']['PreToolUse'][0]
+assert group['matcher'] == 'run_command', group
+cmd = group['hooks'][0]['command']
+assert cmd.startswith('export AI_HOOK_RUNTIME=agy; '), cmd
+subprocess.run(args + ['--check'], check=True, capture_output=True)
+first = agy_hooks.read_bytes()
+subprocess.run(args, check=True, capture_output=True)
+assert agy_hooks.read_bytes() == first, 'agy install is not idempotent'
+
+# 2. Unrelated top-level named hooks survive untouched.
+agy_hooks.write_text(json.dumps({
+    'custom-lint': {'PostToolUse': [{'matcher': 'run_command', 'hooks': [{'type': 'command', 'command': 'echo lint'}]}]}
+}))
+subprocess.run(args, check=True, capture_output=True)
+merged = json.loads(agy_hooks.read_text())
+assert merged['custom-lint']['PostToolUse'][0]['hooks'][0]['command'] == 'echo lint'
+assert 'git-guard' in merged
+
+# 3. Mention-only command is rejected; enabled:false fails --check and is repaired by --force.
+agy_hooks.write_text(json.dumps({
+    'git-guard': {'PreToolUse': [{'matcher': 'run_command', 'hooks': [{'type': 'command', 'command': 'echo see git-guard.sh'}]}]}
+}))
+assert subprocess.run(args + ['--check'], capture_output=True).returncode != 0, 'mention-only agy hook accepted'
+agy_hooks.write_text(json.dumps({'git-guard': {'enabled': False, 'PreToolUse': [group]}}))
+before = agy_hooks.read_bytes()
+assert subprocess.run(args + ['--check'], capture_output=True).returncode != 0, 'disabled agy hook accepted'
+assert agy_hooks.read_bytes() == before, '--check modified agy hooks.json'
+subprocess.run(args + ['--force'], check=True, capture_output=True)
+repaired = json.loads(agy_hooks.read_text())
+assert repaired['git-guard'].get('enabled', True) is not False
+subprocess.run(args + ['--check'], check=True, capture_output=True)
+
+# 4. Execute generated shell launcher against agy payloads + fail-closed failure modes.
+env = dict(os.environ, HOME=str(dot.parent) if dot.name == 'dotfiles' else os.environ['HOME'])
+for shell_cmd, want in (
+    ('git push --force', 'deny'),
+    ('git commit --amend', 'deny'),
+    ('git push --mirror origin', 'force_ask'),
+    ('git status', 'allow'),
+):
+    payload = json.dumps({'hookEventName': 'PreToolUse', 'toolCall': {'name': 'run_command', 'args': {'CommandLine': shell_cmd}}})
+    res = subprocess.run(['sh', '-c', cmd], input=payload, capture_output=True, text=True, env=env, timeout=20)
+    out = json.loads(res.stdout)
+    assert out['decision'] == want, (shell_cmd, want, out)
+
+sandbox = tmp / 'agy-missing-guard'
+sandbox.mkdir()
+payload = json.dumps({'hookEventName': 'PreToolUse', 'toolCall': {'name': 'run_command', 'args': {'CommandLine': 'git status'}}})
+for state in ('missing', 'not-executable', 'missing-interpreter', 'runtime-error', 'empty-stdout'):
+    if state != 'missing':
+        guard = sandbox / 'dotfiles/config/ai/hooks/git-guard.sh'
+        guard.parent.mkdir(parents=True, exist_ok=True)
+        scripts = {
+            'not-executable': '#!/bin/sh\nexit 0\n',
+            'missing-interpreter': '#!/nonexistent-guard-interpreter\n',
+            'runtime-error': '#!/bin/sh\nprintf partial-output\nexit 1\n',
+            'empty-stdout': '#!/bin/sh\nexit 0\n',
+        }
+        guard.write_text(scripts[state])
+        guard.chmod(0o600 if state == 'not-executable' else 0o700)
+    res = subprocess.run(['sh', '-c', cmd], input=payload, capture_output=True, text=True, env=dict(os.environ, HOME=str(sandbox)))
+    out = json.loads(res.stdout)
+    assert out['decision'] == 'deny', (state, res)
+    assert 'guard' in out['reason']
+PY
+
 echo "ai-hooks-install-test: PASS"
