@@ -112,7 +112,7 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 
 | Collection | Path | Tracked | Completeness enforced by |
 |---|---|---|---|
-| Durable memory | [`config/ai/memory/`](../config/ai/memory/) | 28 | linked from this page |
+| Durable memory | [`config/ai/memory/`](../config/ai/memory/) | 29 | linked from this page |
 | Project memory | [`config/ai/project-memory/`](../config/ai/project-memory/) | 86 | [`MEMORY.md`](../config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](../config/ai/project-memory-kelola/) | 17 | [`MEMORY.md`](../config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](../skills/local/) | 79 | linked from this page |
@@ -237,6 +237,7 @@ Cross-project durable facts loaded selectively on demand by `ai-memory-access`.
 | [`parallel-terminals.md`](../config/ai/memory/parallel-terminals.md) | Shared-machine heavy jobs: `heavy-run`, `ai-testdb`, `dev-freeze`, `ai-capacity` (split from `development.md`, TASK-207). |
 | [`development-lessons.md`](../config/ai/memory/development-lessons.md) | Astro and Node test-harness lessons promoted via `ai-learn`. |
 | [`ui-lessons.md`](../config/ai/memory/ui-lessons.md) | CSS, component geometry and font lessons, selected within retrieval budgets. |
+| [`ui-interaction-lessons.md`](../config/ai/memory/ui-interaction-lessons.md) | Interactive hover, active, focus-visible, menu, and forced-colors UI invariants. |
 | [`communication.md`](../config/ai/memory/communication.md) | Owner-confirmed two-way communication and localization preferences. |
 | [`cloudflare-lessons.md`](../config/ai/memory/cloudflare-lessons.md) | Workers, D1, KV and caching lessons split from `development-lessons.md`. |
 | [`ops-lessons.md`](../config/ai/memory/ops-lessons.md) | Coolify, Postgres, PostgREST, Better Auth and mise lessons promoted via `ai-learn`. |

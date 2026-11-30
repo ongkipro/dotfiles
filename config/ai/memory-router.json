@@ -191,6 +191,29 @@
       ]
     },
     {
+      "path": "config/ai/memory/ui-interaction-lessons.md",
+      "priority": 79,
+      "triggers": [
+        "hover",
+        "active state",
+        "focus-visible",
+        "tap highlight",
+        "forced-colors",
+        "button effect",
+        "link background",
+        "sidebar link",
+        "dropdown highlight",
+        "mega menu",
+        "click toggle"
+      ],
+      "paths": [
+        "**/components/ui/button.*",
+        "**/components/ui/sidebar.*",
+        "**/components/ui/dropdown-menu.*",
+        "**/styles/theme.css"
+      ]
+    },
+    {
       "path": "config/ai/memory/cloudflare-lessons.md",
       "priority": 79,
       "triggers": [
