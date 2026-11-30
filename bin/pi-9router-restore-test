@@ -190,7 +190,7 @@ python3 -c 'import json,sys; m=json.load(open(sys.argv[1]))["enabledModels"]; as
 # Rows the tracked file retired leave existing devices; device-local rows stay,
 # and a retired row the tracked file lists again is kept.
 printf '%s\n' '{"enabledModels":["9router-fantastico/cc/claude-opus-5-5","9router-fantastico/cc/claude-fable-5"]}' > "$FAKE_DOT/config/pi/settings.json"
-printf '%s\n' '{"enabledModels":["minimax/MiniMax-M3","openai-codex/gpt-6-luna","local/x","9router-fantastico/cx/gpt-6-astra","9router-fantastico/cc/claude-fable-5"]}' > "$FAKE_HOME/.pi/agent/settings.json"
+printf '%s\n' '{"enabledModels":["minimax/MiniMax-M3","openai-codex/gpt-6-luna","local/x","9router-fantastico/cx/gpt-6-astra","9router-fantastico/ag/gemini-4-argon","9router-fantastico/ag/gemini-4-neon-high","9router-fantastico/cx/gpt-6-astra[1m]","9router-fantastico/cc/claude-fable-5"]}' > "$FAKE_HOME/.pi/agent/settings.json"
 run_restore
 python3 -c 'import json,sys; m=json.load(open(sys.argv[1]))["enabledModels"]; assert m==["local/x","9router-fantastico/cc/claude-fable-5","9router-fantastico/cc/claude-opus-5-5"], m' "$FAKE_HOME/.pi/agent/settings.json"
 run_restore

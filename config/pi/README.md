@@ -1,6 +1,6 @@
 # Optional Pi Configuration
 
-Pi and OMP may use 9Router. Claude Code, Codex and Antigravity keep their own
+Pi, OMP and Codex may use 9Router. Claude Code and Antigravity keep their own
 native logins. Each runtime owns its authentication; sharing a gateway does not
 copy credentials or make Pi an OMP prerequisite.
 
@@ -82,9 +82,11 @@ implementation and is reviewed like any Gemini row.
   `evidence-auditor` runs `cx/gpt-6.2-sol` at high thinking so it audits the
   researcher from another family. `worker` and `delegate` inherit the session
   model, because the implementer's family decides the review pairing.
-- `enabledModels` (Ctrl+P cycling and the `/model` list) holds every active
-  9Router chat row (all but the `oc/jev` classifier), so none go missing from
-  the picker; add a new gateway row here when it should show up on all devices.
+- `enabledModels` is the scoped `/model` view and Ctrl+P cycle; keep only the
+  curated daily set there. Tab in `/model` switches between `scoped` and `all`,
+  so every authenticated catalog row remains selectable without duplicating the
+  gateway catalog in settings. Add a row here only when it should cycle on all
+  devices.
 - `pi-9router-restore` sets every tracked `agentOverrides` entry on each device
   (see the ownership rule below); agents only a device overrides stay.
 - Gemini 4 Carbon is used as plain `ag/gemini-4-carbon`; thinking comes from
@@ -99,10 +101,13 @@ implementation and is reviewed like any Gemini row.
   and the gateway's own row wins once listed. Without that, a subagent call
   fails with "Unknown subagent model". Opus 5.5 and Sonnet 5.5 are plain rows;
   their `-high/-medium` variants are retired.
-- Gemini 4 Neon (announced 2026-11-18): `ag/gemini-4-neon-{low,medium,high,xhigh}`
-  answer through 9Router (verified 2026-11-19) but are unlisted and plain
-  `ag/gemini-4-neon` 404s upstream, so `pi-9router-sync.js` adds them like
-  Hydrogen. Default to `-high`.
+- Gemini 4 Neon (announced 2026-11-18): 9Router 0.5.123 lists plain
+  `ag/gemini-4-neon` and its `-{low,medium,high,xhigh}` rows, and all five
+  answer (verified 2026-11-24; plain Neon 404'd on 2026-11-19). Like Carbon,
+  Pi's thinking level outweighs the suffix (neon-low + high: 1.6k reasoning
+  tokens; neon-high + low: 0.8k), so the scoped list carries plain
+  `ag/gemini-4-neon` and thinking comes from `/thinking`; the suffixed rows stay
+  under `all`.
 - If the first choice fails (quota, 401, gateway down), use the second and say
   so. If both fail, report it; never replace the review with self-review.
 - Record the reviewer's real model in `delivery-ledger review-boundary
@@ -118,10 +123,11 @@ implementation and is reviewed like any Gemini row.
   it sets only the startup provider/model (`9router-fantastico/cc/claude-sonnet-5-5`)
   and thinking level (`medium`; switch per task with `Shift+Tab` or `/thinking`,
   and to Opus with `Ctrl+P` when the work needs it),
-  the `enabledModels` cycling list (Ctrl+P; curated 9-model `9router-fantastico`
+  the `enabledModels` scoped list (Ctrl+P; curated 10-model `9router-fantastico`
   daily set — includes `ag/claude-opus-5-5` as the Antigravity quota fallback
-  while keeping `cc/` first for prompt cache and Anthropic compat; remaining
-  `ag/claude-*` and other 9Router rows stay selectable in `/model`), `quietStartup`, `hideThinkingBlock`
+  while keeping `cc/` first for prompt cache and Anthropic compat). In `/model`,
+  Tab switches to `all` for the remaining authenticated 9Router rows.
+  `quietStartup`, `hideThinkingBlock`
   (thinking shows as a `Thinking...` label, `Ctrl+T` reveals it; answers stay
   in full and tool output is already collapsed by default, `Ctrl+O`), the package set below
   (`pi-subagents` and `pi-lsp` stay pinned to their verified versions), and a
