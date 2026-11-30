@@ -38,6 +38,13 @@ often (new couriers, discontinued couriers, new headers):
   for partners with an agreement. Its contract never goes into a public repository;
   see [references/partner-api.md](references/partner-api.md) for the safe rules and
   `~/.config/ai-local/mengantar/` for a device-local snapshot when one exists.
+- Partner discount split (owner rule 2026-12-01): the platform takes 10 points (TokoΦ) or
+  5 points (GeraiExpress) from the **base** partner discount; the **extra** discount always
+  goes to the seller/gerai, applied sequentially (× (1 − extra) after the base), and the
+  platform share is the seller price minus Mengantar's actual charge. The per-courier partner
+  numbers are commercial and stay in
+  `~/.config/ai-local/mengantar/partner-discount-terms.md` only — rules in
+  [references/partner-api.md](references/partner-api.md) § Partner discount split.
 
 This skill summarizes the docs as read on **2026-11-11** (re-checked against the live docs on 2026-11-14: no contract change). When the docs and this
 file disagree, the docs win; fix this file. Endpoint detail:

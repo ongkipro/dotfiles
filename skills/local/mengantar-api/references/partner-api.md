@@ -35,3 +35,38 @@ endpoints, headers, signing layout, limits or error codes into a public file.
 
 Before coding, read the private docs for exact endpoints, limits and error codes, and
 confirm the account's environment (sandbox vs production) with the Mengantar contact.
+
+## Partner discount split (owner rule, 2026-12-01)
+
+The partner's per-courier discount is a **commercial term**, not public data. The numbers
+live only in the device-local file `~/.config/ai-local/mengantar/partner-discount-terms.md`;
+never copy them into this public repository, a product repository, code, a migration or
+public marketing. What may be written anywhere is the rule:
+
+- A Mengantar quote carries a **base** discount and, for some couriers, an **extra** discount
+  (`discountPercent` and `discountExtraPercent` on the estimate).
+- The platform takes its share from the **base** discount only; the **extra** always goes to
+  the seller or gerai, applied **sequentially** on the already-discounted price, not added to
+  the base percentage: seller price = normal × (1 − seller base) × (1 − extra).
+- Derive the platform share as (seller price − Mengantar's actual charge read from the live
+  estimate or order), never from a formula for Mengantar's side. Measured 2026-12-01 on the
+  public estimate: Mengantar itself applies the extra ADDITIVELY to the normal tariff
+  (J&T 17000 at 20 + 5 → 12750, not 12920), so the two computations differ.
+  Re-measured on a second route the same day: J&T and SPX 21000 → 15750 (additive again).
+- Platform share by product: **TokoΦ 10 points, GeraiExpress 5 points** of the base discount.
+  The seller/gerai gets the rest of the base plus the whole extra Mengantar returned.
+- The discount is per **service**, not per courier: lite and cargo services of the same courier
+  return different bases. When a base is below the platform points, the platform takes
+  `min(points, base)` and the seller base floors at 0 — the seller never pays above normal.
+- Read `discountPercent` / `discountExtraPercent`; never derive a percent from (normal −
+  special): some 0 % couriers return special = normal − Rp100, and one cargo service returned a
+  special that does not match its own percent. Money follows the charged amount.
+- Integer basis points; the seller price rounds up (discount rounds down). A negative platform
+  share (Mengantar charged more than the seller price) is recorded and alerted, never clamped
+  silently. The split covers the shipping tariff only, not COD fee or insurance.
+- Cap the seller/gerai share per courier, per quote, at the discount Mengantar actually
+  returned (`least(assigned, observed)`), so a courier quoted below the partner rate is never
+  subsidised. Show the platform share as an estimate until the partner terms are confirmed in
+  writing by Mengantar.
+- Shares are Super Admin configuration (integer basis points, effective date, source, audit),
+  never constants in code.
