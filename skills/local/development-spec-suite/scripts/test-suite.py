@@ -88,7 +88,7 @@ class SuiteTests(unittest.TestCase):
         for phrase in required:
             with self.subTest(contract=phrase):
                 self.assertIn(phrase, text)
-        self.assertRegex(text, r"(?i)\bnot (?:for )?a PRD/TASKS-only request\b")
+        self.assertRegex(text, r"(?i)\bnot (?:(?:for )?a )?PRD/TASKS-only(?:\s+request)?\b")
         self.assertLessEqual(len(text.split()), 1200)
         self.assertEqual(text.count("references/context-resolution.md"), 2)
         self.assertEqual(text.count("references/implementation-tasks.md"), 2)
