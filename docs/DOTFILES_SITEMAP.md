@@ -568,7 +568,7 @@ Standardized contract files copied to the root of every new project by `project-
 What a new machine gets, and where each terminal, editor, and Git setting lives.
 
 ### 11.1 Bootstrap and Repository Files
-- [`README.md`](../README.md): Minimal maintainer entry point linking setup notes, the system map and change history.
+- [`README.md`](../README.md): Comprehensive repository overview, system architecture, Linux/WSL2/macOS installation flow, AI runtime matrix, skills/MCP summary, security model, verification, and troubleshooting guide.
 - [`install.sh`](../install.sh): Idempotent installer for Ubuntu and macOS (bash and zsh): places config and patches shell rc files.
 - [`install-macos.sh`](../install-macos.sh): Light macOS bootstrap for shared memory, skills, `dotsync`, and shell hooks.
 - [`config/agent-browser/config.json`](../config/agent-browser/config.json): Points `agent-browser` at the system Chrome (`/usr/bin/google-chrome`). `install.sh` links it to `~/.agent-browser/config.json` only when that binary exists, so it applies to Ubuntu and not to macOS.
