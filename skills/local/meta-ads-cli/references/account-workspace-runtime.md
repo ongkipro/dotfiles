@@ -198,8 +198,8 @@ campaign scaffold without a timezone cannot substitute the device timezone.
 dotads-meta history --bm autokirim --account act_123 --plan --json
 # Authorized read only, after approving the selected account and plan
 dotads-meta history --bm autokirim --account act_123 --json
-# Offline import: yesterday.json, last_7d.json, last_30d.json,
-# last_90d.json and this_month.json are authorized collection envelopes
+# Offline import: yesterday.json, last_7d.json, last_30d.json
+# and this_month.json are authorized collection envelopes
 dotads-meta history --bm autokirim --account act_123 \
   --as-of 2026-11-04T00:00:00Z --input-dir ./selected-exports --json
 ```
@@ -211,8 +211,11 @@ valid `yesterday.json` to establish account identity and timezone before plannin
 Every imported period is checked against that account, timezone, currency and
 scope, and explicitly marked as an import without authenticated-read proof.
 
-The five windows are yesterday, the last 7/30/90 **completed calendar days**
-ending yesterday, and this month through incomplete today. Calendar arithmetic
+The four windows are yesterday, the last 7/30 **completed calendar days**
+ending yesterday, and this month through incomplete today. There is no 60/90-day
+window: those multi-month reads exhausted Meta's per-account quota (API code 17)
+on accounts with hundreds of campaigns. Use `sync --since/--until` for a
+deliberate longer range, one account at a time. Calendar arithmetic
 handles timezone midnight, DST, leap years and year rollover. Whole-period
 queries are independent: never sum overlapping windows, daily reach or averaged
 frequency. Reporting delays and attribution restatements remain limitations.
@@ -253,7 +256,7 @@ entries and unit economics are preserved. Repeating identical evidence does not
 append another observation, even if a different period fails; deduplication uses
 period-specific evidence, never sibling-window completeness. A different
 snapshot/restatement remains a separate version, not independent replication. Partial evidence is labeled, and periods
-without snapshots cannot become metric observations. The five-window report
+without snapshots cannot become metric observations. The four-window report
 remains the authority for collection completeness; imported memory cannot replace
 that report or its complete-success pointer.
 

@@ -44,7 +44,7 @@ test('history uses account-local calendar boundaries across UTC midnight, leap y
   assert.equal(plan.today, '2026-11-04');
   assert.deepEqual(plan.periods.map(item => [item.key, item.since, item.until]), [
     ['yesterday', '2026-11-03', '2026-11-03'], ['last_7d', '2026-10-28', '2026-11-03'],
-    ['last_30d', '2026-10-05', '2026-11-03'], ['last_90d', '2026-08-06', '2026-11-03'], ['this_month', '2026-11-01', '2026-11-04']]);
+    ['last_30d', '2026-10-05', '2026-11-03'], ['this_month', '2026-11-01', '2026-11-04']]);
   assert.equal(planHistory(account, '2024-03-01T00:00:00Z').periods[0].since, '2024-02-29');
   assert.equal(planHistory(account, '2026-01-01T00:00:00Z').periods[0].since, '2025-12-31');
   for (const at of ['2026-03-09T05:00:00Z', '2026-11-02T06:00:00Z']) {
@@ -152,16 +152,16 @@ function followup(root, parent, stage, protocol) {
 
 test('history feeds scoped idempotent memory and exposes every returned inventory/action field as immutable Markdown', t => {
   const { root } = fixture(t), { plan, attempts, history } = learnedHistory(root);
-  assert.equal(history.learning.added, 5);
+  assert.equal(history.learning.added, 4);
   const learning = listLearning(root, 'act_123');
-  assert.equal(learning.entries.length, 5);
+  assert.equal(learning.entries.length, 4);
   assert.equal(learning.entries[0].metrics.spend, 0);
   assert.equal(learning.entries[0].metrics.outbound_clicks, null);
   assert.equal(learning.entries[0].replication_status, 'NOT_ESTABLISHED');
   assert.equal(publishHistory(root, 'act_123', plan, attempts).learning.added, 0);
   const siblingFailure = attempts.map((attempt, i) => i === 4 ? { period: attempt.period } : attempt);
   assert.equal(publishHistory(root, 'act_123', plan, siblingFailure).learning.added, 0, 'a sibling failure must not duplicate unchanged period evidence');
-  assert.equal(listLearning(root, 'act_123').entries.length, 5);
+  assert.equal(listLearning(root, 'act_123').entries.length, 4);
   const restated = historyCollection(plan.periods[0]); restated.insights[0].rows[0].spend = '1';
   const restatement = saveSnapshot(root, restated);
   const changedAttempts = [...attempts]; changedAttempts[0] = { period: plan.periods[0].key, snapshot_id: restatement.snapshot_id };
@@ -210,7 +210,7 @@ test('private portable learning round-trips offline, deduplicates, preserves loc
   const { temporary, root } = fixture(t); learnedHistory(root);
   const transport = path.join(temporary, 'transport'); fs.mkdirSync(transport, { mode: 0o700 });
   const exported = exportLearning(root, 'act_123', path.join(transport, 'learning.json'));
-  assert.equal(exported.transferred, false); assert.equal(exported.snapshots, 5);
+  assert.equal(exported.transferred, false); assert.equal(exported.snapshots, 4);
   assert.equal(fs.statSync(exported.output).mode & 0o777, 0o600);
   const target = path.join(temporary, 'target'), account = saveSnapshot(target, collection());
   const notes = path.join(account.directory, 'NOTES.md'); fs.writeFileSync(notes, 'Local experiment decisions.');
@@ -220,7 +220,7 @@ test('private portable learning round-trips offline, deduplicates, preserves loc
   fs.writeFileSync(path.join(account.directory, 'memory/ads-memory.json'), JSON.stringify({ version: 1, entries: [legacy], unit_economics: economy }));
   const syncBefore = fs.readFileSync(path.join(account.directory, 'sync.json'), 'utf8');
   const imported = importLearning(target, 'act_123', exported.output);
-  assert.equal(imported.added, 5); assert.equal(imported.authenticated_read_observed, false);
+  assert.equal(imported.added, 4); assert.equal(imported.authenticated_read_observed, false);
   assert.equal(importLearning(target, 'act_123', exported.output).added, 0);
   const memory = read(path.join(account.directory, 'memory/ads-memory.json'));
   assert.deepEqual(memory.entries[0], legacy); assert.deepEqual(memory.unit_economics, economy);
@@ -927,7 +927,7 @@ test('history learning carries commerce insight, supersedes partial windows, kee
   });
   publishHistory(root, 'act_123', plan, partialAttempts);
   const partialEntries = listLearning(root, 'act_123').entries;
-  assert.equal(partialEntries.length, 5);
+  assert.equal(partialEntries.length, 4);
   assert.ok(partialEntries.every(entry => entry.history_context.analysis_eligibility === 'INCOMPLETE_EVIDENCE'));
   const protectedParent = partialEntries.find(entry => entry.history_context.period === 'last_7d');
   followup(root, protectedParent, 'hypothesis', { prediction: 'Direction.', alternatives: 'Auction.', falsification: 'No change.' });
@@ -935,24 +935,24 @@ test('history learning carries commerce insight, supersedes partial windows, kee
   const oldBundle = exportLearning(root, 'act_123', path.join(transport, 'old.json')).output;
   const completeAttempts = plan.periods.map(period => ({ period: period.key, snapshot_id: saveSnapshot(root, commerceCollection(period, { purchases: '5' })).snapshot_id }));
   const complete = publishHistory(root, 'act_123', plan, completeAttempts);
-  assert.equal(complete.learning.added, 5); assert.equal(complete.learning.superseded, 4, 'the last_7d parent is protected');
+  assert.equal(complete.learning.added, 4); assert.equal(complete.learning.superseded, 3, 'the last_7d parent is protected');
   const listed = listLearning(root, 'act_123');
   assert.equal(listed.evidence_integrity, 'VERIFIED_BYTES_NOT_ORIGIN');
   const history = listed.entries.filter(entry => entry.category === 'history' && entry.stage === 'observation');
-  assert.equal(history.length, 6);
+  assert.equal(history.length, 5);
   assert.equal(history.filter(entry => entry.history_context.analysis_eligibility === 'INCOMPLETE_EVIDENCE').length, 1);
   assert.equal(history.find(entry => entry.history_context.period === 'last_30d' && entry.history_context.period_status === 'complete').metrics.commerce.funnel.purchases.value, 5);
   const memory = read(path.join(path.dirname(complete.report_path), '../../../memory/ads-memory.json'));
-  assert.equal(memory.superseded_entries.length, 4);
+  assert.equal(memory.superseded_entries.length, 3);
   assert.ok(memory.superseded_entries.every(item => item.superseded_by && item.reason === 'COMPLETE_WINDOW_AVAILABLE'));
   assert.equal(publishHistory(root, 'act_123', plan, completeAttempts).learning.superseded, 0, 'idempotent');
   const imported = importLearning(root, 'act_123', oldBundle);
-  assert.equal(imported.added, 0); assert.equal(imported.skipped_superseded, 4);
+  assert.equal(imported.added, 0); assert.equal(imported.skipped_superseded, 3);
   assert.equal(listLearning(root, 'act_123').entries.length, listed.entries.length);
   const fresh = exportLearning(root, 'act_123', path.join(transport, 'fresh.json'));
   assert.equal(read(fresh.output).entries.length, listed.entries.length);
   const markdown = fs.readFileSync(path.join(path.dirname(complete.report_path), '../../../memory/MEMORY.md'), 'utf8');
-  assert.match(markdown, /Superseded history observations: 4/);
+  assert.match(markdown, /Superseded history observations: 3/);
   const historyMd = fs.readFileSync(complete.report_path, 'utf8');
   assert.match(historyMd, /Purchases/); assert.match(historyMd, /ROAS/);
   const report = renderReport(root, 'act_123', { snapshotId: completeAttempts[2].snapshot_id });
@@ -976,11 +976,11 @@ test('offline learning refresh rebuilds observations from verified snapshots, dr
   fs.writeFileSync(memoryFile, JSON.stringify(memory));
   const dry = refreshLearning(root, 'act_123');
   assert.equal(dry.applied, false); assert.equal(dry.would_add, 1);
-  assert.equal(read(memoryFile).entries.length, 4, 'dry run writes nothing');
+  assert.equal(read(memoryFile).entries.length, 3, 'dry run writes nothing');
   const applied = refreshLearning(root, 'act_123', { apply: true });
   assert.equal(applied.applied, true); assert.equal(applied.added, 1); assert.ok(fs.existsSync(applied.backup));
-  assert.equal(read(applied.backup).entries.length, 4);
-  assert.equal(listLearning(root, 'act_123').entries.length, 5);
+  assert.equal(read(applied.backup).entries.length, 3);
+  assert.equal(listLearning(root, 'act_123').entries.length, 4);
   assert.equal(refreshLearning(root, 'act_123', { apply: true }).added, 0, 'idempotent');
   for (const [file, digest] of Object.entries(snapshotBytes)) assert.equal(sha(fs.readFileSync(path.join(directory, 'data/snapshots', file))), digest, `snapshot ${file} unchanged`);
   const empty = fixture(t); saveSnapshot(empty.root, commerceCollection());
@@ -1023,7 +1023,7 @@ test('supersede picks the latest collection instant and prefers the enriched rep
   publishHistory(root, 'act_123', plan, first);
   const second = plan.periods.map(period => { const p = commerceCollection(period, { purchases: '6' }); p.source.finished_at = '2026-10-01T00:00:10.500Z'; return { period: period.key, snapshot_id: saveSnapshot(root, p).snapshot_id }; });
   const result = publishHistory(root, 'act_123', plan, second);
-  assert.equal(result.learning.superseded, 5);
+  assert.equal(result.learning.superseded, 4);
   const active = listLearning(root, 'act_123').entries;
   assert.ok(active.every(entry => entry.metrics.commerce.funnel.purchases.value === 6), 'the later instant wins despite string ordering');
   const memoryFile = path.join(path.resolve(path.dirname(result.report_path), '../../..'), 'memory/ads-memory.json'), memory = read(memoryFile);
@@ -1032,7 +1032,7 @@ test('supersede picks the latest collection instant and prefers the enriched rep
   memory.superseded_entries = [];
   fs.writeFileSync(memoryFile, JSON.stringify(memory));
   const refreshed = refreshLearning(root, 'act_123', { apply: true });
-  assert.equal(refreshed.added, 5); assert.equal(refreshed.superseded, 5);
+  assert.equal(refreshed.added, 4); assert.equal(refreshed.superseded, 4);
   assert.ok(listLearning(root, 'act_123').entries.every(entry => entry.metrics.commerce), 'enriched representation kept');
 });
 

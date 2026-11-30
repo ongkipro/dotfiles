@@ -256,7 +256,7 @@ memerlukan rencana dan verifikasi tersendiri.
 
 ```text
 Gunakan BM dan ad account yang saya pilih. Tampilkan rencana periode dahulu.
-Saya izinkan pembacaan data akun tersebut untuk kemarin, 7/30/90 hari lengkap
+Saya izinkan pembacaan data akun tersebut untuk kemarin, 7/30 hari lengkap
 terakhir, dan bulan ini termasuk hari berjalan. Gunakan konfigurasi token yang
 sudah tersedia; jangan minta token di chat atau menebak ID akun.
 

@@ -933,7 +933,7 @@ export function planHistory(account, asOf = new Date().toISOString()) {
   const offset = days => { const value = new Date(`${today}T00:00:00Z`); value.setUTCDate(value.getUTCDate() - days); return value.toISOString().slice(0, 10); };
   return { schema_version: VERSION, account_id: id, timezone: account.timezone_name, currency: account.currency ?? null, as_of: new Date(asOf).toISOString(), today,
     periods: [{ key: 'yesterday', since: offset(1), until: offset(1), includes_incomplete_today: false },
-      ...[7, 30, 90].map(days => ({ key: `last_${days}d`, since: offset(days), until: offset(1), includes_incomplete_today: false })),
+      ...[7, 30].map(days => ({ key: `last_${days}d`, since: offset(days), until: offset(1), includes_incomplete_today: false })),
       { key: 'this_month', since: `${today.slice(0, 7)}-01`, until: today, includes_incomplete_today: true }] };
 }
 

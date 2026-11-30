@@ -107,7 +107,7 @@ experiment → outcome (`learn record`):
 | Learning status and last significant edit known for each window | Learning-phase data is unstable by design. |
 | Signal verified (event, dedup, value, EMQ) before reading CPA/ROAS | Bad signals bias both delivery and reporting. |
 | Backend orders reconciled for purchase claims | Device-side and modeled conversions can raise reported numbers. |
-| Overlapping windows treated as one view, not independent samples | Yesterday ⊂ 7d ⊂ 30d ⊂ 90d. |
+| Overlapping windows treated as one view, not independent samples | Yesterday ⊂ 7d ⊂ 30d. |
 | Creative concept, not just ad ID, recorded | Semantic tokens group similar content; the concept is the testable unit. |
 | Prediction, alternatives and falsification written before the test | Prevents fitting a story to noise. |
 
@@ -245,7 +245,7 @@ Treat campaign settings, ad-set optimization, creative tokens, landing-page fric
 ### 7.3 Continuous Evolution Loop (How to Update Skills & Memory from Future Data)
 
 Platform APIs, ranking models, and market economics evolve continuously. Never freeze a single campaign's outcome as permanent law:
-1. **Observe with provenance:** Capture multi-window data (`yesterday`, `last_7d`, `last_30d`, `last_90d`, `this_month`) and separate `7d_click` from `1d_view` and platform claims from backend settled orders.
+1. **Observe with provenance:** Capture multi-window data (`yesterday`, `last_7d`, `last_30d`, `this_month`) and separate `7d_click` from `1d_view` and platform claims from backend settled orders.
 2. **Diagnose by layer:** Isolate whether a shift comes from **Auction/Targeting** (`CPM`, `Frequency`), **Creative** (`Outbound CTR`, `Thumbstop`), **Destination Funnel** (`LPV/Click`, `ATC/LPV`, `IC/ATC`, `Pur/IC`), or **Signal/Attribution** (`EMQ`, dedup, `attribution_spec`).
 3. **Test as a controlled hypothesis:** Record the hypothesis in the account's private `memory/ads-memory.json` (`dotads-meta learn record`), run across at least 1–3 full diurnal cycles (`24–72h`), and reconcile with backend contribution margin.
 4. **Promote only generalizable mechanisms:** Keep account-specific figures, product winners, and temporary workarounds in the private workspace (`NOTES.md` / `MEMORY.md`). Promote only de-identified, repeatable **mechanisms and decision trees** into shared skills and memory—always framed as adaptable baselines that future evidence can refine or supersede.

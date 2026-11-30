@@ -388,7 +388,7 @@ Subcommands:
 
   history --account <act_id> [--as-of <ISO-UTC>] [--plan]
           [--input-dir <authorized-exports>] [--token-env <KEY>] [--max-pages <n>] [--json]
-      Plan offline or collect five account-timezone windows read-only; imports use period-key.json files.
+      Plan offline or collect four account-timezone windows (yesterday, 7d, 30d, this month) read-only; imports use period-key.json files.
       Adds account-scoped observational learning. Partial history exits 2 and retains prior complete evidence.
 
   learn record --account <act_id> --stage observation|hypothesis|experiment|outcome
@@ -661,7 +661,7 @@ function cmdSync(argv) {
     throw error;
   }
   result.history_next_step = { command: ['dotads-meta', 'history', ...(selectedBM ? ['--bm', selectedBM.key] : []), '--account', account, '--plan'],
-    note: 'Plan five account-timezone windows offline before an authorized history collection. No additional API request was started.' };
+    note: 'Plan four account-timezone windows offline before an authorized history collection. No additional API request was started.' };
   console.log(values.json ? JSON.stringify(result, null, 2) : `Snapshot ${result.snapshot_id} | ${result.status} | scope ${result.scope_key}\nNext: inspect history --account ${account} --plan before an authorized collection.`);
 }
 
@@ -706,7 +706,7 @@ function cmdHistory(argv) {
   const tokenKey = offline ? null : providerTokenKey(values["token-env"]);
   // Inventory is current state, identical for every window: read it once, then only Insights per window.
   let inventory = null, throttled = false;
-  // lazy: five bounded synchronous collections; large accounts need resumable async Insights before increasing this ceiling.
+  // lazy: four bounded synchronous collections (no 60d/90d: they exhausted Meta quota on large accounts); large accounts need resumable async Insights before increasing this ceiling.
   for (const period of plan.periods) {
     const request = { operation: "collect", account_id: account, since: period.since, until: period.until,
       levels: ["account", "campaign", "adset", "ad"], breakdowns: [], attribution: {}, action_report_time: "conversion", max_pages: maxPages, ...metricProfile };
