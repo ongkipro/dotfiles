@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 440" width="1200" height="440" role="img" aria-labelledby="arch-title arch-desc">
+  <title id="arch-title">dotfiles System Architecture</title>
+  <desc id="arch-desc">Three-stage architecture showing tracked sources in ~/dotfiles flowing through reconciliation scripts into 6 AI CLI runtimes, the terminal stack, and verified learning/recall loops.</desc>
+  <defs>
+    <marker id="arr-light" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0969da"/>
+    </marker>
+    <marker id="arr-em-light" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#1a7f37"/>
+    </marker>
+    <marker id="arr-mu-light" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#6e7781"/>
+    </marker>
+  </defs>
+
+  <!-- Canvas -->
+  <rect x="1" y="1" width="1198" height="438" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+
+  <!-- Column 1 Header -->
+  <text x="36" y="38" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1" fill="#0969da">01 · TRACKED SOURCE (~/dotfiles)</text>
+  <rect x="28" y="50" width="332" height="316" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+
+  <!-- Column 1 Cards -->
+  <g transform="translate(44, 66)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="0" y="0" width="300" height="48" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="14" y="21" font-size="13" font-weight="700" fill="#1f2328">Policy Core + 6 Adapters</text>
+    <text x="14" y="38" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">config/ai/CORE.md (≤8 KB) · adapters/</text>
+
+    <rect x="0" y="59" width="300" height="48" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="14" y="80" font-size="13" font-weight="700" fill="#1f2328">Scoped Memory Corpus</text>
+    <text x="14" y="97" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">29 durable · 86 project · 12 KB budget</text>
+
+    <rect x="0" y="118" width="300" height="48" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="14" y="139" font-size="13" font-weight="700" fill="#1f2328">Owned Skills Registry</text>
+    <text x="14" y="156" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">skills/local/ · 79 skills · 12 domains</text>
+
+    <rect x="0" y="177" width="300" height="48" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="14" y="198" font-size="13" font-weight="700" fill="#1f2328">MCP Manifest &amp; Guard Hooks</text>
+    <text x="14" y="215" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">mcp-servers.json · git-guard · telemetry</text>
+
+    <rect x="0" y="236" width="300" height="48" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="14" y="257" font-size="13" font-weight="700" fill="#1f2328">CLI Toolchain &amp; Terminal Stack</text>
+    <text x="14" y="274" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">bin/ (67 CLIs) · mise · Helix · tmux</text>
+  </g>
+
+  <!-- Column 2 Header -->
+  <text x="430" y="38" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1" fill="#8250df">02 · RECONCILIATION ENGINE</text>
+  <rect x="422" y="50" width="316" height="316" rx="12" fill="#f6f8fa" stroke="#8250df" stroke-opacity="0.45" stroke-width="1.3"/>
+
+  <!-- Column 2 Engine Cards -->
+  <g transform="translate(438, 66)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <rect x="0" y="0" width="284" height="58" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="12" y="12" width="4" height="34" rx="2" fill="#0969da"/>
+    <text x="26" y="26" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#1f2328">ai-memory-link</text>
+    <text x="26" y="44" font-size="11.5" fill="#59636e">Renders contexts + Ed25519 rule-lock</text>
+
+    <rect x="0" y="70" width="284" height="58" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="12" y="82" width="4" height="34" rx="2" fill="#1a7f37"/>
+    <text x="26" y="96" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#1f2328">skill-update</text>
+    <text x="26" y="114" font-size="11.5" fill="#59636e">Dir &amp; per-skill links across all CLIs</text>
+
+    <rect x="0" y="140" width="284" height="58" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="12" y="152" width="4" height="34" rx="2" fill="#8250df"/>
+    <text x="26" y="166" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5" font-weight="700" fill="#1f2328">ai-hooks-install · ai-mcp-sync</text>
+    <text x="26" y="184" font-size="11.5" fill="#59636e">Wires Claude/Codex hooks &amp; 4 MCPs</text>
+
+    <rect x="0" y="212" width="284" height="72" rx="8" fill="#ddf4ff" stroke="#0969da" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="14" y="236" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" font-weight="700" fill="#0969da">dotsync autopull</text>
+    <text x="14" y="254" font-size="11.5" fill="#59636e">6h background ff-only on clean main</text>
+    <text x="14" y="272" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#6e7781">Re-runs linkers · emits 1-shot notice</text>
+  </g>
+
+  <!-- Column 3 Header -->
+  <text x="808" y="38" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1" fill="#1a7f37">03 · NATIVE DEVICE CONSUMERS</text>
+  <rect x="800" y="50" width="372" height="316" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.2"/>
+
+  <!-- Column 3 Consumer Clusters -->
+  <g transform="translate(816, 66)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif">
+    <!-- 6 AI Runtimes Card -->
+    <rect x="0" y="0" width="340" height="114" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="14" y="22" font-size="13" font-weight="700" fill="#1f2328">6 AI CLI Runtimes</text>
+    <text x="152" y="22" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#1a7f37">native auth isolated</text>
+    <!-- 2x3 runtime pills -->
+    <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="600">
+      <rect x="14" y="34" width="98" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+      <text x="63" y="52" text-anchor="middle" fill="#1f2328">claude</text>
+      <rect x="121" y="34" width="98" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+      <text x="170" y="52" text-anchor="middle" fill="#1f2328">codex</text>
+      <rect x="228" y="34" width="98" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+      <text x="277" y="52" text-anchor="middle" fill="#1f2328">agy</text>
+
+      <rect x="14" y="70" width="98" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+      <text x="63" y="88" text-anchor="middle" fill="#1f2328">omp</text>
+      <rect x="121" y="70" width="98" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+      <text x="170" y="88" text-anchor="middle" fill="#1f2328">pi</text>
+      <rect x="228" y="70" width="98" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+      <text x="277" y="88" text-anchor="middle" fill="#1f2328">devin</text>
+    </g>
+
+    <!-- Portable Terminal Stack Card -->
+    <rect x="0" y="128" width="340" height="70" rx="8" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="14" y="151" font-size="13" font-weight="700" fill="#1f2328">Portable Terminal Environment</text>
+    <text x="14" y="170" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">bash / zsh · mise (Node 24.22.3) · Helix</text>
+    <text x="14" y="186" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#6e7781">tmux (DECSET 2026) · Starship · Lazygit</text>
+
+    <!-- Verified Learning & Recall Card -->
+    <rect x="0" y="212" width="340" height="72" rx="8" fill="#dafbe1" stroke="#1a7f37" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="14" y="235" font-size="13" font-weight="700" fill="#1a7f37">Private Learning, Recall &amp; Ledger</text>
+    <text x="14" y="254" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">ai-learn (0600 inbox) · ai-recall (FTS5)</text>
+    <text x="14" y="272" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#6e7781">Human-reviewed promotion → memory/</text>
+  </g>
+
+  <!-- Connectors Col 1 -> Col 2 -->
+  <line x1="360" y1="95" x2="418" y2="95" stroke="#0969da" stroke-width="1.8" marker-end="url(#arr-light)"/>
+  <line x1="360" y1="165" x2="418" y2="165" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#arr-em-light)"/>
+  <line x1="360" y1="235" x2="418" y2="235" stroke="#0969da" stroke-width="1.8" marker-end="url(#arr-light)"/>
+  <line x1="360" y1="308" x2="418" y2="308" stroke="#6e7781" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr-mu-light)"/>
+
+  <!-- Connectors Col 2 -> Col 3 -->
+  <line x1="738" y1="120" x2="796" y2="120" stroke="#0969da" stroke-width="1.8" marker-end="url(#arr-light)"/>
+  <line x1="738" y1="228" x2="796" y2="228" stroke="#0969da" stroke-width="1.8" marker-end="url(#arr-light)"/>
+  <line x1="738" y1="312" x2="796" y2="312" stroke="#1a7f37" stroke-width="1.8" marker-end="url(#arr-em-light)"/>
+
+  <!-- Bottom Source-of-Truth Precedence Bar -->
+  <rect x="28" y="384" width="1144" height="36" rx="8" fill="#eaeef2" stroke="#d0d7de" stroke-width="1"/>
+  <text x="44" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#0969da">SOURCE PRECEDENCE</text>
+  <text x="196" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1f2328">Disk &amp; Checks</text>
+  <text x="304" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#6e7781">&gt;</text>
+  <text x="322" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#1f2328">Repo Contracts (TASKS · STATUS · .delivery)</text>
+  <text x="646" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#6e7781">&gt;</text>
+  <text x="664" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#59636e">Project Memory</text>
+  <text x="784" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#6e7781">&gt;</text>
+  <text x="802" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#59636e">Shared Memory</text>
+  <text x="914" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12" fill="#6e7781">&gt;</text>
+  <text x="932" y="406" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" fill="#6e7781">History / Archive</text>
+</svg>

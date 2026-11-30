@@ -128,7 +128,7 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Registry indexes | [`devices/`](../devices/) | 1 | linked from this page |
 | Command helpers | [`bin/`](../bin/) | 8 | linked from this page |
 | Research records | [`docs/research/`](../docs/research/) | 6 | linked from this page |
-| Environment and bootstrap | [`config/`](../config/) | 36 | linked from this page |
+| Environment and bootstrap | [`config/`](../config/) | 42 | linked from this page |
 | Device reports | [`docs/device-reports/`](../docs/device-reports/) | 21 | count only |
 | Archived task records | [`docs/archive/`](../docs/archive/) | 72 | count only |
 
@@ -568,7 +568,8 @@ Standardized contract files copied to the root of every new project by `project-
 What a new machine gets, and where each terminal, editor, and Git setting lives.
 
 ### 11.1 Bootstrap and Repository Files
-- [`README.md`](../README.md): Comprehensive repository overview, system architecture, Linux/WSL2/macOS installation flow, AI runtime matrix, skills/MCP summary, security model, verification, and troubleshooting guide.
+- [`README.md`](../README.md): Concise visual repository overview with dark/light engineering SVGs, architecture schematic, 5-stage install pipeline, AI runtime matrix, daily workflow, security invariants, and collapsible reference.
+- **README visual assets:** [`readme-hero-dark.svg`](../docs/readme-hero-dark.svg), [`readme-hero-light.svg`](../docs/readme-hero-light.svg), [`readme-architecture-dark.svg`](../docs/readme-architecture-dark.svg), [`readme-architecture-light.svg`](../docs/readme-architecture-light.svg), [`readme-install-flow-dark.svg`](../docs/readme-install-flow-dark.svg), [`readme-install-flow-light.svg`](../docs/readme-install-flow-light.svg): GitHub dark/light adaptive engineering hero banner, architecture schematic, and 5-stage bootstrap pipeline diagrams rendered via `<picture>` in `README.md`.
 - [`install.sh`](../install.sh): Idempotent installer for Ubuntu and macOS (bash and zsh): places config and patches shell rc files.
 - [`install-macos.sh`](../install-macos.sh): Light macOS bootstrap for shared memory, skills, `dotsync`, and shell hooks.
 - [`config/agent-browser/config.json`](../config/agent-browser/config.json): Points `agent-browser` at the system Chrome (`/usr/bin/google-chrome`). `install.sh` links it to `~/.agent-browser/config.json` only when that binary exists, so it applies to Ubuntu and not to macOS.

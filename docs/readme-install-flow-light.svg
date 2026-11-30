@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 296" width="1200" height="296" role="img" aria-labelledby="flow-title flow-desc">
+  <title id="flow-title">dotfiles 5-Stage Bootstrap Pipeline</title>
+  <desc id="flow-desc">Strict ordered installation flow: 01 OS Base, 02 mise Bootstrap, 03 Clone and Link, 04 AI CLIs, and 05 Auth and Health Verification.</desc>
+  <defs>
+    <marker id="farr-light" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+      <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="#0969da"/>
+    </marker>
+  </defs>
+
+  <rect x="1" y="1" width="1198" height="294" rx="14" fill="#ffffff" stroke="#d0d7de" stroke-width="1.5"/>
+
+  <!-- Top Pipeline Caption -->
+  <text x="32" y="38" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" letter-spacing="1" fill="#59636e">STRICT 5-STAGE BOOTSTRAP PIPELINE</text>
+  <rect x="908" y="21" width="264" height="24" rx="12" fill="#dafbe1" stroke="#1a7f37" stroke-opacity="0.4" stroke-width="1"/>
+  <circle cx="922" cy="33" r="3.5" fill="#1a7f37"/>
+  <text x="933" y="37" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" font-weight="600" fill="#1a7f37">IDEMPOTENT · BACKS UP EXISTING</text>
+
+  
+  <g transform="translate(28, 68)">
+    <rect x="0" y="0" width="210" height="156" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.3"/>
+    <rect x="14" y="14" width="34" height="22" rx="5" fill="#ddf4ff" stroke="#0969da" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="31" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#0969da">01</text>
+    <text x="58" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.2" fill="#1f2328">OS BASE</text>
+    <text x="14" y="56" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#6e7781">sudo / Homebrew</text>
+    <line x1="14" y1="68" x2="196" y2="68" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="14" y="80" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="98" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#1f2328">apt + Chrome .deb</text>
+    <rect x="14" y="116" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="134" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">Xcode CLT + brew</text>
+  </g>  <line x1="241" y1="146" x2="257" y2="146" stroke="#0969da" stroke-width="1.8" marker-end="url(#farr-light)"/>
+  <g transform="translate(261, 68)">
+    <rect x="0" y="0" width="210" height="156" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.3"/>
+    <rect x="14" y="14" width="34" height="22" rx="5" fill="#ddf4ff" stroke="#0969da" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="31" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#0969da">02</text>
+    <text x="58" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.2" fill="#1f2328">MISE</text>
+    <text x="14" y="56" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#6e7781">No sudo · No nvm</text>
+    <line x1="14" y1="68" x2="196" y2="68" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="14" y="80" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="98" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#1f2328">curl mise.run | sh</text>
+    <rect x="14" y="116" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="134" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">Binary only first</text>
+  </g>  <line x1="474" y1="146" x2="490" y2="146" stroke="#0969da" stroke-width="1.8" marker-end="url(#farr-light)"/>
+  <g transform="translate(494, 68)">
+    <rect x="0" y="0" width="210" height="156" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.3"/>
+    <rect x="14" y="14" width="34" height="22" rx="5" fill="#fbefff" stroke="#8250df" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="31" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#8250df">03</text>
+    <text x="58" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.2" fill="#1f2328">CLONE &amp; LINK</text>
+    <text x="14" y="56" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#6e7781">Symlinks + Toolchain</text>
+    <line x1="14" y1="68" x2="196" y2="68" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="14" y="80" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="98" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#1f2328">Linux: install.sh</text>
+    <rect x="14" y="116" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="134" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">macOS: install-macos.sh</text>
+  </g>  <line x1="707" y1="146" x2="723" y2="146" stroke="#0969da" stroke-width="1.8" marker-end="url(#farr-light)"/>
+  <g transform="translate(727, 68)">
+    <rect x="0" y="0" width="210" height="156" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.3"/>
+    <rect x="14" y="14" width="34" height="22" rx="5" fill="#fff8c5" stroke="#9a6700" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="31" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#9a6700">04</text>
+    <text x="58" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.2" fill="#1f2328">AI CLIs</text>
+    <text x="14" y="56" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#6e7781">Pinned Node 24.22.3</text>
+    <line x1="14" y1="68" x2="196" y2="68" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="14" y="80" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="98" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#1f2328">allow-scripts → claude</text>
+    <rect x="14" y="116" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="134" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">codex · pi · agy</text>
+  </g>  <line x1="940" y1="146" x2="956" y2="146" stroke="#0969da" stroke-width="1.8" marker-end="url(#farr-light)"/>
+  <g transform="translate(960, 68)">
+    <rect x="0" y="0" width="210" height="156" rx="10" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.3"/>
+    <rect x="14" y="14" width="34" height="22" rx="5" fill="#dafbe1" stroke="#1a7f37" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="31" y="29" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="700" fill="#1a7f37">05</text>
+    <text x="58" y="30" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="13.5" font-weight="800" letter-spacing="0.2" fill="#1f2328">VERIFY</text>
+    <text x="14" y="56" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="10.5" fill="#6e7781">Auth · SSH · Health</text>
+    <line x1="14" y1="68" x2="196" y2="68" stroke="#d0d7de" stroke-width="1"/>
+    <rect x="14" y="80" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="98" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#1f2328">gh auth setup-git</text>
+    <rect x="14" y="116" width="182" height="28" rx="6" fill="#ffffff" stroke="#d0d7de" stroke-width="1"/>
+    <text x="23" y="134" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#59636e">ai-doctor · policy-lint</text>
+  </g>
+
+  <!-- Bottom Guardrails Strip -->
+  <rect x="28" y="242" width="1144" height="34" rx="8" fill="#eaeef2" stroke="#d0d7de" stroke-width="1"/>
+  <circle cx="46" cy="259" r="4" fill="#8250df"/>
+  <text x="58" y="263" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#1f2328">macOS uses install-macos.sh (never install.sh)</text>
+  <circle cx="424" cy="259" r="4" fill="#9a6700"/>
+  <text x="436" y="263" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#1f2328">npm 12+ needs allow-scripts for claude</text>
+  <circle cx="754" cy="259" r="4" fill="#1a7f37"/>
+  <text x="766" y="263" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#1f2328">Re-run ai-memory-link &amp;&amp; skill-update anytime</text>
+</svg>

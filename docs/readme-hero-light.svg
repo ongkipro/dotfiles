@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="hero-title hero-desc">
+  <title id="hero-title">dotfiles — Cross-CLI AI Engineering Control Plane</title>
+  <desc id="hero-desc">One control plane. Six AI runtimes. Zero drift. Shared policy, scoped memory, 79 owned skills, and a pinned mise terminal stack for Linux, WSL2, and macOS.</desc>
+  <defs>
+    <pattern id="grid-light" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#d0d7de" stroke-width="1" opacity="0.45"/>
+    </pattern>
+    <radialGradient id="glow-light" cx="80%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#0969da" stop-opacity="0.09"/>
+      <stop offset="60%" stop-color="#8250df" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="accent-bar-light" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0969da"/>
+      <stop offset="55%" stop-color="#8250df"/>
+      <stop offset="100%" stop-color="#1a7f37"/>
+    </linearGradient>
+    <clipPath id="frame-clip-light">
+      <rect x="1" y="1" width="1198" height="318" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <!-- Outer Architectural Frame -->
+  <g clip-path="url(#frame-clip-light)">
+    <rect width="1200" height="320" fill="#ffffff"/>
+    <rect width="1200" height="320" fill="url(#grid-light)"/>
+    <rect width="1200" height="320" fill="url(#glow-light)"/>
+    <!-- Subtle top engineering hairline -->
+    <rect x="0" y="0" width="1200" height="3" fill="url(#accent-bar-light)"/>
+  </g>
+  <rect x="1" y="1" width="1198" height="318" rx="16" fill="none" stroke="#d0d7de" stroke-width="1.5"/>
+
+  <!-- Left Column: Eyebrow + Wordmark + Engineering Headline + Spec Chips -->
+  <!-- Eyebrow pill -->
+  <rect x="52" y="40" width="262" height="26" rx="13" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+  <circle cx="68" cy="53" r="4" fill="#1a7f37"/>
+  <text x="80" y="57" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" font-weight="600" letter-spacing="0.8" fill="#59636e">AI ENGINEERING CONTROL PLANE</text>
+
+  <!-- Geometric Emblem + Wordmark -->
+  <g transform="translate(52, 84)">
+    <rect x="0" y="2" width="46" height="46" rx="11" fill="#f6f8fa" stroke="#afb8c1" stroke-width="1.5"/>
+    <path d="M 13 18 L 21 25 L 13 32" fill="none" stroke="#0969da" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <line x1="25" y1="32" x2="34" y2="32" stroke="#1a7f37" stroke-width="2.6" stroke-linecap="round"/>
+    <text x="62" y="42" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="48" font-weight="800" letter-spacing="-1.6" fill="#1f2328">dotfiles</text>
+    <text x="234" y="40" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="15" font-weight="600" fill="#6e7781">~/</text>
+  </g>
+
+  <!-- Engineering Headline -->
+  <text x="52" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.4" fill="#1f2328">One control plane. Six AI runtimes. Zero drift.</text>
+
+  <!-- Subheadline -->
+  <text x="52" y="206" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" fill="#59636e">Shared policy, scoped memory, 79 owned domain skills, safety hooks,</text>
+  <text x="52" y="227" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" fill="#59636e">and a pinned mise terminal stack for Linux, WSL2, and macOS.</text>
+
+  <!-- Monospace Telemetry Chips -->
+  <g transform="translate(52, 254)" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11.5" font-weight="600">
+    <rect x="0" y="0" width="114" height="28" rx="6" fill="#ddf4ff" stroke="#0969da" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="57" y="18" text-anchor="middle" fill="#0969da">CORE ≤ 8 KB</text>
+
+    <rect x="124" y="0" width="98" height="28" rx="6" fill="#fbefff" stroke="#8250df" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="173" y="18" text-anchor="middle" fill="#8250df">6 AI CLIs</text>
+
+    <rect x="232" y="0" width="106" height="28" rx="6" fill="#dafbe1" stroke="#1a7f37" stroke-opacity="0.45" stroke-width="1"/>
+    <text x="285" y="18" text-anchor="middle" fill="#1a7f37">79 SKILLS</text>
+
+    <rect x="348" y="0" width="136" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
+    <text x="416" y="18" text-anchor="middle" fill="#59636e">NODE 24.22.3</text>
+  </g>
+
+  <!-- Right Column: Minimalist Terminal Schematic Card -->
+  <g transform="translate(696, 36)">
+    <rect x="0" y="0" width="452" height="248" rx="12" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1.5"/>
+    <!-- Window Chrome -->
+    <path d="M 1 12 Q 1 1 12 1 L 440 1 Q 451 1 451 12 L 451 34 L 1 34 Z" fill="#eaeef2"/>
+    <line x1="1" y1="34" x2="451" y2="34" stroke="#d0d7de" stroke-width="1"/>
+    <circle cx="18" cy="18" r="4.5" fill="#cf222e" opacity="0.85"/>
+    <circle cx="33" cy="18" r="4.5" fill="#bf8700" opacity="0.85"/>
+    <circle cx="48" cy="18" r="4.5" fill="#1a7f37" opacity="0.85"/>
+    <text x="226" y="22" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="11" fill="#6e7781">~/dotfiles — ai-doctor</text>
+
+    <!-- Terminal Body -->
+    <g font-family="ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, monospace" font-size="12.5">
+      <text x="20" y="62" fill="#0969da" font-weight="700">$</text>
+      <text x="34" y="62" fill="#1f2328" font-weight="600">ai-doctor &amp;&amp; ai-policy-lint</text>
+
+      <text x="20" y="92" fill="#1a7f37" font-weight="700">✓</text>
+      <text x="38" y="92" fill="#59636e">contexts</text>
+      <text x="124" y="92" fill="#1f2328">6/6 runtimes linked</text>
+      <text x="430" y="92" text-anchor="end" fill="#6e7781">≤10 KB</text>
+
+      <text x="20" y="116" fill="#1a7f37" font-weight="700">✓</text>
+      <text x="38" y="116" fill="#59636e">skills</text>
+      <text x="124" y="116" fill="#1f2328">79 owned · 12 domains</text>
+      <text x="430" y="116" text-anchor="end" fill="#6e7781">synced</text>
+
+      <text x="20" y="140" fill="#1a7f37" font-weight="700">✓</text>
+      <text x="38" y="140" fill="#59636e">mcp</text>
+      <text x="124" y="140" fill="#1f2328">4 global servers</text>
+      <text x="430" y="140" text-anchor="end" fill="#6e7781">clean</text>
+
+      <text x="20" y="164" fill="#1a7f37" font-weight="700">✓</text>
+      <text x="38" y="164" fill="#59636e">hooks</text>
+      <text x="124" y="164" fill="#1f2328">git-guard + telemetry</text>
+      <text x="430" y="164" text-anchor="end" fill="#6e7781">wired</text>
+
+      <text x="20" y="188" fill="#1a7f37" font-weight="700">✓</text>
+      <text x="38" y="188" fill="#59636e">rule-lock</text>
+      <text x="124" y="188" fill="#1f2328">ed25519 signature</text>
+      <text x="430" y="188" text-anchor="end" fill="#6e7781">pinned</text>
+
+      <line x1="20" y1="206" x2="432" y2="206" stroke="#d0d7de" stroke-width="1" stroke-dasharray="3 3"/>
+      <text x="20" y="229" fill="#1a7f37" font-weight="700">PASS</text>
+      <text x="64" y="229" fill="#59636e">policy · routing · skills · map verified</text>
+    </g>
+  </g>
+</svg>
