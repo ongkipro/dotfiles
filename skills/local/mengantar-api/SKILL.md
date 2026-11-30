@@ -26,7 +26,14 @@ often (new couriers, discontinued couriers, new headers):
   live Public API docs against `docs/official-snapshot/`; exit 1 means the docs changed,
   so sync the repo (`docs/`, `spec/`, `examples/`, `CHANGELOG.md`), then this skill, then
   `bash scripts/docs-watch.sh --update`. Run it before any Mengantar coding task.
-- Courier status codes: the "Order Status Reference Sheet" linked from the docs.
+- Courier status codes: the "Order Status Reference Sheet" linked from the webhook page,
+  a public Google Sheet (`https://docs.google.com/spreadsheets/d/1Z9MV8PEsqBCp7nNUyPdhypYSneVnzDR8pw3JDf6nQSw/`,
+  CSV via `/export?format=csv`, one tab). Read 2026-11-25: per courier it groups raw statuses
+  into `status_category` values; middle-mile categories are ORIGIN GATEWAY / GATEWAY PROCESS /
+  INBOUND PROCESS (JNE), ON PROCESS (SiCepat), OUTGOING / INCOMING (most), ON TRANSIT
+  (AnterAja, SPX), IN WAREHOUSE (J&T); return-leg categories are RETURN IN PROGRESS
+  (iDexpress, AnterAja, SPX), PREPARING FOR RTS (Lion), DELIVERY RETURN (SAP, J&T; no
+  description, beside RTS). SiCepat uses PICKED, not PICKED UP. Treat it as open-ended.
 - Seller onboarding for partner platforms: documented separately and **privately**
   for partners with an agreement. Its contract never goes into a public repository;
   see [references/partner-api.md](references/partner-api.md) for the safe rules and
