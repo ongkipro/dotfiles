@@ -25,9 +25,9 @@ are the framework's and backend's; this skill maps the visible controls. Native 
 is not hydrated for visual consistency
 ([admin-component-system.md](references/admin-component-system.md)). After a
 visible change, `ui-validation`.
-New screen without `design/brief.md` + `DESIGN.md`: start with `dotuiux init`/
-`teardown`; before calling it done, `dotuiux check <url>` (`--surface admin` on
-admin routes, or auto-detected; skill `dotuiux`).
+New screen without `design/brief.md` + `DESIGN.md`: start with `ui-audit init`/
+`teardown`; before calling it done, `ui-audit check <url>` (`--surface admin` on
+admin routes, or auto-detected).
 
 ## 1. Project context first
 

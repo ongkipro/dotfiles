@@ -17,10 +17,10 @@ caching, and server/client boundaries from the framework skill.
   §5), then §7. Questions the brief leaves open (which status axis, what a
   KPI counts, data volume, timezone) go back to the owner; do not guess.
 - New dashboard family: §1 → §2 → the matching sections → §7.
-- No `design/brief.md` + `DESIGN.md` yet: start with `dotuiux init`/`teardown`
-  (skill `dotuiux`); run `dotuiux check <url> --surface admin` (auto-detected
-  when `design/admin-contract.json` or `Surface: admin` in `DESIGN.md` exists)
-  before calling the UI done.
+- No `design/brief.md` + `DESIGN.md` yet: start with `ui-audit init`/`teardown`
+  (references in `design-taste`); run `ui-audit check <url> --surface admin`
+  (auto-detected when `design/admin-contract.json` or `Surface: admin` in
+  `DESIGN.md` exists; add `--contract design/admin-contract.json` to run size/surface geometry together) before calling the UI done.
 - References at the end are for specific needs, not pre-reading.
 
 An admin screen is quiet. Hierarchy comes from type, alignment, whitespace,
@@ -194,8 +194,7 @@ assuming a deploy target.
 ## 7. Delivery
 
 Build or change → critique against the sections you used and fix →
-`dotuiux check <url> --surface admin` (390/1366/1536 floor + slop) and
-`admin-geometry.mjs` exit 0 on every changed route → `ui-validation`
+`ui-audit check <url> --surface admin --contract design/admin-contract.json` (390/1366/1536 floor + slop + geometry, or `ui-audit geometry`) exit 0 on every changed route → `ui-validation`
 browser proof → done.
 
 | When | Reference |

@@ -1,11 +1,18 @@
 #!/usr/bin/env bash
-# Reconcile owned skills from dotfiles/skills/local into each runtime's native
-# discovery path. Directory links are preferred. Codex and Claude are the
-# exceptions: each runtime writes its own content into its skills root (Codex
-# keeps .system; Claude Code syncs claude.ai skills into synced/). A directory
-# link would put that runtime content inside skills/local, where every other
-# runtime discovers it recursively (TASK-207: 24 claude.ai skills leaked into
-# Pi, OMP and Antigravity that way). Those two get one link per owned skill.
+# Reconcile owned skills from dotfiles/skills/local and enabled dot* companion
+# repositories into each runtime's native discovery path.
+#
+# Unified Skill Symlink Farm (~/.local/share/dot/skills):
+#   Contains one managed symlink per canonical skill (core dotfiles/skills/local/*
+#   plus enabled companion modules' skillsDir/* declared via dot-module.json).
+#   Directory-link runtimes (Pi, OMP, Antigravity, Devin, ~/.agents/local-skills)
+#   point at this farm so companion repo skills reach every runtime without ever
+#   polluting dotfiles/skills/local/.
+#
+# Per-skill roots (Claude and Codex):
+#   Each runtime writes its own content into its skills root (Claude syncs
+#   claude.ai skills into synced/; Codex keeps .system). Those two get one link
+#   per canonical skill directly to the skill directory beside runtime-owned data.
 set -euo pipefail
 
 resolve_path() {
@@ -27,8 +34,99 @@ resolve_path() {
 SCRIPT_PATH="$(resolve_path "${BASH_SOURCE[0]}")"
 SCRIPT_DIR="$(dirname "$SCRIPT_PATH")"
 SRC="$(cd "$SCRIPT_DIR/../local" && pwd -P)"
+DOTFILES_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd -P)"
 
 [ -d "$SRC" ] || { echo "ERROR: skill source not found: $SRC" >&2; exit 1; }
+
+FARM_RAW="${DOT_SKILLS_FARM:-${XDG_DATA_HOME:-$HOME/.local/share}/dot/skills}"
+if [ -L "$FARM_RAW" ] || { [ -e "$FARM_RAW" ] && [ ! -d "$FARM_RAW" ]; }; then
+  echo "ERROR: unified skill farm path must be a real directory, not a symlink or file: $FARM_RAW" >&2
+  exit 1
+fi
+mkdir -p "$FARM_RAW"
+FARM="$(cd -P "$FARM_RAW" && pwd)"
+
+case "$FARM" in
+  "$SRC"|"$SRC"/*)
+    echo "ERROR: unified skill farm ($FARM) resolves inside core source ($SRC). Refusing to touch it." >&2
+    exit 1
+    ;;
+esac
+
+REPOS_ROOT_RAW="${DOT_ECO_REPOS_ROOT:-${XDG_DATA_HOME:-$HOME/.local/share}/dot/repos}"
+REPOS_ROOT="$REPOS_ROOT_RAW"
+if [ -d "$REPOS_ROOT_RAW" ]; then
+  REPOS_ROOT="$(cd -P "$REPOS_ROOT_RAW" && pwd)"
+fi
+
+STATE_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dot-eco"
+MANAGED_LEDGER="$STATE_DIR/managed-skills.tsv"
+
+# Collect canonical skills into a temporary TSV (<name>\t<owner>\t<skill_dir>)
+# so Bash 3.2 (macOS) works without associative arrays.
+MANIFEST_TMP="$(mktemp "${TMPDIR:-/tmp}/skill-update-manifest.XXXXXX")"
+PREV_LEDGER_TMP="$(mktemp "${TMPDIR:-/tmp}/skill-update-prev.XXXXXX")"
+trap 'rm -f "$MANIFEST_TMP" "$PREV_LEDGER_TMP"' EXIT
+if [ -f "$MANAGED_LEDGER" ]; then
+  cp "$MANAGED_LEDGER" "$PREV_LEDGER_TMP"
+fi
+
+collect_skills_from_dir() {
+  local owner="$1" base_dir="$2" skill_file skill_dir name
+  while IFS= read -r skill_file; do
+    skill_dir="$(cd -P "$(dirname "$skill_file")" && pwd)"
+    name="$(basename "$skill_dir")"
+    printf '%s\t%s\t%s\n' "$name" "$owner" "$skill_dir" >> "$MANIFEST_TMP"
+  done < <(find "$base_dir" -mindepth 2 -maxdepth 2 -name SKILL.md | sort)
+}
+
+collect_skills_from_dir "core" "$SRC"
+
+eco_modules=0
+if [ -x "$DOTFILES_ROOT/bin/dot-eco" ] && [ -f "$DOTFILES_ROOT/config/dot-ecosystem.json" ]; then
+  eco_out="$("$DOTFILES_ROOT/bin/dot-eco" --dotfiles "$DOTFILES_ROOT" --home "$HOME" skill-dirs)" || {
+    echo "ERROR: dot-eco skill-dirs failed; refusing to reconcile partial skill set." >&2
+    exit 1
+  }
+  while IFS=$'\t' read -r mod_name mod_skills_dir; do
+    [ -n "$mod_name" ] || continue
+    if [ ! -d "$mod_skills_dir" ]; then
+      echo "ERROR: ecosystem module $mod_name skillsDir is missing: $mod_skills_dir" >&2
+      exit 1
+    fi
+    mod_real="$(cd -P "$mod_skills_dir" && pwd)"
+    case "$mod_real" in
+      "$SRC"|"$SRC"/*|"$FARM"|"$FARM"/*)
+        echo "ERROR: ecosystem module $mod_name skillsDir resolves inside core/farm ($mod_real). Refusing." >&2
+        exit 1
+        ;;
+    esac
+    collect_skills_from_dir "$mod_name" "$mod_real"
+    eco_modules=$((eco_modules + 1))
+  done <<< "$eco_out"
+fi
+
+# Fail closed on skill name collisions (core vs companion, or companion vs companion).
+collision="$(awk -F '\t' '
+  {
+    if ($1 in seen) {
+      printf "ERROR: skill name collision '\''%s'\'' (%s vs %s)\n", $1, seen[$1], $2
+      exit 1
+    }
+    seen[$1] = $2
+  }
+' "$MANIFEST_TMP" 2>&1)" || {
+  printf '%s\n' "$collision" >&2
+  exit 1
+}
+
+manifest_has_name() {
+  awk -F '\t' -v target="$1" '$1 == target { found = 1; exit } END { exit(found ? 0 : 1) }' "$MANIFEST_TMP"
+}
+
+prev_ledger_matches() {
+  awk -F '\t' -v n="$1" -v t="$2" '$1 == n && $3 == t { found = 1; exit } END { exit(found ? 0 : 1) }' "$PREV_LEDGER_TMP"
+}
 
 DIRECTORY_TARGETS=(
   "$HOME/.pi/agent/skills"
@@ -41,6 +139,72 @@ DIRECTORY_TARGETS=(
 linked=0
 skipped=0
 
+# Pre-flight safety guard: refuse BEFORE mutating anything if any runtime target
+# resolves inside SRC or FARM (the historical data-loss guard).
+guard_target_outside_sources() {
+  local target="$1" resolved
+  resolved="$(resolve_path "$target" 2>/dev/null || true)"
+  case "$resolved" in
+    "$SRC"/*|"$FARM"/*)
+      echo "ERROR: $target resolves INSIDE the source ($resolved). Refusing to touch it." >&2
+      exit 1
+      ;;
+  esac
+}
+
+for target in "${DIRECTORY_TARGETS[@]}"; do
+  [ -e "$target" ] || [ -L "$target" ] || continue
+  guard_target_outside_sources "$target"
+done
+CLAUDE_ROOT="$HOME/.claude/skills"
+if [ -e "$CLAUDE_ROOT" ] || [ -L "$CLAUDE_ROOT" ]; then
+  guard_target_outside_sources "$CLAUDE_ROOT"
+fi
+
+# Archive any *.backup.* folders left inside the farm by runtime updaters (e.g.
+# `pi update`) before enforcing the strict symlink-only farm invariant.
+farm_archive=""
+while IFS= read -r backup_path; do
+  [ -e "$backup_path" ] || continue
+  if [ -z "$farm_archive" ]; then
+    farm_archive="${PI_ARCHIVE_ROOT:-$HOME/.pi/agent/skill-backups}/$(date +%Y-%m-%d_%H%M%S)/farm-skills"
+    mkdir -p "$farm_archive"
+  fi
+  mv "$backup_path" "$farm_archive/"
+  printf '  moved  %-28s -> %s (archived farm backup)\n' "${backup_path/#$HOME/\~}" "${farm_archive/#$HOME/\~}"
+  linked=$((linked + 1))
+done < <(find "$FARM" -mindepth 1 -maxdepth 1 -name '*.backup.*' | sort)
+
+# Refuse unexpected real files/dirs inside the managed symlink farm.
+while IFS= read -r entry; do
+  [ -e "$entry" ] || [ -L "$entry" ] || continue
+  if [ ! -L "$entry" ]; then
+    echo "ERROR: unexpected non-symlink entry inside unified skill farm: $entry. Refusing to overwrite." >&2
+    exit 1
+  fi
+done < <(find "$FARM" -mindepth 1 -maxdepth 1 | sort)
+
+# Reconcile Unified Skill Symlink Farm (~/.local/share/dot/skills).
+while IFS= read -r link; do
+  name="$(basename "$link")"
+  if ! manifest_has_name "$name" || [ ! -f "$link/SKILL.md" ]; then
+    unlink "$link"
+    printf '  unlink %-28s (skill removed from farm)\n' "${link/#$HOME/\~}"
+    linked=$((linked + 1))
+  fi
+done < <(find "$FARM" -mindepth 1 -maxdepth 1 -type l | sort)
+
+while IFS=$'\t' read -r name owner skill_dir; do
+  [ -n "$name" ] || continue
+  target="$FARM/$name"
+  resolved="$(resolve_path "$target" 2>/dev/null || true)"
+  if [ -L "$target" ] && [ "$resolved" = "$skill_dir" ]; then
+    continue
+  fi
+  ln -sfn "$skill_dir" "$target"
+  linked=$((linked + 1))
+done < "$MANIFEST_TMP"
+
 link_directory_target() {
   local target="$1" parent resolved backup
   parent="$(dirname "$target")"
@@ -51,16 +215,19 @@ link_directory_target() {
     return
   fi
 
+  guard_target_outside_sources "$target"
   resolved="$(resolve_path "$target" 2>/dev/null || true)"
-  case "$resolved" in
-    "$SRC"/*)
-      echo "ERROR: $target resolves INSIDE the source ($resolved). Refusing to touch it." >&2
-      exit 1
-      ;;
-  esac
 
+  if [ -L "$target" ] && [ "$resolved" = "$FARM" ]; then
+    printf '  ok     %-28s -> %s\n' "${target/#$HOME/\~}" "${FARM/#$HOME/\~}"
+    return
+  fi
+
+  # Smoothly migrate legacy whole-directory link pointing directly at SRC.
   if [ -L "$target" ] && [ "$resolved" = "$SRC" ]; then
-    printf '  ok     %-28s -> %s\n' "${target/#$HOME/\~}" "${SRC/#$HOME/\~}"
+    ln -sfn "$FARM" "$target"
+    printf '  migrate %-27s -> %s (unified skill farm)\n' "${target/#$HOME/\~}" "${FARM/#$HOME/\~}"
+    linked=$((linked + 1))
     return
   fi
 
@@ -70,8 +237,8 @@ link_directory_target() {
     printf '  moved  %s -> %s (preserved)\n' "${target/#$HOME/\~}" "${backup/#$HOME/\~}"
   fi
 
-  ln -sfn "$SRC" "$target"
-  printf '  link   %-28s -> %s\n' "${target/#$HOME/\~}" "${SRC/#$HOME/\~}"
+  ln -sfn "$FARM" "$target"
+  printf '  link   %-28s -> %s\n' "${target/#$HOME/\~}" "${FARM/#$HOME/\~}"
   linked=$((linked + 1))
 }
 
@@ -82,10 +249,11 @@ done
 SHARED_SKILLS_ROOT="$HOME/.agents/repos/shared-skills"
 
 # Per-skill roots: the runtime owns the directory, this script owns only the
-# symlinks that point into SRC. Also archive leaked *.backup.* directories and
-# remove legacy shared-skills links.
+# symlinks that point into SRC, FARM, ecosystem repos, or previously managed
+# entries recorded in the ledger. Also archive leaked *.backup.* directories
+# and remove legacy shared-skills links.
 reconcile_per_skill_root() {
-  local root="$1" label="$2" link raw skill_file skill_dir name target resolved archive_dir backup_path
+  local root="$1" label="$2" link raw name target resolved archive_dir backup_path owner skill_dir
   mkdir -p "$root"
 
   archive_dir=""
@@ -102,25 +270,32 @@ reconcile_per_skill_root() {
 
   while IFS= read -r link; do
     raw="$(readlink "$link" 2>/dev/null || true)"
+    name="$(basename "$link")"
     case "$raw" in
-      "$SRC"/*)
-        [ -f "$link/SKILL.md" ] || {
+      "$SRC"/*|"$FARM"/*|"$REPOS_ROOT"/*)
+        if ! manifest_has_name "$name" || [ ! -f "$link/SKILL.md" ]; then
           unlink "$link"
           printf '  unlink %-28s (owned skill removed)\n' "${link/#$HOME/\~}"
           linked=$((linked + 1))
-        }
+        fi
         ;;
       "$SHARED_SKILLS_ROOT"/*)
         unlink "$link"
         printf '  unlink %-28s (legacy shared-skills removed)\n' "${link/#$HOME/\~}"
         linked=$((linked + 1))
         ;;
+      *)
+        if prev_ledger_matches "$name" "$raw" && { ! manifest_has_name "$name" || [ ! -f "$link/SKILL.md" ]; }; then
+          unlink "$link"
+          printf '  unlink %-28s (ecosystem skill removed)\n' "${link/#$HOME/\~}"
+          linked=$((linked + 1))
+        fi
+        ;;
     esac
   done < <(find "$root" -mindepth 1 -maxdepth 1 -type l | sort)
 
-  while IFS= read -r skill_file; do
-    skill_dir="$(dirname "$skill_file")"
-    name="$(basename "$skill_dir")"
+  while IFS=$'\t' read -r name owner skill_dir; do
+    [ -n "$name" ] || continue
     target="$root/$name"
     resolved="$(resolve_path "$target" 2>/dev/null || true)"
 
@@ -133,25 +308,32 @@ reconcile_per_skill_root() {
       continue
     fi
 
+    if [ -L "$target" ]; then
+      raw="$(readlink "$target" 2>/dev/null || true)"
+      case "$raw" in
+        "$SRC"/*|"$FARM"/*|"$REPOS_ROOT"/*|"$SHARED_SKILLS_ROOT"/*) ;;
+        *)
+          if [ -e "$target" ] && ! prev_ledger_matches "$name" "$raw"; then
+            echo "ERROR: $label target $target is a foreign symlink ($raw); refusing to replace it." >&2
+            exit 1
+          fi
+          ;;
+      esac
+    fi
+
     ln -sfn "$skill_dir" "$target"
     linked=$((linked + 1))
-  done < <(find "$SRC" -mindepth 2 -maxdepth 2 -name SKILL.md | sort)
+  done < "$MANIFEST_TMP"
 }
 
-# Claude: migrate the old whole-directory link. Claude-synced content that was
-# written through it into SRC (untracked, ignored) moves back under Claude's
-# own root; nothing is deleted.
-CLAUDE_ROOT="$HOME/.claude/skills"
+# Claude: migrate old whole-directory links (SRC or FARM). Claude-synced content
+# that was written through the old link into SRC moves back under Claude's root;
+# nothing is deleted.
 if [ -d "$HOME/.claude" ]; then
   claude_resolved="$(resolve_path "$CLAUDE_ROOT" 2>/dev/null || true)"
-  case "$claude_resolved" in
-    "$SRC"/*)
-      echo "ERROR: $CLAUDE_ROOT resolves INSIDE the source ($claude_resolved). Refusing to touch it." >&2
-      exit 1
-      ;;
-  esac
+  guard_target_outside_sources "$CLAUDE_ROOT"
   if [ -L "$CLAUDE_ROOT" ]; then
-    if [ "$claude_resolved" = "$SRC" ]; then
+    if [ "$claude_resolved" = "$SRC" ] || [ "$claude_resolved" = "$FARM" ]; then
       unlink "$CLAUDE_ROOT"
       printf '  migrate %-27s (directory link -> per-skill links)\n' "~/.claude/skills"
       linked=$((linked + 1))
@@ -161,9 +343,6 @@ if [ -d "$HOME/.claude" ]; then
     fi
   fi
   mkdir -p "$CLAUDE_ROOT"
-  # Claude-synced content written through the old link lives in SRC. Evacuate
-  # it on every run (an interrupted migration must not leave it behind); never
-  # overwrite: a clash is parked beside Claude's copy with a timestamp.
   for runtime_dir in synced; do
     [ -d "$SRC/$runtime_dir" ] || continue
     dest="$CLAUDE_ROOT/$runtime_dir"
@@ -193,10 +372,13 @@ fi
 # (~/.gemini/skills, ~/.antigravity/skills, ~/.agents/skills) so duplicate links
 # and *.backup.* folders do not crowd agy's skill context budget.
 for legacy in "$HOME/.gemini/skills" "$HOME/.antigravity/skills" "$HOME/.agents/skills"; do
-  if [ -L "$legacy" ] && [ "$(resolve_path "$legacy" 2>/dev/null || true)" = "$SRC" ]; then
-    unlink "$legacy"
-    printf '  unlink %-28s (obsolete discovery path)\n' "${legacy/#$HOME/\~}"
-    linked=$((linked + 1))
+  if [ -L "$legacy" ]; then
+    leg_res="$(resolve_path "$legacy" 2>/dev/null || true)"
+    if [ "$leg_res" = "$SRC" ] || [ "$leg_res" = "$FARM" ]; then
+      unlink "$legacy"
+      printf '  unlink %-28s (obsolete discovery path)\n' "${legacy/#$HOME/\~}"
+      linked=$((linked + 1))
+    fi
   elif [ -d "$legacy" ] && [ ! -L "$legacy" ]; then
     legacy_label="$(basename "$(dirname "$legacy")")-skills"
     legacy_archive=""
@@ -214,7 +396,7 @@ for legacy in "$HOME/.gemini/skills" "$HOME/.antigravity/skills" "$HOME/.agents/
     while IFS= read -r link; do
       raw="$(readlink "$link" 2>/dev/null || true)"
       case "$raw" in
-        "$SRC"/*|"$SHARED_SKILLS_ROOT"/*)
+        "$SRC"/*|"$FARM"/*|"$SHARED_SKILLS_ROOT"/*)
           unlink "$link"
           printf '  unlink %-28s (legacy skill link removed)\n' "${link/#$HOME/\~}"
           linked=$((linked + 1))
@@ -228,8 +410,18 @@ for legacy in "$HOME/.gemini/skills" "$HOME/.antigravity/skills" "$HOME/.agents/
   fi
 done
 
-count=$(find "$SRC" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')
+# Persist managed skill ledger atomically for clean pruning of dev overrides.
+mkdir -p "$STATE_DIR"
+ledger_tmp="$(mktemp "$STATE_DIR/.managed-skills.XXXXXX")"
+cp "$MANIFEST_TMP" "$ledger_tmp"
+chmod 600 "$ledger_tmp"
+mv "$ledger_tmp" "$MANAGED_LEDGER"
+
+core_count=$(awk -F '\t' '$2 == "core" { c++ } END { print c + 0 }' "$MANIFEST_TMP")
+total_count=$(wc -l < "$MANIFEST_TMP" | tr -d ' ')
+eco_count=$((total_count - core_count))
 echo
-echo "Source : ${SRC/#$HOME/\~} ($count skills)"
+echo "Source : ${SRC/#$HOME/\~} ($core_count core) + $eco_count ecosystem ($eco_modules module(s))"
+echo "Farm   : ${FARM/#$HOME/\~} ($total_count total skills)"
 echo "Changed: $linked   Skipped: $skipped"
 echo "Future source changes are visible immediately through managed links."

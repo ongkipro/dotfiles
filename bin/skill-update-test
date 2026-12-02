@@ -1,52 +1,54 @@
 #!/usr/bin/env bash
-# Bait test for skills/agents-bin/skill-update.
+# Regression & safety test for skills/agents-bin/skill-update.
 #
-# Why this exists: skill-update carries a HARD SAFETY guard (see its comment
-# block) that refuses to touch any target resolving INSIDE the skill source tree.
-# That guard is not paranoia — it replaces a version that, when a target base was
-# already a whole-dir symlink into the source, `mv`-ed every real skill directory
-# inside dotfiles to *.backup.<ts> and left self-referencing symlinks behind.
-# It already destroyed data once. It had zero tests.
+# Covers:
+#   - Unified Skill Symlink Farm (~/.local/share/dot/skills) for directory-link runtimes
+#   - Legacy SRC directory-link migration to the unified farm
+#   - Claude Code per-skill isolation & synced/ evacuation (TASK-207)
+#   - Codex .system preservation and stale link pruning
+#   - Ecosystem companion module skill aggregation, collision refusal, and pruning
+#   - HARD SAFETY GUARD refusing any target resolving inside SRC or FARM
 #
-# So: this plants a target that resolves inside the source and asserts
-# skill-update REFUSES — exits non-zero, and moves nothing.
-#
-# SAFETY: this never runs against the real ~/dotfiles or the real $HOME. It
-# builds a throwaway source tree + a throwaway $HOME under mktemp -d, copies
-# skill-update into the same layout it expects (<dir>/../local), and runs it
-# there. If the guard ever regresses, the damage lands in the temp dir.
+# SAFETY: never touches real ~/dotfiles or real $HOME. Everything runs under mktemp -d.
 set -euo pipefail
 
 REPO="${1:-$HOME/dotfiles}"
 REAL="$REPO/skills/agents-bin/skill-update"
+REAL_ECO="$REPO/bin/dot-eco"
 fail=0
 
 [ -f "$REAL" ] || { echo "ERROR: skill-update tidak ditemukan di $REAL" >&2; exit 1; }
 
-# pwd -P: on macOS mktemp may return /var/... while physical resolution uses
-# /private/var/... . Compare physical paths or every assert lies.
+# pwd -P: on macOS mktemp may return /var/... while physical resolution uses /private/var/...
 TMP="$(cd "$(mktemp -d "${TMPDIR:-/tmp}/skill-update-test.XXXXXX")" && pwd -P)"
 cleanup() { chmod -R u+w "$TMP" 2>/dev/null || true; rm -rf "$TMP"; }
 trap cleanup EXIT
 
-# Mirror the layout skill-update derives SRC from: <script>/../local
 FAKE_HOME="$TMP/home"
 SRC="$TMP/skills/local"
+FARM="$FAKE_HOME/.local/share/dot/skills"
 mkdir -p "$TMP/skills/agents-bin" "$SRC/demo-skill" \
-  "$FAKE_HOME/.claude" "$FAKE_HOME/.pi/agent" "$FAKE_HOME/.codex/skills/.system"
+  "$FAKE_HOME/.claude" "$FAKE_HOME/.pi/agent" "$FAKE_HOME/.omp/agent" "$FAKE_HOME/.codex/skills/.system"
 cp "$REAL" "$TMP/skills/agents-bin/skill-update"
 chmod +x "$TMP/skills/agents-bin/skill-update"
 echo '# demo' > "$SRC/demo-skill/SKILL.md"
 
-run_it() { HOME="$FAKE_HOME" bash "$TMP/skills/agents-bin/skill-update" 2>&1; }
+run_it() {
+  HOME="$FAKE_HOME" \
+  XDG_DATA_HOME="$FAKE_HOME/.local/share" \
+  XDG_STATE_HOME="$FAKE_HOME/.local/state" \
+  DOT_SKILLS_FARM="$FARM" \
+  bash "$TMP/skills/agents-bin/skill-update" 2>&1
+}
 
-echo "1. healthy targets must be linked (baseline: the script still works)"
+echo "1. healthy targets link through unified skill farm (Pi/OMP -> farm, Claude/Codex per-skill)"
 out="$(run_it || true)"
 if [ -L "$FAKE_HOME/.pi/agent/skills" ] \
-   && [ "$(readlink "$FAKE_HOME/.pi/agent/skills")" = "$SRC" ] \
+   && [ "$(readlink "$FAKE_HOME/.pi/agent/skills")" = "$FARM" ] \
+   && [ "$(readlink "$FARM/demo-skill")" = "$SRC/demo-skill" ] \
    && [ -d "$FAKE_HOME/.claude/skills" ] && [ ! -L "$FAKE_HOME/.claude/skills" ] \
    && [ "$(readlink "$FAKE_HOME/.claude/skills/demo-skill")" = "$SRC/demo-skill" ]; then
-  echo "   ✓ linked (Pi directory link, Claude per-skill links)"
+  echo "   ✓ linked (Pi/OMP unified farm, Claude per-skill links)"
 else
   echo "   ✗ FAIL: skill-update tidak membuat symlink yang benar"
   printf '%s\n' "$out" | sed 's/^/     /'
@@ -56,11 +58,23 @@ fi
 echo "2. re-run must be a silent no-op (idempotent, and NOT a guard trip)"
 out="$(run_it || true)"
 if printf '%s\n' "$out" | grep -q '^  ok  ' \
-   && [ "$(readlink "$FAKE_HOME/.pi/agent/skills")" = "$SRC" ] \
+   && [ "$(readlink "$FAKE_HOME/.pi/agent/skills")" = "$FARM" ] \
    && ! printf '%s\n' "$out" | grep -q 'migrate'; then
   echo "   ✓ no-op"
 else
   echo "   ✗ FAIL: run kedua bukan no-op — guard salah menangkap kasus normal"
+  printf '%s\n' "$out" | sed 's/^/     /'
+  fail=1
+fi
+
+echo "2a. legacy direct directory link to SRC migrates smoothly to unified farm without backup"
+ln -sfn "$SRC" "$FAKE_HOME/.omp/agent/skills"
+out="$(run_it || true)"
+if [ "$(readlink "$FAKE_HOME/.omp/agent/skills")" = "$FARM" ] \
+   && [ -z "$(find "$FAKE_HOME/.omp/agent" -maxdepth 1 -name '*.backup.*' 2>/dev/null)" ]; then
+  echo "   ✓ migrated legacy direct link -> unified farm"
+else
+  echo "   ✗ FAIL: legacy direct link migration failed"
   printf '%s\n' "$out" | sed 's/^/     /'
   fail=1
 fi
@@ -119,14 +133,16 @@ else
   fail=1
 fi
 
-echo "4. removed owned skill must disappear from Codex deterministically"
+echo "4. removed owned skill must disappear from farm, Claude, and Codex deterministically"
 mv "$SRC/demo-skill" "$SRC/removed-skill"
 out="$(run_it || true)"
 if [ ! -e "$FAKE_HOME/.codex/skills/demo-skill" ] \
+   && [ ! -L "$FARM/demo-skill" ] \
+   && [ -L "$FARM/removed-skill" ] \
    && [ -L "$FAKE_HOME/.codex/skills/removed-skill" ]; then
   echo "   ✓ stale owned link removed"
 else
-  echo "   ✗ FAIL: Codex reconciliation left stale state"
+  echo "   ✗ FAIL: reconciliation left stale state"
   printf '%s\n' "$out" | sed 's/^/     /'
   fail=1
 fi
@@ -156,9 +172,6 @@ else
 fi
 
 echo "5. target resolving INSIDE the source must be REFUSED"
-# This is the shape that ate the skills directory: the target points at a path
-# *within* SRC, so the "move it aside" branch would mv a real skill out of the
-# source tree. Guard must abort before reaching that branch.
 rm -rf "$FAKE_HOME/.claude/skills"
 ln -sfn "$SRC/demo-skill" "$FAKE_HOME/.claude/skills"
 
@@ -179,7 +192,6 @@ else
 fi
 
 echo "6. and it must have moved NOTHING inside the source"
-# The actual damage signature of the old bug: skills renamed to *.backup.<ts>.
 if [ -f "$SRC/demo-skill/SKILL.md" ] \
    && [ -z "$(find "$SRC" "$FAKE_HOME/.claude" -maxdepth 2 -name '*.backup.*' 2>/dev/null)" ]; then
   echo "   ✓ source utuh"
@@ -187,6 +199,101 @@ else
   echo "   ✗ FAIL: source tree DIUBAH — bug perusak data itu kembali:"
   find "$SRC" "$FAKE_HOME/.claude" -maxdepth 2 2>/dev/null | sed 's/^/     /'
   fail=1
+fi
+rm -rf "$FAKE_HOME/.claude/skills"
+run_it >/dev/null
+
+if [ -x "$REAL_ECO" ]; then
+  echo "7. companion module skills aggregate into farm, Claude, and Codex (and prune on disable)"
+  mkdir -p "$TMP/bin" "$TMP/config" "$TMP/mod-dotads/skills/meta-ads-ops-demo"
+  cp "$REAL_ECO" "$TMP/bin/dot-eco"
+  chmod +x "$TMP/bin/dot-eco"
+  echo '# meta demo' > "$TMP/mod-dotads/skills/meta-ads-ops-demo/SKILL.md"
+  cat > "$TMP/mod-dotads/dot-module.json" <<'JSON'
+{
+  "schemaVersion": 1,
+  "name": "dotads",
+  "commands": [],
+  "skillsDir": "skills"
+}
+JSON
+  cat > "$TMP/config/dot-ecosystem.json" <<JSON
+{
+  "schemaVersion": 1,
+  "reposRoot": "~/.local/share/dot/repos",
+  "skillsFarm": "~/.local/share/dot/skills",
+  "defaultProfiles": ["workstation"],
+  "modules": {
+    "dotads": {
+      "repo": "$TMP/mod-dotads",
+      "branch": "main",
+      "profiles": ["workstation"],
+      "autoClone": false,
+      "autoPull": false,
+      "devEnvOverride": "DOTADS_REPO"
+    }
+  }
+}
+JSON
+  out="$(DOTADS_REPO="$TMP/mod-dotads" run_it || true)"
+  if [ -L "$FARM/meta-ads-ops-demo" ] \
+     && [ -f "$FAKE_HOME/.pi/agent/skills/meta-ads-ops-demo/SKILL.md" ] \
+     && [ -L "$FAKE_HOME/.claude/skills/meta-ads-ops-demo" ] \
+     && [ -L "$FAKE_HOME/.codex/skills/meta-ads-ops-demo" ] \
+     && [ ! -e "$SRC/meta-ads-ops-demo" ]; then
+    echo "   ✓ companion skill visible across all runtimes without polluting skills/local"
+  else
+    echo "   ✗ FAIL: companion skill aggregation failed"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    fail=1
+  fi
+
+  echo "8. companion skill colliding with core skill must be REFUSED"
+  mkdir -p "$TMP/mod-dotads/skills/demo-skill"
+  echo '# hijack' > "$TMP/mod-dotads/skills/demo-skill/SKILL.md"
+  set +e
+  out="$(DOTADS_REPO="$TMP/mod-dotads" run_it)"
+  rc=$?
+  set -e
+  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'skill name collision'; then
+    echo "   ✓ collision refused (exit $rc)"
+  else
+    echo "   ✗ FAIL: companion collision was not refused (rc=$rc)"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    fail=1
+  fi
+  rm -rf "$TMP/mod-dotads/skills/demo-skill"
+
+  echo "9. disabling companion module prunes its skills from farm, Claude, and Codex"
+  out="$(run_it || true)"
+  if [ ! -L "$FARM/meta-ads-ops-demo" ] \
+     && [ ! -L "$FAKE_HOME/.claude/skills/meta-ads-ops-demo" ] \
+     && [ ! -L "$FAKE_HOME/.codex/skills/meta-ads-ops-demo" ] \
+     && [ -L "$FARM/demo-skill" ]; then
+    echo "   ✓ removed companion skill pruned cleanly while core skill remains"
+  else
+    echo "   ✗ FAIL: companion skill was not pruned cleanly"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    fail=1
+  fi
+
+  echo "10. foreign symlink in Claude/Codex must never be clobbered"
+  mkdir -p "$TMP/user-custom-skill"
+  echo '# user own' > "$TMP/user-custom-skill/SKILL.md"
+  ln -sfn "$TMP/user-custom-skill" "$FAKE_HOME/.claude/skills/demo-skill"
+  set +e
+  out="$(run_it)"
+  rc=$?
+  set -e
+  if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'foreign symlink' \
+     && [ "$(readlink "$FAKE_HOME/.claude/skills/demo-skill")" = "$TMP/user-custom-skill" ]; then
+    echo "   ✓ foreign symlink preserved and refused (exit $rc)"
+  else
+    echo "   ✗ FAIL: foreign symlink was clobbered or not refused (rc=$rc)"
+    printf '%s\n' "$out" | sed 's/^/     /'
+    fail=1
+  fi
+  rm -f "$FAKE_HOME/.claude/skills/demo-skill"
 fi
 
 echo

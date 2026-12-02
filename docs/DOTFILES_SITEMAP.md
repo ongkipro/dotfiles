@@ -56,6 +56,7 @@ Each line answers one question with the page that owns it.
 - [Install or check Git safety hooks](../bin/ai-hooks-install): wires [`git-guard.sh`](../config/ai/hooks/git-guard.sh) and memory-usage hooks.
 - [Sync MCP servers across runtimes](../bin/ai-mcp-sync): one global MCP list, checked per runtime.
 - [Record tasks and IDR ledger entries](../bin/dottask) (+ [`test`](../bin/dottask-test)): sole write path for the dottask team app; guardrails in [`skills/local/dottask`](../skills/local/dottask/SKILL.md).
+- [Sync companion `dot*` repos (`dotads`, `dottask`, future `dotagent`)](../bin/dot-eco) (+ [`registry`](../config/dot-ecosystem.json)): manifest-driven companion repo sync, `dot-module.json` validation, command linking, and skill discovery.
 - [Gate a production deploy](../bin/production-gate): safety verification before anything live.
 - [Understand learning, recall, and scheduled checks](../docs/adaptive-ai-system.md): how verified lessons, recall, and offline jobs fit together.
 - [Update this map](../bin/system-map): renders the inventory, gates coverage, answers `--find`; design sources in [system-map references](research/system-map-references-2026-10-25.md).
@@ -115,9 +116,9 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Durable memory | [`config/ai/memory/`](../config/ai/memory/) | 29 | linked from this page |
 | Project memory | [`config/ai/project-memory/`](../config/ai/project-memory/) | 86 | [`MEMORY.md`](../config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](../config/ai/project-memory-kelola/) | 17 | [`MEMORY.md`](../config/ai/project-memory-kelola/MEMORY.md) |
-| Owned skills | [`skills/local/`](../skills/local/) | 79 | linked from this page |
-| Commands | [`bin/`](../bin/) | 68 | linked from this page |
-| Command tests | [`bin/`](../bin/) | 82 | linked from this page |
+| Owned skills | [`skills/local/`](../skills/local/) | 76 | linked from this page |
+| Commands | [`bin/`](../bin/) | 67 | linked from this page |
+| Command tests | [`bin/`](../bin/) | 81 | linked from this page |
 | Device profiles | [`devices/`](../devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](../config/templates/) | 10 | linked from this page |
 | Top-level docs | [`docs/`](../docs/) | 20 | linked from this page |
@@ -126,9 +127,9 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Skill commands | [`skills/agents-bin/`](../skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](../skills/local/) | 3 | linked from this page |
 | Registry indexes | [`devices/`](../devices/) | 1 | linked from this page |
-| Command helpers | [`bin/`](../bin/) | 8 | linked from this page |
+| Command helpers | [`bin/`](../bin/) | 5 | linked from this page |
 | Research records | [`docs/research/`](../docs/research/) | 6 | linked from this page |
-| Environment and bootstrap | [`config/`](../config/) | 42 | linked from this page |
+| Environment and bootstrap | [`config/`](../config/) | 43 | linked from this page |
 | Device reports | [`docs/device-reports/`](../docs/device-reports/) | 21 | count only |
 | Archived task records | [`docs/archive/`](../docs/archive/) | 72 | count only |
 
@@ -316,13 +317,12 @@ Owned capabilities are grouped by domain; `skills/local/README.md` is auto-rende
 - [`astro-development`](../skills/local/astro-development/SKILL.md): Content-focused Astro architecture and hybrid rendering.
 - [`nextjs-development`](../skills/local/nextjs-development/SKILL.md): App Router architecture, Server Actions, route handlers.
 - [`shadcn-ui`](../skills/local/shadcn-ui/SKILL.md): React component foundation and accessible primitives.
-- [`design-taste`](../skills/local/design-taste/SKILL.md): Public frontend visual direction, OKLCH/HSL color scales, multi-brand skinning, explanatory SVG craft, and niche patterns (`contrast.py`, `ui-ref.mjs`).
+- [`design-taste`](../skills/local/design-taste/SKILL.md): Public frontend visual direction, UI brief/teardown/`DESIGN.md` workflow, OKLCH/HSL color scales, multi-brand skinning, explanatory SVG craft, and niche patterns (`contrast.py`, `ui-ref.mjs`, `reference-reading.md`, `reference-sources.md`).
 - [`admin-dashboard`](../skills/local/admin-dashboard/SKILL.md): Information architecture, responsive tables, chart selection, and `@media print` commercial document specs (`dataviz-and-print-specs.md`).
 - [`admin-product-ux`](../skills/local/admin-product-ux/SKILL.md): Operator workflows, state machines, progressive onboarding (`First-Use Empty` vs `Filtered-Zero Empty`), and AI/agentic HITL approval contracts.
-- [`ui-validation`](../skills/local/ui-validation/SKILL.md): Browser-based verification (Playwright, responsive, dark/light).
+- [`ui-validation`](../skills/local/ui-validation/SKILL.md): Browser-based verification (`ui-audit check`/`geometry`/`compare`, Playwright, responsive, dark/light).
 - [`web-perf`](../skills/local/web-perf/SKILL.md): Core Web Vitals profiling, Lighthouse optimization.
 - [`threejs`](../skills/local/threejs/SKILL.md): 3D WebGL scenes across vanilla JS, Vite, Astro, and React Three Fiber (R3F).
-- [`dotuiux`](../skills/local/dotuiux/SKILL.md): One UI/UX loop for new screens and redesigns: brief, live-site teardown, `DESIGN.md` direction, rendered checks, side-by-side compare with an independent verdict, owner review; routes the craft to the owner skills.
 - [`stitch`](../skills/local/stitch/SKILL.md): Google Stitch CLI, Canvas, and Loop agent workflows with DESIGN.md support.
 
 ### 6.3 Animation (GSAP)
@@ -356,10 +356,8 @@ Owned capabilities are grouped by domain; `skills/local/README.md` is auto-rende
 - [`openapi-spec`](../skills/local/openapi-spec/SKILL.md): OpenAPI 3.1 REST specification design and validation.
 - [`application-security`](../skills/local/application-security/SKILL.md): Threat modeling, tenant isolation, CSRF, XSS, injection prevention.
 
-### 6.7 Advertising Signals
-- [`meta-ads-cli`](../skills/local/meta-ads-cli/SKILL.md): Meta Ads CLI operations, scoped performance analysis, and the on-demand Indonesia market baseline via `dotads-meta`. Account registry/reporting and local asset workflows use the runtime guide on demand.
+### 6.7 Advertising Signals (web tracking; ads campaign ops live in companion repo `dotads`)
 - [`meta-ads-signal-engine`](../skills/local/meta-ads-signal-engine/SKILL.md): Meta Pixel + CAPI outbox, deduplication `event_id`.
-- [`meta-ads-scout`](../skills/local/meta-ads-scout/SKILL.md): Competitor ad intelligence via Meta Ad Library.
 - [`google-ads-signal-engine`](../skills/local/google-ads-signal-engine/SKILL.md): Google Tag, sGTM, Enhanced Conversions, Consent Mode v2.
 - [`tiktok-ads-signal-engine`](../skills/local/tiktok-ads-signal-engine/SKILL.md): TikTok Pixel + Events API v2, Advanced Matching.
 
@@ -451,7 +449,8 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`system-map`](../bin/system-map) (+ [`test`](../bin/system-map-test)): Renders this page's inventory and fails lint on unlinked collection members, unindexed project memory, or broken links.
 
 ### 7.3 Multi-Device Sync & Credentials
-- [`dotsync`](../bin/dotsync) (+ [`test`](../bin/dotsync-test)): Pulls, merges, and reconciles dotfiles cross-device; after each pull it relinks runtime context, skills, MCP servers and (where Pi is set up) Pi config.
+- [`dotsync`](../bin/dotsync) (+ [`test`](../bin/dotsync-test)): Pulls, merges, and reconciles dotfiles cross-device; after each pull it syncs enabled `dot*` companion repos (`dot-eco`), then relinks runtime context, companion commands, unified skills, MCP servers and (where Pi is set up) Pi config.
+- [`dot-eco`](../bin/dot-eco) (+ [`test`](../bin/dot-eco-test)): Manifest-driven companion repository manager for the `dot*` ecosystem (`config/dot-ecosystem.json`): bounded ff-only sync, `dot-module.json` validation, collision-safe `~/.local/bin` linking, skill directory discovery, and read-only `doctor`.
 - [`dotpush`](../bin/dotpush) (+ [`test`](../bin/dotpush-test)): Commits and pushes dotfiles in one step: syncs with the remote first and scans for secrets before committing.
 - [`device-register`](../bin/device-register) (+ [`test`](../bin/device-register-test)): Registers current machine specs into `devices/`.
 - [`device-verify`](../bin/device-verify) (+ [`test`](../bin/device-verify-test)): Runs every repository gate on this device and writes a report other devices can read.
@@ -472,11 +471,8 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`dotfiles-a1-vultr`](../bin/dotfiles-a1-vultr): `vultr-cli` for the `dotfiles-a1` account (99ribu-prod); injects `VULTR_DOTFILES_A1_API_KEY` from `secrets-env` into that one process.
 - [`dotfiles-a1-coolify`](../bin/dotfiles-a1-coolify): `coolify` CLI for the `99ribu-prod` instance (host recorded device-locally); the CLI context holds only the URL and the token comes from `secrets-env` (`COOLIFY_99RIBU_PROD_TOKEN`) per call.
 - [`shopify-content-helper`](../bin/shopify-content-helper) (+ [`test`](../bin/shopify-content-helper-test)): Shopify SEO and content utilities: SEO audit and limits, sitemap entries, meta and brief templates, RSS and JSON-LD skeletons.
-- [`dotads-meta`](../bin/dotads-meta) (+ [`test`](../bin/dotads-meta-test)): Per-project Meta Ads campaign validator, dry-run planner, stateful deployer, and `secrets-env` bridge for Meta's official CLI; offline Indonesia market baseline and scoped economics observations. Named BM env auto-setup (also post-pull), explicit multi-BM selection, readable account folders, shared BM assets/optional temporary copies, SDK account discovery, scoped snapshots, immutable Markdown reports (legacy CSV retained), selected media import and reference-only adoption.
-- [`dotads-meta-mcp`](../bin/dotads-meta-mcp) (+ [`test`](../bin/dotads-meta-mcp-test)): Read-only client for Meta's hosted ads MCP server (accounts, all-status entities including ARCHIVED, read-only tool calls) with one guarded `duplicate` (dry run by default; `--apply` needs a private journal and never repeats a copy; PAUSED only). Credentials via `secrets-env`; offline mock-server tests.
-- [`_dotads-meta-provider.py`](../bin/_dotads-meta-provider.py) (+ [`SDK tests`](../bin/_dotads-meta-provider-test.py)): Private read adapter for official-SDK account inventory and Insights; bounded paging, retries and isolated transport tests.
-- [`_dotads-workspace.mjs`](../bin/_dotads-workspace.mjs) (+ [`filesystem tests`](../bin/_dotads-workspace-test.mjs)): Private account registry, immutable snapshots/reports, media import and reference-only adoption; filesystem safety and recovery checks.
-- [`dotuiux`](../bin/dotuiux) (+ [`test`](../bin/dotuiux-test)): Zero-dependency UI/UX helper on `ui-ref.mjs`: `init` scaffolds `design/brief.md` and `DESIGN.md`, `teardown` captures live references at 360/768/1440, `check` runs floor (fail) and slop-signal (warn, `allow:`-able) gates on a rendered page, `compare` writes reference-vs-build sheets, outline report and an independent-review prompt, `validate` checks the project files.
+- [`ui-audit`](../bin/ui-audit) (+ [`test`](../bin/ui-audit-test)): Consolidated zero-dependency UI/UX workflow & gate checker on `_ui-cdp.mjs`: `init` scaffolds `design/brief.md` and `DESIGN.md`, `teardown` captures live references at 360/768/1440, `check` runs floor (fail) and slop-signal (warn, `allow:`-able) gates with optional `--contract`, `geometry` runs numeric admin size/surface contracts, `compare` writes reference-vs-build sheets and an independent-review prompt, `validate` checks project files.
+- [`_ui-cdp.mjs`](../bin/_ui-cdp.mjs): Shared zero-dependency Chrome/Chromium DevTools Protocol client used by `ui-audit`, `ui-ref.mjs`, and `admin-geometry.mjs`.
 - [`rea-skill-sync`](../bin/rea-skill-sync) (+ [`test`](../bin/rea-skill-sync-test)): Deterministic upstream auto-sync and drift checker synchronizing `skills/local/black-magic/` with `morluto/rea`.
 - [`skill-upstream`](../bin/skill-upstream) (+ [`test`](../bin/skill-upstream-test)): Read-only drift report for skills that declare a watch-only `.upstream` or a vendored source; never edits a skill.
 - [`pi-9router-restore`](../bin/pi-9router-restore): Applies the tracked Pi stack to the device-local `settings.json` (tracked pins and agent overrides win; device model and extras stay; model rows only for authenticated providers) and restores the 9Router model integration.
@@ -489,7 +485,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`skill-check`](../skills/agents-bin/skill-check) (+ [`test`](../bin/skill-check-test)): Validates one or all owned skills offline: frontmatter, reference links, and description length against the 1024-character limit and Codex's ~250-character cut.
 - [`skill-new`](../skills/agents-bin/skill-new): Creates a skill with a trigger description.
 - [`skill-remove`](../skills/agents-bin/skill-remove) (+ [`test`](../bin/skill-remove-test)): Removes a skill from every CLI at once.
-- [`skill-update`](../skills/agents-bin/skill-update) (+ [`test`](../bin/skill-update-test)): Installs or repairs the skill symlinks; once per machine.
+- [`skill-update`](../skills/agents-bin/skill-update) (+ [`test`](../bin/skill-update-test)): Builds the unified skill symlink farm (`~/.local/share/dot/skills`) from core `skills/local` plus enabled companion module skills and reconciles every AI runtime.
 
 ### 7.6 Helpers and Cross-Cutting Tests
 - [`_toolchain-path.sh`](../bin/_toolchain-path.sh) (+ [`test`](../bin/toolchain-path-test)): Sourced, never run: the one definition of where this machine's runtimes are.
@@ -572,6 +568,7 @@ What a new machine gets, and where each terminal, editor, and Git setting lives.
 - **README visual assets:** [`readme-hero-dark.svg`](../docs/readme-hero-dark.svg), [`readme-hero-light.svg`](../docs/readme-hero-light.svg), [`readme-architecture-dark.svg`](../docs/readme-architecture-dark.svg), [`readme-architecture-light.svg`](../docs/readme-architecture-light.svg), [`readme-install-flow-dark.svg`](../docs/readme-install-flow-dark.svg), [`readme-install-flow-light.svg`](../docs/readme-install-flow-light.svg): GitHub dark/light adaptive engineering hero banner, architecture schematic, and 5-stage bootstrap pipeline diagrams rendered via `<picture>` in `README.md`.
 - [`install.sh`](../install.sh): Idempotent installer for Ubuntu and macOS (bash and zsh): places config and patches shell rc files.
 - [`install-macos.sh`](../install-macos.sh): Light macOS bootstrap for shared memory, skills, `dotsync`, and shell hooks.
+- [`config/dot-ecosystem.json`](../config/dot-ecosystem.json): Declarative registry of `dot*` companion repositories (URL, branch/ref, profiles, `autoClone`/`autoPull`, dev override env var) synced alongside `dotfiles` by `dot-eco`.
 - [`config/agent-browser/config.json`](../config/agent-browser/config.json): Points `agent-browser` at the system Chrome (`/usr/bin/google-chrome`). `install.sh` links it to `~/.agent-browser/config.json` only when that binary exists, so it applies to Ubuntu and not to macOS.
 - [`.gitignore`](../.gitignore): Keeps SSH keys and other per-device secrets out of the repository.
 - [`.gitattributes`](../.gitattributes): Keeps the local machine's version of machine-specific snapshots on sync merges.

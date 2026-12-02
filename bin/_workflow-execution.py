@@ -227,7 +227,7 @@ def execute(root, args):
               'oracleHashes': {str(path.relative_to(root)): digest(path) for path in
                               [root / 'bin/_workflow-execution.py', root / 'bin/ai-workflow-eval',
                                *sorted((root / 'config/ai/evals/execution').glob('*')),
-                               root / 'skills/local/design-taste/scripts/ui-ref.mjs'] if path.is_file()},
+                               root / 'bin/_ui-cdp.mjs', root / 'skills/local/design-taste/scripts/ui-ref.mjs'] if path.is_file()},
               'checks': [], 'limitations': 'Synthetic authorized code on loopback; not an OS sandbox, production-auth review, or general model benchmark.'}
 
     def record(name, fn):

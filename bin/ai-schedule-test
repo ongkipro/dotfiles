@@ -183,8 +183,29 @@ class SchedulerTests(unittest.TestCase):
             self.assertNotIn(key, environment)
 
     def test_dotads_validation_is_offline_and_workspace_confined(self):
-        subprocess.run([str(ROOT / 'bin/dotads-meta'), 'init', str(self.repo)], env=self.env,
-                       capture_output=True, check=True)
+        # Prefer a real dotads checkout when present; otherwise use an offline stub validator
+        # via DOTADS_META_BIN so dotfiles CI remains standalone after Wave 3 extraction.
+        real_dotads = Path(os.environ.get('DOTADS_REPO', Path.home() / 'Projects' / 'dotads')) / 'bin/dotads-meta'
+        if real_dotads.is_file() and os.access(real_dotads, os.X_OK):
+            self.env['DOTADS_META_BIN'] = str(real_dotads)
+            subprocess.run([str(real_dotads), 'init', str(self.repo)], env=self.env,
+                           capture_output=True, check=True)
+        else:
+            stub = self.base / 'stub-dotads-meta'
+            stub.write_text('#!/usr/bin/env node\n'
+                            'const fs = require("node:fs");\n'
+                            'const manifest = process.argv[3];\n'
+                            'const data = JSON.parse(fs.readFileSync(manifest, "utf8"));\n'
+                            'process.stdout.write(JSON.stringify({ ok: Boolean(data && data.campaign) }));\n')
+            stub.chmod(0o755)
+            self.env['DOTADS_META_BIN'] = str(stub)
+            (self.repo / 'brand.json').write_text('{"schema_version":1,"brand":"Fixture"}\n')
+            (self.repo / 'media').mkdir(parents=True, exist_ok=True)
+            (self.repo / 'campaigns').mkdir(parents=True, exist_ok=True)
+            (self.repo / 'campaigns/sample-campaign.json').write_text(json.dumps({
+                "campaign": {"name": "dotads: Fixture"},
+                "creatives": [{"image": "media/hero.jpg"}],
+            }) + '\n')
         media = self.repo / 'media/hero.jpg'
         media.write_bytes(b'fixture-image')
         manifest = self.repo / 'campaigns/sample-campaign.json'

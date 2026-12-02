@@ -6,7 +6,7 @@
 // random radii, a rainbow of tinted chips) when sizes and surfaces are chosen per
 // screen and judged from screenshots. This reads computed geometry and styles at
 // fixed CSS viewports and fails when a visible element breaks the contract.
-// No dependencies: reuses design-taste's ui-ref DevTools client and any installed
+// No dependencies: reuses shared bin/_ui-cdp.mjs DevTools client and any installed
 // Chrome/Chromium ($CHROME_BIN overrides).
 //
 //   node admin-geometry.mjs URL [--contract FILE] [--viewports 390,1366,1536] [--out DIR]
@@ -17,13 +17,10 @@
 import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { withBrowser } from "../../design-taste/scripts/ui-ref.mjs";
+import { withBrowser, sleep, within } from "../../../../bin/_ui-cdp.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const DEFAULT_CONTRACT = join(HERE, "..", "assets", "size-contracts", "volum-default.json");
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const within = (p, ms) => Promise.race([p, sleep(ms).then(() => null)]);
-
 // A check applies to "desktop" (>= 1024), "mobile" (< 768), or "all" widths.
 export const applies = (scope = "all", w) =>
   scope === "all" || (scope === "desktop" && w >= 1024) || (scope === "mobile" && w < 768);
@@ -151,25 +148,28 @@ const measure = (checks) => String.raw`(() => {
   return out;
 })()`;
 
-export async function run(url, contract, widths) {
+async function runInBrowser({ send, once }, url, contract, widths) {
   const results = [];
-  await withBrowser(async ({ send, once }) => {
-    for (const w of widths) {
-      const touch = w < 768;
-      await send("Emulation.setDeviceMetricsOverride", { width: w, height: touch ? 844 : 900, deviceScaleFactor: 1, mobile: touch });
-      // Makes (pointer: coarse) match on narrow widths, so touch sizing rules apply.
-      await send("Emulation.setTouchEmulationEnabled", touch ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
-      const loaded = once("Page.loadEventFired", 30000);
-      await within(send("Page.navigate", { url }), 30000);
-      if (!(await loaded)) process.stderr.write(`admin-geometry: ${w}px load event not seen in 30s; measuring what rendered\n`);
-      await sleep(contract.settleMs ?? 1200);
-      const checks = contract.checks.filter((c) => applies(c.viewports, w));
-      const { result, exceptionDetails } = await send("Runtime.evaluate", { expression: measure(checks), returnByValue: true });
-      if (exceptionDetails) throw new Error(`measurement failed at ${w}px: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
-      for (const c of checks) results.push({ width: w, check: c, values: result.value[c.id], ...judge(c, result.value[c.id]) });
-    }
-  });
+  for (const w of widths) {
+    const touch = w < 768;
+    await send("Emulation.setDeviceMetricsOverride", { width: w, height: touch ? 844 : 900, deviceScaleFactor: 1, mobile: touch });
+    // Makes (pointer: coarse) match on narrow widths, so touch sizing rules apply.
+    await send("Emulation.setTouchEmulationEnabled", touch ? { enabled: true, maxTouchPoints: 5 } : { enabled: false });
+    const loaded = once("Page.loadEventFired", 30000);
+    await within(send("Page.navigate", { url }), 30000);
+    if (!(await loaded)) process.stderr.write(`admin-geometry: ${w}px load event not seen in 30s; measuring what rendered\n`);
+    await sleep(contract.settleMs ?? 1200);
+    const checks = contract.checks.filter((c) => applies(c.viewports, w));
+    const { result, exceptionDetails } = await send("Runtime.evaluate", { expression: measure(checks), returnByValue: true });
+    if (exceptionDetails) throw new Error(`measurement failed at ${w}px: ${exceptionDetails.exception?.description ?? exceptionDetails.text}`);
+    for (const c of checks) results.push({ width: w, check: c, values: result.value[c.id], ...judge(c, result.value[c.id]) });
+  }
   return results;
+}
+
+export async function run(url, contract, widths, { browser } = {}) {
+  if (browser) return runInBrowser(browser, url, contract, widths);
+  return withBrowser((b) => runInBrowser(b, url, contract, widths));
 }
 
 const rule = (c) => c.allowed ? `allowed ${c.allowed.join("/")}` : c.min != null ? `min ${c.min}` : c.max != null ? `max ${c.max}` : c.forbid ? "forbidden"

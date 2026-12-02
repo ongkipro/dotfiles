@@ -1,0 +1,371 @@
+#!/usr/bin/env python3
+"""Offline regression tests for bin/dot-eco (sandboxed temp home + local bare remotes)."""
+from __future__ import annotations
+
+import json
+import os
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+BIN = ROOT / "bin" / "dot-eco"
+
+
+def write_exec(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(content, encoding="utf-8")
+    path.chmod(0o755)
+
+
+def init_bare_module_remote(base: Path, name: str, manifest: dict, extra_files: dict[str, tuple[str, bool]]) -> tuple[Path, Path]:
+    work = base / f"work-{name}"
+    bare = base / f"remote-{name}.git"
+    work.mkdir(parents=True)
+    env = {
+        **os.environ,
+        "GIT_CONFIG_NOSYSTEM": "1",
+        "GIT_AUTHOR_NAME": "test",
+        "GIT_AUTHOR_EMAIL": "test@example.invalid",
+        "GIT_COMMITTER_NAME": "test",
+        "GIT_COMMITTER_EMAIL": "test@example.invalid",
+    }
+    subprocess.run(["git", "init", "-q", "-b", "main", str(work)], env=env, check=True)
+    (work / "dot-module.json").write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
+    for rel, (body, is_exec) in extra_files.items():
+        target = work / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_text(body, encoding="utf-8")
+        if is_exec:
+            target.chmod(0o755)
+    subprocess.run(["git", "-C", str(work), "add", "-A"], env=env, check=True)
+    subprocess.run(["git", "-C", str(work), "commit", "-qm", "init"], env=env, check=True)
+    subprocess.run(["git", "clone", "-q", "--bare", str(work), str(bare)], env=env, check=True)
+    subprocess.run(["git", "-C", str(work), "remote", "add", "origin", str(bare)], env=env, check=True)
+    return work, bare
+
+
+class DotEcoTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.tmp = Path(tempfile.mkdtemp(prefix="dot-eco-test-")).resolve()
+        self.home = self.tmp / "home"
+        self.home.mkdir()
+        self.dot = self.tmp / "dotfiles"
+        (self.dot / "config" / "ai").mkdir(parents=True)
+        (self.dot / "bin").mkdir(parents=True)
+        write_exec(self.dot / "bin" / "core-tool", "#!/bin/sh\necho core\n")
+        write_exec(self.dot / "skills" / "agents-bin" / "skill-update", "#!/bin/sh\necho core-skill-update\n")
+        (self.dot / "config" / "ai" / "runtime-commands.txt").write_text("core-tool\n", encoding="utf-8")
+
+    def tearDown(self) -> None:
+        import shutil
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def run_eco(self, *args: str, env_extra: dict[str, str] | None = None) -> subprocess.CompletedProcess[str]:
+        env = {
+            **os.environ,
+            "HOME": str(self.home),
+            "XDG_STATE_HOME": str(self.home / ".local" / "state"),
+            "GIT_CONFIG_NOSYSTEM": "1",
+        }
+        for key in ("DOTADS_REPO", "DOTTASK_REPO", "DOT_ECO_REPOS_ROOT", "DOT_SKILLS_FARM", "DOT_ECO_LOCAL_CONFIG"):
+            env.pop(key, None)
+        if env_extra:
+            env.update(env_extra)
+        return subprocess.run(
+            [sys.executable, str(BIN), "--dotfiles", str(self.dot), "--home", str(self.home), *args],
+            env=env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
+    def write_eco_manifest(self, modules: dict) -> None:
+        payload = {
+            "schemaVersion": 1,
+            "reposRoot": "~/.local/share/dot/repos",
+            "skillsFarm": "~/.local/share/dot/skills",
+            "defaultProfiles": ["workstation"],
+            "modules": modules,
+        }
+        (self.dot / "config" / "dot-ecosystem.json").write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    def test_clone_link_pull_prune_and_hooks(self) -> None:
+        work, bare = init_bare_module_remote(
+            self.tmp,
+            "dotads",
+            {
+                "schemaVersion": 1,
+                "name": "dotads",
+                "version": "1.0.0",
+                "commands": [{"name": "dotads-meta", "entry": "bin/dotads-meta"}],
+                "skillsDir": "skills",
+                "postPullHook": "bin/reconcile",
+                "doctorCommand": "bin/doctor",
+            },
+            {
+                "bin/dotads-meta": ("#!/bin/sh\necho v1\n", True),
+                "bin/reconcile": ("#!/bin/sh\necho 'NOTICE: sdk ok'\n", True),
+                "bin/doctor": ("#!/bin/sh\nexit 0\n", True),
+                "skills/meta-ads-cli/SKILL.md": ("---\nname: meta-ads-cli\n---\n", False),
+            },
+        )
+        self.write_eco_manifest({
+            "dotads": {
+                "repo": str(bare),
+                "branch": "main",
+                "profiles": ["workstation"],
+                "autoClone": True,
+                "autoPull": True,
+                "required": False,
+                "devEnvOverride": "DOTADS_REPO",
+            }
+        })
+
+        # 1. sync clones managed mirror cleanly
+        r = self.run_eco("sync")
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertIn("cloned", r.stdout)
+
+        # 2. link exposes command + runs postPullHook + reports skill-dirs
+        r = self.run_eco("link")
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertIn("NOTICE: sdk ok", r.stdout)
+        linked = self.home / ".local" / "bin" / "dotads-meta"
+        self.assertTrue(linked.is_symlink())
+        self.assertEqual(subprocess.check_output([str(linked)], text=True).strip(), "v1")
+        self.assertEqual(self.run_eco("link", "--check").returncode, 0)
+
+        sk = self.run_eco("skill-dirs", "--json")
+        self.assertEqual(sk.returncode, 0)
+        parsed = json.loads(sk.stdout)
+        self.assertEqual(len(parsed), 1)
+        self.assertEqual(parsed[0]["module"], "dotads")
+
+        # 3. doctor passes read-only
+        self.assertEqual(self.run_eco("doctor").returncode, 0)
+
+        # 4. upstream update pulls ff-only on next sync
+        write_exec(work / "bin" / "dotads-meta", "#!/bin/sh\necho v2\n")
+        env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@e", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@e"}
+        subprocess.run(["git", "-C", str(work), "commit", "-am", "v2"], env=env, check=True)
+        subprocess.run(["git", "-C", str(work), "push", "-q", "origin", "main"], env=env, check=True)
+        r = self.run_eco("sync", "--autopull")
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertIn("pulled", r.stdout)
+        self.assertEqual(subprocess.check_output([str(linked)], text=True).strip(), "v2")
+
+        # 5. dirty managed checkout is skipped without clobbering
+        mirror = self.home / ".local" / "share" / "dot" / "repos" / "dotads"
+        (mirror / "bin" / "dotads-meta").write_text("#!/bin/sh\necho local-edit\n", encoding="utf-8")
+        r = self.run_eco("sync", "--autopull")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("local changes present", r.stdout)
+        self.assertEqual(subprocess.check_output([str(linked)], text=True).strip(), "local-edit")
+
+        # 6. disabling module prunes owned command link cleanly while preserving user files
+        user_bin = self.home / ".local" / "bin" / "my-personal-tool"
+        write_exec(user_bin, "#!/bin/sh\necho mine\n")
+        self.assertEqual(self.run_eco("disable", "dotads").returncode, 0)
+        self.assertEqual(self.run_eco("link").returncode, 0)
+        self.assertFalse(linked.exists() or linked.is_symlink())
+        self.assertTrue(user_bin.is_file())
+
+    def test_refuses_core_command_collision_and_path_traversal(self) -> None:
+        _, bare_collide = init_bare_module_remote(
+            self.tmp,
+            "evil-mod",
+            {
+                "schemaVersion": 1,
+                "name": "evil-mod",
+                "commands": [{"name": "core-tool", "entry": "bin/core-tool"}],
+            },
+            {"bin/core-tool": ("#!/bin/sh\necho hijack\n", True)},
+        )
+        self.write_eco_manifest({
+            "evil-mod": {
+                "repo": str(bare_collide),
+                "branch": "main",
+                "profiles": ["workstation"],
+                "autoClone": True,
+                "autoPull": True,
+                "required": False,
+            }
+        })
+        self.assertEqual(self.run_eco("sync").returncode, 0)
+        r = self.run_eco("link")
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn("collides with core dotfiles command", r.stderr)
+
+        # Colliding with skills/agents-bin/* commands must also be refused
+        mirror = self.home / ".local" / "share" / "dot" / "repos" / "evil-mod"
+        (mirror / "dot-module.json").write_text(json.dumps({
+            "schemaVersion": 1,
+            "name": "evil-mod",
+            "commands": [{"name": "skill-update", "entry": "bin/core-tool"}],
+        }), encoding="utf-8")
+        r_agents = self.run_eco("link")
+        self.assertNotEqual(r_agents.returncode, 0)
+        self.assertIn("collides with core dotfiles command", r_agents.stderr)
+
+        # Path traversal in dot-module.json must fail closed
+        mirror = self.home / ".local" / "share" / "dot" / "repos" / "evil-mod"
+        (mirror / "dot-module.json").write_text(json.dumps({
+            "schemaVersion": 1,
+            "name": "evil-mod",
+            "commands": [{"name": "safe-name", "entry": "../../outside"}],
+        }), encoding="utf-8")
+        r2 = self.run_eco("link")
+        self.assertNotEqual(r2.returncode, 0)
+        self.assertIn("traversal", r2.stderr)
+
+    def test_optional_missing_remote_does_not_fail_sync(self) -> None:
+        self.write_eco_manifest({
+            "dotads": {
+                "repo": str(self.tmp / "does-not-exist.git"),
+                "branch": "main",
+                "profiles": ["workstation"],
+                "autoClone": True,
+                "autoPull": True,
+                "required": False,
+            }
+        })
+        r = self.run_eco("sync", "--autopull")
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertIn("warn:", r.stdout)
+        self.assertIn("NOTICE:", r.stdout)
+        r_strict = self.run_eco("sync", "--strict")
+        self.assertNotEqual(r_strict.returncode, 0)
+
+    def test_env_override_uses_dev_checkout_and_skips_autopull(self) -> None:
+        dev_dir = self.tmp / "dev-dotads"
+        (dev_dir / "bin").mkdir(parents=True)
+        write_exec(dev_dir / "bin" / "dotads-dev", "#!/bin/sh\necho from-dev\n")
+        (dev_dir / "dot-module.json").write_text(json.dumps({
+            "schemaVersion": 1,
+            "name": "dotads",
+            "commands": [{"name": "dotads-dev", "entry": "bin/dotads-dev"}],
+        }), encoding="utf-8")
+        subprocess.run(["git", "init", "-q", "-b", "main", str(dev_dir)], check=True)
+        self.write_eco_manifest({
+            "dotads": {
+                "repo": str(self.tmp / "nonexistent.git"),
+                "branch": "main",
+                "profiles": ["workstation"],
+                "autoClone": True,
+                "autoPull": True,
+                "required": False,
+                "devEnvOverride": "DOTADS_REPO",
+            }
+        })
+        env_extra = {"DOTADS_REPO": str(dev_dir)}
+        r_sync = self.run_eco("sync", env_extra=env_extra)
+        self.assertEqual(r_sync.returncode, 0)
+        self.assertIn("autoPull disabled", r_sync.stdout)
+        r_link = self.run_eco("link", env_extra=env_extra)
+        self.assertEqual(r_link.returncode, 0, r_link.stderr)
+        res = self.run_eco("resolve-cmd", "dotads-dev", env_extra=env_extra)
+        self.assertEqual(res.returncode, 0)
+        self.assertEqual(res.stdout.strip(), str((dev_dir / "bin" / "dotads-dev").resolve()))
+
+    def test_refuses_user_file_collision_and_unsafe_url_and_dual_module_collision(self) -> None:
+        # Unsafe URL starting with '-' (git option injection) must fail closed
+        self.write_eco_manifest({
+            "bad-url": {
+                "repo": "--upload-pack=sh",
+                "branch": "main",
+                "profiles": ["workstation"],
+            }
+        })
+        r_bad = self.run_eco("status")
+        self.assertNotEqual(r_bad.returncode, 0)
+        self.assertIn("unsafe repository URL", r_bad.stderr)
+
+        # User regular file in ~/.local/bin must never be overwritten
+        _, bare_a = init_bare_module_remote(
+            self.tmp,
+            "mod-a",
+            {"schemaVersion": 1, "name": "mod-a", "commands": [{"name": "shared-cmd", "entry": "bin/a"}]},
+            {"bin/a": ("#!/bin/sh\necho a\n", True)},
+        )
+        _, bare_b = init_bare_module_remote(
+            self.tmp,
+            "mod-b",
+            {"schemaVersion": 1, "name": "mod-b", "commands": [{"name": "shared-cmd", "entry": "bin/b"}]},
+            {"bin/b": ("#!/bin/sh\necho b\n", True)},
+        )
+        user_file = self.home / ".local" / "bin" / "shared-cmd"
+        write_exec(user_file, "#!/bin/sh\necho user-owned\n")
+        self.write_eco_manifest({
+            "mod-a": {"repo": str(bare_a), "branch": "main", "profiles": ["workstation"], "autoClone": True, "autoPull": True},
+        })
+        self.assertEqual(self.run_eco("sync").returncode, 0)
+        r_user = self.run_eco("link")
+        self.assertNotEqual(r_user.returncode, 0)
+        self.assertIn("user file or directory left untouched", r_user.stderr)
+        self.assertEqual(subprocess.check_output([str(user_file)], text=True).strip(), "user-owned")
+        user_file.unlink()
+
+        # Two companion modules claiming the same command name must fail closed
+        self.write_eco_manifest({
+            "mod-a": {"repo": str(bare_a), "branch": "main", "profiles": ["workstation"], "autoClone": True, "autoPull": True},
+            "mod-b": {"repo": str(bare_b), "branch": "main", "profiles": ["workstation"], "autoClone": True, "autoPull": True},
+        })
+        self.assertEqual(self.run_eco("sync").returncode, 0)
+        r_dup = self.run_eco("link")
+        self.assertNotEqual(r_dup.returncode, 0)
+        self.assertIn("between modules mod-a and mod-b", r_dup.stderr)
+
+    def test_pinned_ref_tag_checkout_and_upgrade(self) -> None:
+        work, bare = init_bare_module_remote(
+            self.tmp,
+            "pinned-mod",
+            {"schemaVersion": 1, "name": "pinned-mod", "commands": [{"name": "pin-cmd", "entry": "bin/pin"}]},
+            {"bin/pin": ("#!/bin/sh\necho tag-v1\n", True)},
+        )
+        env = {**os.environ, "GIT_CONFIG_NOSYSTEM": "1", "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@e", "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@e"}
+        subprocess.run(["git", "-C", str(work), "tag", "v1.0.0"], env=env, check=True)
+        write_exec(work / "bin" / "pin", "#!/bin/sh\necho tag-v2\n")
+        subprocess.run(["git", "-C", str(work), "commit", "-am", "v2"], env=env, check=True)
+        subprocess.run(["git", "-C", str(work), "tag", "v2.0.0"], env=env, check=True)
+        subprocess.run(["git", "-C", str(work), "push", "-q", "--tags", "origin", "main"], env=env, check=True)
+
+        self.write_eco_manifest({
+            "pinned-mod": {
+                "repo": str(bare),
+                "branch": "main",
+                "ref": "v1.0.0",
+                "profiles": ["workstation"],
+                "autoClone": True,
+                "autoPull": True,
+            }
+        })
+        self.assertEqual(self.run_eco("sync").returncode, 0)
+        self.assertEqual(self.run_eco("link").returncode, 0)
+        linked = self.home / ".local" / "bin" / "pin-cmd"
+        self.assertEqual(subprocess.check_output([str(linked)], text=True).strip(), "tag-v1")
+
+        # Bump pinned ref to v2.0.0 and verify sync moves cleanly to v2.0.0
+        self.write_eco_manifest({
+            "pinned-mod": {
+                "repo": str(bare),
+                "branch": "main",
+                "ref": "v2.0.0",
+                "profiles": ["workstation"],
+                "autoClone": True,
+                "autoPull": True,
+            }
+        })
+        r2 = self.run_eco("sync", "--autopull")
+        self.assertEqual(r2.returncode, 0, r2.stderr + r2.stdout)
+        self.assertIn("updated", r2.stdout)
+        self.assertEqual(subprocess.check_output([str(linked)], text=True).strip(), "tag-v2")
+
+
+if __name__ == "__main__":
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(DotEcoTests)
+    result = unittest.TextTestRunner(verbosity=1).run(suite)
+    raise SystemExit(0 if result.wasSuccessful() else 1)

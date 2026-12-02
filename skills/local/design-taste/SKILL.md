@@ -1,7 +1,7 @@
 ---
 name: design-taste
 description: >-
-  Public web visual direction and critique: company profiles, landing/sales pages, portals, docs, storefront visuals. Not admin-dashboard, storefront-ux, copy, or SEO. Triggers: bikin website, compro, redesign.
+  Public web visual direction, UI brief/teardown, DESIGN.md, and critique (compro, landing, storefront). Not admin-dashboard, storefront-ux, copy, or SEO. Triggers: bikin website, ui ux, tampilan, redesign, slop.
 ---
 
 # Design Taste — public frontend
@@ -19,8 +19,7 @@ is. Read only this file up front; open a reference file when a step names it.
   preserve the system, do it, run §5. Nothing else.
 - New page or redesign: §1 → §2–§4 → §5.
 
-No `design/brief.md` + `DESIGN.md` yet: start with `dotuiux init`/`teardown`
-(skill `dotuiux`); run `dotuiux check <url>` before calling the UI done.
+No `design/brief.md` + `DESIGN.md` yet: run `ui-audit init` → `ui-audit teardown <urls>` → `DESIGN.md` (`ui-audit validate`); run `ui-audit check <url>` before calling the UI done.
 
 ## 1. Before any visual edit (new page or redesign)
 
@@ -41,8 +40,8 @@ No `design/brief.md` + `DESIGN.md` yet: start with `dotuiux init`/`teardown`
    becomes a list for the owner; copy is written through `copywriting`.
 4. **Inspect references.** Find candidates with web search using the queries
    at the end of the surface entry (or the niche file); pick sites whose job
-   matches. Capture with `dotuiux teardown <urls>` and read them with the
-   `dotuiux` skill's `references/reference-reading.md`. A supplied image
+   matches. Capture with `ui-audit teardown <urls>` (source guide: [reference-sources.md](references/reference-sources.md)) and read them with
+   [reference-reading.md](references/reference-reading.md). A supplied image
    counts. A URL list or a reference recalled from memory does not. Method
    only if needed: [design-discovery.md](references/design-discovery.md).
 5. **Propose, the owner picks.** Two or three directions; the owner picks one.
@@ -170,13 +169,13 @@ as the house baseline (WCAG 2.2 minimum is 24 px). Checklist:
 
 1. Render each changed view at 360–390 px (narrow) and 1280–1440 px (wide) via
    the project dev server + available browser tool or Playwright (or open
-   `dotuiux compare`'s `build-360.png` and `build-1440.png` captures) and
+   `ui-audit compare`'s `build-360.png` and `build-1440.png` captures) and
    inspect the images.
    A build or an overflow number is not a look.
 2. Critique against §3 and the recorded direction; fix; re-render.
-3. `dotuiux check` (floor + template signals), then `dotuiux compare <url>
+3. `ui-audit check` (floor + template signals), then `ui-audit compare <url>
    --ref design/refs/<host>` and an independent verdict on the sheets (owner
-   or a model that did not build the page; skill `dotuiux` §5). Your own
+   or a model that did not build the page; `ui-validation` §4). Your own
    critique is step 2, never the verdict.
 4. `ui-validation` for behavior, keyboard, states, both themes.
 5. Report behavior and visual acceptance separately: PASS / REVISE /
@@ -191,6 +190,7 @@ or a sandbox for purchase, account, and destructive flows.
 
 | When | Reference |
 | --- | --- |
+| Choosing where to look for references, or reading screens for what transfers | reference-sources.md, reference-reading.md |
 | Choosing between several references, or recording a composition contract | design-discovery.md |
 | Matching a strong reference's geometry exactly, then improving it | reference-fidelity.md |
 | Editorial / media / funnel page, or a redesign of a live site | surface-and-mode-rules.md |

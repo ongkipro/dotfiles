@@ -38,7 +38,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     "Web frameworks and interface": (
         "astro-development", "nextjs-development", "shadcn-ui", "design-taste",
         "admin-dashboard", "admin-product-ux", "ui-validation", "web-perf",
-        "threejs", "dotuiux", "stitch",
+        "threejs", "stitch",
     ),
     "Animation (GSAP)": (
         "gsap-core", "gsap-timeline", "gsap-scrolltrigger", "gsap-plugins",
@@ -57,7 +57,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
         "openapi-spec", "application-security",
     ),
     "Advertising signal": (
-        "meta-ads-cli", "meta-ads-signal-engine", "meta-ads-scout",
+        "meta-ads-signal-engine",
         "google-ads-signal-engine", "tiktok-ads-signal-engine",
     ),
     "SEO, content and traffic": (

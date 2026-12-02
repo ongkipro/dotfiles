@@ -157,14 +157,35 @@ def command_regions(text: str) -> list[tuple[str, bool, int, str]]:
     return regions
 
 
+def load_ecosystem_commands(root: Path) -> set[str]:
+    eco_bin = root / "bin" / "dot-eco"
+    eco_manifest = root / "config" / "dot-ecosystem.json"
+    if not (eco_bin.is_file() and os.access(eco_bin, os.X_OK) and eco_manifest.is_file()):
+        return set()
+    import subprocess
+    res = subprocess.run(
+        [str(eco_bin), "--dotfiles", str(root), "commands", "--json"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        return set()
+    try:
+        items = json.loads(res.stdout)
+    except json.JSONDecodeError:
+        return set()
+    return {str(item["name"]) for item in items if isinstance(item, dict) and item.get("name")}
+
+
 def audit(root: Path) -> dict[str, object]:
     manifest = load_manifest(root / "config" / "ai" / "runtime-commands.txt")
     skills = load_skills(root / "skills" / "local")
     bin_commands = executable_names(root / "bin")
     agent_commands = executable_names(root / "skills" / "agents-bin")
-    valid_bare = manifest | agent_commands
-    executable_surface = bin_commands | agent_commands
-
+    eco_commands = load_ecosystem_commands(root)
+    valid_bare = manifest | agent_commands | eco_commands
+    executable_surface = bin_commands | agent_commands | eco_commands
     texts: dict[Path, str] = {}
     skill_names: set[str] = set()
     for path in skills:

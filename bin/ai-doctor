@@ -428,12 +428,27 @@ else
 fi
 
 # ── 4. Layer 3: skills ────────────────────────────────────────────────────────
-hdr "4. Skills — source custom + runtime dirs managed"
+hdr "4. Skills — source custom + unified skill farm + runtime dirs managed"
 SK="$DOT/skills/local"
+FARM="${DOT_SKILLS_FARM:-${XDG_DATA_HOME:-$HOME/.local/share}/dot/skills}"
 SHARED="$HOME/.agents/repos/shared-skills"
 if [ -d "$SK" ]; then
   n=$(find "$SK" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')
   ok "sumber custom: $n skill di ~/dotfiles/skills/local/"
+  if [ -d "$FARM" ] && [ ! -L "$FARM" ]; then
+    n_farm=$(find -L "$FARM" -mindepth 2 -maxdepth 2 -name SKILL.md 2>/dev/null | wc -l | tr -d ' ')
+    farm_dangling=0
+    while IFS= read -r fl; do
+      [ -e "$fl" ] || farm_dangling=$((farm_dangling + 1))
+    done < <(find "$FARM" -mindepth 1 -maxdepth 1 -type l 2>/dev/null)
+    if [ "$farm_dangling" -eq 0 ]; then
+      ok "unified skill farm: ${FARM/#$HOME/\~} ($n_farm skill)"
+    else
+      bad "unified skill farm: ${FARM/#$HOME/\~} punya $farm_dangling symlink mati — perbaiki: skill-update"
+    fi
+  else
+    wrn "unified skill farm ${FARM/#$HOME/\~} belum terbentuk — jalankan: skill-update"
+  fi
   if [ -x "$DOT/skills/agents-bin/skill-check" ]; then
     ok "skill-check tersedia (jalankan eksplisit atau gunakan ai-doctor --self-test)"
   else
@@ -451,6 +466,8 @@ if [ -d "$SK" ]; then
   else
     wrn "skill-surface-check belum tersedia"
   fi
+  FARM_RESOLVED="$(resolve_path "$FARM" 2>/dev/null || true)"
+  SK_RESOLVED="$(resolve_path "$SK" 2>/dev/null || true)"
   for pair in "claude:$HOME/.claude/skills:$HOME/.claude" "pi:$HOME/.pi/agent/skills:$HOME/.pi/agent" "omp:$HOME/.omp/agent/skills:$HOME/.omp/agent" "agy:$HOME/.gemini/config/skills:$HOME/.gemini/config" "devin:$HOME/.config/devin/skills:$HOME/.config/devin"; do
     cli=${pair%%:*}; rest=${pair#*:}; path=${rest%%:*}; parent=${rest#*:}
     if [ ! -d "$parent" ]; then wrn "$cli: belum terpasang (lewati)"; continue; fi
@@ -464,37 +481,40 @@ if [ -d "$SK" ]; then
         continue
       fi
       c_ok=0; c_bad=0; c_dangling=0
+      expected_root="$SK"
+      [ -d "$FARM" ] && [ ! -L "$FARM" ] && expected_root="$FARM"
       while IFS= read -r skill_file; do
-        skill_dir="$(dirname "$skill_file")"
-        t="$path/$(basename "$skill_dir")"
+        skill_dir="$(resolve_path "$(dirname "$skill_file")" 2>/dev/null || dirname "$skill_file")"
+        t="$path/$(basename "$(dirname "$skill_file")")"
         if [ -L "$t" ] && [ -e "$t" ] && [ "$(resolve_path "$t" 2>/dev/null)" = "$skill_dir" ]; then
           c_ok=$((c_ok + 1))
         else
           c_bad=$((c_bad + 1))
         fi
-      done < <(find "$SK" -mindepth 2 -maxdepth 2 -name SKILL.md)
+      done < <(find -L "$expected_root" -mindepth 2 -maxdepth 2 -name SKILL.md)
       while IFS= read -r l; do
         [ -e "$l" ] || c_dangling=$((c_dangling + 1))
       done < <(find "$path" -mindepth 1 -maxdepth 1 -type l)
       if [ "$c_bad" -eq 0 ] && [ "$c_dangling" -eq 0 ]; then
-        ok "$cli: ${path/#$HOME/\~} per-skill links ($c_ok → skills/local; runtime-owned entries kept)"
+        ok "$cli: ${path/#$HOME/\~} per-skill links ($c_ok skill; runtime-owned entries kept)"
       else
-        bad "$cli: ${path/#$HOME/\~} $c_bad owned skill(s) missing/stale, $c_dangling dangling link(s). Perbaiki: skill-update"
+        bad "$cli: ${path/#$HOME/\~} $c_bad skill(s) missing/stale, $c_dangling dangling link(s). Perbaiki: skill-update"
       fi
       continue
     fi
 
-    # Model baru: path itu sendiri adalah symlink root ke skills/local
     if [ -L "$path" ]; then
       root_tgt=$(resolve_path "$path" 2>/dev/null || true)
-      if [ "$root_tgt" = "$(resolve_path "$SK" 2>/dev/null)" ]; then
+      if [ -n "$FARM_RESOLVED" ] && [ "$root_tgt" = "$FARM_RESOLVED" ]; then
         n_skills=$(find -L "$path" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')
-        ok "$cli: ${path/#$HOME/\~} → skills/local ($n_skills skill)"
+        ok "$cli: ${path/#$HOME/\~} → unified skill farm ($n_skills skill)"
+      elif [ "$root_tgt" = "$SK_RESOLVED" ]; then
+        n_skills=$(find -L "$path" -mindepth 2 -maxdepth 2 -name SKILL.md | wc -l | tr -d ' ')
+        wrn "$cli: ${path/#$HOME/\~} masih legacy direct link ke skills/local ($n_skills skill) — jalankan: skill-update"
       else
-        bad "$cli: ${path/#$HOME/\~} symlink ke $root_tgt, bukan skills/local. Perbaiki: skill-update"
+        bad "$cli: ${path/#$HOME/\~} symlink ke $root_tgt, bukan unified skill farm. Perbaiki: skill-update"
       fi
     else
-      # Model lama: dir berisi per-skill symlinks
       total_links=0; local_links=0; shared_links=0
       while IFS= read -r l; do
         total_links=$((total_links + 1))
@@ -505,18 +525,16 @@ if [ -d "$SK" ]; then
         esac
       done < <(find "$path" -maxdepth 1 -type l 2>/dev/null)
 
-      backups_note=""
       shared_note=""
       [ "$shared_links" -gt 0 ] && shared_note="; $shared_links → shared-skills"
 
       if [ "$total_links" -gt 0 ] && [ "$local_links" -gt 0 ]; then
         wrn "$cli: ${path/#$HOME/\~} memakai legacy per-skill layout ($total_links symlink; $local_links → skills/local$shared_note). Jalankan: skill-update"
       else
-        bad "$cli: ${path/#$HOME/\~} tidak berisi symlink skill custom ke skills/local. Perbaiki: skill-update"
+        bad "$cli: ${path/#$HOME/\~} tidak berisi symlink skill custom. Perbaiki: skill-update"
       fi
     fi
 
-    # Backup folders hanya relevan di model per-skill symlink (old model)
     if [ ! -L "$path" ]; then
       backups=$(find "$path" -maxdepth 1 -name '*.backup.*' | wc -l | tr -d ' ')
       if [ "$backups" -eq 0 ]; then
@@ -534,19 +552,21 @@ if [ -d "$SK" ]; then
       || bad "codex: ~/.codex/skills/.system missing"
     codex_owned=0
     codex_bad=0
+    codex_expected="$SK"
+    [ -d "$FARM" ] && [ ! -L "$FARM" ] && codex_expected="$FARM"
     while IFS= read -r skill_file; do
-      skill_dir="$(dirname "$skill_file")"
-      name="$(basename "$skill_dir")"
+      skill_dir="$(resolve_path "$(dirname "$skill_file")" 2>/dev/null || dirname "$skill_file")"
+      name="$(basename "$(dirname "$skill_file")")"
       target="$CODEX_ROOT/$name"
       if [ -L "$target" ] && [ "$(resolve_path "$target" 2>/dev/null)" = "$skill_dir" ]; then
         codex_owned=$((codex_owned + 1))
       else
         codex_bad=$((codex_bad + 1))
       fi
-    done < <(find "$SK" -mindepth 2 -maxdepth 2 -name SKILL.md)
+    done < <(find -L "$codex_expected" -mindepth 2 -maxdepth 2 -name SKILL.md)
     [ "$codex_bad" -eq 0 ] \
-      && ok "codex: $codex_owned owned skills visible beside .system" \
-      || bad "codex: $codex_bad owned skills missing/stale. Perbaiki: skill-update"
+      && ok "codex: $codex_owned skills visible beside .system" \
+      || bad "codex: $codex_bad skills missing/stale. Perbaiki: skill-update"
     codex_backups=$(find "$CODEX_ROOT" -mindepth 1 -maxdepth 1 -name '*.backup.*' 2>/dev/null | wc -l | tr -d ' ')
     codex_shared=0
     while IFS= read -r l; do
@@ -563,6 +583,15 @@ if [ -d "$SK" ]; then
     wrn "codex: belum terpasang (lewati)"
   fi
 
+  if [ -x "$DOT/bin/dot-eco" ] && [ -f "$DOT/config/dot-ecosystem.json" ]; then
+    if eco_doc="$("$DOT/bin/dot-eco" --dotfiles "$DOT" doctor 2>&1)"; then
+      ok "dot* ecosystem (config/dot-ecosystem.json): sehat"
+      printf '%s\n' "$eco_doc" | sed 's/^/    /'
+    else
+      bad "dot* ecosystem: ada modul yang perlu perhatian — jalankan: dot-eco doctor"
+      printf '%s\n' "$eco_doc" | sed 's/^/    /'
+    fi
+  fi
   legacy_dirty=0
   for legacy_dir in "$HOME/.gemini/skills" "$HOME/.antigravity/skills" "$HOME/.agents/skills"; do
     if [ -d "$legacy_dir" ] && [ ! -L "$legacy_dir" ]; then

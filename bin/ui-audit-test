@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Behavioral regression suite for bin/dotuiux.
+// Behavioral regression suite for bin/ui-audit.
 // Parts 1-4 need no browser. Part 5 renders local fixtures in Chrome and says
 // SKIPPED (not passed) when no working Chrome/Chromium exists.
 import fs from "node:fs";
@@ -10,15 +10,15 @@ import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const HERE = path.dirname(fs.realpathSync(fileURLToPath(import.meta.url)));
-const CMD = path.join(HERE, "dotuiux");
-const TMP_ROOT = process.env.DOTUIUX_TEST_TMP || os.tmpdir();
+const CMD = path.join(HERE, "ui-audit");
+const TMP_ROOT = process.env.UI_AUDIT_TEST_TMP || process.env.DOTUIUX_TEST_TMP || os.tmpdir();
 fs.mkdirSync(TMP_ROOT, { recursive: true });
-const TMP = fs.mkdtempSync(path.join(TMP_ROOT, "dotuiux-test-"));
+const TMP = fs.mkdtempSync(path.join(TMP_ROOT, "ui-audit-test-"));
 process.on("exit", () => fs.rmSync(TMP, { recursive: true, force: true }));
 
 let f = 0;
 const ok = (m) => console.log(`  ✓ ${m}`);
-// Once the browser has gone away mid-run (machine under load: ui-ref's launch
+// Once the browser has gone away mid-run (machine under load: _ui-cdp's launch
 // probe timed out), later browser cases are coverage gaps, not regressions —
 // the design-tools-test convention. DESIGN_TEST_REQUIRE_FULL=1 turns them back into failures.
 let browserDown = false, partial = 0;
@@ -51,8 +51,8 @@ const m = await import(pathToFileURL(CMD).href);
 // 1. Surface
 console.log("1. surface");
 const help = run(["--help"]);
-expect(help.status === 0 && /^Usage: dotuiux /m.test(help.stdout), "prints usage on --help");
-for (const sub of ["init", "teardown", "check", "compare", "validate", "help"]) expect(new RegExp(`^  ${sub}\\b`, "m").test(help.stdout), `--help describes ${sub}`);
+expect(help.status === 0 && /^Usage: ui-audit /m.test(help.stdout), "prints usage on --help");
+for (const sub of ["init", "teardown", "check", "geometry", "compare", "validate", "help"]) expect(new RegExp(`^  ${sub}\\b`, "m").test(help.stdout), `--help describes ${sub}`);
 expect(run(["bogus"]).status === 2, "rejects an unknown subcommand with exit 2");
 expect(run(["check"]).status === 2, "check without a URL is a usage error");
 const unk = run(["check", "x", "--nope"]);
@@ -317,7 +317,7 @@ console.log("4. init + validate");
     { height: 800, viewportHeight: 800, fonts: [], outline: [{ kind: "section", heading: null, tag: "div", cols: 1, h: 700, media: 0 }, { kind: "section", heading: "B", tag: "section", cols: 3, h: 100, media: 0 }] }, 360).join("\n");
   expect(/reference 1 sections \/ 2000px \u00b7 build 2 sections \/ 800px/.test(or) && /\| 1 \| A\s+b\s+\u00b7 2 col/.test(or) && /\| 2 \| \u2014 \| B/.test(or) && /build is one screen tall/.test(or),
     "outlineReport aligns sections, escapes table syntax, and flags a one-screen capture", or);
-  expect(/re-run dotuiux teardown/.test(m.outlineReport({ height: 1 }, {}, 360)[0]), "outlineReport names an old teardown without an outline");
+  expect(/re-run ui-audit teardown/.test(m.outlineReport({ height: 1 }, {}, 360)[0]), "outlineReport names an old teardown without an outline");
   expect(run(["compare", "x"]).status === 2 && run(["compare", "x", "--ref", path.join(TMP, "none")]).status === 2, "compare without --ref or facts.json is an error, not a verdict");
 
   // TASK-174 template signals on facts.
@@ -337,10 +337,10 @@ console.log("4. init + validate");
     expect(r.status === 2 && /owner-picked mood/.test(r.stderr) && !fs.existsSync(path.join(TMP, "never")), `gallery refusal holds for ${u}`, r.stderr);
   }
 
-  // A crash is exit 2 (never 1 = FAIL verdict) and still closes the browser. Stub browser layer.
-  const stub = path.join(TMP, "stubdf", "skills", "local", "design-taste", "scripts");
+  // A crash is exit 2 (never 1 = FAIL verdict) and still closes the browser. Stub shared _ui-cdp layer.
+  const stub = path.join(TMP, "stubdf", "bin");
   fs.mkdirSync(stub, { recursive: true });
-  fs.writeFileSync(path.join(stub, "ui-ref.mjs"), `import fs from "node:fs";
+  fs.writeFileSync(path.join(stub, "_ui-cdp.mjs"), `import fs from "node:fs";
 export async function withBrowser(fn) {
   const b = { close: async () => fs.writeFileSync(process.env.STUB_MARK, "closed"), on: () => () => {}, once: async () => null,
     send: (m) => { if (m === "Network.enable") setTimeout(() => { throw new Error("stub boom"); }, 0); return new Promise(() => {}); } };
@@ -478,7 +478,7 @@ ${[1, 2, 3].map((i) => `<section><h2>Branch ${i}</h2><p>Opening hours</p><span>0
       "CLI explicit --surface admin --viewports 1366,390 probes reduced motion at narrowest width (390)", admExp.stdout.split("\n").slice(0, 4).join(" | "));
 
     // Review regressions (2026-10-31). Fixtures live in this suite's temp dir, checked as local files
-    // so dotuiux's own loopback server is exercised.
+    // so ui-audit's own loopback server is exercised.
     const rv = path.join(TMP, "review"); fs.mkdirSync(rv);
     const page = (head, body) => `<!doctype html><html lang=en><head><meta name=viewport content="width=device-width,initial-scale=1"><title>T</title>`
       + `<style>body{margin:0;font:16px/1.5 system-ui;color:#1a1a1a;background:#fff}main{padding:16px 20px;max-width:960px;margin:0 auto}h1{font-size:40px;margin:0 0 12px}</style>${head}</head><body>${body}</body></html>`;
@@ -676,10 +676,25 @@ ${[1, 2, 3].map((i) => `<section><h2>Branch ${i}</h2><p>Opening hours</p><span>0
     expect(http404.status === 2 && /HTTP 404/.test(http404.stderr), "10: an HTTP 404 page is an error (exit 2), not a pass", http404.stderr.slice(0, 200));
     expect(/mode: --checkout-handoff \(D9\)/.test(hoOn.stdout) && !/^FAIL\s+contact-placement/m.test(hoOn.stdout) && /^PASS.*contact-placement/m.test(hoOn.stdout),
       "D9 browser: --checkout-handoff passes hero WhatsApp and names the mode in the header", hoOn.stdout.split("\n").filter((l) => /^(FAIL|mode)/.test(l)).join(" | "));
+
+    // Wave 2: unified ui-audit geometry subcommand & check --contract integration
+    const miniContract = path.join(TMP, "mini-admin-contract.json");
+    fs.writeFileSync(miniContract, JSON.stringify({
+      name: "mini-admin",
+      settleMs: 100,
+      checks: [{ id: "min-text", selector: "body *", prop: "textSize", min: 12, viewports: "all" }],
+    }));
+    const gPass = await runAsync(["geometry", `${base}/clean.html`, "--contract", miniContract, "--viewports", "1366"]);
+    expect(gPass.status === 0 && /# admin-geometry: mini-admin/.test(gPass.stdout),
+      "geometry subcommand passes a clean page against a numeric contract", `status ${gPass.status} ${gPass.stderr.slice(0, 200)}`);
+    const gFail = await runAsync(["check", `${base}/sloppy.html`, "--contract", miniContract, "--viewports", "1366", "--json"]);
+    const gJson = (() => { try { return JSON.parse(gFail.stdout); } catch { return null; } })();
+    expect(gFail.status === 1 && gJson?.geometry?.failed === true,
+      "check --contract runs admin geometry alongside floor/slop gates and reports JSON geometry result", `status ${gFail.status}`);
   }
 } finally { server.close(); }
 
-if (f === 0 && partial) { console.log(`dotuiux-test: PASS — PARTIAL coverage: ${partial} browser case(s) not run (browser unavailable)`); process.exit(0); }
-if (f === 0) { console.log("dotuiux-test: PASS"); process.exit(0); }
-console.error(`dotuiux-test: ${f} case(s) failed`);
+if (f === 0 && partial) { console.log(`ui-audit-test: PASS — PARTIAL coverage: ${partial} browser case(s) not run (browser unavailable)`); process.exit(0); }
+if (f === 0) { console.log("ui-audit-test: PASS"); process.exit(0); }
+console.error(`ui-audit-test: ${f} case(s) failed`);
 process.exit(1);

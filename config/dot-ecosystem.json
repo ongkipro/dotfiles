@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "reposRoot": "~/.local/share/dot/repos",
+  "skillsFarm": "~/.local/share/dot/skills",
+  "defaultProfiles": [
+    "workstation"
+  ],
+  "modules": {
+    "dotads": {
+      "repo": "https://github.com/ongkipro/dotads.git",
+      "branch": "main",
+      "profiles": [
+        "workstation",
+        "ads"
+      ],
+      "autoClone": true,
+      "autoPull": true,
+      "required": false,
+      "devEnvOverride": "DOTADS_REPO",
+      "description": "Multi-platform ads CLI (dotads-meta, future google/tiktok), algorithm ledger, and collective anti-bias learning corpus"
+    },
+    "dottask": {
+      "repo": "https://github.com/ongkipro/dottask.git",
+      "branch": "main",
+      "profiles": [
+        "workstation",
+        "team"
+      ],
+      "autoClone": false,
+      "autoPull": true,
+      "required": false,
+      "devEnvOverride": "DOTTASK_REPO",
+      "description": "Team task DAG and IDR finance ledger CLI/MCP"
+    }
+  }
+}

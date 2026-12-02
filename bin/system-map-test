@@ -267,9 +267,9 @@ reverse engineer apk	skills/local/black-magic/SKILL.md
 clipboard tmux copy	bin/tmux-clip
 battery status bar	bin/tmux-battery
 language servers editor	config/helix/languages.toml
-meta ads deploy campaign	bin/dotads-meta
-ui ux slop check	bin/dotuiux
-design brief teardown	skills/local/dotuiux/SKILL.md
+dot-eco companion module	bin/dot-eco
+ui ux slop check	bin/ui-audit
+design brief teardown	skills/local/design-taste/SKILL.md
 locked owner rule password	bin/ai-rule-lock
 skill description budget	skills/agents-bin/skill-check
 memory retention pruning	bin/ai-memory-lifecycle

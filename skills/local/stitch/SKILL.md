@@ -1,7 +1,7 @@
 ---
 name: stitch
 description: >-
-  Google Stitch CLI, Canvas, and Loop: onboard repos, capture/upload/generate/edit screens, DESIGN.md, design systems, workspaces, priorities, insights, connections, wiki. Not dotuiux/code edits. Triggers: /stitch.
+  Google Stitch CLI, Canvas, and Loop: onboard repos, capture/upload/generate/edit screens, DESIGN.md, design systems, workspaces, priorities, insights, connections, wiki. Not ui-audit/code edits. Triggers: /stitch.
 ---
 
 # Stitch

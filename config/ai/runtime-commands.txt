@@ -58,6 +58,8 @@ device-verify
 device-verify-test
 diff-risk
 diff-risk-test
+dot-eco
+dot-eco-test
 dotpush
 dotpush-test
 dotsync
@@ -66,12 +68,8 @@ inspect-project
 inspect-project-test
 installer-link-test
 memory-usage-hook-test
-dotads-meta
-dotads-meta-test
-dotads-meta-mcp
-dotads-meta-mcp-test
-dotuiux
-dotuiux-test
+ui-audit
+ui-audit-test
 dotfiles-a1-coolify
 dotfiles-a1-vultr
 migration-risk

@@ -18,8 +18,9 @@
 <!-- locked:dotuiux-name -->
 - Naming (owner rule, locked): "dotuiux" always means the dotfiles UI/UX CLI (`bin/dotuiux`) and its skill `skills/local/dotuiux`; it is part of dotfiles, not a separate repository.
 <!-- /locked:dotuiux-name -->
-- New screens and redesigns run through the local `dotuiux` skill and command
-  (brief → live-site teardown → `DESIGN.md` → rendered `check` → owner review);
+- New screens and redesigns run through `ui-audit` (`bin/ui-audit`, paired with
+  `design-taste`, `admin-dashboard`, and `ui-validation`: brief → live-site
+  teardown → `DESIGN.md` → rendered `check`/`geometry`/`compare` → owner review);
   its `--help` and tests own the gate list, not memory.
 - Infrastructure interests: Cloudflare Workers/R2/D1/Queues, VPS, PostgreSQL (Drizzle), Supabase, queue systems, scraping, API architecture, multi-domain publishing. (plain PostgreSQL is the usual baseline; Supabase applicability follows the project contract, with `supabase` CLI managed via `config/mise-config.toml`.)
 

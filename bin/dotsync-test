@@ -413,6 +413,51 @@ git -C "$MW" push -q origin main
 check "background pull also reconciles the updated command manifest" "$rc" "0"
 check "background pull exposes new commands without reinstalling" "$("$MH/.local/bin/next-command" 2>/dev/null)" "next-command"
 
+# 16. Companion ecosystem repo sync + link via dot-eco during dotsync pull and autopull.
+E_WORK="$TMP/eco-work"; E_BARE="$TMP/eco-remote.git"; mkdir -p "$E_WORK/bin"
+git -C "$E_WORK" init -q -b main
+git -C "$E_WORK" config user.email t@t; git -C "$E_WORK" config user.name t
+printf '#!/bin/sh\necho eco-v1\n' > "$E_WORK/bin/eco-tool"; chmod +x "$E_WORK/bin/eco-tool"
+cat > "$E_WORK/dot-module.json" <<'JSON'
+{"schemaVersion":1,"name":"eco-demo","commands":[{"name":"eco-tool","entry":"bin/eco-tool"}]}
+JSON
+git -C "$E_WORK" add -A; git -C "$E_WORK" commit -qm eco-v1
+git clone -q --bare "$E_WORK" "$E_BARE"
+git -C "$E_WORK" remote add origin "$E_BARE"
+cp "$ROOT/bin/dot-eco" "$MW/bin/dot-eco"; chmod +x "$MW/bin/dot-eco"
+printf 'dot-eco\n' >> "$MW/config/ai/runtime-commands.txt"
+cat > "$MW/config/dot-ecosystem.json" <<JSON
+{"schemaVersion":1,"reposRoot":"~/.local/share/dot/repos","skillsFarm":"~/.local/share/dot/skills","defaultProfiles":["workstation"],"modules":{"eco-demo":{"repo":"$E_BARE","branch":"main","profiles":["workstation"],"autoClone":true,"autoPull":true,"required":false}}}
+JSON
+git -C "$MW" add -A; git -C "$MW" commit -qm add-eco; git -C "$MW" push -q origin main
+OUT="$(cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" "$M/bin/dotsync" --yes pull 2>&1)"; rc=$?
+check "dotsync pull syncs and links declared companion repo" "$rc" "0"
+check "companion command is executable in ~/.local/bin" "$("$MH/.local/bin/eco-tool" 2>/dev/null)" "eco-v1"
+printf '#!/bin/sh\necho eco-v2\n' > "$E_WORK/bin/eco-tool"; chmod +x "$E_WORK/bin/eco-tool"
+git -C "$E_WORK" commit -qam eco-v2; git -C "$E_WORK" push -q origin main
+rm -f "$MH/.state/dotsync/notice"
+(cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" DOTSYNC_AUTOPULL_INTERVAL=0 "$M/bin/dotsync" autopull >/dev/null 2>&1); rc=$?
+check "autopull pulls companion repo updates even when dotfiles is up to date" "$rc" "0"
+check "companion command reflects pulled v2" "$("$MH/.local/bin/eco-tool" 2>/dev/null)" "eco-v2"
+check "companion update surfaces in one-shot dotsync notice" "$(grep -c 'dot-eco: updated eco-demo' "$MH/.state/dotsync/notice" 2>/dev/null || echo 0)" "1"
+# A brand-new companion module added in dotfiles origin/main must be cloned & linked in the SAME autopull run.
+E2_WORK="$TMP/eco2-work"; E2_BARE="$TMP/eco2-remote.git"; mkdir -p "$E2_WORK/bin"
+git -C "$E2_WORK" init -q -b main
+git -C "$E2_WORK" config user.email t@t; git -C "$E2_WORK" config user.name t
+printf '#!/bin/sh\necho eco2-v1\n' > "$E2_WORK/bin/eco2-tool"; chmod +x "$E2_WORK/bin/eco2-tool"
+cat > "$E2_WORK/dot-module.json" <<'JSON'
+{"schemaVersion":1,"name":"eco-two","commands":[{"name":"eco2-tool","entry":"bin/eco2-tool"}]}
+JSON
+git -C "$E2_WORK" add -A; git -C "$E2_WORK" commit -qm eco2-v1
+git clone -q --bare "$E2_WORK" "$E2_BARE"
+cat > "$MW/config/dot-ecosystem.json" <<JSON
+{"schemaVersion":1,"reposRoot":"~/.local/share/dot/repos","skillsFarm":"~/.local/share/dot/skills","defaultProfiles":["workstation"],"modules":{"eco-demo":{"repo":"$E_BARE","branch":"main","profiles":["workstation"],"autoClone":true,"autoPull":true,"required":false},"eco-two":{"repo":"$E2_BARE","branch":"main","profiles":["workstation"],"autoClone":true,"autoPull":true,"required":false}}}
+JSON
+git -C "$MW" add -A; git -C "$MW" commit -qm add-eco-two; git -C "$MW" push -q origin main
+(cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" DOTSYNC_AUTOPULL_INTERVAL=0 "$M/bin/dotsync" autopull >/dev/null 2>&1); rc=$?
+check "autopull clones and links a newly added companion module in the same run" "$rc" "0"
+check "new companion command is immediately executable" "$("$MH/.local/bin/eco2-tool" 2>/dev/null)" "eco2-v1"
+
 echo
 [ "$fails" -eq 0 ] && { echo "dotsync-test: all cases hold"; exit 0; }
 echo "dotsync-test: $fails case(s) failed"; exit 1

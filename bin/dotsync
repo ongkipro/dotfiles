@@ -119,8 +119,39 @@ ensure_clean_for_pull() {
     exit 1
   fi
 }
-# A pull can change CORE.md, an adapter, or the runtime wiring itself; relink
-# so no runtime keeps a dangling or outdated global context.
+# Append any NOTICE: lines from reconciliation/ecosystem steps into LINK_NOTICES.
+append_notices() {
+  local extra
+  extra="$(printf '%s\n' "$1" | grep '^NOTICE: ' | sed 's/^NOTICE: //' || true)"
+  [ -n "$extra" ] || return 0
+  if [ -n "$LINK_NOTICES" ]; then
+    LINK_NOTICES="$LINK_NOTICES"$'\n'"$extra"
+  else
+    LINK_NOTICES="$extra"
+  fi
+}
+# Pull enabled dot* companion repositories declared in config/dot-ecosystem.json.
+# Independent of dotfiles git history: optional module failures record a NOTICE
+# without aborting dotfiles updates.
+sync_ecosystem() {
+  local mode="${1:-pull}" eco_bin="$DOTFILES_ROOT/bin/dot-eco" eco_out
+  [ -x "$eco_bin" ] && [ -f "$DOTFILES_ROOT/config/dot-ecosystem.json" ] || return 0
+  local args=(--dotfiles "$DOTFILES_ROOT" sync)
+  [ "$mode" = "autopull" ] && args+=(--autopull)
+  if eco_out="$("$eco_bin" "${args[@]}" 2>&1)"; then
+    append_notices "$eco_out"
+    printf '%s\n' "$eco_out" | grep -v -e '^ok: ' -e '^skip: ' || true
+    say "✓ Ekosistem dot* di-sinkron ulang"
+    return 0
+  else
+    append_notices "$eco_out"
+    printf '%s\n' "$eco_out"
+    err "dot-eco sync gagal — jalankan manual: dot-eco sync"
+    return 1
+  fi
+}
+# A pull can change CORE.md, an adapter, companion modules, or the runtime wiring
+# itself; relink so no runtime keeps a dangling or outdated global context.
 relink_runtimes() {
   # Each step runs even when an earlier one is missing or fails, so a broken
   # linker never keeps retired MCP servers on a device; any failure still
@@ -130,7 +161,7 @@ relink_runtimes() {
     # Only the no-op "ok:" lines are hidden; backups, skipped targets, and
     # dangling-link warnings must stay visible after a pull.
     if link_out="$("$DOTFILES_ROOT/bin/ai-memory-link" 2>&1)"; then
-      LINK_NOTICES="$(printf '%s\n' "$link_out" | grep '^NOTICE: ' | sed 's/^NOTICE: //' || true)"
+      append_notices "$link_out"
       printf '%s\n' "$link_out" | grep -v '^ok: ' || true
       say "✓ AI runtime context di-link ulang"
     else
@@ -139,8 +170,22 @@ relink_runtimes() {
       failed=1
     fi
   fi
-  # A pulled skill add/remove must reach every runtime's discovery path too;
-  # Codex keeps per-skill links that dangle until skill-update reconciles them.
+  # Reconcile companion module commands (~/.local/bin) and offline postPullHooks
+  # before skill-update aggregates companion skills into the unified skill farm.
+  local eco_bin="$DOTFILES_ROOT/bin/dot-eco"
+  if [ -x "$eco_bin" ] && [ -f "$DOTFILES_ROOT/config/dot-ecosystem.json" ]; then
+    if eco_link_out="$("$eco_bin" --dotfiles "$DOTFILES_ROOT" link 2>&1)"; then
+      append_notices "$eco_link_out"
+      printf '%s\n' "$eco_link_out" | grep -v '^ok: ' || true
+      say "✓ Command ekosistem dot* di-link ulang"
+    else
+      printf '%s\n' "$eco_link_out"
+      err "dot-eco link gagal — jalankan manual: dot-eco link"
+      failed=1
+    fi
+  fi
+  # A pulled skill add/remove (core or companion module) must reach every
+  # runtime's discovery path too; Claude and Codex keep per-skill links.
   local skill_update="$DOTFILES_ROOT/skills/agents-bin/skill-update"
   if [ -x "$skill_update" ]; then
     if "$skill_update" >/dev/null 2>&1; then
@@ -242,9 +287,15 @@ cmd_autopull() {
            -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=20 fetch -q origin main </dev/null 2>/dev/null; then
     record "fail: fetch origin main"; return 1
   fi
+  LINK_NOTICES=""
+  local eco_ok=1
   if git merge-base --is-ancestor origin/main HEAD; then
-    if ! relink_runtimes >/dev/null 2>&1; then
-      record "warn: up to date but runtime reconciliation failed; run ai-memory-link && skill-update && ai-mcp-sync && pi-9router-restore"
+    if ! sync_ecosystem autopull >/dev/null 2>&1; then
+      eco_ok=0
+    fi
+    if ! relink_runtimes >/dev/null 2>&1 || [ "$eco_ok" -eq 0 ]; then
+      write_notice "$state"
+      record "warn: up to date but runtime reconciliation failed; run dot-eco sync && ai-memory-link && dot-eco link && skill-update && ai-mcp-sync && pi-9router-restore"
       return 1
     fi
     # A still-pending action (e.g. an outdated dependency) is repeated each run until fixed.
@@ -255,12 +306,17 @@ cmd_autopull() {
   if ! git merge -q --ff-only origin/main >/dev/null 2>&1; then
     record "warn: cannot fast-forward (diverged, or local files in the way); run dotsync pull"; return 1
   fi
-  if relink_runtimes >/dev/null 2>&1; then
+  # Run sync_ecosystem AFTER git merge so newly added/updated modules in the
+  # pulled config/dot-ecosystem.json take effect in the same autopull run.
+  if ! sync_ecosystem autopull >/dev/null 2>&1; then
+    eco_ok=0
+  fi
+  if relink_runtimes >/dev/null 2>&1 && [ "$eco_ok" -eq 1 ]; then
     write_notice "$state" "$before..$(git rev-parse --short HEAD)"
     record "ok: pulled $before..$(git rev-parse --short HEAD)"
   else
     write_notice "$state" "$before..$(git rev-parse --short HEAD)"
-    record "warn: pulled $before..$(git rev-parse --short HEAD) but runtime reconciliation failed; run ai-memory-link && skill-update && ai-mcp-sync && pi-9router-restore"
+    record "warn: pulled $before..$(git rev-parse --short HEAD) but runtime reconciliation failed; run dot-eco sync && ai-memory-link && dot-eco link && skill-update && ai-mcp-sync && pi-9router-restore"
     return 1
   fi
 }
@@ -307,7 +363,11 @@ cmd_pull() {
   fi
   git pull --ff-only
   say "✓ Pull selesai"
-  relink_runtimes
+  LINK_NOTICES=""
+  local eco_failed=0
+  sync_ecosystem pull || eco_failed=1
+  relink_runtimes || eco_failed=1
+  return "$eco_failed"
 }
 
 cmd_sync() {

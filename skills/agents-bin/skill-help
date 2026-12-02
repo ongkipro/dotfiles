@@ -9,12 +9,14 @@ Skill commands
   skill-remove <name>      Hapus skill (langsung hilang di semua CLI)
   skill-update             Pasang/perbaiki symlink; jalan otomatis dari skill-new/-remove, jalankan setelah git pull yang menambah/menghapus skill
 
-Model: satu sumber; symlink satu-direktori untuk runtime yang tidak menulis ke root skill-nya.
+Model: unified skill farm (~/.local/share/dot/skills) menggabungkan core
+~/dotfiles/skills/local/ + modul ekosistem dot* yang aktif tanpa mengotori repo.
 
-  ~/.pi/agent/skills     ─┬─→ ~/dotfiles/skills/local/
-  ~/.agents/local-skills ─┤
+  ~/.pi/agent/skills     ─┬─→ ~/.local/share/dot/skills/ ─→ ~/dotfiles/skills/local/*
+  ~/.agents/local-skills ─┤                              └→ ~/.local/share/dot/repos/*/skills/*
   ~/.gemini/config/skills ─┤
-  ~/.omp/agent/skills    ──┘
+  ~/.omp/agent/skills    ─┤
+  ~/.config/devin/skills ──┘
 
   Claude (~/.claude/skills) and Codex (~/.codex/skills) own their roots
   (Claude syncs claude.ai skills into synced/, Codex keeps .system) and receive

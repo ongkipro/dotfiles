@@ -697,8 +697,7 @@
           "explain"
         ],
         "owners_any": [
-          "writer",
-          "meta-ads-cli"
+          "writer"
         ],
         "steps_all": [
           "preserve-negation",

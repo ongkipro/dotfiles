@@ -1,6 +1,6 @@
 # Reference sources
 
-Where to look during `dotuiux` step 2, and what each source may be used for.
+Where to look during `ui-audit teardown` (Step 2 of the UI workflow), and what each source may be used for.
 Checked 2026-10-31; licences and access change, so recheck a source's terms
 before relying on it for client work.
 

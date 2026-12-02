@@ -229,9 +229,13 @@ if [ -L "$HOME/.codex/instructions.md" ] && [ "$(readlink "$HOME/.codex/instruct
   unlink "$HOME/.codex/instructions.md"
   echo "   removed legacy ~/.codex/instructions.md symlink"
 fi
-~/.local/bin/ai-memory-link              # CORE + per-runtime adapter → context/<runtime>.md, linked to each native path
-"$DOT/skills/agents-bin/skill-update"    # directory links + Claude/Codex per-skill adapters (keep synced/ and .system)
-
+"$HOME/.local/bin/ai-memory-link"        # CORE + per-runtime adapter → context/<runtime>.md, linked to each native path
+if [ -x "$DOT/bin/dot-eco" ] && [ -f "$DOT/config/dot-ecosystem.json" ]; then
+  echo "==> Reconcile dot* ecosystem companion repos..."
+  "$DOT/bin/dot-eco" --dotfiles "$DOT" sync || echo "   ⚠️  dot-eco sync belum selesai — lanjut. Jalankan manual: dot-eco sync"
+  "$DOT/bin/dot-eco" --dotfiles "$DOT" link || echo "   ⚠️  dot-eco link gagal — lanjut. Jalankan manual: dot-eco link"
+fi
+"$DOT/skills/agents-bin/skill-update"    # unified skill farm + Claude/Codex per-skill adapters (keep synced/ and .system)
 echo "==> Synchronize global MCP servers..."
 "$HOME/.local/bin/ai-mcp-sync"
 

@@ -327,7 +327,7 @@ Use these when building a project component on top of shadcn primitives:
   puts 22% of its text at 12px) as a finished admin.
 - Viewport meta stays `width=device-width, initial-scale=1`; never add
   `maximum-scale=1` or `user-scalable=no` to stop iOS input zoom — fix the
-  input to 16px instead (`dotuiux check` fails `zoom-lock`).
+  input to 16px instead (`ui-audit check` fails `zoom-lock`).
 - Dark mode is not speculative scope. Implement it only when accepted, then
   define every semantic and chart token in both themes and verify both.
 - Use one restrained accent for focus, active selection, and primary action.
@@ -373,9 +373,9 @@ its risk:
 - check a narrow phone and wide desktop when layout changes, plus the actual
   tablet breakpoint when sidebar or table behavior changes there;
 - verify no accidental page-level horizontal overflow;
-- run `admin-dashboard`'s `scripts/admin-geometry.mjs` against the project
-  contract on each changed route (exit 0, or each deviation recorded in the
-  contract);
+- run `ui-audit geometry <url> --contract design/admin-contract.json` (or
+  `admin-dashboard`'s `scripts/admin-geometry.mjs`) on each changed route
+  (exit 0, or each deviation recorded in the contract);
 - exercise keyboard order, visible focus, accessible name/role/state, overlay
   focus return, and changed form errors;
 - trigger relevant loading, empty, error, disabled, conflict, or partial-success

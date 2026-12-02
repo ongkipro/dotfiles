@@ -1,24 +1,25 @@
 #!/usr/bin/env node
 /**
- * dotuiux — non-slop UI/UX workflow: brief → references → DESIGN.md → check.
+ * ui-audit — dotfiles-native UI/UX workflow & rendered gate checker:
+ * brief → references → DESIGN.md → build → check / geometry / compare.
  *
  * Subcommands:
  *   init [dir]
  *     Scaffold design/brief.md, design/refs/, and a DESIGN.md skeleton. Never overwrites.
  *   teardown <url...> [--out design/refs]
  *     Screenshots at 360/768/1440 + facts.json per URL (research input, not judgement).
- *   check <url|file> [--design DESIGN.md] [--surface public|admin] [--viewports W,W,...] [--json] [--checkout-handoff]
+ *   check <url|file> [--design DESIGN.md] [--surface public|admin] [--viewports W,W,...] [--contract FILE] [--json] [--checkout-handoff]
  *     Render at 360/768/1440 (admin: 390/1366/1536) and run the gates. FAIL = floor (exit 1); WARN = slop signal,
- *     overridable in DESIGN.md with `allow: <id> — <reason>`.
+ *     overridable in DESIGN.md with `allow: <id> — <reason>`. Optional --contract also runs admin geometry checks.
+ *   geometry <url|file> [--contract FILE] [--viewports 390,1366,1536] [--out DIR]
+ *     Measure an admin page against a numeric size and surface contract (delegates to admin-geometry.mjs).
  *   compare <url|file> --ref design/refs/<host>
  *     Side-by-side reference vs build sheets, outline report, and an independent-review prompt.
  *   validate [dir]
  *     Check design/brief.md and DESIGN.md headings and allow: lines; budget/owner-pick warnings.
  *
- * Gate list and tiers: ~/Documents/work/research/dotuiux/03-dotuiux-brief.md §3 (evidence:
- * 02-round2-synthesis.md there; § numbers below cite those files, kept outside this repo).
- * Browser: reuses design-taste/scripts/ui-ref.mjs (DevTools over node: builtins + installed
- * Chrome), resolved from $DOTFILES, this script's checkout, then ~/dotfiles. Read-only: it only loads pages.
+ * Browser: shared bin/_ui-cdp.mjs (DevTools over node: builtins + installed Chrome),
+ * resolved from $DOTFILES, this script's checkout, then ~/dotfiles. Read-only: it only loads pages.
  * Exit: 0 ok · 1 FAIL gate or invalid project · 2 usage/error · 3 no working browser.
  */
 
@@ -396,7 +397,7 @@ export function validateProject(dir) {
   const errors = [], warnings = [];
   const brief = path.join(dir, "design", "brief.md"), design = path.join(dir, "DESIGN.md");
   for (const [file, heads, warnEmpty] of [[brief, BRIEF_HEADINGS, true], [design, DESIGN_HEADINGS, false]]) {
-    if (!fs.existsSync(file)) { errors.push(`missing ${path.relative(dir, file) || file} (run: dotuiux init)`); continue; }
+    if (!fs.existsSync(file)) { errors.push(`missing ${path.relative(dir, file) || file} (run: ui-audit init)`); continue; }
     const s = sections(fs.readFileSync(file, "utf8"));
     for (const h of heads) {
       if (!s.has(h.toLowerCase())) errors.push(`${path.basename(file)}: missing heading "## ${h}"`);
@@ -414,7 +415,7 @@ export function validateProject(dir) {
     const dirs = [...sections(text)].filter(([h, body]) => /^direction\b/.test(h) && body.trim());
     for (const [h] of dirs.filter(([, body]) => !PICKED_RE.test(body)))
       warnings.push(`DESIGN.md: "## ${h.replace(/^direction/, "Direction")}" has no "Picked-by: owner <YYYY-MM-DD>" line: the direction is the agent's proposal until the owner picks it`);
-    if (dirs.length && !contractItems(text).length) warnings.push("DESIGN.md: no composition contract (C1, C2, \u2026): dotuiux compare has nothing to judge fidelity against");
+    if (dirs.length && !contractItems(text).length) warnings.push("DESIGN.md: no composition contract (C1, C2, \u2026): ui-audit compare has nothing to judge fidelity against");
   }
   return { ok: !errors.length, errors, warnings };
 }
@@ -422,7 +423,7 @@ export function validateProject(dir) {
 // ---- templates -----------------------------------------------------------------------
 const BRIEF_TEMPLATE = `# UI brief
 
-<!-- Step 1 of the dotuiux workflow: answer each section in a line or two. Real
+<!-- Step 1 of the ui-audit workflow: answer each section in a line or two. Real
 content beats placeholders; this file feeds the references and DESIGN.md steps. -->
 
 ## Niche
@@ -438,7 +439,7 @@ content beats placeholders; this file feeds the references and DESIGN.md steps. 
 <!-- The single action we want (one per page). -->
 
 ## References wanted
-<!-- 3–5 live URLs: one market leader, one best-in-class, one mood. Then: dotuiux teardown <urls> -->
+<!-- 3–5 live URLs: one market leader, one best-in-class, one mood. Then: ui-audit teardown <urls> -->
 
 ## Non-goals
 <!-- What this is not, and looks to avoid. -->
@@ -458,7 +459,7 @@ Sections (in order, each with its one job): \u2026 \u2014 every section beyond t
 Feel in 3 words, photo style, motion profile (none | subtle | expressive), 3 "won't do". -->
 
 ### Composition contract
-<!-- What must survive from the references, checked on dotuiux compare sheets:
+<!-- What must survive from the references, checked on ui-audit compare sheets:
 C1: hero geometry (e.g. text left 7/12, product photo right bleeding off the edge; stacks photo-first at 360)
 C2: \u2026 -->
 
@@ -479,7 +480,7 @@ C2: \u2026 -->
 <!-- Durations, easing, reduced-motion behaviour. -->
 
 ## Allow
-<!-- Overrides for dotuiux check WARN rules only; floor (fail) rules cannot be overridden.
+<!-- Overrides for ui-audit check WARN rules only; floor (fail) rules cannot be overridden.
 One per line, outside this comment:
 
     allow: <rule-id> — <reason>
@@ -488,21 +489,27 @@ Example: allow: hero-height — showcase studio; the full-height hero is the por
 Warn ids: ${WARN_IDS.join(", ")} -->
 `;
 
-// ---- browser layer (reuses ui-ref.mjs) -------------------------------------------------
+// ---- browser layer (shared bin/_ui-cdp.mjs) ------------------------------------------
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const within = async (p, ms) => { let t; try { return await Promise.race([p, new Promise((r) => { t = setTimeout(() => r(null), ms); t.unref?.(); })]); } finally { clearTimeout(t); } };
 
-async function loadUiRef() {
+function resolveDotfilesFile(rel) {
   // $DOTFILES first, then the checkout this script lives in (CI checks out outside
   // ~/dotfiles; realpath follows a ~/.local/bin link), then ~/dotfiles.
   const own = path.resolve(path.dirname(fs.realpathSync(fileURLToPath(import.meta.url))), "..");
   const roots = [process.env.DOTFILES, own, path.join(os.homedir(), "dotfiles")].filter(Boolean);
-  const rel = path.join("skills", "local", "design-taste", "scripts", "ui-ref.mjs");
   const file = roots.map((r) => path.join(r, rel)).find((f) => fs.existsSync(f));
-  if (!file) throw new Error(`ui-ref.mjs not found under ${roots.join(", ")} (set DOTFILES)`);
-  return import(pathToFileURL(file).href);
+  if (!file) throw new Error(`${rel} not found under ${roots.join(", ")} (set DOTFILES)`);
+  return file;
 }
 
+async function loadUiCdp() {
+  return import(pathToFileURL(resolveDotfilesFile(path.join("bin", "_ui-cdp.mjs"))).href);
+}
+
+async function loadAdminGeometry() {
+  return import(pathToFileURL(resolveDotfilesFile(path.join("skills", "local", "admin-dashboard", "scripts", "admin-geometry.mjs"))).href);
+}
 function toUrl(arg) {
   if (fs.existsSync(arg) && fs.statSync(arg).isFile()) return pathToFileURL(path.resolve(arg)).href;
   if (/^(https?|file):\/\//i.test(arg)) return arg;
@@ -531,7 +538,7 @@ async function serveFile(url) {
 
 // Runs before any page script: records entrance animations and the LCP element.
 function pageRecorder() {
-  const rec = (window.__dotuiux = { anims: [], lcp: null });
+  const rec = (window.__uiAudit = { anims: [], lcp: null });
   // Record which properties each animation touches, so a background tint is not an entrance.
   const META = new Set(["offset", "computedOffset", "easing", "composite"]);
   const keys = (anims) => [...new Set(anims.flatMap((a) => (a.effect && a.effect.getKeyframes ? a.effect.getKeyframes() : []).flatMap((k) => Object.keys(k)).filter((k) => !META.has(k))))];
@@ -555,7 +562,7 @@ async function pageCollect(o) {
   // Intended viewport from Node: mobile emulation widens innerWidth to fit overflowing content.
   const vw = o.width, vh = o.height;
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-  const rec = window.__dotuiux || { anims: [], lcp: null };
+  const rec = window.__uiAudit || { anims: [], lcp: null };
   const cs = (el) => getComputedStyle(el);
   // Wholly above the document, or left of it on an LTR page (a skip link parked at top:-60px until focus), is not visible.
   const ltr = getComputedStyle(document.documentElement).direction !== "rtl";
@@ -987,7 +994,7 @@ async function navigate(b, url, vp, label, assertAllowed = () => {}, settleMs = 
     const nav = await within(b.send("Page.navigate", { url }), 30000);
     assertAllowed();
     if (nav && nav.errorText) throw new Error(`could not load ${url}: ${nav.errorText}`);
-    if (!(await loaded)) process.stderr.write(`dotuiux: ${label} ${vp.width}px load event not seen in 30s; measuring what rendered\n`);
+    if (!(await loaded)) process.stderr.write(`ui-audit: ${label} ${vp.width}px load event not seen in 30s; measuring what rendered\n`);
     // An error page renders fine and would pass every gate.
     const doc = docs.find((d) => nav && d.loaderId === nav.loaderId) || docs[0];
     if (doc && doc.response.status >= 400) throw new Error(`HTTP ${doc.response.status} for ${url}`);
@@ -1004,11 +1011,11 @@ async function evalIn(b, expression, what) {
   return result.value;
 }
 
-// Kills the browser if the process dies mid-render (ui-ref only cleans up on SIGINT/SIGTERM).
+// Kills the browser if the process dies mid-render (_ui-cdp only cleans up on SIGINT/SIGTERM).
 let closeBrowser = null;
 
 export async function withCheckerBrowser(fn) {
-  const { withBrowser } = await loadUiRef();
+  const { withBrowser } = await loadUiCdp();
   try { return await withBrowser(async (b) => { closeBrowser = b.close; return fn(b); }, { throwOnUnavailable: true }); }
   finally { closeBrowser = null; }
 }
@@ -1077,9 +1084,9 @@ export async function render(target, opts = {}) {
 
 // ---- commands ------------------------------------------------------------------------
 function usage(exitCode = 0) {
-  const text = `Usage: dotuiux <subcommand> [options]
+  const text = `Usage: ui-audit <subcommand> [options]
 
-Non-slop UI/UX workflow: brief → references → DESIGN.md → build → check.
+Dotfiles-native UI/UX workflow: brief → references → DESIGN.md → build → check / geometry / compare.
 
 Subcommands:
   init [dir]
@@ -1092,19 +1099,23 @@ Subcommands:
       Gallery hosts (dribbble, behance, v0, awwwards, regards.design, pinterest) are refused, also when a
       redirect or script lands there (e.g. pin.it share links): mood is owner-picked.
 
-  check <url|file> [--design DESIGN.md] [--surface public|admin] [--viewports W,W,...] [--json] [--checkout-handoff]
+  check <url|file> [--design DESIGN.md] [--surface public|admin] [--viewports W,W,...] [--contract FILE] [--json] [--checkout-handoff]
       Render at ${VIEWPORTS.map((v) => v.width).join("/")} (admin: ${ADMIN_VIEWPORTS.map((v) => v.width).join("/")}) + reduced motion on the narrowest width and run the gates.
       FAIL = floor, harm only (exit 1). WARN = slop signal; "allow: <id> — <reason>" in DESIGN.md
       reports it as allowed. NOT CHECKED = could not be measured on this page (or not applicable on surface).
       --surface public|admin: auto-detected as admin when design/admin-contract.json exists or DESIGN.md
       declares "Surface: admin". Admin sets body-size floor to ${ADMIN_BODY_MIN_PX}px and skips public landing rules
       (hero-height, first-viewport-words). --viewports overrides the width list.
+      --contract FILE: also run the admin size/surface geometry contract against the same target (exit 1 if either fails).
       --checkout-handoff: only for the step where WhatsApp IS the task's action (D9). One wa.me /
       api.whatsapp.com / whatsapp: link may sit in the hero; header/nav, fixed/sticky, floating,
       dialog and repeated placements still FAIL, and the page still allows one contact link.
       Floor: ${FLOOR_IDS.join(", ")}
       Warn:  ${WARN_IDS.join(", ")}
       blur escalates: > ${BLUR_WARN_PX}px warns, > ${BLUR_FAIL_PX}px fails (allow: blur covers only the warn band).
+
+  geometry <url|file> [--contract FILE] [--viewports 390,1366,1536] [--out DIR]
+      Measure an admin page against a numeric size/surface contract (defaults to volum-default.json).
 
   compare <url|file> --ref design/refs/<host> [--out DIR] [--design DESIGN.md]
       Render the build at ${VIEWPORTS.map((v) => v.width).join("/")} and write, per width, a side-by-side sheet
@@ -1119,7 +1130,7 @@ Subcommands:
   help
       Show this help.
 
-Browser: ui-ref.mjs from $DOTFILES, this checkout, or ~/dotfiles (skills/local/design-taste/scripts); Chrome via $CHROME_BIN or auto-detect.
+Browser: bin/_ui-cdp.mjs from $DOTFILES, this checkout, or ~/dotfiles; Chrome via $CHROME_BIN or auto-detect.
 Exit: 0 ok, 1 FAIL gate / invalid project, 2 usage or error, 3 no working browser.
 `;
   (exitCode === 0 ? process.stdout : process.stderr).write(text);
@@ -1149,7 +1160,7 @@ function cmdInit(argv) {
     try { fs.writeFileSync(file, body, { flag: "wx" }); console.log(`created ${file}`); }
     catch (e) { if (e.code !== "EEXIST") throw e; console.log(`kept    ${file} (exists)`); }
   }
-  console.log(`ready   ${path.join(root, "design", "refs")}/\nnext: fill design/brief.md, then dotuiux teardown <3-5 urls>`);
+  console.log(`ready   ${path.join(root, "design", "refs")}/\nnext: fill design/brief.md, then ui-audit teardown <3-5 urls>`);
 }
 
 function cmdValidate(argv) {
@@ -1215,7 +1226,7 @@ export function contractItems(text) {
 // Outline rows side by side + whole-page numbers. Pure, so the test can pin the wording.
 export function outlineReport(ref, got, width) {
   const L = [], secs = (o) => (o || []).filter((s) => s.kind === "section");
-  if (!ref || !ref.outline) return [`${width}px: reference outline not recorded (teardown older than TASK-174): re-run dotuiux teardown for it.`];
+  if (!ref || !ref.outline) return [`${width}px: reference outline not recorded (teardown older than TASK-174): re-run ui-audit teardown for it.`];
   const a = secs(ref.outline), b = secs(got.outline);
   L.push(`${width}px: reference ${a.length} sections / ${ref.height}px \u00b7 build ${b.length} sections / ${got.height}px (x${(got.height / ref.height).toFixed(2)} length)`);
   L.push("", "| # | reference: heading \u00b7 cols \u00b7 height | build: heading \u00b7 cols \u00b7 height |", "|---|---|---|");
@@ -1270,7 +1281,7 @@ async function cmdCompare(argv) {
   if (pos.length !== 1 || !opts["--ref"]) throw new UsageError("compare requires <url|file> and --ref <design/refs/host>");
   const refDir = path.resolve(opts["--ref"]);
   const factsFile = path.join(refDir, "facts.json");
-  if (!fs.existsSync(factsFile)) throw new Error(`no facts.json in ${refDir} (run: dotuiux teardown <url>)`);
+  if (!fs.existsSync(factsFile)) throw new Error(`no facts.json in ${refDir} (run: ui-audit teardown <url>)`);
   const refFacts = JSON.parse(fs.readFileSync(factsFile, "utf8"));
   const url = toUrl(pos[0]), refName = path.basename(refDir);
   const out = path.resolve(opts["--out"] || path.join("design", "compare", `${refName}-${new Date().toISOString().slice(0, 10)}`));
@@ -1281,7 +1292,7 @@ async function cmdCompare(argv) {
   fs.mkdirSync(out, { recursive: true });
 
   const got = {}, widths = VIEWPORTS.map((v) => v.width);
-  const md = [`# dotuiux compare`, "", `Build: ${url}`, `Reference: ${refFacts.url} (\`${path.relative(process.cwd(), refDir) || refDir}\`, captured ${refFacts.capturedAt || "?"})`, ""];
+  const md = [`# ui-audit compare`, "", `Build: ${url}`, `Reference: ${refFacts.url} (\`${path.relative(process.cwd(), refDir) || refDir}\`, captured ${refFacts.capturedAt || "?"})`, ""];
   const sheetParts = {}, sheetNotes = [];
   // Reuse one browser for both the build capture and the side-by-side sheets.
   await withCheckerBrowser(async (b) => {
@@ -1325,7 +1336,7 @@ async function cmdCompare(argv) {
   md.push("## Composition contract", "", ...(items.length ? items.map((c) => `- [ ] **${c.id}** ${c.text} \u2014 PASS / REVISE, evidence at a named width:`)
     : ["DESIGN.md records no C-items. Record what transfers from this reference as C1, C2, \u2026 before judging fidelity."]), "");
   md.push("Numbers describe structure, not taste. The verdict comes from looking at the sheets: by the owner, or by an",
-    "independent reviewer that did not build the page (`review-prompt.md`; skill `dotuiux` \u00a75).");
+    "independent reviewer that did not build the page (`review-prompt.md`; skill `ui-validation` \u00a74).");
   fs.writeFileSync(path.join(out, "report.md"), md.join("\n") + "\n");
   fs.writeFileSync(path.join(out, "review-prompt.md"), reviewPrompt({ url, refName, out, sheets: widths.flatMap(sheetList), items, brief, notes: sheetNotes }));
   console.log(md.slice(0, 4).join("\n"));
@@ -1335,7 +1346,7 @@ async function cmdCompare(argv) {
 }
 
 function report(url, results, notes, { handoff = false, surface = "public", viewports = VIEWPORTS, reducedMotionWidth = REDUCED_MOTION_WIDTH } = {}) {
-  const L = [`dotuiux check ${url}`, `viewports ${viewports.map((v) => v.width).join("/")} · reduced motion at ${reducedMotionWidth}`];
+  const L = [`ui-audit check ${url}`, `viewports ${viewports.map((v) => v.width).join("/")} · reduced motion at ${reducedMotionWidth}`];
   if (surface === "admin") L.push(`mode: --surface admin (body ≥ ${ADMIN_BODY_MIN_PX}px; public hero-height and first-viewport-words skipped)`);
   if (handoff) L.push("mode: --checkout-handoff (D9): one WhatsApp link may sit in the hero; other contact rules unchanged");
   L.push("");
@@ -1392,15 +1403,64 @@ export async function checkTarget(target, { browser, design, cwd = process.cwd()
   return { url, design: designPath, surface: resolvedSurface, checkoutHandoff, viewports: vps.map((v) => v.width), results, notes, summary, text, exitCode: summary.fail > 0 ? 1 : 0 };
 }
 
+async function runGeometryContract(target, { browser, contractPath, viewports, out } = {}) {
+  const geom = await loadAdminGeometry();
+  const resolvedContract = contractPath
+    ? path.resolve(contractPath)
+    : resolveDotfilesFile(path.join("skills", "local", "admin-dashboard", "assets", "size-contracts", "volum-default.json"));
+  if (!fs.existsSync(resolvedContract)) throw new Error(`--contract file not found: ${resolvedContract}`);
+  const contract = JSON.parse(fs.readFileSync(resolvedContract, "utf8"));
+  const widths = parseViewports(viewports, "admin").map((v) => v.width);
+  const url = toUrl(target);
+  const served = await serveFile(url);
+  try {
+    const runWith = (b) => geom.run(served.url, contract, widths, { browser: b });
+    const results = browser ? await runWith(browser) : await withCheckerBrowser(runWith);
+    const md = geom.report(url, contract, results);
+    if (out) {
+      fs.mkdirSync(out, { recursive: true });
+      fs.writeFileSync(path.join(out, "geometry.md"), md);
+      fs.writeFileSync(path.join(out, "geometry.json"), JSON.stringify(results.map(({ check, ...r }) => ({ id: check.id, ...r })), null, 2));
+    }
+    return { contract: resolvedContract, results, md, failed: results.some((r) => r.status === "fail") };
+  } finally {
+    served.close();
+  }
+}
+
+async function cmdGeometry(argv) {
+  const { pos, opts } = parse(argv, { "--contract": true, "--viewports": true, "--out": true });
+  if (pos.length !== 1) throw new UsageError("geometry requires exactly one URL or file");
+  const g = await runGeometryContract(pos[0], { contractPath: opts["--contract"], viewports: opts["--viewports"], out: opts["--out"] });
+  process.stdout.write(g.md);
+  process.exit(g.failed ? 1 : 0);
+}
+
 async function cmdCheck(argv) {
-  const { pos, opts } = parse(argv, { "--design": true, "--json": false, "--checkout-handoff": false, "--surface": true, "--viewports": true });
+  const { pos, opts } = parse(argv, { "--design": true, "--json": false, "--checkout-handoff": false, "--surface": true, "--viewports": true, "--contract": true });
   if (pos.length !== 1) throw new UsageError("check requires exactly one URL or file");
-  const r = await checkTarget(pos[0], { design: opts["--design"], checkoutHandoff: !!opts["--checkout-handoff"], surface: opts["--surface"], viewports: opts["--viewports"] });
+  const surface = opts["--surface"] || (opts["--contract"] ? "admin" : undefined);
+  let r, geom = null;
+  if (opts["--contract"]) {
+    // Validate contract file before launching Chrome so a missing/invalid contract fails fast.
+    if (!fs.existsSync(path.resolve(opts["--contract"]))) throw new Error(`--contract file not found: ${path.resolve(opts["--contract"])}`);
+    await withCheckerBrowser(async (browser) => {
+      r = await checkTarget(pos[0], { browser, design: opts["--design"], checkoutHandoff: !!opts["--checkout-handoff"], surface, viewports: opts["--viewports"] });
+      geom = await runGeometryContract(pos[0], { browser, contractPath: opts["--contract"], viewports: opts["--viewports"] });
+    });
+  } else {
+    r = await checkTarget(pos[0], { design: opts["--design"], checkoutHandoff: !!opts["--checkout-handoff"], surface, viewports: opts["--viewports"] });
+  }
+  const exitCode = r.exitCode === 1 || geom?.failed ? 1 : 0;
   if (opts["--json"]) {
     const { text: _t, exitCode: _e, ...json } = r;
+    if (geom) json.geometry = { contract: geom.contract, failed: geom.failed, results: geom.results.map(({ check, ...x }) => ({ id: check.id, ...x })) };
     console.log(JSON.stringify(json, null, 2));
-  } else process.stdout.write(r.text);
-  process.exit(r.exitCode);
+  } else {
+    process.stdout.write(r.text);
+    if (geom) process.stdout.write("\n" + geom.md);
+  }
+  process.exit(exitCode);
 }
 
 async function main() {
@@ -1411,14 +1471,15 @@ async function main() {
       case "init": cmdInit(rest); break;
       case "teardown": await cmdTeardown(rest); break;
       case "check": await cmdCheck(rest); break;
+      case "geometry": await cmdGeometry(rest); break;
       case "compare": await cmdCompare(rest); break;
       case "validate": cmdValidate(rest); break;
       default: console.error(`Unknown subcommand: ${sub}`); usage(2);
     }
   } catch (err) {
-    if (err.code === "BROWSER_UNAVAILABLE") { console.error(`dotuiux: ${err.message}`); process.exit(3); }
-    console.error(`dotuiux error: ${err.message}`);
-    if (err instanceof UsageError) console.error("Run: dotuiux help");
+    if (err.code === "BROWSER_UNAVAILABLE") { console.error(`ui-audit: ${err.message}`); process.exit(3); }
+    console.error(`ui-audit error: ${err.message}`);
+    if (err instanceof UsageError) console.error("Run: ui-audit help");
     process.exit(2);
   }
 }
@@ -1428,7 +1489,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process
   // A crash is not a FAIL verdict: exit 2, and never leave Chrome running.
   process.on("exit", () => { if (closeBrowser) closeBrowser(); }); // its first step (kill) is synchronous
   for (const ev of ["uncaughtException", "unhandledRejection"]) process.on(ev, async (e) => {
-    console.error(`dotuiux error: ${e && e.stack ? e.stack : e}`);
+    console.error(`ui-audit error: ${e && e.stack ? e.stack : e}`);
     if (closeBrowser) { const c = closeBrowser; closeBrowser = null; await c(); }
     process.exit(2);
   });

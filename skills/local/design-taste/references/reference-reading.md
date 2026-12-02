@@ -1,6 +1,6 @@
 # Reading a reference
 
-`dotuiux teardown` measures; this file says what to read from the screens.
+`ui-audit teardown` measures; this file says what to read from the screens.
 The usual miss: a strong reference is reduced to its fonts and palette, then
 the build falls back to the template the model always writes. What transfers
 from a reference is **composition and restraint**, not colour.
@@ -39,5 +39,5 @@ If the direction reads like any of these, it came from habit, not the
 references: a kicker over every heading; `01–05` labels in several sections;
 monospace labels to look technical; a fake dashboard card in the hero; a
 hairline bento of four stats; tabs + calculator + dark section on one page;
-every section a different "interesting" layout. `dotuiux check` warns on the
+every section a different "interesting" layout. `ui-audit check` warns on the
 first three; the rest are judged on the compare sheets.

@@ -237,15 +237,21 @@ mkdir -p "$HOME/.agents/bin"
 for s in skill-help skill-list skill-new skill-open skill-check skill-remove skill-update; do
   [ -e "$DOT/skills/agents-bin/$s" ] && link "$DOT/skills/agents-bin/$s" "$HOME/.agents/bin/$s"
 done
-# Runtime-native adapters: directory links for Pi/OMP/Antigravity and per-skill
-# Claude/Codex links that preserve ~/.claude/skills/synced and ~/.codex/skills/.system.
-"$DOT/skills/agents-bin/skill-update"
 
 say "==> Render + link context AI (CORE + adapter) ke CLI yang ada..."
 retire_omp_overrides
 retire_claude_account_profiles
 "$HOME/.local/bin/ai-memory-link"
 
+if [ -x "$DOT/bin/dot-eco" ] && [ -f "$DOT/config/dot-ecosystem.json" ]; then
+  say "==> Reconcile dot* ecosystem companion repos..."
+  "$DOT/bin/dot-eco" --dotfiles "$DOT" sync || say "   ⚠️  dot-eco sync belum selesai — lanjut. Jalankan manual: dot-eco sync"
+  "$DOT/bin/dot-eco" --dotfiles "$DOT" link || say "   ⚠️  dot-eco link gagal — lanjut. Jalankan manual: dot-eco link"
+fi
+
+# Runtime-native adapters: unified skill farm for Pi/OMP/Antigravity/Devin and
+# per-skill Claude/Codex links that preserve ~/.claude/skills/synced and .system.
+"$DOT/skills/agents-bin/skill-update"
 say "==> Synchronize global MCP servers..."
 "$HOME/.local/bin/ai-mcp-sync"
 

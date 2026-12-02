@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 import stat
 import subprocess
@@ -133,6 +134,31 @@ def check_job(job):
         raise ValueError("repo-status does not accept a manifest")
 
 
+def resolve_dotads_meta():
+    """Resolve dotads-meta from env override, dot-eco module, or PATH (fail closed if absent)."""
+    candidates = []
+    env_bin = os.environ.get("DOTADS_META_BIN", "").strip()
+    if env_bin:
+        candidates.append(Path(env_bin).expanduser())
+    env_repo = os.environ.get("DOTADS_REPO", "").strip()
+    if env_repo:
+        candidates.append(Path(env_repo).expanduser() / "bin" / "dotads-meta")
+    eco_bin = ROOT / "bin" / "dot-eco"
+    if eco_bin.is_file() and os.access(eco_bin, os.X_OK) and (ROOT / "config" / "dot-ecosystem.json").is_file():
+        res = subprocess.run([str(eco_bin), "--dotfiles", str(ROOT), "resolve-cmd", "dotads-meta"],
+                             env=safe_environment(), stdin=subprocess.DEVNULL,
+                             capture_output=True, text=True, timeout=TIMEOUT, check=False)
+        if res.returncode == 0 and res.stdout.strip():
+            candidates.append(Path(res.stdout.strip()))
+    which = shutil.which("dotads-meta")
+    if which:
+        candidates.append(Path(which))
+    candidates.append(Path.home() / ".local" / "bin" / "dotads-meta")
+    for cand in candidates:
+        if cand.is_file() and os.access(cand, os.X_OK):
+            return cand.resolve()
+    return None
+
 def execute(job):
     check_job(job)
     if job["kind"] == "repo-status":
@@ -140,7 +166,13 @@ def execute(job):
                    "-C", job["repo"], "status", "--porcelain=v1", "-z",
                    "--untracked-files=no", "--ignore-submodules=all"]
     else:
-        command = ["node", str(ROOT / "bin/dotads-meta"), "validate", job["manifest"],
+        dotads_bin = resolve_dotads_meta()
+        if dotads_bin is None:
+            return "FAIL", {
+                "kind": job["kind"],
+                "reason": "dotads-meta is not installed; set DOTADS_REPO or enable dotads autoClone in ~/.config/ai-local/ecosystem.json, then run dot-eco sync && dot-eco link",
+            }
+        command = ["node", str(dotads_bin), "validate", job["manifest"],
                    "--brand", str(Path(job["repo"]) / "brand.json"), "--json"]
     # No shell, model, auth helper, deploy flag, or raw output persisted.
     output = subprocess.run(command, env=safe_environment(), stdin=subprocess.DEVNULL,

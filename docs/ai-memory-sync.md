@@ -113,24 +113,20 @@ resolve into this repository's `bin/`. For example, an existing device receives
 `dotsync` already calls the newly pulled `ai-memory-link`, which performs the
 migration. Existing campaign workspaces and deployment state are unchanged.
 
-Pulling transfers the `dotads-meta` helper, skill and guides; it does not export
-an ad account or transfer private reports, media or credentials. The separate
-DotAds application requires its own repository update. Installers and authorized
-`dotads-meta setup`/`init` prepare the local Documents report root. After a
-`dotsync` pull/relink, `ai-memory-link` also runs `dotads-meta setup
---workspace-only` when Node is available. Named `META_BM_<KEY>_NAME`, `_ID`,
-`_ACCESS_TOKEN` profiles are loaded through local `secrets-env`; only metadata
-and token availability leave its short-lived child. Nonempty-token profiles
-get private BM folders and shared `assets/`, without API calls or dependency
-installs. Local presence does not prove token validity. Multiple BMs require
-explicit `--bm KEY` for account operations. New account folders use
-`Account Name (act_ID)` and human-facing reports are Markdown. Old flat reports
-and operator files are never moved or adopted automatically. Missing Node skips
-BM reconciliation until normal bootstrap/setup; malformed profiles fail visibly.
-A plain Git pull still needs the manual relink above. No pull creates populated
-account reports, transfers tokens or proves live permissions. See the
-[BM runtime contract](../skills/local/meta-ads-cli/references/account-workspace-runtime.md).
+Companion `dot*` ecosystem repositories declared in `config/dot-ecosystem.json`
+(such as `dotads` and `dottask`) are pulled automatically alongside `dotfiles`
+by `dot-eco sync` (fast-forward only, never on a dirty tree) and linked via
+`dot-eco link` (which validates each module's `dot-module.json`, links commands
+into `~/.local/bin`, and runs any declared offline `postPullHook` such as
+`dotads-reconcile`). Companion skills are aggregated into the unified skill farm
+(`~/.local/share/dot/skills`) by `skill-update` so every AI runtime discovers
+them without polluting `skills/local/`.
 
+For `dotads`, `dotads-reconcile` runs `dotads-meta setup --workspace-only`
+offline when Node is available: it prepares private `0700` BM folders and shared
+`assets/` from local `secrets-env` profiles without API calls, dependency
+installs, or transferring private reports/credentials. See
+`dotads/skills/meta-ads-cli/references/account-workspace-runtime.md`.
 The complete manifest is validated before command links change. User files,
 directories, and foreign command symlinks are preserved; a name collision reports
 failure and leaves a warning in the autopull result. Inspect the collision,

@@ -1,0 +1,1108 @@
+#!/usr/bin/env python3
+"""dot-eco — Manifest-driven companion repository manager for the dot* ecosystem.
+
+Manages independent companion repositories declared in config/dot-ecosystem.json
+(for example dottask, dotads, future dotagent) without Git submodules:
+  - Clean managed checkouts under ~/.local/share/dot/repos/<name>
+  - Per-device profile opt-in/disable and local dev overrides in
+    ~/.config/ai-local/ecosystem.json (or env override such as DOTADS_REPO)
+  - Strict validation of each module's dot-module.json contract
+  - Collision-safe command linking into ~/.local/bin with owned-link pruning
+  - Skill directory discovery for skill-update's unified skill symlink farm
+  - Bounded, non-interactive ff-only sync for dotsync pull / autopull
+
+Usage:
+  dot-eco status [--json]
+  dot-eco sync [--module NAME] [--autopull] [--no-clone] [--strict]
+  dot-eco link [--check] [--module NAME]
+  dot-eco skill-dirs [--json]
+  dot-eco commands [--json]
+  dot-eco doctor [--json]
+  dot-eco resolve-cmd <name>
+  dot-eco enable <module>
+  dot-eco disable <module>
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+from typing import Any
+
+MODULE_NAME_RE = re.compile(r"^[a-z][a-z0-9-]{0,47}$")
+CMD_NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$")
+REF_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$")
+URL_ALLOWED_PREFIXES = ("https://", "ssh://", "git@", "file://", "/")
+CONTROL_RE = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+GIT_TIMEOUT_SEC = 60
+HOOK_TIMEOUT_SEC = 30
+
+
+class EcoError(RuntimeError):
+    """Configuration, manifest, or security boundary error."""
+
+
+def sanitize_text(text: str) -> str:
+    return CONTROL_RE.sub("", text).strip()
+
+
+def find_dotfiles(override: str | None = None) -> Path:
+    if override:
+        return Path(override).expanduser().resolve()
+    env = os.environ.get("DOTFILES_DIR") or os.environ.get("DOTFILES")
+    if env:
+        return Path(env).expanduser().resolve()
+    script_root = Path(__file__).resolve().parent.parent
+    if (script_root / "config" / "dot-ecosystem.json").is_file() or (script_root / "config" / "ai").is_dir():
+        return script_root
+    home_dot = Path.home() / "dotfiles"
+    if home_dot.is_dir():
+        return home_dot.resolve()
+    raise EcoError("Cannot locate dotfiles repository root")
+
+
+def get_home(override: str | None = None) -> Path:
+    if override:
+        return Path(override).expanduser().resolve()
+    return Path.home().resolve()
+
+
+def expand_under_home(raw: str, home: Path) -> Path:
+    if raw == "~":
+        return home
+    if raw.startswith("~/"):
+        return (home / raw[2:]).resolve()
+    return Path(raw).expanduser().resolve()
+
+
+def state_dir(home: Path) -> Path:
+    xdg = os.environ.get("XDG_STATE_HOME", "").strip()
+    if xdg:
+        return Path(xdg).expanduser().resolve() / "dot-eco"
+    return home / ".local" / "state" / "dot-eco"
+
+
+def local_config_path(home: Path) -> Path:
+    override = os.environ.get("DOT_ECO_LOCAL_CONFIG", "").strip()
+    if override:
+        return Path(override).expanduser().resolve()
+    return home / ".config" / "ai-local" / "ecosystem.json"
+
+
+def atomic_write_json(target: Path, payload: dict[str, Any], mode: int = 0o600) -> None:
+    if target.is_symlink():
+        raise EcoError(f"Refusing to write through symlink: {target}")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    fd, tmp_name = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            os.fchmod(handle.fileno(), mode)
+            json.dump(payload, handle, indent=2, sort_keys=True)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(tmp_name, target)
+    finally:
+        if os.path.exists(tmp_name):
+            os.unlink(tmp_name)
+
+
+def validate_repo_url(url: str, mod_name: str) -> str:
+    if not isinstance(url, str) or not url.strip():
+        raise EcoError(f"Module {mod_name}: missing repository URL")
+    cleaned = url.strip()
+    if cleaned.startswith("-") or any(ch.isspace() for ch in cleaned):
+        raise EcoError(f"Module {mod_name}: unsafe repository URL: {cleaned!r}")
+    if not cleaned.startswith(URL_ALLOWED_PREFIXES):
+        raise EcoError(f"Module {mod_name}: unsupported repository URL scheme: {cleaned!r}")
+    return cleaned
+
+
+def validate_ref(ref: str, mod_name: str, field: str) -> str:
+    if not isinstance(ref, str) or not REF_RE.fullmatch(ref) or ".." in ref:
+        raise EcoError(f"Module {mod_name}: invalid {field}: {ref!r}")
+    return ref
+
+
+def load_ecosystem(dotfiles: Path, home: Path) -> dict[str, Any]:
+    manifest_path = dotfiles / "config" / "dot-ecosystem.json"
+    if not manifest_path.is_file():
+        return {
+            "schemaVersion": 1,
+            "reposRoot": home / ".local" / "share" / "dot" / "repos",
+            "skillsFarm": home / ".local" / "share" / "dot" / "skills",
+            "defaultProfiles": ["workstation"],
+            "modules": {},
+            "manifestMissing": True,
+        }
+    try:
+        raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise EcoError(f"Cannot parse {manifest_path}: {exc}") from exc
+
+    if not isinstance(raw, dict) or raw.get("schemaVersion") != 1:
+        raise EcoError(f"{manifest_path}: unsupported or missing schemaVersion (expected 1)")
+
+    xdg_data = os.environ.get("XDG_DATA_HOME", "").strip()
+    data_base = Path(xdg_data).expanduser().resolve() if xdg_data else (home / ".local" / "share")
+
+    def resolve_data_path(raw_val: str) -> Path:
+        if xdg_data and raw_val.startswith("~/.local/share/"):
+            return (data_base / raw_val[len("~/.local/share/"):]).resolve()
+        return expand_under_home(raw_val, home)
+
+    repos_env = os.environ.get("DOT_ECO_REPOS_ROOT", "").strip()
+    repos_root = (
+        Path(repos_env).expanduser().resolve()
+        if repos_env
+        else resolve_data_path(str(raw.get("reposRoot", "~/.local/share/dot/repos")))
+    )
+    farm_env = os.environ.get("DOT_SKILLS_FARM", "").strip()
+    skills_farm = (
+        Path(farm_env).expanduser().resolve()
+        if farm_env
+        else resolve_data_path(str(raw.get("skillsFarm", "~/.local/share/dot/skills")))
+    )
+    default_profiles = raw.get("defaultProfiles", ["workstation"])
+    if not isinstance(default_profiles, list) or not all(isinstance(p, str) and p.strip() for p in default_profiles):
+        raise EcoError(f"{manifest_path}: defaultProfiles must be a list of non-empty strings")
+
+    modules_raw = raw.get("modules", {})
+    if not isinstance(modules_raw, dict):
+        raise EcoError(f"{manifest_path}: modules must be an object")
+
+    modules: dict[str, dict[str, Any]] = {}
+    for name, spec in modules_raw.items():
+        if not MODULE_NAME_RE.fullmatch(name):
+            raise EcoError(f"{manifest_path}: invalid module name {name!r}")
+        if not isinstance(spec, dict):
+            raise EcoError(f"{manifest_path}: module {name} must be an object")
+        repo = validate_repo_url(spec.get("repo", ""), name)
+        branch = validate_ref(str(spec.get("branch", "main")), name, "branch")
+        pin_ref = spec.get("ref")
+        if pin_ref is not None:
+            pin_ref = validate_ref(str(pin_ref), name, "ref")
+        profiles = spec.get("profiles", ["workstation"])
+        if not isinstance(profiles, list) or not all(isinstance(p, str) and p.strip() for p in profiles):
+            raise EcoError(f"Module {name}: profiles must be a list of strings")
+        dev_env = spec.get("devEnvOverride")
+        if dev_env is not None and (not isinstance(dev_env, str) or not re.fullmatch(r"[A-Z][A-Z0-9_]*", dev_env)):
+            raise EcoError(f"Module {name}: invalid devEnvOverride {dev_env!r}")
+        modules[name] = {
+            "name": name,
+            "repo": repo,
+            "branch": branch,
+            "ref": pin_ref,
+            "profiles": profiles,
+            "autoClone": bool(spec.get("autoClone", True)),
+            "autoPull": bool(spec.get("autoPull", True)),
+            "required": bool(spec.get("required", False)),
+            "devEnvOverride": dev_env,
+            "description": str(spec.get("description", "")),
+        }
+
+    return {
+        "schemaVersion": 1,
+        "reposRoot": repos_root,
+        "skillsFarm": skills_farm,
+        "defaultProfiles": default_profiles,
+        "modules": modules,
+        "manifestMissing": False,
+    }
+
+
+def load_local_config(home: Path) -> dict[str, Any]:
+    path = local_config_path(home)
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise EcoError(f"Cannot parse device ecosystem config {path}: {exc}") from exc
+    if not isinstance(data, dict):
+        raise EcoError(f"Device ecosystem config {path} must be a JSON object")
+    return data
+
+
+def resolve_module_runtime(
+    eco: dict[str, Any],
+    local_cfg: dict[str, Any],
+    home: Path,
+    mod_name: str,
+) -> dict[str, Any]:
+    spec = eco["modules"][mod_name]
+    profiles = local_cfg.get("enabledProfiles", eco["defaultProfiles"])
+    if not isinstance(profiles, list):
+        raise EcoError("enabledProfiles in local ecosystem config must be a list")
+
+    enabled_list = set(local_cfg.get("enabledModules", []) or [])
+    disabled_list = set(local_cfg.get("disabledModules", []) or [])
+    overrides = local_cfg.get("overrides", {}) or {}
+    mod_override = overrides.get(mod_name, {}) if isinstance(overrides, dict) else {}
+    if not isinstance(mod_override, dict):
+        raise EcoError(f"Local override for module {mod_name} must be an object")
+
+    if mod_name in disabled_list:
+        enabled = False
+        reason = "disabled in local config"
+    elif mod_name in enabled_list:
+        enabled = True
+        reason = "explicitly enabled in local config"
+    elif any(p in profiles for p in spec["profiles"]):
+        enabled = True
+        reason = "profile match"
+    else:
+        enabled = False
+        reason = "profile not active"
+
+    # Checkout resolution order (D4): env override > local config path > managed mirror.
+    source_kind = "managed"
+    auto_pull = spec["autoPull"]
+    auto_clone = spec["autoClone"]
+    checkout = eco["reposRoot"] / mod_name
+
+    env_name = spec.get("devEnvOverride")
+    env_val = os.environ.get(env_name, "").strip() if env_name else ""
+    if env_val:
+        checkout = expand_under_home(env_val, home)
+        source_kind = f"env:{env_name}"
+        auto_pull = False
+        auto_clone = False
+    elif mod_override.get("path"):
+        checkout = expand_under_home(str(mod_override["path"]), home)
+        source_kind = "local-override"
+        auto_pull = bool(mod_override.get("autoPull", False))
+        auto_clone = False
+    else:
+        if "autoPull" in mod_override:
+            auto_pull = bool(mod_override["autoPull"])
+        if "autoClone" in mod_override:
+            auto_clone = bool(mod_override["autoClone"])
+
+    return {
+        **spec,
+        "enabled": enabled,
+        "enableReason": reason,
+        "checkout": checkout,
+        "sourceKind": source_kind,
+        "effectiveAutoPull": auto_pull,
+        "effectiveAutoClone": auto_clone,
+    }
+
+
+def is_within(child: Path, parent: Path) -> bool:
+    try:
+        c = child.resolve()
+        p = parent.resolve()
+        if c == p:
+            return False
+        c.relative_to(p)
+        return True
+    except ValueError:
+        return False
+
+
+def safe_repo_path(repo_root: Path, rel: str, label: str) -> Path:
+    if not isinstance(rel, str) or not rel.strip():
+        raise EcoError(f"{label}: path must be a non-empty string")
+    if rel.startswith(("/", "~")) or "\x00" in rel:
+        raise EcoError(f"{label}: path must be relative inside repo: {rel!r}")
+    parts = Path(rel).parts
+    if not parts or ".." in parts:
+        raise EcoError(f"{label}: path traversal rejected: {rel!r}")
+    candidate = repo_root / rel
+    resolved_root = repo_root.resolve()
+    resolved_target = candidate.resolve()
+    if resolved_target == resolved_root or not is_within(resolved_target, resolved_root):
+        raise EcoError(f"{label}: path resolves outside repo root: {rel!r}")
+    return resolved_target
+
+
+def load_module_manifest(mod: dict[str, Any]) -> dict[str, Any] | None:
+    checkout: Path = mod["checkout"]
+    manifest_path = checkout / "dot-module.json"
+    if not manifest_path.exists():
+        return None
+    if manifest_path.is_symlink() or not manifest_path.is_file():
+        raise EcoError(f"Module {mod['name']}: dot-module.json must be a regular file")
+    try:
+        raw = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise EcoError(f"Module {mod['name']}: invalid dot-module.json: {exc}") from exc
+    if not isinstance(raw, dict) or raw.get("schemaVersion") != 1:
+        raise EcoError(f"Module {mod['name']}: dot-module.json requires schemaVersion 1")
+    if raw.get("name") != mod["name"]:
+        raise EcoError(
+            f"Module {mod['name']}: dot-module.json name mismatch (got {raw.get('name')!r})"
+        )
+
+    commands: list[dict[str, Any]] = []
+    seen_cmds: set[str] = set()
+    raw_cmds = raw.get("commands", [])
+    if not isinstance(raw_cmds, list):
+        raise EcoError(f"Module {mod['name']}: commands must be a list")
+    for item in raw_cmds:
+        if not isinstance(item, dict):
+            raise EcoError(f"Module {mod['name']}: command entry must be an object")
+        cname = item.get("name", "")
+        entry = item.get("entry", "")
+        if not isinstance(cname, str) or not CMD_NAME_RE.fullmatch(cname):
+            raise EcoError(f"Module {mod['name']}: invalid command name {cname!r}")
+        if cname in seen_cmds:
+            raise EcoError(f"Module {mod['name']}: duplicate command {cname!r}")
+        seen_cmds.add(cname)
+        target = safe_repo_path(checkout, entry, f"module {mod['name']} command {cname}")
+        if not target.is_file() or not os.access(target, os.X_OK):
+            raise EcoError(f"Module {mod['name']}: command {cname} target missing or not executable: {entry}")
+        commands.append({"name": cname, "entry": entry, "target": target})
+
+    skills_dir: Path | None = None
+    if raw.get("skillsDir"):
+        skills_dir = safe_repo_path(checkout, raw["skillsDir"], f"module {mod['name']} skillsDir")
+        if not skills_dir.is_dir():
+            raise EcoError(f"Module {mod['name']}: skillsDir is not a directory: {raw['skillsDir']}")
+
+    post_hook: Path | None = None
+    if raw.get("postPullHook"):
+        post_hook = safe_repo_path(checkout, raw["postPullHook"], f"module {mod['name']} postPullHook")
+        if not post_hook.is_file() or not os.access(post_hook, os.X_OK):
+            raise EcoError(f"Module {mod['name']}: postPullHook missing or not executable: {raw['postPullHook']}")
+
+    doctor_cmd: Path | None = None
+    if raw.get("doctorCommand"):
+        doctor_cmd = safe_repo_path(checkout, raw["doctorCommand"], f"module {mod['name']} doctorCommand")
+        if not doctor_cmd.is_file() or not os.access(doctor_cmd, os.X_OK):
+            raise EcoError(f"Module {mod['name']}: doctorCommand missing or not executable: {raw['doctorCommand']}")
+
+    knowledge_dirs: list[Path] = []
+    for kd in raw.get("knowledgeDirs", []) or []:
+        kp = safe_repo_path(checkout, kd, f"module {mod['name']} knowledgeDirs")
+        if not kp.is_dir():
+            raise EcoError(f"Module {mod['name']}: knowledgeDir is not a directory: {kd}")
+        knowledge_dirs.append(kp)
+
+    return {
+        "schemaVersion": 1,
+        "name": mod["name"],
+        "version": str(raw.get("version", "")),
+        "commands": commands,
+        "skillsDir": skills_dir,
+        "postPullHook": post_hook,
+        "doctorCommand": doctor_cmd,
+        "knowledgeDirs": knowledge_dirs,
+    }
+
+
+def core_dotfiles_commands(dotfiles: Path) -> set[str]:
+    names: set[str] = set()
+    manifest = dotfiles / "config" / "ai" / "runtime-commands.txt"
+    if manifest.is_file():
+        for line in manifest.read_text(encoding="utf-8").splitlines():
+            line = line.strip()
+            if line and not line.startswith("#"):
+                names.add(line)
+    for rel_dir in ("bin", "skills/agents-bin"):
+        cmd_dir = dotfiles / rel_dir
+        if cmd_dir.is_dir():
+            for entry in cmd_dir.iterdir():
+                if entry.is_file() and os.access(entry, os.X_OK):
+                    names.add(entry.name)
+    return names
+
+
+def git_env(repo_dir: Path | None = None) -> dict[str, str]:
+    env = os.environ.copy()
+    env.pop("GIT_ASKPASS", None)
+    env.pop("SSH_ASKPASS", None)
+    env["GIT_TERMINAL_PROMPT"] = "0"
+    if not env.get("GIT_SSH_COMMAND"):
+        custom_ssh = ""
+        if repo_dir and (repo_dir / ".git").exists():
+            res = subprocess.run(
+                ["git", "-C", str(repo_dir), "config", "core.sshCommand"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            custom_ssh = res.stdout.strip()
+        if not custom_ssh:
+            env["GIT_SSH_COMMAND"] = (
+                "ssh -o BatchMode=yes -o ConnectTimeout=10 "
+                "-o ServerAliveInterval=15 -o ServerAliveCountMax=2"
+            )
+    return env
+
+
+def run_git(args: list[str], cwd: Path | None = None, timeout: int = GIT_TIMEOUT_SEC) -> subprocess.CompletedProcess[str]:
+    cmd = [
+        "git",
+        "-c", "core.askPass=",
+        "-c", "credential.interactive=false",
+        "-c", "http.lowSpeedLimit=1000",
+        "-c", "http.lowSpeedTime=20",
+        *args,
+    ]
+    return subprocess.run(
+        cmd,
+        cwd=str(cwd) if cwd else None,
+        env=git_env(cwd),
+        stdin=subprocess.DEVNULL,
+        capture_output=True,
+        text=True,
+        timeout=timeout,
+        check=False,
+    )
+
+
+def git_state(checkout: Path) -> dict[str, Any]:
+    if not checkout.exists():
+        return {"present": False, "isGit": False}
+    if not (checkout / ".git").exists():
+        return {"present": True, "isGit": False}
+    wt = run_git(["rev-parse", "--is-inside-work-tree"], cwd=checkout, timeout=10)
+    if wt.returncode != 0 or wt.stdout.strip() != "true":
+        return {"present": True, "isGit": False}
+    branch = run_git(["symbolic-ref", "--short", "HEAD"], cwd=checkout, timeout=10)
+    head = run_git(["rev-parse", "--short", "HEAD"], cwd=checkout, timeout=10)
+    dirty_wt = run_git(["diff", "--quiet"], cwd=checkout, timeout=10).returncode != 0
+    dirty_idx = run_git(["diff", "--cached", "--quiet"], cwd=checkout, timeout=10).returncode != 0
+    return {
+        "present": True,
+        "isGit": True,
+        "branch": branch.stdout.strip() if branch.returncode == 0 else "",
+        "head": head.stdout.strip() if head.returncode == 0 else "unborn",
+        "dirty": dirty_wt or dirty_idx,
+    }
+
+def sync_one_module(mod: dict[str, Any], autopull: bool, no_clone: bool) -> tuple[str, str, str | None]:
+    """Return (status, message, notice_or_none). status in ok|skip|warn|fail."""
+    name = mod["name"]
+    checkout: Path = mod["checkout"]
+    branch = mod["branch"]
+    pin_ref = mod.get("ref")
+
+    if not mod["enabled"]:
+        return "skip", f"{name}: disabled ({mod['enableReason']})", None
+
+    timeout = 30 if autopull else GIT_TIMEOUT_SEC
+
+    if not checkout.exists():
+        if no_clone or not mod["effectiveAutoClone"]:
+            env_hint = f"set {mod['devEnvOverride']} or " if mod.get("devEnvOverride") else ""
+            notice = (
+                None
+                if no_clone
+                else f"dot-eco: {name} not cloned locally ({env_hint}enable autoClone in ~/.config/ai-local/ecosystem.json)"
+            )
+            return "skip", f"{name}: not cloned (autoClone disabled or --no-clone)", notice
+        clone_args = ["clone", "-q", "--branch", branch, "--", mod["repo"], str(checkout)]
+        try:
+            res = run_git(clone_args, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            msg = f"dot-eco: timed out cloning {name}"
+            return ("fail" if mod["required"] else "warn"), msg, msg
+        if res.returncode != 0:
+            err_line = sanitize_text((res.stderr or res.stdout or "clone failed").splitlines()[-1])
+            msg = f"dot-eco: failed cloning {name} ({err_line})"
+            return ("fail" if mod["required"] else "warn"), msg, msg
+        if pin_ref:
+            co = run_git(["checkout", "-q", "--detach", pin_ref], cwd=checkout, timeout=timeout)
+            if co.returncode != 0:
+                msg = f"dot-eco: cloned {name} but failed checkout ref {pin_ref}"
+                return ("fail" if mod["required"] else "warn"), msg, msg
+        head = git_state(checkout).get("head", "?")
+        return "ok", f"{name}: cloned @ {head}", f"dot-eco: installed {name} ({head})"
+
+    if not mod["effectiveAutoPull"]:
+        return "skip", f"{name}: autoPull disabled ({mod['sourceKind']})", None
+
+    state = git_state(checkout)
+    if not state.get("isGit"):
+        msg = f"dot-eco: {name} checkout is not a git repo ({checkout})"
+        return ("fail" if mod["required"] else "warn"), msg, msg
+
+    if state.get("dirty"):
+        return "skip", f"{name}: local changes present; skipped pull", None
+    if not pin_ref and state.get("branch") != branch:
+        return "skip", f"{name}: on branch {state.get('branch')}, expected {branch}; skipped pull", None
+
+    before = state.get("head", "")
+    fetch_target = pin_ref if pin_ref else branch
+    try:
+        fetch = run_git(["fetch", "-q", "origin", "--", fetch_target], cwd=checkout, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        msg = f"dot-eco: timed out fetching {name}"
+        return ("fail" if mod["required"] else "warn"), msg, msg
+    if fetch.returncode != 0:
+        err_line = sanitize_text((fetch.stderr or fetch.stdout or "fetch failed").splitlines()[-1])
+        msg = f"dot-eco: fetch failed for {name} ({err_line})"
+        return ("fail" if mod["required"] else "warn"), msg, msg
+
+    if pin_ref:
+        co = run_git(["checkout", "-q", "--detach", "FETCH_HEAD"], cwd=checkout)
+        if co.returncode != 0:
+            msg = f"dot-eco: failed updating {name} to ref {pin_ref}"
+            return ("fail" if mod["required"] else "warn"), msg, msg
+        after = git_state(checkout).get("head", "")
+        if before == after:
+            return "ok", f"{name}: up to date ({after})", None
+        return "ok", f"{name}: updated {before}..{after}", f"dot-eco: updated {name} {before}..{after}"
+
+    anc = run_git(["merge-base", "--is-ancestor", "FETCH_HEAD", "HEAD"], cwd=checkout)
+    if anc.returncode == 0:
+        return "ok", f"{name}: up to date ({before})", None
+
+    ff = run_git(["merge", "-q", "--ff-only", "FETCH_HEAD"], cwd=checkout)
+    if ff.returncode != 0:
+        msg = f"dot-eco: cannot fast-forward {name} (diverged); inspect {checkout}"
+        return ("fail" if mod["required"] else "warn"), msg, msg
+
+    after = git_state(checkout).get("head", "")
+    return "ok", f"{name}: pulled {before}..{after}", f"dot-eco: updated {name} {before}..{after}"
+
+
+def load_link_ledger(home: Path) -> dict[str, dict[str, str]]:
+    ledger = state_dir(home) / "links.json"
+    if not ledger.is_file():
+        return {}
+    try:
+        data = json.loads(ledger.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and isinstance(data.get("commands"), dict):
+            return data["commands"]
+    except (OSError, json.JSONDecodeError):
+        pass
+    return {}
+
+
+def save_link_ledger(home: Path, commands: dict[str, dict[str, str]]) -> None:
+    atomic_write_json(state_dir(home) / "links.json", {"schemaVersion": 1, "commands": commands})
+
+
+def cmd_status(eco: dict[str, Any], local_cfg: dict[str, Any], home: Path, as_json: bool) -> int:
+    rows = []
+    for name in sorted(eco["modules"]):
+        mod = resolve_module_runtime(eco, local_cfg, home, name)
+        st = git_state(mod["checkout"])
+        manifest_status = "absent"
+        cmd_names: list[str] = []
+        has_skills = False
+        manifest_err = None
+        if st.get("present"):
+            try:
+                man = load_module_manifest(mod)
+                if man:
+                    manifest_status = "valid"
+                    cmd_names = [c["name"] for c in man["commands"]]
+                    has_skills = man["skillsDir"] is not None
+            except EcoError as exc:
+                manifest_status = "invalid"
+                manifest_err = str(exc)
+        rows.append({
+            "name": name,
+            "enabled": mod["enabled"],
+            "enableReason": mod["enableReason"],
+            "sourceKind": mod["sourceKind"],
+            "checkout": str(mod["checkout"]),
+            "present": st.get("present", False),
+            "branch": st.get("branch", ""),
+            "head": st.get("head", ""),
+            "dirty": st.get("dirty", False),
+            "manifest": manifest_status,
+            "manifestError": manifest_err,
+            "commands": cmd_names,
+            "hasSkills": has_skills,
+        })
+    if as_json:
+        print(json.dumps({
+            "schemaVersion": 1,
+            "reposRoot": str(eco["reposRoot"]),
+            "skillsFarm": str(eco["skillsFarm"]),
+            "modules": rows,
+        }, indent=2))
+        return 0
+    if not rows:
+        print("dot-eco: no companion modules declared in config/dot-ecosystem.json")
+        return 0
+    for row in rows:
+        state_lbl = "enabled" if row["enabled"] else "disabled"
+        git_lbl = (
+            f"{row['branch'] or 'detached'}@{row['head']}{'*' if row['dirty'] else ''}"
+            if row["present"]
+            else "not cloned"
+        )
+        print(
+            f"  {row['name']:12s} [{state_lbl:8s}] {git_lbl:20s} "
+            f"manifest={row['manifest']} ({row['sourceKind']} -> {row['checkout']})"
+        )
+        if row["manifestError"]:
+            print(f"               ERROR: {row['manifestError']}")
+    return 0
+
+
+def cmd_sync(
+    eco: dict[str, Any],
+    local_cfg: dict[str, Any],
+    home: Path,
+    only_module: str | None,
+    autopull: bool,
+    no_clone: bool,
+    strict: bool,
+) -> int:
+    targets = sorted(eco["modules"])
+    if only_module:
+        if only_module not in eco["modules"]:
+            raise EcoError(f"Unknown ecosystem module: {only_module}")
+        targets = [only_module]
+
+    failures = 0
+    for name in targets:
+        mod = resolve_module_runtime(eco, local_cfg, home, name)
+        status, msg, notice = sync_one_module(mod, autopull=autopull, no_clone=no_clone)
+        print(f"{status}: {msg}")
+        if notice:
+            print(f"NOTICE: {sanitize_text(notice)}")
+        if status == "fail" or (strict and status == "warn"):
+            failures += 1
+    return 1 if failures else 0
+
+
+def collect_active_manifests(
+    eco: dict[str, Any],
+    local_cfg: dict[str, Any],
+    home: Path,
+    only_module: str | None = None,
+) -> tuple[list[tuple[dict[str, Any], dict[str, Any]]], list[str]]:
+    active: list[tuple[dict[str, Any], dict[str, Any]]] = []
+    errors: list[str] = []
+    targets = sorted(eco["modules"])
+    if only_module:
+        if only_module not in eco["modules"]:
+            raise EcoError(f"Unknown ecosystem module: {only_module}")
+        targets = [only_module]
+    for name in targets:
+        mod = resolve_module_runtime(eco, local_cfg, home, name)
+        if not mod["enabled"] or not mod["checkout"].is_dir():
+            continue
+        try:
+            man = load_module_manifest(mod)
+        except EcoError as exc:
+            errors.append(str(exc))
+            continue
+        if man:
+            active.append((mod, man))
+    return active, errors
+
+
+def cmd_link(
+    dotfiles: Path,
+    eco: dict[str, Any],
+    local_cfg: dict[str, Any],
+    home: Path,
+    check_only: bool,
+    only_module: str | None,
+) -> int:
+    core_cmds = core_dotfiles_commands(dotfiles)
+    active, manifest_errors = collect_active_manifests(eco, local_cfg, home, only_module)
+    failures = 0
+    for err_msg in manifest_errors:
+        print(f"ERROR: {err_msg}", file=sys.stderr)
+        failures += 1
+
+    desired: dict[str, tuple[str, Path]] = {}
+    for mod, man in active:
+        for cmd in man["commands"]:
+            cname = cmd["name"]
+            if cname in core_cmds:
+                print(
+                    f"ERROR: module {mod['name']} command {cname!r} collides with core dotfiles command; refused.",
+                    file=sys.stderr,
+                )
+                failures += 1
+                continue
+            if cname in desired:
+                other_mod = desired[cname][0]
+                print(
+                    f"ERROR: command collision for {cname!r} between modules {other_mod} and {mod['name']}; refused.",
+                    file=sys.stderr,
+                )
+                failures += 1
+                continue
+            desired[cname] = (mod["name"], cmd["target"])
+
+    if failures:
+        return 1
+
+    bin_dir = home / ".local" / "bin"
+    repos_root = eco["reposRoot"].resolve()
+    prev_ledger = load_link_ledger(home)
+    new_ledger: dict[str, dict[str, str]] = {} if not only_module else dict(prev_ledger)
+    drift = 0
+
+    # Preflight check ALL desired links before touching ~/.local/bin so a single
+    # collision never leaves half-linked commands behind.
+    actions: list[tuple[str, str, str, Path, str]] = []
+    for cname, (mod_name, target) in sorted(desired.items()):
+        dst = bin_dir / cname
+        target_str = str(target)
+        if dst.is_symlink():
+            try:
+                resolved = dst.resolve()
+            except OSError:
+                resolved = None
+            raw_link = os.readlink(dst)
+            if resolved == target:
+                new_ledger[cname] = {"module": mod_name, "target": target_str}
+                continue
+            dotfiles_bin = eco["dotfilesRoot"].resolve() / "bin"
+            owned = (
+                (cname in prev_ledger and prev_ledger[cname].get("target") == raw_link)
+                or (resolved is not None and is_within(resolved, repos_root))
+                or (Path(raw_link).is_absolute() and is_within(Path(raw_link), repos_root))
+                or (not dst.exists() and Path(raw_link).is_absolute() and is_within(Path(raw_link), dotfiles_bin))
+            )
+            if not owned:
+                print(f"ERROR: command collision at {dst}; foreign symlink left untouched.", file=sys.stderr)
+                failures += 1
+                continue
+            actions.append(("relink", cname, mod_name, target, raw_link))
+        elif dst.exists():
+            print(f"ERROR: command collision at {dst}; user file or directory left untouched.", file=sys.stderr)
+            failures += 1
+            continue
+        else:
+            actions.append(("create", cname, mod_name, target, ""))
+
+    if failures:
+        return 1
+
+    if not check_only:
+        bin_dir.mkdir(parents=True, exist_ok=True)
+
+    for kind, cname, mod_name, target, raw_link in actions:
+        dst = bin_dir / cname
+        target_str = str(target)
+        if check_only:
+            if kind == "relink":
+                print(f"stale: {dst} -> {raw_link} (expected {target_str})")
+            else:
+                print(f"missing: {dst} -> {target_str}")
+            drift += 1
+            continue
+        if kind == "relink":
+            dst.unlink()
+        dst.symlink_to(target)
+        print(f"linked ecosystem command: {dst} -> {target_str}")
+        new_ledger[cname] = {"module": mod_name, "target": target_str}
+
+    # Prune stale owned command links (only when reconciling all modules):
+    # check both the recorded link ledger and any dangling symlink pointing
+    # inside reposRoot (in case links.json was cleared).
+    pruned_names: set[str] = set()
+    if not only_module:
+        for cname, meta in sorted(prev_ledger.items()):
+            if cname in desired:
+                continue
+            dst = bin_dir / cname
+            if not dst.is_symlink():
+                continue
+            raw_link = os.readlink(dst)
+            if raw_link == meta.get("target") or (Path(raw_link).is_absolute() and is_within(Path(raw_link), repos_root)):
+                pruned_names.add(cname)
+                if check_only:
+                    print(f"stale: {dst} (module {meta.get('module')} removed/disabled)")
+                    drift += 1
+                else:
+                    dst.unlink()
+                    print(f"pruned stale ecosystem command: {dst}")
+        if bin_dir.is_dir():
+            for dst in sorted(bin_dir.iterdir()):
+                if not dst.is_symlink() or dst.exists() or dst.name in desired or dst.name in pruned_names:
+                    continue
+                raw_link = os.readlink(dst)
+                if Path(raw_link).is_absolute() and is_within(Path(raw_link), repos_root):
+                    if check_only:
+                        print(f"stale: {dst} (dangling ecosystem link)")
+                        drift += 1
+                    else:
+                        dst.unlink()
+                        print(f"pruned stale ecosystem command: {dst}")
+
+    if not check_only:
+        save_link_ledger(home, new_ledger)
+    # Run offline postPullHooks declared by active modules.
+    if not check_only and failures == 0:
+        for mod, man in active:
+            hook: Path | None = man.get("postPullHook")
+            if not hook:
+                continue
+            try:
+                res = subprocess.run(
+                    [str(hook)],
+                    cwd=str(mod["checkout"]),
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=HOOK_TIMEOUT_SEC,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired:
+                print(f"ERROR: module {mod['name']} postPullHook timed out", file=sys.stderr)
+                failures += 1
+                continue
+            for line in (res.stdout or "").splitlines():
+                if line.startswith("NOTICE: "):
+                    print(f"NOTICE: {sanitize_text(line[len('NOTICE: '):])}")
+                elif line.strip():
+                    print(f"  [{mod['name']}] {sanitize_text(line)}")
+            if res.returncode != 0:
+                err_txt = sanitize_text(res.stderr or "")
+                print(
+                    f"ERROR: module {mod['name']} postPullHook failed (exit {res.returncode})"
+                    + (f": {err_txt}" if err_txt else ""),
+                    file=sys.stderr,
+                )
+                failures += 1
+
+    if check_only:
+        if failures or drift:
+            return 1
+        print(f"ok: {len(desired)} ecosystem command(s) in sync")
+        return 0
+    return 1 if failures else 0
+
+
+def cmd_skill_dirs(eco: dict[str, Any], local_cfg: dict[str, Any], home: Path, as_json: bool) -> int:
+    active, errors = collect_active_manifests(eco, local_cfg, home)
+    if errors:
+        for err_msg in errors:
+            print(f"ERROR: {err_msg}", file=sys.stderr)
+        return 1
+    entries = [
+        {"module": mod["name"], "skillsDir": str(man["skillsDir"])}
+        for mod, man in active
+        if man.get("skillsDir") is not None
+    ]
+    if as_json:
+        print(json.dumps(entries, indent=2))
+    else:
+        for item in entries:
+            print(f"{item['module']}\t{item['skillsDir']}")
+    return 0
+
+
+def cmd_commands(eco: dict[str, Any], local_cfg: dict[str, Any], home: Path, as_json: bool) -> int:
+    active, errors = collect_active_manifests(eco, local_cfg, home)
+    if errors:
+        for err_msg in errors:
+            print(f"ERROR: {err_msg}", file=sys.stderr)
+        return 1
+    entries = []
+    for mod, man in active:
+        for cmd in man["commands"]:
+            entries.append({"module": mod["name"], "name": cmd["name"], "target": str(cmd["target"])})
+    if as_json:
+        print(json.dumps(entries, indent=2))
+    else:
+        for item in entries:
+            print(f"{item['name']}\t{item['module']}\t{item['target']}")
+    return 0
+
+
+def cmd_resolve_cmd(eco: dict[str, Any], local_cfg: dict[str, Any], home: Path, cmd_name: str) -> int:
+    active, errors = collect_active_manifests(eco, local_cfg, home)
+    if errors:
+        for err_msg in errors:
+            print(f"ERROR: {err_msg}", file=sys.stderr)
+        return 1
+    for _, man in active:
+        for cmd in man["commands"]:
+            if cmd["name"] == cmd_name:
+                print(str(cmd["target"]))
+                return 0
+    return 1
+
+
+def cmd_doctor(dotfiles: Path, eco: dict[str, Any], local_cfg: dict[str, Any], home: Path, as_json: bool) -> int:
+    checks: list[dict[str, Any]] = []
+    has_error = False
+    core_cmds = core_dotfiles_commands(dotfiles)
+    bin_dir = home / ".local" / "bin"
+
+    for name in sorted(eco["modules"]):
+        mod = resolve_module_runtime(eco, local_cfg, home, name)
+        if not mod["enabled"]:
+            checks.append({"module": name, "status": "skip", "detail": f"disabled ({mod['enableReason']})"})
+            continue
+        st = git_state(mod["checkout"])
+        if not st.get("present"):
+            status = "bad" if mod["required"] else "warn"
+            if mod["required"]:
+                has_error = True
+            checks.append({"module": name, "status": status, "detail": f"not cloned ({mod['checkout']})"})
+            continue
+        try:
+            man = load_module_manifest(mod)
+        except EcoError as exc:
+            has_error = True
+            checks.append({"module": name, "status": "bad", "detail": str(exc)})
+            continue
+        if man is None:
+            checks.append({
+                "module": name,
+                "status": "ok",
+                "detail": f"git {st.get('branch') or 'detached'}@{st.get('head')} (no dot-module.json; sync-only)",
+            })
+            continue
+        missing_links = []
+        for cmd in man["commands"]:
+            if cmd["name"] in core_cmds:
+                has_error = True
+                missing_links.append(f"{cmd['name']} (core collision)")
+                continue
+            dst = bin_dir / cmd["name"]
+            if not (dst.is_symlink() and dst.exists() and dst.resolve() == cmd["target"]):
+                missing_links.append(cmd["name"])
+        if missing_links:
+            has_error = True
+            checks.append({
+                "module": name,
+                "status": "bad",
+                "detail": f"command links out of sync: {', '.join(missing_links)} — run: dot-eco link",
+            })
+            continue
+        doc_cmd: Path | None = man.get("doctorCommand")
+        if doc_cmd:
+            try:
+                res = subprocess.run(
+                    [str(doc_cmd)],
+                    cwd=str(mod["checkout"]),
+                    stdin=subprocess.DEVNULL,
+                    capture_output=True,
+                    text=True,
+                    timeout=HOOK_TIMEOUT_SEC,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired:
+                has_error = True
+                checks.append({"module": name, "status": "bad", "detail": "doctorCommand timed out"})
+                continue
+            if res.returncode != 0:
+                has_error = True
+                detail = sanitize_text((res.stderr or res.stdout or "doctor failed").splitlines()[0])
+                checks.append({"module": name, "status": "bad", "detail": f"doctor failed: {detail}"})
+                continue
+        checks.append({
+            "module": name,
+            "status": "ok",
+            "detail": f"{st.get('branch') or 'detached'}@{st.get('head')} · {len(man['commands'])} cmd(s)"
+            + (" · skills" if man.get("skillsDir") else ""),
+        })
+
+    if as_json:
+        print(json.dumps({"ok": not has_error, "checks": checks}, indent=2))
+    else:
+        if not checks:
+            print("  ok: no ecosystem modules configured")
+        for c in checks:
+            print(f"  {c['status']:4s} {c['module']}: {c['detail']}")
+    return 1 if has_error else 0
+
+
+def cmd_toggle(eco: dict[str, Any], home: Path, mod_name: str, enable: bool) -> int:
+    if mod_name not in eco["modules"]:
+        raise EcoError(f"Unknown ecosystem module: {mod_name}")
+    cfg = load_local_config(home)
+    enabled = set(cfg.get("enabledModules", []) or [])
+    disabled = set(cfg.get("disabledModules", []) or [])
+    if enable:
+        enabled.add(mod_name)
+        disabled.discard(mod_name)
+    else:
+        disabled.add(mod_name)
+        enabled.discard(mod_name)
+    cfg["enabledModules"] = sorted(enabled)
+    cfg["disabledModules"] = sorted(disabled)
+    atomic_write_json(local_config_path(home), cfg)
+    action = "enabled" if enable else "disabled"
+    print(f"dot-eco: {action} {mod_name} in {local_config_path(home)}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(
+        prog="dot-eco",
+        description="Manage dot* companion repositories declared in config/dot-ecosystem.json.",
+    )
+    parser.add_argument("--dotfiles", type=str, help="Dotfiles repository root")
+    parser.add_argument("--home", type=str, help="Home directory override (for testing)")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    p_status = sub.add_parser("status", help="Show ecosystem module status (read-only)")
+    p_status.add_argument("--json", action="store_true")
+
+    p_sync = sub.add_parser("sync", help="Clone or ff-only pull enabled companion repos")
+    p_sync.add_argument("--module", type=str)
+    p_sync.add_argument("--autopull", action="store_true")
+    p_sync.add_argument("--no-clone", action="store_true")
+    p_sync.add_argument("--strict", action="store_true")
+
+    p_link = sub.add_parser("link", help="Reconcile ~/.local/bin command symlinks and offline postPullHooks")
+    p_link.add_argument("--check", action="store_true")
+    p_link.add_argument("--module", type=str)
+
+    p_skills = sub.add_parser("skill-dirs", help="List enabled companion module skill directories")
+    p_skills.add_argument("--json", action="store_true")
+
+    p_cmds = sub.add_parser("commands", help="List declared companion module commands")
+    p_cmds.add_argument("--json", action="store_true")
+
+    p_doc = sub.add_parser("doctor", help="Read-only health check for ecosystem modules")
+    p_doc.add_argument("--json", action="store_true")
+
+    p_res = sub.add_parser("resolve-cmd", help="Resolve absolute path for a companion command")
+    p_res.add_argument("name")
+
+    p_en = sub.add_parser("enable", help="Enable a module on this device")
+    p_en.add_argument("module")
+
+    p_dis = sub.add_parser("disable", help="Disable a module on this device")
+    p_dis.add_argument("module")
+
+    args = parser.parse_args(argv)
+    try:
+        dotfiles = find_dotfiles(args.dotfiles)
+        home = get_home(args.home)
+        eco = load_ecosystem(dotfiles, home)
+        local_cfg = load_local_config(home)
+
+        if args.command == "status":
+            return cmd_status(eco, local_cfg, home, args.json)
+        if args.command == "sync":
+            return cmd_sync(eco, local_cfg, home, args.module, args.autopull, args.no_clone, args.strict)
+        if args.command == "link":
+            return cmd_link(dotfiles, eco, local_cfg, home, args.check, args.module)
+        if args.command == "skill-dirs":
+            return cmd_skill_dirs(eco, local_cfg, home, args.json)
+        if args.command == "commands":
+            return cmd_commands(eco, local_cfg, home, args.json)
+        if args.command == "doctor":
+            return cmd_doctor(dotfiles, eco, local_cfg, home, args.json)
+        if args.command == "resolve-cmd":
+            return cmd_resolve_cmd(eco, local_cfg, home, args.name)
+        if args.command == "enable":
+            return cmd_toggle(eco, home, args.module, enable=True)
+        if args.command == "disable":
+            return cmd_toggle(eco, home, args.module, enable=False)
+        raise EcoError(f"Unknown command: {args.command}")
+    except EcoError as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

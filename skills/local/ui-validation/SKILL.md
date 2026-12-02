@@ -10,9 +10,9 @@ Prove the user-visible claim, not that the code compiles. A build, type check,
 unit test, DOM snapshot, or source read does not prove a browser-visible
 change. A screenshot proves appearance, not interaction.
 
-For a new or redesigned screen, `dotuiux check <url>` (skill `dotuiux`) runs the
-rendered checks first (360/768/1440 on public pages; 390/1366/1536 on
-`--surface admin`); this skill proves interaction, keyboard, states, and themes.
+For a new or redesigned screen, `ui-audit check <url>` runs the
+rendered floor/slop checks first (360/768/1440 on public pages; 390/1366/1536 on
+`--surface admin`, plus `--contract` / `ui-audit geometry`); this skill proves interaction, keyboard, states, and themes.
 
 ## 1. Find the project's harness
 
@@ -75,11 +75,11 @@ checks, axe scoping, aria and pixel snapshots, raw timings for `web-perf`):
 For a new surface or material visual change, after behavior passes: open the
 narrow and wide captures and judge hierarchy, composition, density,
 alignment, typography, states, and responsive transformation against the
-accepted direction. For reference-driven work run `dotuiux compare` and judge
+accepted direction. For reference-driven work run `ui-audit compare` and judge
 each recorded contract item (`C1…`) on its side-by-side sheets; a deviation
 without a recorded reason is REVISE. The visual verdict comes from the owner
-or a reviewer that did not build the page; the builder's own look is not it. For admin surfaces attach the `admin-dashboard`
-`scripts/admin-geometry.mjs` report per changed route (exit 1 = REVISE; exit
+or a reviewer that did not build the page; the builder's own look is not it. For admin surfaces attach the `ui-audit geometry`
+(or `admin-dashboard` `scripts/admin-geometry.mjs`) report per changed route (exit 1 = REVISE; exit
 3 / `NOT-CHECKED` = not checked). A generic template replacing a distinctive
 direction is REVISE even when the flow passes.
 

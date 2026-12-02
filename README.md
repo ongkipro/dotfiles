@@ -182,7 +182,7 @@ ai-doctor --self-test           # full offline regression suite (matches GitHub 
 
 | CI Workflow | Schedule / Trigger | Coverage |
 |---|---|---|
-| [`core-runtime.yml`](.github/workflows/core-runtime.yml) | Push/PR (Ubuntu) · Weekly & manual (Ubuntu + macOS) | Pinned `actionlint`, `bash -n wsl-tools.sh`, Ed25519 `ai-rule-lock verify`, `ai-doctor --self-test`, Meta SDK/workspace contracts, browser-backed `design-tools-test` & `dotuiux-test` |
+| [`core-runtime.yml`](.github/workflows/core-runtime.yml) | Push/PR (Ubuntu) · Weekly & manual (Ubuntu + macOS) | Pinned `actionlint`, `bash -n wsl-tools.sh`, Ed25519 `ai-rule-lock verify`, `ai-doctor --self-test`, browser-backed `design-tools-test` & `ui-audit-test` |
 | [`development-spec-suite.yml`](.github/workflows/development-spec-suite.yml) | Push/PR (Ubuntu) · Weekly & manual (Ubuntu + macOS) | Python 3.9 & 3.12 compile checks, portable fixture suite, and source-ledger audit |
 
 ---
@@ -199,19 +199,19 @@ ai-doctor --self-test           # full offline regression suite (matches GitHub 
 ## Reference and Troubleshooting
 
 <details>
-<summary><strong>79 Owned Skills (12 Domains) & 4 Global MCP Servers</strong></summary>
+<summary><strong>76 Owned Skills (12 Domains) & 4 Global MCP Servers</strong></summary>
 
 | Domain | Count | Representative Skills |
 |---|---:|---|
 | **Cloudflare Platform** | 12 | `cloudflare`, `cloudflare-for-saas`, `workers-best-practices`, `wrangler`, `durable-objects`, `agents-sdk`, `cloudflare-one`, `sandbox-*` |
-| **Web Frameworks & Interface** | 11 | `astro-development`, `nextjs-development`, `shadcn-ui`, `design-taste`, `admin-dashboard`, `admin-product-ux`, `dotuiux`, `ui-validation`, `web-perf`, `threejs`, `stitch` |
+| **Web Frameworks & Interface** | 10 | `astro-development`, `nextjs-development`, `shadcn-ui`, `design-taste`, `admin-dashboard`, `admin-product-ux`, `ui-validation`, `web-perf`, `threejs`, `stitch` |
 | **Delivery Practice** | 10 | `full-stack-development`, `testing-engineering`, `observability-engineering`, `github-actions`, `lean-code-review`, `native-first`, `continuous-learning`, `cross-cli`, `codebase-navigation`, `black-magic` |
 | **Animation (GSAP)** | 8 | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-react`, `gsap-frameworks`, `gsap-utils`, `gsap-performance` |
 | **SEO, Content & Traffic** | 7 | `seo-website-builder`, `ai-traffic-os`, `automated-traffic-pipeline`, `content`, `copywriting`, `writer`, `cms-content` |
 | **Planning & Specification** | 7 | `prd-taskbreaker`, `development-spec-suite`, `development-kit`, `adr-record`, `mermaid-diagram`, `product-intelligence`, `chain-of-thought` |
 | **Commerce & Shopify** | 6 | `storefront-development`, `storefront-ux`, `shopify-development`, `headless-shopify`, `hydrogen-development`, `hydrogen-headless-tracking` |
 | **Data, Auth & API** | 5 | `postgres-drizzle`, `supabase-stack`, `better-auth-security`, `openapi-spec`, `application-security` |
-| **Advertising Signals** | 5 | `meta-ads-cli`, `meta-ads-signal-engine`, `meta-ads-scout`, `google-ads-signal-engine`, `tiktok-ads-signal-engine` |
+| **Advertising Signals** | 3 | `meta-ads-signal-engine`, `google-ads-signal-engine`, `tiktok-ads-signal-engine` *(ads ops CLIs & skills live in companion repo `dotads`)* |
 | **Payments, Logistics & Anti-Abuse** | 4 | `autolaris-h2h`, `mengantar-api`, `stripe-best-practices`, `turnstile-spin` |
 | **Infrastructure & Runtime** | 3 | `vercel`, `vultr`, `vps-deploy` |
 | **Operations & Team** | 1 | `dottask` |
@@ -225,10 +225,10 @@ Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · 
 <details>
 <summary><strong>CLI Toolchain, Pinned <code>mise</code> Stack & Shell Shortcuts</strong></summary>
 
-- **67 tracked CLIs + 82 test suites ([`config/ai/runtime-commands.txt`](config/ai/runtime-commands.txt)):**
+- **Core CLIs + test suites ([`config/ai/runtime-commands.txt`](config/ai/runtime-commands.txt)) + companion modules ([`config/dot-ecosystem.json`](config/dot-ecosystem.json)):**
   - *AI & Memory:* `ai-doctor`, `ai-policy-lint`, `ai-rule-lock`, `ai-memory-link`, `ai-memory-route`, `ai-memory-access`, `ai-memory-hygiene`, `ai-memory-check`, `ai-memory-mcp`, `ai-hooks-install`, `ai-mcp-sync`, `ai-learn`, `ai-recall`, `ai-schedule`, `ai-ask`, `ai-workflow-eval`, `ai-health-daily`
   - *Delivery & Release:* `delivery-ledger`, `delivery-learning`, `project-init`, `project-check`, `diff-risk`, `production-gate`, `release-manifest`, `release-check`, `migration-risk`, `rollback-check`, `resume-brief`, `focus`, `system-map`
-  - *Sync, Ops & Domain:* `dotsync`, `dotpush`, `device-register`, `device-verify`, `dev-ready`, `secrets-env`, `security-check`, `heavy-run`, `ai-capacity`, `ai-testdb`, `dev-freeze`, `mutation-sweep`, `dotuiux`, `dotads-meta`, `dotads-meta-mcp`, `dottask`, `shopify-content-helper`, `tmux-setup`, `vps-pgdump`, `rea-skill-sync`
+  - *Sync, Ops & Domain:* `dotsync`, `dot-eco`, `dotpush`, `device-register`, `device-verify`, `dev-ready`, `secrets-env`, `security-check`, `heavy-run`, `ai-capacity`, `ai-testdb`, `dev-freeze`, `mutation-sweep`, `ui-audit`, `dottask`, `shopify-content-helper`, `tmux-setup`, `vps-pgdump`, `rea-skill-sync`
 - **Pinned `mise` stack ([`config/mise-config.toml`](config/mise-config.toml)):** Node `24.22.3`, Bun, `helix`, `starship`, `lazygit`, `delta`, `ripgrep`, `fd`, `fzf`, `bat`, `eza`, `zoxide`, `direnv`, `jq`, `yq`, `actionlint` (`1.7.12`), `ruff`, `shellcheck` (`0.11.0`), `shfmt` (`3.14.1`), `just` (`1.59.0`), `uv` (`0.13.7`), `ast-grep` (`0.51.1`), `hyperfine` (`2.0.0`), `marksman`, `taplo`, `supabase`, `shadcn`, `tealdeer`.
 - **Shell & terminal ergonomics ([`config/shell-tools.sh`](config/shell-tools.sh), [`config/tmux.conf`](config/tmux.conf), [`config/helix/config.toml`](config/helix/config.toml)):** `ls`/`ll`/`lt` (`eza`), `lg` (`lazygit`), `ff` (`fzf` + `bat` → `$EDITOR`), `fkill`, `Ctrl+A` tmux prefix with DECSET 2026 flicker-free sync & cross-platform `tmux-clip`, Helix `Ctrl+S` save, Nerd-Font-free Starship prompt.
 
