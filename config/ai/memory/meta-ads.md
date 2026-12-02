@@ -1,7 +1,7 @@
 # Meta Ads — shared knowledge and reviewed learning
 
 <!-- locked:dotads-name -->
-Naming (owner rule, locked): "dotads" always means the dotfiles ads CLI tool family, one command per ad platform named `dotads-<platform>`: `dotads-meta` is the one built now; `dotads-google`, `dotads-tiktok`, `dotads-pinterest` and others come later. There is no "dotads" app repository.
+Naming (owner rule, locked): "dotads" always means the standalone companion repository `ongkipro/dotads` (synced from dotfiles by `dot-eco` into `~/.local/share/dot/repos/dotads`) and its ads CLI family, one command per ad platform named `dotads-<platform>`: `dotads-meta` is the one built now; `dotads-google`, `dotads-tiktok`, `dotads-pinterest` and others come later. Its code, skills and learning corpus live in that repository, not in dotfiles.
 <!-- /locked:dotads-name -->
 
 The old commerce-engine repo that used the name was deleted on 2026-11-01 and

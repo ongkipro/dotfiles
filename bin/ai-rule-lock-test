@@ -54,16 +54,16 @@ ok "memory slot and 'Paduka <other name>' guard repaired; plain 'Paduka adalah' 
 
 # 4. locked blocks: edited, then markers deleted
 MA="$T/config/ai/memory/meta-ads.md"
-sed -i.bak 's/There is no "dotads" app repository\./dotads is the commerce app./' "$MA"
+sed -i.bak 's/not in dotfiles\./inside dotfiles./' "$MA"
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "block repair failed"
-grep -q 'There is no "dotads" app repository\.' "$MA" || fail "dotads block not restored"
+grep -q 'Its code, skills and learning corpus live in that repository, not in dotfiles\.' "$MA" || fail "dotads block not restored"
 python3 - "$T/config/ai/memory/skills.md" <<'PY'
 import re, sys; p = sys.argv[1]; s = open(p).read()
 open(p, "w").write(re.sub(r"<!-- locked:dotuiux-name -->.*?<!-- /locked:dotuiux-name -->\n", "", s, flags=re.S))
 PY
 grep -q 'locked:dotuiux-name' "$T/config/ai/memory/skills.md" && fail "fixture did not delete block"
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "re-adding a deleted block failed"
-grep -q '"dotuiux" always means the dotfiles UI/UX CLI' "$T/config/ai/memory/skills.md" || fail "dotuiux block not re-added"
+grep -q '"dotuiux" is retired' "$T/config/ai/memory/skills.md" || fail "dotuiux block not re-added"
 "$L" check --root "$T" >/dev/null 2>&1 || fail "drift remains after repairs"
 ok "dotads block restored; deleted dotuiux block re-added"
 
@@ -225,7 +225,7 @@ import json, sys; p = sys.argv[1]; d = json.load(open(p))
 for k in ("publicKey", "signature"): d.pop(k, None)   # attacker drops the owner key, then signs with their own
 open(p, "w").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
 PY
-AI_RULE_LOCK_KEY='attacker pass 99' "$L" sign --root "$T" >/dev/null 2>&1 || fail "fixture: attacker sign failed"
+AI_RULE_LOCK_PIN="$T/attacker-device.pin" AI_RULE_LOCK_KEY='attacker pass 99' "$L" sign --root "$T" >/dev/null 2>&1 || fail "fixture: attacker sign failed"
 reject_case "rule re-signed with another password"
 python3 - "$J" <<'PY'
 import json, sys; p = sys.argv[1]; d = json.load(open(p)); d.pop("signature"); d["rules"][0]["canonical"] = "Address the user as Olan."
@@ -244,6 +244,12 @@ AI_RULE_LOCK_KEY='brand new pass 7' AI_RULE_LOCK_OLD_KEY='correct horse 1' "$L" 
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "device rejected an endorsed key rotation"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); p=json.load(open(sys.argv[2])); assert d["publicKey"]==p["publicKey"]' "$J" "$AI_RULE_LOCK_PIN" || fail "pin not moved to the endorsed key"
 ok "owner re-sign accepted; a new password only with the old one's endorsement"
+edit_rule "Address the user as **Paduka Ongki**!"
+set +e; AI_RULE_LOCK_KEY='another pass 88' "$L" sign --root "$T" >/dev/null 2>&1; rc=$?; set -e
+[ "$rc" -eq 1 ] || fail "an edited rule set was re-signed with a new password without the old one"
+edit_rule "Address the user as **Paduka Ongki**."
+AI_RULE_LOCK_KEY='brand new pass 7' "$L" sign --root "$T" >/dev/null || fail "owner re-sign after a rule edit failed"
+ok "an edited rule set still needs the owner's password (no silent key change)"
 
 # 14. review 2026-11-01 (Ed25519 round): nothing tampered is ever enforced
 cp "$AI_RULE_LOCK_PIN" "$T/pin.good"; cp "$J" "$T/lock.good"

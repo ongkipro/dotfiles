@@ -38,13 +38,13 @@
       "id": "dotads-name",
       "kind": "block",
       "file": "config/ai/memory/meta-ads.md",
-      "canonical": "Naming (owner rule, locked): \"dotads\" always means the dotfiles ads CLI tool family, one command per ad platform named `dotads-<platform>`: `dotads-meta` is the one built now; `dotads-google`, `dotads-tiktok`, `dotads-pinterest` and others come later. There is no \"dotads\" app repository."
+      "canonical": "Naming (owner rule, locked): \"dotads\" always means the standalone companion repository `ongkipro/dotads` (synced from dotfiles by `dot-eco` into `~/.local/share/dot/repos/dotads`) and its ads CLI family, one command per ad platform named `dotads-<platform>`: `dotads-meta` is the one built now; `dotads-google`, `dotads-tiktok`, `dotads-pinterest` and others come later. Its code, skills and learning corpus live in that repository, not in dotfiles."
     },
     {
       "id": "dotuiux-name",
       "kind": "block",
       "file": "config/ai/memory/skills.md",
-      "canonical": "- Naming (owner rule, locked): \"dotuiux\" always means the dotfiles UI/UX CLI (`bin/dotuiux`) and its skill `skills/local/dotuiux`; it is part of dotfiles, not a separate repository."
+      "canonical": "- Naming (owner rule, locked): \"dotuiux\" is retired; UI/UX work is part of dotfiles as `bin/ui-audit` with skills `design-taste`, `ui-validation` and `admin-dashboard`; never recreate a `dotuiux` command, skill or repo."
     }
   ],
   "kdf": {
@@ -54,7 +54,7 @@
     "p": 1,
     "salt": "390a4440e85aa7d16a7fa56bd20ac463"
   },
-  "signature": "af94aa085b2c804adac6710f73c42047b39faed162577e3e4374f48ebd7ca878f37db6fedce32475e6e8e3a33583b0d49a7f4c487c6ad26b667a429ccfe88e0a",
+  "signature": "78fe192aa48b83a72b5e64c143f82c5e3ba34c028572adb51d6d241fae2e4beb904dd3475295b358b8012347b809b4c9ddf39d9f8b30425e666af6cad9f8d703",
   "publicKey": "49aca7830044fa498123b55c83b4bdf488a6be4a8935e858effdb67567e16efb",
-  "serial": 1
+  "serial": 2
 }

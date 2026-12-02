@@ -16,7 +16,7 @@
   React for route-oriented bounded interactivity; preserve semantic HTML and
   minimal hydration.
 <!-- locked:dotuiux-name -->
-- Naming (owner rule, locked): "dotuiux" always means the dotfiles UI/UX CLI (`bin/dotuiux`) and its skill `skills/local/dotuiux`; it is part of dotfiles, not a separate repository.
+- Naming (owner rule, locked): "dotuiux" is retired; UI/UX work is part of dotfiles as `bin/ui-audit` with skills `design-taste`, `ui-validation` and `admin-dashboard`; never recreate a `dotuiux` command, skill or repo.
 <!-- /locked:dotuiux-name -->
 - New screens and redesigns run through `ui-audit` (`bin/ui-audit`, paired with
   `design-taste`, `admin-dashboard`, and `ui-validation`: brief → live-site

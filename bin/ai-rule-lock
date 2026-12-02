@@ -382,7 +382,17 @@ def main():
         if len(password) < 12:
             print("ai-rule-lock: use at least 12 characters (the public key is public, so a short password can be guessed offline)", file=sys.stderr)
             return 1
+        # The owner key is the file's own key while its signature still holds; once a rule edit has
+        # broken that signature, the key pinned on this device decides. An edit must never waive the
+        # old password's endorsement of a new key.
         old_pub = data.get("publicKey") if self_signed(data) else None
+        if not old_pub:
+            try:
+                pinned = json.loads(pin_path().read_text(encoding="utf-8")) if pin_path().is_file() else {}
+            except ValueError:
+                pinned = {}
+            old_pub = (pinned.get("publicKey") if isinstance(pinned, dict) and self_signed(pinned) else None) \
+                or data.get("publicKey") or None
         old_kdf = dict(data["kdf"])
         if not data["kdf"].get("salt"):
             data["kdf"]["salt"] = os.urandom(16).hex()
