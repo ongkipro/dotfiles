@@ -6,6 +6,7 @@
   - **dotfiles** → skills (`SKILL.md`), memory (`config/ai/memory/*`, `config/ai/project-memory/*`), & system docs all in **English** — these are AI-read artifacts, and English keeps programming terminology unambiguous.
   - **Reasoning/conversation with the user** stays Indonesian; technical terms stay English everywhere.
   - **Kamus** (`kamus.ongki.pro`) → **Bahasa Indonesia** (not Malay/Melayu); technical & development terms stay English (*home* not "beranda", *campaign* not "kampanye", dashboard, deploy, commit, funnel).
+  - **Husbank** (`~/Projects/Husbank`, private family finance app) → planning docs (PRD, PLAN, TASKS, DESIGN, FLOWS, ADR) in **English**, edited with skill `writer` for plain, clear wording; **app UI copy in casual everyday Bahasa Indonesia** (santai, not formal; no "Anda") (owner decision 2026-12-01).
 - Priority: lightweight, fast, simple, terminal-first.
 - Install: prefer no-sudo (mise). sudo only when the system truly needs it.
 - Terminal appearance: PLAIN prompt without Nerd Font/icons.
