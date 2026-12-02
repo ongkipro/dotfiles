@@ -208,9 +208,13 @@ def sync_codex(home: Path, manifest: dict, check_only: bool, retired=()) -> tupl
     changed = []
     for name, spec in manifest.items():
         current = servers.get(name, {})
-        needed = managed_spec(spec)
-        if name not in servers or any(current.get(k, {} if k == "env" else None) != v for k, v in needed.items()):
-            servers[name] = {**current, **needed}
+        # Codex supports remote MCP URLs natively; other runtimes receive the
+        # stdio mcp-remote bridge declared by the shared manifest.
+        needed = {"url": spec["url"]} if spec.get("url") else managed_spec(spec)
+        incompatible = ("command", "args", "env", "env_vars", "cwd") if "url" in needed else ()
+        if (name not in servers or any(k in current for k in incompatible)
+                or any(current.get(k, {} if k == "env" else None) != v for k, v in needed.items())):
+            servers[name] = {**{k: v for k, v in current.items() if k not in incompatible}, **needed}
             changed.append(name)
     dropped = [name for name in retired if name in servers]
     for name in dropped: del servers[name]

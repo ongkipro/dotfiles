@@ -35,6 +35,22 @@
       },
       "description": "Official Astro docs search (search_astro_docs), remote server via a pinned stdio bridge; no credentials"
     },
+    "chamjo": {
+      "command": "npx",
+      "args": [
+        "--prefix",
+        "/tmp",
+        "-y",
+        "mcp-remote@0.16.6",
+        "https://chamjo.design/api/mcp",
+        "--transport",
+        "http-only",
+        "--host",
+        "127.0.0.1"
+      ],
+      "url": "https://chamjo.design/api/mcp",
+      "description": "Chamjo design screen library (search_screens, get_screen); OAuth via Chamjo, read-only"
+    },
     "ai-memory": {
       "command": "ai-memory-mcp",
       "args": [],

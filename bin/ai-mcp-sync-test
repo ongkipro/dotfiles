@@ -22,6 +22,7 @@ python3 -m json.tool "$DOT/config/ai/mcp-servers.json" >/dev/null \
 mkdir -p "$TMP/.claude" "$TMP/.gemini/config" "$TMP/.codex" "$TMP/.omp/agent" "$TMP/.pi/agent" "$TMP/.config/devin"
 printf '{"mcpServers":{"existing-tool":{"command":"echo"}}}' > "$TMP/.claude.json"
 printf 'model = "gpt-5"\n' > "$TMP/.codex/config.toml"
+printf '\n[mcp_servers.chamjo]\ncommand = "old-bridge"\nargs = ["old"]\ntool_timeout_sec = 42\n' >> "$TMP/.codex/config.toml"
 
 run_sync >/dev/null || fail "initial sync failed"
 
@@ -67,6 +68,19 @@ check(json.load(open(f"{home}/.omp/agent/mcp.json"))["mcpServers"]["astro-docs"]
 check(json.load(open(f"{home}/.pi/agent/mcp.json"))["mcpServers"]["astro-docs"], "pi")
 check(json.load(open(f"{home}/.config/devin/mcp_config.json"))["mcpServers"]["astro-docs"], "devin")
 check(tomllib.load(open(f"{home}/.codex/config.toml", "rb"))["mcp_servers"]["astro-docs"], "codex")
+PY
+
+python3 - "$TMP" <<'PY' || fail "Chamjo transport or endpoint is incorrect"
+import json, sys, tomllib
+from pathlib import Path
+home = Path(sys.argv[1])
+url = "https://chamjo.design/api/mcp"
+codex = tomllib.loads((home / ".codex/config.toml").read_text())
+assert codex["mcp_servers"]["chamjo"] == {"url": url, "tool_timeout_sec": 42}
+for path in (".claude.json", ".gemini/config/mcp_config.json", ".omp/agent/mcp.json",
+             ".pi/agent/mcp.json", ".config/devin/mcp_config.json"):
+    spec = json.loads((home / path).read_text())["mcpServers"]["chamjo"]
+    assert spec["command"] == "npx" and spec["args"][-5:] == [url, "--transport", "http-only", "--host", "127.0.0.1"], path
 PY
 
 # 8. Check --check reports in-sync
