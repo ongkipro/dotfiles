@@ -114,13 +114,23 @@ resolve into this repository's `bin/`. For example, an existing device receives
 migration. Existing campaign workspaces and deployment state are unchanged.
 
 Companion `dot*` ecosystem repositories declared in `config/dot-ecosystem.json`
-(such as `dotads` and `dottask`) are pulled automatically alongside `dotfiles`
-by `dot-eco sync` (fast-forward only, never on a dirty tree) and linked via
-`dot-eco link` (which validates each module's `dot-module.json`, links commands
+are pulled automatically alongside `dotfiles` when one of their profiles is
+active (`dotads` ships in the default `workstation` profile; `dottask` is opt-in
+through the `team` profile or `enabledModules` in
+`~/.config/ai-local/ecosystem.json`). `dot-eco sync` clones or fast-forwards
+them (never on a dirty tree) into the managed mirror `~/.local/share/dot/repos/`,
+and `dot-eco link` validates each module's `dot-module.json`, links commands
 into `~/.local/bin`, and runs any declared offline `postPullHook` such as
-`dotads-reconcile`). Companion skills are aggregated into the unified skill farm
+`dotads-reconcile`. Companion skills are aggregated into the unified skill farm
 (`~/.local/share/dot/skills`) by `skill-update` so every AI runtime discovers
-them without polluting `skills/local/`.
+them without polluting `skills/local/`. `dotsync doctor` prints the ecosystem
+state.
+
+Runtime and development stay separate: daily commands and skills always run
+from the managed mirror, so a half-finished edit in a development checkout
+(for example `~/Projects/dotads`) never breaks them. Push the change and the
+next `dotsync pull` or autopull updates the runtime; to try an unpushed change,
+prefix one command with the module's override (`DOTADS_REPO=~/Projects/dotads dotads ...`).
 
 For `dotads`, `dotads-reconcile` runs `dotads-meta setup --workspace-only`
 offline when Node is available: it prepares private `0700` BM folders and shared

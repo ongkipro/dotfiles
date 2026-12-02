@@ -364,6 +364,29 @@ class DotEcoTests(unittest.TestCase):
         self.assertIn("updated", r2.stdout)
         self.assertEqual(subprocess.check_output([str(linked)], text=True).strip(), "tag-v2")
 
+    def test_link_adopts_dangling_link_left_by_migrated_core_command(self) -> None:
+        _, bare = init_bare_module_remote(
+            self.tmp,
+            "moved-mod",
+            {"schemaVersion": 1, "name": "moved-mod", "commands": [{"name": "moved-cmd", "entry": "bin/moved"}]},
+            {"bin/moved": ("#!/bin/sh\necho companion\n", True)},
+        )
+        self.write_eco_manifest({
+            "moved-mod": {"repo": str(bare), "branch": "main", "profiles": ["workstation"], "autoClone": True, "autoPull": True},
+        })
+        dst = self.home / ".local" / "bin" / "moved-cmd"
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        # The command used to live in dotfiles/bin and was deleted when it moved to the companion repo.
+        dst.symlink_to(self.dot / "bin" / "moved-cmd")
+        foreign = self.home / ".local" / "bin" / "foreign-cmd"
+        foreign.symlink_to(self.tmp / "elsewhere" / "foreign-cmd")
+        self.assertEqual(self.run_eco("sync").returncode, 0)
+        r = self.run_eco("link")
+        self.assertEqual(r.returncode, 0, r.stderr + r.stdout)
+        self.assertEqual(subprocess.check_output([str(dst)], text=True).strip(), "companion")
+        # A dangling link pointing outside dotfiles/bin stays untouched.
+        self.assertEqual(os.readlink(foreign), str(self.tmp / "elsewhere" / "foreign-cmd"))
+
 
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(DotEcoTests)

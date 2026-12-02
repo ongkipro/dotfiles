@@ -23,14 +23,13 @@
       "repo": "https://github.com/ongkipro/dottask.git",
       "branch": "main",
       "profiles": [
-        "workstation",
         "team"
       ],
       "autoClone": false,
       "autoPull": true,
       "required": false,
       "devEnvOverride": "DOTTASK_REPO",
-      "description": "Team task DAG and IDR finance ledger CLI/MCP"
+      "description": "Team task DAG and IDR finance ledger CLI/MCP (opt-in: team profile or enabledModules)"
     }
   }
 }

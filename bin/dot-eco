@@ -758,7 +758,7 @@ def cmd_link(
             if resolved == target:
                 new_ledger[cname] = {"module": mod_name, "target": target_str}
                 continue
-            dotfiles_bin = eco["dotfilesRoot"].resolve() / "bin"
+            dotfiles_bin = dotfiles.resolve() / "bin"
             owned = (
                 (cname in prev_ledger and prev_ledger[cname].get("target") == raw_link)
                 or (resolved is not None and is_within(resolved, repos_root))

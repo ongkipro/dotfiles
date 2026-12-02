@@ -400,6 +400,14 @@ cmd_doctor() {
     fi
   done
   say ""
+  say "Ecosystem (dot-eco):"
+  local eco_bin="$DOTFILES_ROOT/bin/dot-eco"
+  if [ -x "$eco_bin" ] && [ -f "$DOTFILES_ROOT/config/dot-ecosystem.json" ]; then
+    "$eco_bin" --dotfiles "$DOTFILES_ROOT" status || err "dot-eco status gagal — jalankan manual: dot-eco doctor"
+  else
+    say "- (tidak ada config/dot-ecosystem.json)"
+  fi
+  say ""
   print_status
 }
 

@@ -457,6 +457,9 @@ git -C "$MW" add -A; git -C "$MW" commit -qm add-eco-two; git -C "$MW" push -q o
 (cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" DOTSYNC_AUTOPULL_INTERVAL=0 "$M/bin/dotsync" autopull >/dev/null 2>&1); rc=$?
 check "autopull clones and links a newly added companion module in the same run" "$rc" "0"
 check "new companion command is immediately executable" "$("$MH/.local/bin/eco2-tool" 2>/dev/null)" "eco2-v1"
+OUT="$(cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" "$M/bin/dotsync" doctor 2>&1)"
+has "doctor lists ecosystem module state" "eco-two"
+has "and the managed checkout path" "$MH/.local/share/dot/repos/eco-demo"
 
 echo
 [ "$fails" -eq 0 ] && { echo "dotsync-test: all cases hold"; exit 0; }
