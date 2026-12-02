@@ -141,27 +141,11 @@ const CODEX_LEVELS_FROM = { 'gpt-6.2-sol': 'gpt-6.1-sol', 'gpt-6.2-astra': 'gpt-
 // Rows the gateway serves but does not list yet. Each borrows the limits and
 // capabilities of a listed sibling and is added only while that sibling is
 // listed and the row itself is not, so the gateway's own row wins once it
-// appears. The owner hides the -low/-medium/-high variants in 9Router so /think
-// is the only thinking control (2026-11-18: reasoning_effort overrides the
-// variant suffix); plain ag/gemini-4-carbon is the one listed Gemini 4 row.
+// appears. No ag/ (Antigravity) rows since 2026-12-02: that 9Router account is
+// deactivated, so nothing here may bring them back.
 const UNLISTED = [
-  // Verified 2026-11-18: with the -low/-medium/-high variants hidden in 9Router,
-  // the gateway lists only plain ag/gemini-4-carbon, yet plain ag/gemini-4-argon
-  // answers (reasoning_effort controls depth) and ag/gemini-4-hydrogen-{low,
-  // medium,high,xhigh} answer (plain hydrogen 404s upstream). Both borrow
-  // Carbon's limits while Carbon is listed.
-  ['ag/gemini-4-argon', 'ag/gemini-4-carbon'],
-  ['ag/gemini-4-hydrogen-xhigh', 'ag/gemini-4-carbon'],
-  ['ag/gemini-4-hydrogen-high', 'ag/gemini-4-carbon'],
-  ['ag/gemini-4-hydrogen-medium', 'ag/gemini-4-carbon'],
-  ['ag/gemini-4-hydrogen-low', 'ag/gemini-4-carbon'],
   // Verified 2026-11-18: cx/gpt-6.2-{sol,astra} answer with tool calls (the
   // reply names the 6.2 model) but the catalog lists only 6.1 Sol; both borrow its limits.
-  ['ag/gemini-4-neon-xhigh', 'ag/gemini-4-carbon'],
-  ['ag/gemini-4-neon-high', 'ag/gemini-4-carbon'],
-  ['ag/gemini-4-neon-medium', 'ag/gemini-4-carbon'],
-  ['ag/gemini-4-neon-low', 'ag/gemini-4-carbon'],
-  // Verified 2026-11-19: plain ag/gemini-4-neon 404s; the four -level rows answer (Neon, announced 2026-11-18).
   ['cx/gpt-6.2-sol', 'cx/gpt-6.1-sol'],
   ['cx/gpt-6.2-astra', 'cx/gpt-6.1-sol'],
 ];

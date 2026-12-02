@@ -327,16 +327,11 @@ try {
   assert.deepEqual(viaManaged.find(m=>m.id==='cc/claude-opus-5-5').thinkingLevelMap,{low:'low',max:'max'});
   await run();
   const good=await readFile(file,'utf8');
-  // Gemini 4: the gateway lists only plain Carbon; plain Argon and Hydrogen
-  // levels are served but unlisted, so they borrow Carbon's limits. Nothing is
-  // added without Carbon, and Carbon's own variants are never synthesized.
+  // Only cx/gpt-6.2 rows are synthesized. A listed ag/ (Antigravity) row is kept
+  // as the gateway serves it, but never used to synthesize its unlisted siblings.
   const carbonRun=async m=>{mode=m;await writeFile(file,JSON.stringify(original));await run();mode='ok';return JSON.parse(await readFile(file,'utf8')).providers['9router-fantastico'].models;};
-  assert.equal(byId['ag/gemini-4-argon'],undefined);assert.equal(byId['ag/gemini-4-hydrogen-high'],undefined);
   let ms=await carbonRun('carbon');
-  const ids=ms.map(m=>m.id).filter(id=>id.startsWith('ag/gemini-4'));
-  assert.deepEqual(ids.sort(),['ag/gemini-4-argon','ag/gemini-4-carbon','ag/gemini-4-hydrogen-high','ag/gemini-4-hydrogen-low','ag/gemini-4-hydrogen-medium','ag/gemini-4-hydrogen-xhigh','ag/gemini-4-neon-high','ag/gemini-4-neon-low','ag/gemini-4-neon-medium','ag/gemini-4-neon-xhigh']);
-  const hydrogen=ms.find(m=>m.id==='ag/gemini-4-hydrogen-xhigh');
-  assert.equal(hydrogen.contextWindow,1048576);assert.equal(hydrogen.reasoning,true);
+  assert.deepEqual(ms.map(m=>m.id).filter(id=>id.startsWith('ag/')),['ag/gemini-4-carbon']);
   const gpt=(await carbonRun('ok')).map(m=>m.id).filter(id=>id.startsWith('cx/gpt-6.2'));
   assert.deepEqual(gpt.sort(),['cx/gpt-6.2-astra','cx/gpt-6.2-sol']); // borrowed from 6.1 Sol
   const astra62=(await carbonRun('ok')).find(m=>m.id==='cx/gpt-6.2-astra');
@@ -346,7 +341,7 @@ try {
     await assert.rejects(run());assert.equal(await readFile(file,'utf8'),good);
   }
   assert.equal(sentCredential,false);assert.equal(catalogCalls,13);
-  console.log('pi-catalog-sync: PASS (official metadata, managed install, unlisted Hydrogen, fallback, classifier filter, auth isolation, preservation, five fail-closed cases)');
+  console.log('pi-catalog-sync: PASS (official metadata, managed install, no ag/ synthesis, fallback, classifier filter, auth isolation, preservation, five fail-closed cases)');
 } finally {
   await new Promise(resolve=>server.close(resolve));
   await rm(fixture,{recursive:true,force:true});
