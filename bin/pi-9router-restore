@@ -171,6 +171,8 @@ if "enabledModels" in seed or "enabledModels" in settings:
             "oc/mimo-v2.6-flash-free", "oc/deepseek-v4.1-flash-free", "oc/glm-5.3-flash-free",
             # 2026-11-23: upstream dead (MiMo bootstrap 404); hidden in 9Router.
             "mmf/mimo-auto",
+            # 2026-12-02: Antigravity account deactivated in 9Router; no ag/ rows.
+            "ag/gemini-4-carbon", "ag/gemini-4-neon", "ag/claude-opus-5-5",
         )
     } | {
         "minimax/MiniMax-M2.7", "minimax/MiniMax-M2.7-highspeed",

@@ -139,7 +139,7 @@ grep -q '"seed/sol"' "$FAKE_HOME/.pi/agent/settings.json"
 ! grep -q '"local/own"' "$FAKE_HOME/.pi/agent/settings.json"
 # A tracked agent override the device lacks (oracle) is added, and an agent only
 # this device overrides stays.
-python3 -c 'import json,sys; o=json.load(open(sys.argv[1]))["subagents"]["agentOverrides"]["oracle"]; assert o["model"]=="9router-fantastico/ag/gemini-4-carbon", o' "$ROOT/config/pi/settings.json"
+python3 -c 'import json,sys; o=json.load(open(sys.argv[1]))["subagents"]["agentOverrides"]["oracle"]; assert o["model"]=="9router-fantastico/cx/gpt-6.2-astra", o' "$ROOT/config/pi/settings.json"
 printf '%s\n' '{"subagents":{"agentOverrides":{"reviewer":{"model":"seed/sol"},"oracle":{"model":"seed/carbon"}}}}' > "$FAKE_DOT/config/pi/settings.json"
 printf '%s\n' '{"subagents":{"agentOverrides":{"reviewer":{"model":"local/own"},"scout":{"model":"local/scout"}}}}' > "$FAKE_HOME/.pi/agent/settings.json"
 run_restore

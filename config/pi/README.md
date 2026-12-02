@@ -43,79 +43,51 @@ Rules:
 ## Review pairing
 
 A Pi session that implements with one model has its work reviewed by a
-different one. The four review models, all through `9router-fantastico`:
-Opus 5.5, Gemini 4 Carbon, Sonnet 5.5, GPT-6.1 Sol. Carbon replaced Argon as
-the Gemini reviewer on 2026-11-10 (owner decision); Argon stays usable for
-implementation and is reviewed like any Gemini row.
+different family. Since 2026-12-02 the Antigravity (`ag/`) account in 9Router
+is deactivated (owner decision), so Pi uses only two families through
+`9router-fantastico`: Claude (`cc/`: Opus 5.5, Sonnet 5.5, Fable 5.2, Haiku 5.5)
+and GPT (`cx/`: GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra).
 
 | Implementer (model in use) | Reviewer, first choice | Reviewer, second choice |
 |---|---|---|
-| Opus 5.5 (`cc/claude-opus-5-5`, `ag/claude-opus-5-5*`) | `ag/gemini-4-carbon` (high thinking) | `cx/gpt-6.2-sol` |
-| Sonnet 5.5 (`cc/claude-sonnet-5-5`, `ag/claude-sonnet-5-5*`) | `ag/gemini-4-carbon` (high thinking) | `cx/gpt-6.1-sol` |
-| Gemini (`ag/gemini-4-carbon`, `ag/gemini-4-argon`) | `cc/claude-opus-5-5` | `cx/gpt-6.2-sol` |
-| GPT-6.2 / 6.1 Sol (`cx/gpt-6.2-sol`, `cx/gpt-6.1-sol`) | `cc/claude-opus-5-5` | `ag/gemini-4-carbon` (high thinking) |
+| Claude (`cc/claude-opus-5-5`, `cc/claude-sonnet-5-5`, `cc/claude-fable-5-2`) | `cx/gpt-6.2-sol` (high thinking) | `cx/gpt-6.2-astra` (high thinking) |
+| GPT (`cx/gpt-6.2-sol`, `cx/gpt-6.2-astra`, `cx/gpt-6.1-*`) | `cc/claude-opus-5-5` | `cc/claude-fable-5-2` |
 
-- Opus and Sonnet are one family (Anthropic), so neither reviews the other's
-  work; Carbon and Argon are one family (Gemini) likewise. Sonnet 5.5
-  (`cc/claude-sonnet-5-5`) is the lighter reviewer for Gemini or Sol work when
-  a full Opus pass is not needed.
-- Choose by the substance: Carbon for a broad second read of plans and
-  architecture, Sol for correctness, edge cases and code-level findings, Opus
-  for judgment-heavy or security-sensitive review of non-Anthropic work.
-- The `reviewer` subagent defaults to `cx/gpt-6.2-sol` (since 2026-11-18, owner decision; 6.1 Sol stays usable) at high thinking
+- Rows of one family never review each other's work (Opus, Sonnet, Fable and
+  Haiku are one family; Sol, Astra and Terra are another).
+- Choose by the substance: Sol for correctness, edge cases and code-level
+  findings, Astra for a broad plan or architecture read, Opus for judgment-heavy
+  or security-sensitive review of GPT work, Fable as the Claude fallback.
+- The `reviewer` subagent defaults to `cx/gpt-6.2-sol` at high thinking
   (`subagents.agentOverrides` in `settings.json`, kept in step by
-  `pi-9router-restore`). The parent passes `model` explicitly for
-  any other pairing, for example
-  `{agent: "reviewer", model: "9router-fantastico/ag/gemini-4-carbon", thinking: "high", task: ...}`.
+  `pi-9router-restore`). The parent passes `model` explicitly for any other
+  pairing, for example
+  `{agent: "reviewer", model: "9router-fantastico/cc/claude-opus-5-5", thinking: "high", task: ...}`.
 - The `oracle` subagent (alias `advisor`: read-only plan, architecture and
-  decision-drift checks) defaults to `ag/gemini-4-carbon` (high thinking) at high
-  thinking, seeded per agent the same way. Without an override it would
-  inherit the session model and advise from the implementer's own blind
-  spots. Carbon leads on long context (GraphWalks) and is outside the Claude
-  family; Opus 5.5 stays the implementer for agentic coding, where it leads the
-  independent coding-agent index. When the implementer is Gemini or GPT-6.1
-  Sol, pass `model: "9router-fantastico/cc/claude-fable-5-2"` (the newest
-  Claude, outside both families; Opus 5.5 is the fallback).
-- Recon and research agents are pinned too (2026-11-13): `scout` runs
-  `cc/claude-haiku-5-5` at low thinking (speed over the parent's heavy model),
-  `researcher` runs `ag/gemini-4-carbon` at medium thinking (1M context), and
-  `evidence-auditor` runs `cx/gpt-6.2-sol` at high thinking so it audits the
-  researcher from another family. `worker` and `delegate` inherit the session
-  model, because the implementer's family decides the review pairing.
+  decision-drift checks) defaults to `cx/gpt-6.2-astra` at high thinking, outside
+  the default Claude implementer family. Without an override it would inherit
+  the session model and advise from the implementer's own blind spots. When the
+  implementer is GPT, pass `model: "9router-fantastico/cc/claude-fable-5-2"`
+  (Opus 5.5 is the fallback).
+- Recon and research agents are pinned too: `scout` runs `cc/claude-haiku-5-5`
+  at low thinking (speed over the parent's heavy model), `researcher` runs
+  `cc/claude-sonnet-5-5` at medium thinking (1M context), and `evidence-auditor`
+  runs `cx/gpt-6.2-sol` at high thinking so it audits the researcher from another
+  family. `worker` and `delegate` inherit the session model, because the
+  implementer's family decides the review pairing.
 - `enabledModels` is the scoped `/model` view and Ctrl+P cycle; keep only the
   curated daily set there. Tab in `/model` switches between `scoped` and `all`,
   so every authenticated catalog row remains selectable without duplicating the
   gateway catalog in settings. Add a row here only when it should cycle on all
-  devices.
+  devices. `cx/gpt-6.1-terra` and `cc/claude-haiku-5-5` are the economical rows
+  for light work.
 - `pi-9router-restore` sets every tracked `agentOverrides` entry on each device
-  (see the ownership rule below); agents only a device overrides stay.
-- Gemini 4 Carbon is used as plain `ag/gemini-4-carbon`; thinking comes from
-  `/think` or the agent's `thinking` field. Measured 2026-11-18: with
-  `reasoning_effort` set, it overrides the `-low/-medium/-high` suffix
-  (carbon-low + high: 12.6k reasoning tokens; carbon-high + low: 1.1k), so the
-  variants only confuse. The owner hides them in the 9Router dashboard.
-- With the Gemini 4 variants hidden in 9Router (2026-11-18), the gateway lists
-  only plain `ag/gemini-4-carbon`. Plain `ag/gemini-4-argon` and
-  `ag/gemini-4-hydrogen-{low,medium,high,xhigh}` answer but are unlisted (plain
-  Hydrogen 404s upstream); `pi-9router-sync.js` adds them with Carbon's limits
-  and the gateway's own row wins once listed. Without that, a subagent call
-  fails with "Unknown subagent model". Opus 5.5 and Sonnet 5.5 are plain rows;
-  their `-high/-medium` variants are retired.
-- Gemini 4 Neon (announced 2026-11-18): 9Router 0.5.123 lists plain
-  `ag/gemini-4-neon` and its `-{low,medium,high,xhigh}` rows, and all five
-  answer (verified 2026-11-24; plain Neon 404'd on 2026-11-19). Like Carbon,
-  Pi's thinking level outweighs the suffix (neon-low + high: 1.6k reasoning
-  tokens; neon-high + low: 0.8k), so the scoped list carries plain
-  `ag/gemini-4-neon` and thinking comes from `/thinking`; the suffixed rows stay
-  under `all`.
+  (see the ownership rule below); agents only a device overrides stay. It also
+  drops the retired `ag/` rows from a device's `enabledModels`.
 - If the first choice fails (quota, 401, gateway down), use the second and say
   so. If both fail, report it; never replace the review with self-review.
 - Record the reviewer's real model in `delivery-ledger review-boundary
   --reviewer-model ... --reviewer-provider 9router-fantastico`.
-- The `ag/claude-*` rows are the same Anthropic family as `cc/`: an `ag/` Opus or
-  Sonnet implementer is reviewed by Carbon or Sol, never by another Claude row.
-- Verified 2026-11-10 on `dot`: all four answer through 9Router; Carbon also
-  passed a tool call with high thinking.
 
 ## Tracked reference and local state
 
@@ -123,9 +95,8 @@ implementation and is reviewed like any Gemini row.
   it sets only the startup provider/model (`9router-fantastico/cc/claude-sonnet-5-5`)
   and thinking level (`medium`; switch per task with `Shift+Tab` or `/thinking`,
   and to Opus with `Ctrl+P` when the work needs it),
-  the `enabledModels` scoped list (Ctrl+P; curated 10-model `9router-fantastico`
-  daily set — includes `ag/claude-opus-5-5` as the Antigravity quota fallback
-  while keeping `cc/` first for prompt cache and Anthropic compat). In `/model`,
+  the `enabledModels` scoped list (Ctrl+P; curated 8-model `9router-fantastico`
+  daily set of `cc/` Claude and `cx/` GPT rows, no `ag/` since 2026-12-02). In `/model`,
   Tab switches to `all` for the remaining authenticated 9Router rows.
   `quietStartup`, `hideThinkingBlock`
   (thinking shows as a `Thinking...` label, `Ctrl+T` reveals it; answers stay

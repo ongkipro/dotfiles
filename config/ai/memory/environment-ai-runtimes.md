@@ -26,6 +26,11 @@
   credentials in that runtime before making it the default; matching model IDs
   and base URLs do not establish matching authentication.
 - The 9Router key is read through `secrets-env` (`NINEROUTER_REMOTE_KEY`).
+- Owner decision 2026-12-02: the 9Router Antigravity (`ag/`) account is
+  deactivated because of Google's usage rules. Pi and OMP route only `cc/`
+  (Claude) and `cx/` (GPT) rows; the gateway may still list `ag/` rows, but they
+  must not appear in Pi `enabledModels`/agent overrides or OMP roles/fallbacks.
+  Native `agy` with its own login is unaffected.
 - Image generation uses the active runtime's available capability or supplied
   assets; it does not require a Pi image package.
 **Claude Code profile:** one native profile at `~/.claude`; run the installed `claude` binary directly. Do not add personal/work launchers or alternate config-directory profiles.
