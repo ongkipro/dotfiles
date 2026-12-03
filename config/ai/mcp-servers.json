@@ -35,22 +35,6 @@
       },
       "description": "Official Astro docs search (search_astro_docs), remote server via a pinned stdio bridge; no credentials"
     },
-    "chamjo": {
-      "command": "npx",
-      "args": [
-        "--prefix",
-        "/tmp",
-        "-y",
-        "mcp-remote@0.16.6",
-        "https://chamjo.design/api/mcp",
-        "--transport",
-        "http-only",
-        "--host",
-        "127.0.0.1"
-      ],
-      "url": "https://chamjo.design/api/mcp",
-      "description": "Chamjo design screen library (search_screens, get_screen); OAuth via Chamjo, read-only"
-    },
     "ai-memory": {
       "command": "ai-memory-mcp",
       "args": [],
@@ -89,6 +73,12 @@
         ".local/share/icons/hicolor/256x256/apps/ai.storyteller.figcraft.png",
         ".local/share/icons/hicolor/512x512/apps/ai.storyteller.figcraft.png",
         ".local/share/icons/hicolor/scalable/apps/ai.storyteller.figcraft.svg"
+      ]
+    },
+    "chamjo": {
+      "reason": "Removed 2026-12-03: startup timed out on every launch. Paths are its mcp-remote OAuth state (md5 of the server URL).",
+      "paths": [
+        ".mcp-auth/mcp-remote-v1/be1076702a721e46598be90930c1bdb7_*"
       ]
     }
   }

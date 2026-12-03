@@ -10,7 +10,8 @@ Declared in config/ai/mcp-servers.json and synchronized idempotently to:
   - Devin CLI:   ~/.config/devin/mcp_config.json ("mcpServers")
 
 Servers listed under "retiredMcpServers" are removed from every runtime config,
-and their device-local "paths" (relative to $HOME) are deleted, so a cleanup done
+and their device-local "paths" (relative to $HOME; the last component may be a
+glob) are deleted, so a cleanup done
 on one device reaches every device on its next sync.
 
 Usage:
@@ -66,6 +67,9 @@ def load_retired(dotfiles: Path) -> dict:
             parts = Path(rel).parts
             if not rel or rel.startswith(("/", "~")) or ".." in parts or not parts:
                 raise ValueError(f"retired path for {name} must stay inside $HOME: {rel!r}")
+            # A glob is allowed only in the last component, so matches stay in one known directory.
+            if any(c in part for part in parts[:-1] for c in "*?["):
+                raise ValueError(f"retired path for {name} may glob only its last component: {rel!r}")
     return retired
 
 
@@ -83,11 +87,13 @@ def retired_paths(home: Path, retired: dict) -> tuple[list[Path], list[Path]]:
     found, refused = [], []
     for spec in retired.values():
         for rel in spec.get("paths", []):
-            target = home / rel
-            if not (target.is_symlink() or target.exists()):
-                continue
-            # A linked parent would make the path resolve outside $HOME.
-            (refused if linked_ancestor(home, rel) else found).append(target)
+            parent, name = (home / rel).parent, Path(rel).name
+            targets = sorted(parent.glob(name)) if any(c in name for c in "*?[") else [home / rel]
+            for target in targets:
+                if not (target.is_symlink() or target.exists()):
+                    continue
+                # A linked parent would make the path resolve outside $HOME.
+                (refused if linked_ancestor(home, rel) else found).append(target)
     return found, refused
 
 

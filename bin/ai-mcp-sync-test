@@ -22,7 +22,6 @@ python3 -m json.tool "$DOT/config/ai/mcp-servers.json" >/dev/null \
 mkdir -p "$TMP/.claude" "$TMP/.gemini/config" "$TMP/.codex" "$TMP/.omp/agent" "$TMP/.pi/agent" "$TMP/.config/devin"
 printf '{"mcpServers":{"existing-tool":{"command":"echo"}}}' > "$TMP/.claude.json"
 printf 'model = "gpt-5"\n' > "$TMP/.codex/config.toml"
-printf '\n[mcp_servers.chamjo]\ncommand = "old-bridge"\nargs = ["old"]\ntool_timeout_sec = 42\n' >> "$TMP/.codex/config.toml"
 
 run_sync >/dev/null || fail "initial sync failed"
 
@@ -68,19 +67,6 @@ check(json.load(open(f"{home}/.omp/agent/mcp.json"))["mcpServers"]["astro-docs"]
 check(json.load(open(f"{home}/.pi/agent/mcp.json"))["mcpServers"]["astro-docs"], "pi")
 check(json.load(open(f"{home}/.config/devin/mcp_config.json"))["mcpServers"]["astro-docs"], "devin")
 check(tomllib.load(open(f"{home}/.codex/config.toml", "rb"))["mcp_servers"]["astro-docs"], "codex")
-PY
-
-python3 - "$TMP" <<'PY' || fail "Chamjo transport or endpoint is incorrect"
-import json, sys, tomllib
-from pathlib import Path
-home = Path(sys.argv[1])
-url = "https://chamjo.design/api/mcp"
-codex = tomllib.loads((home / ".codex/config.toml").read_text())
-assert codex["mcp_servers"]["chamjo"] == {"url": url, "tool_timeout_sec": 42}
-for path in (".claude.json", ".gemini/config/mcp_config.json", ".omp/agent/mcp.json",
-             ".pi/agent/mcp.json", ".config/devin/mcp_config.json"):
-    spec = json.loads((home / path).read_text())["mcpServers"]["chamjo"]
-    assert spec["command"] == "npx" and spec["args"][-5:] == [url, "--transport", "http-only", "--host", "127.0.0.1"], path
 PY
 
 # 8. Check --check reports in-sync
@@ -183,6 +169,17 @@ before=(home/'.codex/config.toml').read_bytes(); assert run().returncode==0 and 
 for bad in ['/etc/passwd','~/.x','../escape','.local/../../escape','']:
     write_manifest({'old':{'paths':[bad]}}); r=run(); assert r.returncode==2, (bad, r.stdout, r.stderr)
 manifest.write_text(json.dumps({'mcpServers':{'old':{'command':'o'}},'retiredMcpServers':{'old':{}}})); assert run().returncode==2
+# A glob may only be the last component; it removes every match there and nothing else.
+write_manifest({'old':{'paths':['.auth/old_*']}})
+(home/'.auth').mkdir(); [(home/'.auth'/n).write_text('x') for n in ('old_a','old_b','keep_c')]
+assert run().returncode==0 and sorted(x.name for x in (home/'.auth').iterdir())==['keep_c']
+write_manifest({'old':{'paths':['.a*/old_x']}}); assert run().returncode==2
+# A remote server with a url goes native to Codex and replaces an old stdio bridge.
+manifest.write_text(json.dumps({'mcpServers':{'remote':{'command':'npx','args':['bridge'],'url':'https://example.test/mcp'}}}))
+(home/'.codex/config.toml').write_text('[mcp_servers.remote]\ncommand = "old"\nargs = ["old"]\ntool_timeout_sec = 42\n')
+assert run().returncode==0 and run('--check').returncode==0
+assert tomllib.loads((home/'.codex/config.toml').read_text())['mcp_servers']['remote']=={'url':'https://example.test/mcp','tool_timeout_sec':42}
+assert json.loads((home/'.pi/agent/mcp.json').read_text())['mcpServers']['remote']['args']==['bridge']
 print('ai-mcp-sync-test: retired servers, retired paths, symlink safety, path guard PASS')
 PY
 
