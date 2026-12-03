@@ -765,6 +765,17 @@ for c in claude codex pi agy omp devin; do
             && wrn "pi: salinan npm lama masih ada di $pi_npm_root. Setelah sesi pi lama ditutup: pi-managed-migrate --cleanup"
         else
           wrn "pi: masih npm global. Pindahkan ke managed install pi.dev (aturan: config/pi/README.md): pi-managed-migrate"
+        fi
+        # pi-rewind-hook runs `git add -A` on every turn; unignored .pi/tasks/ races
+        # atomic .tmp renames from pi-background-tasks and bloats rewind snapshots.
+        if command -v git >/dev/null 2>&1; then
+          pi_excl="$(git config --global --path --get core.excludesfile 2>/dev/null || true)"
+          [ -z "$pi_excl" ] && pi_excl="${XDG_CONFIG_HOME:-$HOME/.config}/git/ignore"
+          if [ -r "$pi_excl" ] && grep -Eq '^[[:space:]]*(\*\*/)?\.pi(/tasks)?/?[[:space:]]*$' "$pi_excl"; then
+            ok "pi: global gitignore mengecualikan .pi/tasks/ ($pi_excl)"
+          else
+            wrn "pi: global gitignore belum mengecualikan .pi/tasks/ ($pi_excl) — pi-rewind-hook bisa bentrok dengan pi-background-tasks. Perbaiki: jalankan installer atau tambahkan **/.pi/tasks/ ke ~/.gitignore_global"
+          fi
         fi ;;
       *)     ok "$c: terpasang" ;;
     esac

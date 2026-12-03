@@ -316,6 +316,11 @@ transport or authentication. Changelog entries titled `Fixed` describe release
 history; they are not runtime error reports.
 
 Keep `~/.pi/agent/{settings.json,models.json,auth.json,trust.json}`, sessions and
-runtime extension state local. OMP manages its own configuration independently.
+runtime extension state local. Project-local runtime directories
+(`**/.pi/{tasks,fusion,delegate,subagents}/`) are excluded globally in
+`config/gitignore_global` so `pi-rewind-hook` snapshots never race atomic `.tmp`
+writes from `pi-background-tasks` or revert live task state, while project-tracked
+`.pi/agents/` and `.pi/settings.json` remain trackable. OMP manages its own
+configuration independently.
 Shared context and skills are reconciled through `ai-memory-link` and
 `skill-update`; supported MCP wiring uses `ai-mcp-sync`.

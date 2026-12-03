@@ -19,3 +19,10 @@ desktop.ini
 
 # Generated local knowledge-graph output (may contain project structure/paths)
 graphify-out/
+
+# Pi ephemeral runtime artifacts (keep project-tracked .pi/agents/, .pi/settings.json, etc.)
+# Prevents pi-rewind-hook's git add -A from racing atomic .tmp renames in pi-background-tasks.
+**/.pi/tasks/
+**/.pi/fusion/
+**/.pi/delegate/
+**/.pi/subagents/

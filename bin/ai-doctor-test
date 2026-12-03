@@ -114,5 +114,24 @@ grep -q 'autopull: warn: cannot fast-forward' <<<"$(env -u XDG_STATE_HOME HOME="
   && ok "an autopull warning reaches the health report" \
   || bad "an autopull warning was not reported"
 
+# Pi rewind vs pi-background-tasks race guard: global gitignore must exclude
+# .pi/tasks/ on devices where Pi is installed. Test both missing and satisfied
+# profiles, using the repository's real config/gitignore_global for the pass case.
+H_PI_BAD="$(profile pi-no-ignore '{"permissions":{"deny":["Read(.env*)"]}}')"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$H_PI_BAD/.local/bin/pi"
+chmod +x "$H_PI_BAD/.local/bin/pi"
+grep -q 'global gitignore belum mengecualikan \.pi/tasks/' <<<"$(env -u XDG_CONFIG_HOME HOME="$H_PI_BAD" PATH="$H_PI_BAD/.local/bin:$PATH" DOTFILES_DIR="$ROOT" bash "$CMD" 2>&1)" \
+  && ok "pi without global .pi/tasks/ ignore is warned about" \
+  || bad "missing global .pi/tasks/ ignore was not reported"
+
+H_PI_OK="$(profile pi-with-ignore '{"permissions":{"deny":["Read(.env*)"]}}')"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$H_PI_OK/.local/bin/pi"
+chmod +x "$H_PI_OK/.local/bin/pi"
+ln -s "$ROOT/config/gitignore_global" "$H_PI_OK/.gitignore_global"
+printf '[core]\n\texcludesfile = %s/.gitignore_global\n' "$H_PI_OK" > "$H_PI_OK/.gitconfig"
+grep -q '✓.*pi: global gitignore mengecualikan \.pi/tasks/' <<<"$(env -u XDG_CONFIG_HOME HOME="$H_PI_OK" PATH="$H_PI_OK/.local/bin:$PATH" DOTFILES_DIR="$ROOT" bash "$CMD" 2>&1)" \
+  && ok "config/gitignore_global satisfies the Pi runtime ignore guard" \
+  || bad "config/gitignore_global did not satisfy the Pi runtime ignore guard"
+
 [ "$f" -eq 0 ] && { echo "ai-doctor-test: PASS"; exit 0; }
 echo "ai-doctor-test: $f case(s) failed" >&2; exit 1
