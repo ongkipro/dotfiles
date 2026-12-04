@@ -219,7 +219,8 @@ in the tracked file's terms or opts out of Pi sync by not using `dotsync`. `ai-m
 MCP servers from `config/ai/mcp-servers.json`: Playwright (`--isolated`,
 `--output-dir /tmp/playwright-mcp`, Pi `description`, and `toolExposure`) and
 the official Astro Docs search (`astro-docs`, pinned `mcp-remote` bridge,
-state in `/tmp/mcp-remote-auth`).
+state in `/tmp/mcp-remote-auth`), and Context7 library docs (`context7`,
+pinned `@upstash/context7-mcp`, keyless).
 
 | Control / Command | Behavior |
 |---|---|

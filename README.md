@@ -31,7 +31,7 @@
 
 - **Thin policy core, native adapters** — one [`CORE.md`](config/ai/CORE.md) (`≤ 8 KB`) renders with six runtime-specific adapters into native contexts (`≤ 10 KB`), keeping every CLI's auth, models, and workflow independent.
 - **Scoped memory & local FTS5 recall** — prompt/path routing stays within a strict `3 files / 12 KB` budget via [`memory-router.json`](config/ai/memory-router.json), backed by cited offline recall (`ai-recall`).
-- **79 single-source skills & 4 global MCP servers** — authored once in [`skills/local/`](skills/local) and [`mcp-servers.json`](config/ai/mcp-servers.json), reconciled across all installed CLIs via `skill-update` and `ai-mcp-sync`.
+- **79 single-source skills & 5 global MCP servers** — authored once in [`skills/local/`](skills/local) and [`mcp-servers.json`](config/ai/mcp-servers.json), reconciled across all installed CLIs via `skill-update` and `ai-mcp-sync`.
 - **Fail-closed safety & cryptographic rule locks** — Git safety hooks (`git-guard.sh`), isolated `0600` credentials (`secrets-env`), and Ed25519-signed owner rules (`ai-rule-lock`).
 - **Zero-sudo portable terminal stack** — one tracked [`config/mise-config.toml`](config/mise-config.toml) pins Node `24.22.3`, Helix, `tmux` (DECSET 2026 sync), Starship, Lazygit, Ripgrep, and 67 custom CLIs (`82` self-test suites).
 
@@ -199,7 +199,7 @@ ai-doctor --self-test           # full offline regression suite (matches GitHub 
 ## Reference and Troubleshooting
 
 <details>
-<summary><strong>76 Owned Skills (12 Domains) & 4 Global MCP Servers</strong></summary>
+<summary><strong>76 Owned Skills (12 Domains) & 5 Global MCP Servers</strong></summary>
 
 | Domain | Count | Representative Skills |
 |---|---:|---|
@@ -218,7 +218,7 @@ ai-doctor --self-test           # full offline regression suite (matches GitHub 
 
 Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · Skill CLIs: `skill-list`, `skill-open`, `skill-new`, `skill-check`, `skill-update`, `skill-remove`, `skill-map`, `skill-upstream`.
 
-**Global MCP Servers ([`config/ai/mcp-servers.json`](config/ai/mcp-servers.json)):** `playwright` (headless Chrome QA, unsafe eval hidden) · `astro-docs` (official docs search) · `ai-memory` (`memory_route`, `memory_recall`) · `dottask` (task DAG & IDR ledger via `secrets-env`).
+**Global MCP Servers ([`config/ai/mcp-servers.json`](config/ai/mcp-servers.json)):** `playwright` (headless Chrome QA, unsafe eval hidden) · `astro-docs` (official docs search) · `context7` (versioned library docs, keyless) · `ai-memory` (`memory_route`, `memory_recall`) · `dottask` (task DAG & IDR ledger via `secrets-env`).
 
 </details>
 

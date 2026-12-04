@@ -35,6 +35,16 @@
       },
       "description": "Official Astro docs search (search_astro_docs), remote server via a pinned stdio bridge; no credentials"
     },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "--prefix",
+        "/tmp",
+        "-y",
+        "@upstash/context7-mcp@4.9.4"
+      ],
+      "description": "Up-to-date library/framework docs (resolve-library-id, query-docs) via Upstash Context7; keyless free tier, optional CONTEXT7_API_KEY for higher limits"
+    },
     "ai-memory": {
       "command": "ai-memory-mcp",
       "args": [],
