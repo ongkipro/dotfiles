@@ -1,7 +1,7 @@
 # Mengantar Public API — endpoint notes
 
 Read from `https://api-public.mengantar.com/docs/` and the sandbox host on
-2026-11-11 (sandbox notes are hidden on the production hosts). Re-read the docs
+2026-11-11, re-synced with docs 2.0.7 on 2026-12-04 (sandbox notes are hidden on the production hosts). Re-read the docs
 before coding; they win over this file. All paths are under
 `{BASE_URL}/api/public/{API_KEY}` unless marked otherwise.
 
@@ -55,9 +55,19 @@ SPX Drop Off is enabled for the account), `orders[]` with
 `quantity`, `parcelContent`, optional `customProducts[]` (JNE, SiCepat, Sap, JNT; totals
 must match weight and quantity), `cargo`, `isDangerousGoods` (JSON boolean),
 `dropShipper {id,name,phone}` (saved master, exact match; whole batch rejected on
-mismatch), `assignee` (user `_id` from `GET /my-users`; the parameter table shows it at
-the top level, the examples and `GET /order` put it on each order: send it per order and
-verify in sandbox).
+mismatch), `assignee` (user `_id` from `GET /my-users`, per order; any other value → 400; a
+top-level `assignee` is ignored). Since 2.0.7 the top level accepts only `courier`,
+`pickup`, `orders` and `draft` (`true` saves a draft batch: no order, no tracking
+number); any other top-level field → `400 Unknown fields in request`. `weight`,
+`quantity`, `COD`, `goodsValue` must be numbers (or digit-only text), not negative,
+`quantity` ≥ 1; `cargo` must be `false`/absent outside JNE/SiCepat/Sap/iDexpress;
+`pickup.time_id` must be the account's own (`400 pickup.time_id is invalid`).
+
+**No order created → HTTP 400** (`success:false`, no `batch`/`batch_id`, every
+`ordersClosedDestination[]` entry carries a `message`), e.g. `No order was created: the
+courier cannot ship any of the orders to their destination`, or the Double Coverage Area
+restriction. Before 2.0.7 this was 200 with an empty `data`. The text is English: map it
+to your own user-facing copy.
 
 Idempotency: header `idempotencyKey` (read from the header only, ignored on a
 `validate` request); codes and retry rules in SKILL.md rule 3. A replay returns the
@@ -68,26 +78,27 @@ Deleting a batch does not release the key: resend with a new key.
 | Endpoint | Notes |
 |---|---|
 | `POST /order/pay-unpaid` | `courier`, `batch_id`; returns count and `cnote_no[]`. |
-| `GET /order` | `size` ≤ 100, `page` ≤ 100, then `cursor` (`nextCursor`). page × size ≤ 1,500 without `courier`, and also with `courier` when `dateRange` reaches archived orders (> ~6 months); `cursor` has no ceiling. `tracking_id` / `order_id` returns one order with `history[]` (`DD-MM-YYYY HH:mm`, Asia/Jakarta) and searches the archive. Default window ≈ last 6 months unless `dateRange`. |
-| `DELETE /order` | Only while `active`, `error`, `PENDING PICKUP`, `PICKUP FAILED`, `PICKUP_FAILED_API`. AnterAja only after 5 minutes. Other couriers forward to the courier, which may refuse. |
+| `GET /order` | `keyword` is plain text (not a regex) since 2.0.7. `dateRange` counts whole WIB days; send plain dates (`2026-11-12`): a `Z` datetime is read on the WIB calendar (`…T23:59:59.999Z` = next day). `size` ≤ 100, `page` ≤ 100, then `cursor` (`nextCursor`). page × size ≤ 1,500 without `courier`, and also with `courier` when `dateRange` reaches archived orders (> ~6 months); `cursor` has no ceiling. `tracking_id` / `order_id` returns one order with `history[]` (`DD-MM-YYYY HH:mm`, Asia/Jakarta) and searches the archive. Default window ≈ last 6 months unless `dateRange`. |
+| `DELETE /order` | Only while `active`, `error`, `PENDING PICKUP`, `PICKUP FAILED`, `PICKUP_FAILED_API`, plus `CANCELED`/`CANCELLED` orders the courier canceled before pickup (deleted on Mengantar's side, refunded once; same rule for `DELETE /batch`). AnterAja only after 5 minutes. Other couriers forward to the courier, which may refuse. |
 | `GET /batch`, `DELETE /batch` | Batch list (`orderData[]`): `page` ≤ 100, `size` ≤ 100, no cursor; without `courier` the size is split across couriers. Delete reports `deletedCount`/`unDeletedCount`. |
 | `POST /order/simulation` (sandbox only) | Set one own order to `ON DELIVERY`, `DELIVERED` or `RTS` (`orderId` or `trackingId`; `statusCategory` or `status`). Fires one webhook. 404 in production; 409 deleted order; 422 with `supportedValues` for a bad target. `ON DELIVERY` is stored per courier (e.g. SiCepat category `DELIVERY COURIER`). Ninja unsupported. |
-| `GET /invoices` | Balance and invoices, cursor pagination. |
+| `GET /invoices` | Balance and invoices, cursor pagination. Some invoices carry `paymentSettings` (bank name, holder, masked account number): keep it server-side. |
 | `GET /getReceiverScoreByNumberUser?search=` | Production: whitelisted (403 otherwise), daily allowance by order volume (429). Sandbox: open, deterministic sample data (number ending in `0` → no-valid-courier shape). One number per request (422 otherwise). `summary.average_score` may carry a `≈` prefix. |
 | `POST/GET /dropshippers` | Saved dropshipper master; needs `createOrder` permission and the feature enabled; search `perPage` ≤ 100 (default 20). |
 
-## Labels (beta, asynchronous)
+## Labels (asynchronous)
 
 `POST /label-generation` (`orderId`, `courier`, `format`) → `202` with
 `labelGenerationId`, never a URL. `GET /label-generation/{id}` → `PENDING`,
 `PROCESSING`, `COMPLETED` (signed URL, 15 min per poll), `FAILED` (`errorMessage`).
 `FAILED` still answers HTTP 200. Formats `normal-1/2/4/6`, `thermal-10x10/10x15/8x6`;
-`thermal-new-10x10` and `thermal-new-10x15` only for J&T or SPX. Needs the `labelGeneration` permission. 8 Print actions per minute per parent
+`thermal-new-10x10` and `thermal-new-10x15` only for J&T or SPX. No longer beta or whitelisted
+(2.0.7): an active key from an allowed IP is enough. 8 Print actions per minute per parent
 account, shared with Seller Web.
 
 ## Webhook
 
-Set in Settings → Account → Integrasi Public API (HTTPS, public host, ≤ 512 chars).
+Set in Pengaturan → Integrasi, **Webhook** tab (HTTPS, public host, ≤ 512 chars).
 Production webhooks are enabled per account during the staged rollout; sandbox has
 them for everyone. Body: `cnote_no`, `order_id`, `courier`, `status_category`.
 Headers `x-timestamp` (ms), `x-signature`, and `x-environment: sandbox` on sandbox only

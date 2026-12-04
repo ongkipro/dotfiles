@@ -46,7 +46,7 @@ often (new couriers, discontinued couriers, new headers):
   `~/.config/ai-local/mengantar/partner-discount-terms.md` only — rules in
   [references/partner-api.md](references/partner-api.md) § Partner discount split.
 
-This skill summarizes the docs as read on **2026-11-11** (re-checked against the live docs on 2026-11-14: no contract change). When the docs and this
+This skill summarizes the docs as read on **2026-11-11**, re-synced with docs **2.0.7** on 2026-12-04. When the docs and this
 file disagree, the docs win; fix this file. Endpoint detail:
 [references/public-api.md](references/public-api.md).
 
@@ -100,7 +100,9 @@ file disagree, the docs win; fix this file. Endpoint detail:
    90 minutes ahead**). SPX validates the slot against its own live schedule. Pos
    Indonesia scheduled pickup needs `pinpointData` on the pickup address.
 4. Create: `POST /order` with `idempotencyKey`; store the full envelope (`data[]`,
-   `batch_id`, `errors[]`, `ordersClosedDestination`).
+   `batch_id`, `errors[]`, `ordersClosedDestination`). Since 2.0.7, a request where no
+   order can be created answers **HTTP 400** with no batch (English `message`); the top
+   level accepts only `courier`, `pickup`, `orders`, `draft`.
 5. Track: webhook plus `GET /order` (cursor pagination; `tracking_id`/`order_id`
    lookups return `history`). In sandbox drive statuses with `POST /order/simulation`.
 6. Labels: `POST /label-generation` (one order per request, 8 Print actions per
