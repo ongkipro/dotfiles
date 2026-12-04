@@ -9,7 +9,10 @@ finished. This prints that, and nothing it cannot read.
 
 It asks the evidence, never the agent. Read-only.
 
-Usage: resume-brief [REPO]
+Usage: resume-brief [--json] [REPO]
+
+--json prints the same derivation as one document (schemaVersion 1) for
+programs such as ai-deliver; exit 2 when the ledger cannot be verified.
 """
 import json
 import pathlib
@@ -140,54 +143,8 @@ def latest_evidence(records):
     return [record for stamp, record in dated if stamp is None or stamp == newest]
 
 
-def main():
-    repo = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".").resolve()
-    top = git(repo, "rev-parse", "--show-toplevel")
-    if not top:
-        print(f"resume-brief: {repo} is not a git repository", file=sys.stderr)
-        return 2
-    repo = pathlib.Path(top).resolve()
-    delivery = repo / ".delivery"
-
-    print(f"RESUME BRIEF — {repo.name}")
-    print(f"HEAD: {git(repo, 'log', '--oneline', '-1') or '(no commits)'}")
-    focus_tool = pathlib.Path(__file__).resolve().with_name('focus')
-    if focus_tool.is_file():
-        try:
-            focus = runpy.run_path(str(focus_tool))
-            for claim in focus['registry'](str(repo)):
-                print(f"Focus [{claim['session']}]: {claim['intent']}")
-                print(f"  surface: {', '.join(claim['allowedPaths'])}")
-                print(f"  preserve: {'; '.join(claim['preserve']) or '(use repository contracts)'}")
-        except (OSError, ValueError, KeyError, TypeError) as exc:
-            print(f'Focus: UNVERIFIED — {exc}', file=sys.stderr)
-            return 2
-    # Porcelain v1 is "XY<space>PATH", but a staged rename and an unmerged entry
-    # both shift what follows; lstrip after the two status columns handles every
-    # form. The ledger writes .delivery/ itself, so it is never the user's work.
-    dirty = [l for l in git(repo, "status", "--porcelain").splitlines()
-             if l and not l[2:].lstrip().startswith(".delivery/")]
-    print(f"Worktree: {'clean' if not dirty else f'{len(dirty)} path(s) dirty'}")
-    for line in dirty[:8]:
-        print(f"  {line}")
-
-    if not delivery.is_dir():
-        print("\nNo delivery ledger in this repository; resume authority is Git state only.")
-        return 0
-
-    # Reuse the canonical verifier before trusting any completion or projection.
-    # Invalid evidence must not be turned into a fresh-session all-clear.
-    try:
-        ledger = runpy.run_path(str(pathlib.Path(__file__).resolve().with_name("delivery-ledger")))
-        current, problems = ledger["inspect"](repo)
-    except (OSError, ValueError, TypeError, AttributeError) as exc:
-        current, problems = None, [str(exc)]
-    if problems or current is None:
-        print("\nLedger: UNVERIFIED — completion claims cannot be resumed.")
-        for problem in problems[:8]:
-            print(f"  {problem}")
-        return 2
-
+def ledger_index(delivery):
+    """Verified run files, finished results, and (task, requirement, result, run, time) rows."""
     # Latest outcome per task, taken from evidence rather than from any claim.
     run_index, run_files = [], sorted((delivery / "runs").glob("RUN-*.jsonl")) if (delivery / "runs").is_dir() else []
     finished_records = []
@@ -204,52 +161,14 @@ def main():
             run_index.append((start["task"], start.get("requirement"),
                               fin.get("result") if fin else "OPEN", f.stem, (fin or start).get("time")))
 
-    active = current.get("activeRun")
-    if active:
-        run_id = active.get("runId") if isinstance(active, dict) else active
-        active_path = delivery / "runs" / f"{run_id}.jsonl"
-        if active_path not in run_files:
-            print("\nLedger: UNVERIFIED — active run is outside verified evidence.")
-            return 2
-        ev = events(active_path)
-        start = next((e for e in ev if e.get("type") == "run_started"), {})
-        print(f"\nActive run: {run_id}")
-        print(f"  task {start.get('task', '?')} / {start.get('requirement', '?')} "
-              f"/ risk {start.get('risk', '?')}")
-        allowed = (start.get("boundary") or {}).get("allowedPaths") or []
-        print(f"  declared surface: {', '.join(allowed) or '(none)'}")
-        checks = [e for e in ev if e.get("type") == "verification"]
-        if checks:
-            print("  checks recorded:")
-            for c in checks:
-                how = "executed" if c.get("executed") else "asserted"
-                print(f"    {c.get('status')}  {c.get('check')}  ({how})")
-        else:
-            print("  checks recorded: none — nothing yet justifies a PASS")
-        bc = [e for e in ev if e.get("type") == "boundary_check"]
-        if bc:
-            last = bc[-1]
-            print(f"  last boundary: {last.get('result', '?')} "
-                  f"effectiveRisk={last.get('effectiveRisk', '?')}")
-            for item in (last.get("failures") or [])[:4]:
-                print(f"    - {item}")
-        else:
-            print("  last boundary: never checked")
-        print("  to finish: record any missing check, run check-boundary, "
-              "then finish (review first if REVIEW_REQUIRED)")
-    else:
-        latest = latest_evidence(finished_records)
-        if len(latest) > 1:
-            print(f"\nNo active run. Last: order unresolved for {len(latest)} verified completed runs (equal or missing timestamps).")
-        elif latest:
-            result, run_id, finished_at = latest[0]
-            print(f"\nNo active run. Last: {run_id} -> {result} at {finished_at or '?'}")
-        else:
-            print("\nNo active run. No completed run evidence.")
-        note = (current.get("lastCheckpoint") or {}).get("note")
-        if note:
-            print(f"  checkpoint: {note.split('. ')[0][:160]}")
+    return run_files, finished_records, run_index
 
+
+def task_queue(repo, run_index):
+    """Derive every live task's state from TASKS.md, the archive, and ledger rows.
+
+    The text brief and `--json` both read this, so they cannot disagree.
+    """
     # A task the archive has already retired will never reach PASS, and listing
     # it as a resume candidate is worse than listing nothing: TASK-023 was
     # superseded on 2026-08-24 and still appeared here on 2026-09-01, which is
@@ -301,7 +220,7 @@ def main():
     live_records = {m.group(1) for m in
                     re.finditer(r"(?m)^(?:#{2,4}\s+|-\s+\*\*)(TASK-[0-9]+)\s*[:/(—-]", live)}
 
-    outcomes, discounted, matched_runs = {}, {}, {}
+    outcomes, discounted, matched_runs, ambiguous = {}, {}, {}, []
     for task, req, result, stem, timestamp in run_index:
         known = declared_req.get(task)
         if known and req not in known:
@@ -318,7 +237,7 @@ def main():
         outcomes[task] = (next(iter(results)) if len(results) == 1 else "UNVERIFIED",
                           ", ".join(record[1] for record in latest))
         if len(results) > 1:
-            print(f"\n{task}: UNVERIFIED — latest run order unresolved (equal or missing timestamps).")
+            ambiguous.append(task)
 
     def mentions(text, task):
         # Right-bounded so TASK-02 stops matching TASK-023 — a substring test
@@ -388,6 +307,188 @@ def main():
                 unmet.append(d)
         if unmet:
             blocked_by[t] = unmet
+    return {"live": live, "live_graph": live_graph, "accepted": accepted,
+            "outcomes": outcomes, "discounted": discounted, "retired": retired,
+            "unfinished": unfinished, "blocked_by": blocked_by,
+            "superseded_dep": superseded_dep, "ambiguous": ambiguous}
+
+
+def contract_fields(repo):
+    """Contract fields per `###` task, read by ai-policy-lint's parser (one parser, not three)."""
+    lint = runpy.run_path(str(pathlib.Path(__file__).resolve().with_name("ai-policy-lint")))
+    tasks_md = repo / "TASKS.md"
+    text = tasks_md.read_text() if tasks_md.is_file() else ""
+    tasks, unbalanced = lint["parse_task_contracts"](text)
+    if unbalanced is not None:
+        raise ValueError(f"TASKS.md:{unbalanced}: unclosed code fence")
+    return {task_id: fields for task_id, _, fields in tasks}
+
+
+def brief_json(repo):
+    """The same derivation as the text brief, as one machine-readable document.
+
+    Fails closed: unverifiable ledger evidence yields no task states at all,
+    because a consumer acting on them would act on claims nobody can check.
+    """
+    out = {"schemaVersion": 1, "repo": str(repo), "head": git(repo, "rev-parse", "HEAD") or None,
+           "ledger": {"present": False, "verified": None, "problems": [], "activeRun": None},
+           "tasks": [], "discounted": {}, "retired": [], "anomalies": []}
+    delivery = repo / ".delivery"
+    run_index = []
+    if delivery.is_dir():
+        out["ledger"]["present"] = True
+        try:
+            ledger = runpy.run_path(str(pathlib.Path(__file__).resolve().with_name("delivery-ledger")))
+            current, problems = ledger["inspect"](repo)
+        except (OSError, ValueError, TypeError, AttributeError) as exc:
+            current, problems = None, [str(exc)]
+        if problems or current is None:
+            out["ledger"].update(verified=False, problems=problems or ["ledger state unreadable"])
+            return out, 2
+        out["ledger"]["verified"] = True
+        out["ledger"]["activeRun"] = current.get("activeRun")
+        _, _, run_index = ledger_index(delivery)
+    q = task_queue(repo, run_index)
+    parse_task_graph(q["live"], out["anomalies"])
+    fields = contract_fields(repo)
+    titles = {m.group(1): m.group(2).strip() for m in re.finditer(
+        r"(?m)^#{2,4}\s+(" + TASK_ID + r")(?![0-9])\s*:?\s*(.*)$", q["live"])}
+    for task in sorted(q["accepted"]):
+        result, runs = q["outcomes"].get(task, (None, ""))
+        if task in q["unfinished"]:
+            state = "WAITING" if task in q["blocked_by"] else "READY"
+        else:
+            state = "PASS" if result == "PASS" else "RETIRED"
+        if task in q["ambiguous"]:
+            state = "UNVERIFIED"
+        out["tasks"].append({
+            "id": task, "title": titles.get(task, ""), "state": state,
+            "latestResult": result, "latestRuns": [r for r in runs.split(", ") if r],
+            "dependsOn": q["live_graph"].get(task, []),
+            "blockedBy": q["blocked_by"].get(task, []),
+            "supersededDependencies": q["superseded_dep"].get(task, []),
+            "fields": fields.get(task, {})})
+    out["discounted"] = {t: [{"run": s, "requirement": r, "declared": k} for s, r, k in rows]
+                         for t, rows in sorted(q["discounted"].items())}
+    out["retired"] = sorted(q["retired"])
+    return out, 0
+
+
+def main():
+    args = sys.argv[1:]
+    as_json = "--json" in args
+    args = [a for a in args if a != "--json"]
+    repo = pathlib.Path(args[0] if args else ".").resolve()
+    if as_json:
+        top = git(repo, "rev-parse", "--show-toplevel")
+        if not top:
+            print(json.dumps({"schemaVersion": 1, "error": f"{repo} is not a git repository"}))
+            return 2
+        try:
+            data, code = brief_json(pathlib.Path(top).resolve())
+        except (OSError, ValueError, KeyError) as exc:
+            print(json.dumps({"schemaVersion": 1, "error": str(exc)}))
+            return 2
+        print(json.dumps(data, indent=2, sort_keys=True))
+        return code
+    top = git(repo, "rev-parse", "--show-toplevel")
+    if not top:
+        print(f"resume-brief: {repo} is not a git repository", file=sys.stderr)
+        return 2
+    repo = pathlib.Path(top).resolve()
+    delivery = repo / ".delivery"
+
+    print(f"RESUME BRIEF — {repo.name}")
+    print(f"HEAD: {git(repo, 'log', '--oneline', '-1') or '(no commits)'}")
+    focus_tool = pathlib.Path(__file__).resolve().with_name('focus')
+    if focus_tool.is_file():
+        try:
+            focus = runpy.run_path(str(focus_tool))
+            for claim in focus['registry'](str(repo)):
+                print(f"Focus [{claim['session']}]: {claim['intent']}")
+                print(f"  surface: {', '.join(claim['allowedPaths'])}")
+                print(f"  preserve: {'; '.join(claim['preserve']) or '(use repository contracts)'}")
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            print(f'Focus: UNVERIFIED — {exc}', file=sys.stderr)
+            return 2
+    # Porcelain v1 is "XY<space>PATH", but a staged rename and an unmerged entry
+    # both shift what follows; lstrip after the two status columns handles every
+    # form. The ledger writes .delivery/ itself, so it is never the user's work.
+    dirty = [l for l in git(repo, "status", "--porcelain").splitlines()
+             if l and not l[2:].lstrip().startswith(".delivery/")]
+    print(f"Worktree: {'clean' if not dirty else f'{len(dirty)} path(s) dirty'}")
+    for line in dirty[:8]:
+        print(f"  {line}")
+
+    if not delivery.is_dir():
+        print("\nNo delivery ledger in this repository; resume authority is Git state only.")
+        return 0
+
+    # Reuse the canonical verifier before trusting any completion or projection.
+    # Invalid evidence must not be turned into a fresh-session all-clear.
+    try:
+        ledger = runpy.run_path(str(pathlib.Path(__file__).resolve().with_name("delivery-ledger")))
+        current, problems = ledger["inspect"](repo)
+    except (OSError, ValueError, TypeError, AttributeError) as exc:
+        current, problems = None, [str(exc)]
+    if problems or current is None:
+        print("\nLedger: UNVERIFIED — completion claims cannot be resumed.")
+        for problem in problems[:8]:
+            print(f"  {problem}")
+        return 2
+
+    run_files, finished_records, run_index = ledger_index(delivery)
+    active = current.get("activeRun")
+    if active:
+        run_id = active.get("runId") if isinstance(active, dict) else active
+        active_path = delivery / "runs" / f"{run_id}.jsonl"
+        if active_path not in run_files:
+            print("\nLedger: UNVERIFIED — active run is outside verified evidence.")
+            return 2
+        ev = events(active_path)
+        start = next((e for e in ev if e.get("type") == "run_started"), {})
+        print(f"\nActive run: {run_id}")
+        print(f"  task {start.get('task', '?')} / {start.get('requirement', '?')} "
+              f"/ risk {start.get('risk', '?')}")
+        allowed = (start.get("boundary") or {}).get("allowedPaths") or []
+        print(f"  declared surface: {', '.join(allowed) or '(none)'}")
+        checks = [e for e in ev if e.get("type") == "verification"]
+        if checks:
+            print("  checks recorded:")
+            for c in checks:
+                how = "executed" if c.get("executed") else "asserted"
+                print(f"    {c.get('status')}  {c.get('check')}  ({how})")
+        else:
+            print("  checks recorded: none — nothing yet justifies a PASS")
+        bc = [e for e in ev if e.get("type") == "boundary_check"]
+        if bc:
+            last = bc[-1]
+            print(f"  last boundary: {last.get('result', '?')} "
+                  f"effectiveRisk={last.get('effectiveRisk', '?')}")
+            for item in (last.get("failures") or [])[:4]:
+                print(f"    - {item}")
+        else:
+            print("  last boundary: never checked")
+        print("  to finish: record any missing check, run check-boundary, "
+              "then finish (review first if REVIEW_REQUIRED)")
+    else:
+        latest = latest_evidence(finished_records)
+        if len(latest) > 1:
+            print(f"\nNo active run. Last: order unresolved for {len(latest)} verified completed runs (equal or missing timestamps).")
+        elif latest:
+            result, run_id, finished_at = latest[0]
+            print(f"\nNo active run. Last: {run_id} -> {result} at {finished_at or '?'}")
+        else:
+            print("\nNo active run. No completed run evidence.")
+        note = (current.get("lastCheckpoint") or {}).get("note")
+        if note:
+            print(f"  checkpoint: {note.split('. ')[0][:160]}")
+
+    q = task_queue(repo, run_index)
+    outcomes, discounted, retired = q["outcomes"], q["discounted"], q["retired"]
+    unfinished, blocked_by, superseded_dep = q["unfinished"], q["blocked_by"], q["superseded_dep"]
+    for task in q["ambiguous"]:
+        print(f"\n{task}: UNVERIFIED — latest run order unresolved (equal or missing timestamps).")
     if unfinished:
         print("\nTasks not finished: no run yet, or evidence not ending in PASS:")
         for t in unfinished:

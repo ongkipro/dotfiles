@@ -44,6 +44,7 @@ Each line answers one question with the page that owns it.
 - [See what is queued or next](../TASKS.md): the sole executable task queue and its contracts.
 - [Know the current state](../STATUS.md): status authority; memory never overrides it.
 - [Start, scope, or finish a task run](../docs/task-change-boundary.md): ledger boundary contract enforced by [`delivery-ledger`](../bin/delivery-ledger).
+- [Run an authorized objective to verified completion](../docs/ai-deliver.md): [`ai-deliver`](../bin/ai-deliver) works the accepted task graph unattended; the ledger still decides PASS.
 - [Rate the risk of a diff](../bin/diff-risk): R0 to R4 tiers that decide review depth.
 - [Keep the owner's locked rules on every device](../bin/ai-rule-lock): restore, check, or re-sign with the password.
 - [Run every policy check before a commit](../bin/ai-policy-lint): policy, routing, skills, memory, templates, and this map.
@@ -117,11 +118,11 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Project memory | [`config/ai/project-memory/`](../config/ai/project-memory/) | 86 | [`MEMORY.md`](../config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](../config/ai/project-memory-kelola/) | 17 | [`MEMORY.md`](../config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](../skills/local/) | 76 | linked from this page |
-| Commands | [`bin/`](../bin/) | 67 | linked from this page |
-| Command tests | [`bin/`](../bin/) | 81 | linked from this page |
+| Commands | [`bin/`](../bin/) | 68 | linked from this page |
+| Command tests | [`bin/`](../bin/) | 82 | linked from this page |
 | Device profiles | [`devices/`](../devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](../config/templates/) | 10 | linked from this page |
-| Top-level docs | [`docs/`](../docs/) | 20 | linked from this page |
+| Top-level docs | [`docs/`](../docs/) | 21 | linked from this page |
 | AI control files | [`config/ai/`](../config/ai/) | 33 | linked from this page |
 | Runtime references | [`config/omp/`](../config/omp/) | 29 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](../skills/agents-bin/) | 7 | linked from this page |
@@ -131,7 +132,7 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Research records | [`docs/research/`](../docs/research/) | 6 | linked from this page |
 | Environment and bootstrap | [`config/`](../config/) | 43 | linked from this page |
 | Device reports | [`docs/device-reports/`](../docs/device-reports/) | 21 | count only |
-| Archived task records | [`docs/archive/`](../docs/archive/) | 72 | count only |
+| Archived task records | [`docs/archive/`](../docs/archive/) | 73 | count only |
 
 <!-- system-map:inventory:end -->
 
@@ -442,7 +443,8 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`release-manifest`](../bin/release-manifest) (+ [`test`](../bin/release-manifest-test)): Validates the repository-local `RELEASE.md` (exit 0 valid, 1 invalid, 2 missing evidence).
 - [`rollback-check`](../bin/rollback-check) (+ [`test`](../bin/rollback-check-test)): Verifies safety of rollbacks and rollback scripts.
 - [`migration-risk`](../bin/migration-risk) (+ [`test`](../bin/migration-risk-test)): Audits database migration scripts for destructive operations.
-- [`resume-brief`](../bin/resume-brief) (+ [`test`](../bin/resume-brief-test)): Answers "where am I?" from repository state alone when resuming work.
+- [`resume-brief`](../bin/resume-brief) (+ [`test`](../bin/resume-brief-test)): Answers "where am I?" from repository state alone when resuming work; `--json` gives the same task states to programs.
+- [`ai-deliver`](../bin/ai-deliver) (+ [`test`](../bin/ai-deliver-test)): Persistent objective supervisor: runs bound tasks through one worker at a time, retries, recovers crashed or timed-out workers, and completes only on ledger PASS plus integration.
 - [`delivery-benchmark`](../bin/delivery-benchmark) (+ [`test`](../bin/delivery-benchmark-test)): Evidence-driven delivery telemetry and advisory routing comparisons.
 - [`delivery-skill-usage`](../bin/delivery-skill-usage) (+ [`test`](../bin/delivery-skill-usage-test)): Immutable skill-attribution evidence for finished delivery runs.
 - [`inspect-project`](../bin/inspect-project) (+ [`test`](../bin/inspect-project-test)): Read-only snapshot of the current directory: Git state, project files, and toolchain.
@@ -529,6 +531,7 @@ Managed by `bin/device-register`, documenting exact hardware and OS specs:
 - [`DOTFILES_AI_ENGINEERING_CONTROL_PLANE.md`](../docs/DOTFILES_AI_ENGINEERING_CONTROL_PLANE.md): Architecture blueprint for multi-provider routing and token economics.
 - [`DOTFILES_AI_ENGINEERING_MASTER_BLUEPRINT.md`](../docs/DOTFILES_AI_ENGINEERING_MASTER_BLUEPRINT.md): Unified audit specification and operational roadmap.
 - [`task-change-boundary.md`](../docs/task-change-boundary.md): Rules governing task scope, file modifications, and risk boundaries.
+- [`ai-deliver.md`](../docs/ai-deliver.md): Persistent objective execution: authority split, lifecycle, recovery, and limits.
 - [`ai-memory-sync.md`](../docs/ai-memory-sync.md): Multi-device memory synchronization protocol.
 - [`project-init.md`](../docs/project-init.md): Standard repository initialization contract.
 - [`repo-visibility.md`](../docs/repo-visibility.md): Public vs private repository security protocol.

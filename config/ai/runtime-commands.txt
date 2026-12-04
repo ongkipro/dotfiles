@@ -1,5 +1,7 @@
 # Canonical commands linked into ~/.local/bin by every supported installer.
 # Keep one command per line. Entries must exist as executable files under bin/.
+ai-deliver
+ai-deliver-test
 ai-doctor
 ai-doctor-test
 ai-hooks-install

@@ -686,6 +686,56 @@ PYORDER
 then say ok "verified timestamps order repeated runs; ambiguous outcomes stay UNVERIFIED"
 else say FAIL "run chronology or ambiguous completion regressed"; fails=$((fails + 1)); fi
 
+# --json is the same derivation as the text (TASK-217): ai-deliver reads it, so
+# a state the text calls READY must not be WAITING here, contract fields come
+# from the lint's parser, and unverifiable evidence yields no states at all.
+J="$TMP/json"; mkdir -p "$J" && git -C "$J" init -q && status_ready "$J"
+cat > "$J/TASKS.md" <<'EOF'
+### TASK-801: done first
+- **Requirement:** REQ-J1
+- **Risk Level:** R1
+- **Allowed Paths:** `a.txt`
+
+### TASK-802: needs the first
+- **Requirement:** REQ-J2
+- **Risk Level:** R1
+- **Allowed Paths:** `b.txt`, `c/**`
+- **Depends On:** TASK-801
+
+### TASK-803: needs the second
+- **Requirement:** REQ-J3
+- **Risk Level:** R2
+- **Depends On:** TASK-802
+EOF
+git -C "$J" add -A && git -C "$J" -c user.email=t@t -c user.name=t commit -qm init
+"$DL" --repo "$J" init >/dev/null
+"$DL" --repo "$J" start --task TASK-801 --requirement REQ-J1 --risk R0 >/dev/null
+"$DL" --repo "$J" record --check smoke --command true >/dev/null
+"$DL" --repo "$J" finish --result PASS >/dev/null
+BRIEF="$("$RB" "$J" 2>&1)"
+if "$RB" --json "$J" > "$TMP/j.json" && python3 - "$TMP/j.json" "$BRIEF" <<'PYJSON'
+import json, sys
+d = json.load(open(sys.argv[1])); text = sys.argv[2]
+s = {t['id']: t for t in d['tasks']}
+assert d['ledger']['verified'] is True and d['ledger']['activeRun'] is None, d['ledger']
+assert s['TASK-801']['state'] == 'PASS' and 'TASK-801' not in text.split('Tasks not finished')[-1], s['TASK-801']
+assert s['TASK-802']['state'] == 'READY' and s['TASK-802']['dependsOn'] == ['TASK-801'], s['TASK-802']
+assert s['TASK-803']['state'] == 'WAITING' and s['TASK-803']['blockedBy'] == ['TASK-802 (no ledger run)'], s['TASK-803']
+for tid in ('TASK-802', 'TASK-803'):
+    line = next(l for l in text.splitlines() if l.strip().startswith(tid))
+    assert s[tid]['state'] == line.split()[1].upper(), (tid, line)
+assert s['TASK-802']['fields']['Allowed Paths'] == '`b.txt`, `c/**`', s['TASK-802']['fields']
+assert s['TASK-802']['title'] == 'needs the first'
+PYJSON
+then say ok "--json states, edges and contract fields agree with the text brief"
+else say FAIL "--json disagrees with the text brief or lost contract fields"; fails=$((fails + 1)); fi
+run="$(ls "$J"/.delivery/runs/*.jsonl | head -1)"
+printf '{"type":"verification","forged":true}\n' >> "$run"
+"$RB" --json "$J" > "$TMP/j2.json"; code=$?
+if [ "$code" = 2 ] && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));assert d['ledger']['verified'] is False and d['tasks']==[]" "$TMP/j2.json"; then
+  say ok "--json fails closed on tampered evidence (exit 2, no task states)"
+else say FAIL "--json trusted tampered evidence (exit $code)"; fails=$((fails + 1)); fi
+
 # Not a repository at all: exit 2, not a confident wrong answer.
 mkdir -p "$TMP/nogit"; "$RB" "$TMP/nogit" >/dev/null 2>&1; code=$?
 [ "$code" = 2 ] && say ok "a non-repository exits 2" \

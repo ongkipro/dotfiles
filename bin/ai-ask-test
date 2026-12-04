@@ -86,5 +86,12 @@ OUT="$(ask codex --cwd "$R" --dry-run -- secret prompt text)"
 grep -q 'codex exec -s read-only' <<<"$OUT" && ! grep -q 'secret prompt text' <<<"$OUT" \
   && ok "--dry-run shows the command without the prompt" || bad "dry-run output wrong"
 
+OUT="$(ask claude --cwd "$R" --json --dry-run -- secret prompt text)"
+grep -q 'claude -p --permission-mode plan --output-format json <prompt' <<<"$OUT" && ! grep -q 'secret prompt text' <<<"$OUT" \
+  && ok "--json adds claude's JSON output and keeps the prompt hidden" || bad "claude --json command wrong: $OUT"
+OUT="$(ask codex --cwd "$R" --json --dry-run -- x)"
+grep -q 'codex exec -s read-only -C .* --json <prompt' <<<"$OUT" && ok "--json adds codex's JSON events" || bad "codex --json command wrong: $OUT"
+ask pi --json --dry-run -- x >/dev/null 2>&1; [ $? -eq 2 ] && ok "--json is refused for runtimes without it" || bad "pi --json accepted"
+
 [ "$fails" -eq 0 ] && { echo "ai-ask-test: PASS"; exit 0; }
 echo "ai-ask-test: $fails failed"; exit 1

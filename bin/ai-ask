@@ -18,6 +18,8 @@
 #   --timeout SEC    hard limit (default 600)
 #   --write          allow edits — only claude/codex, and only inside a linked
 #                    git worktree (never the main checkout)
+#   --json           machine-readable output for cost/usage telemetry — only
+#                    claude (--output-format json) and codex (--json events)
 #   --dry-run        print the command instead of running it
 # Exit: the CLI's own status; 124 on timeout; 2 on usage errors.
 set -euo pipefail
@@ -26,13 +28,14 @@ die() { printf 'ai-ask: %s\n' "$*" >&2; exit 2; }
 [ "$#" -ge 1 ] || die "usage: ai-ask RUNTIME [options] -- PROMPT (see header)"
 case "$1" in -h|--help) sed -n '2,22p' "$0"; exit 0 ;; esac
 runtime="$1"; shift
-cwd="$PWD" timeout_s=600 write=0 dry=0 prompt="" attach=()
+cwd="$PWD" timeout_s=600 write=0 dry=0 json=0 prompt="" attach=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --cwd) [ "$#" -ge 2 ] || die "--cwd needs a value"; cwd="$2"; shift 2 ;;
     --attach) [ "$#" -ge 2 ] || die "--attach needs a value"; attach+=("$2"); shift 2 ;;
     --timeout) [ "$#" -ge 2 ] || die "--timeout needs a value"; timeout_s="$2"; shift 2 ;;
     --write) write=1; shift ;;
+    --json) json=1; shift ;;
     --dry-run) dry=1; shift ;;
     --) shift; prompt="$*"; break ;;
     *) die "unknown option: $1 (put the prompt after --)" ;;
@@ -66,6 +69,10 @@ if [ "$write" -eq 1 ]; then
   [ "$git_dir" != "$common" ] || die "--write refuses the main checkout; create a linked worktree (git worktree add)"
 fi
 
+if [ "$json" -eq 1 ]; then
+  case "$runtime" in claude|codex) ;; *) die "--json is supported only for claude and codex" ;; esac
+fi
+
 case "$runtime" in
   claude) cmd=(claude -p --permission-mode "$([ "$write" -eq 1 ] && echo acceptEdits || echo plan)" "$prompt") ;;
   codex)  cmd=(codex exec -s "$([ "$write" -eq 1 ] && echo workspace-write || echo read-only)" -C "$cwd" "$prompt") ;;
@@ -79,6 +86,13 @@ case "$runtime" in
   omp)    cmd=(omp -p --no-tools "$prompt") ;;
   *) die "unknown runtime: $runtime (claude|codex|agy|pi|omp)" ;;
 esac
+# The prompt stays last: --dry-run hides it by position.
+if [ "$json" -eq 1 ]; then
+  case "$runtime" in
+    claude) cmd=("${cmd[@]:0:${#cmd[@]}-1}" --output-format json "${cmd[@]: -1}") ;;
+    codex)  cmd=("${cmd[@]:0:${#cmd[@]}-1}" --json "${cmd[@]: -1}") ;;
+  esac
+fi
 command -v "${cmd[0]}" >/dev/null 2>&1 || die "${cmd[0]} is not installed on this device"
 
 if [ "$dry" -eq 1 ]; then

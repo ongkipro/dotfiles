@@ -1,0 +1,684 @@
+#!/usr/bin/env python3
+"""ai-deliver-test — fault injection for the objective supervisor (TASK-218).
+
+Every case runs real `ai-deliver`, real `delivery-ledger` and real
+`resume-brief` against a disposable repository and linked worktree. Only the
+worker is fake: a script that does exactly what a scenario says — finish, lie,
+crash, hang, stop early, hit a rate limit, touch a protected file — so each
+recovery path is exercised deterministically, without a model.
+"""
+import json
+import os
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+ROOT = Path(os.environ.get("DOTFILES_DIR") or Path(__file__).resolve().parent.parent)
+AD = str(ROOT / "bin" / "ai-deliver")
+DL = str(ROOT / "bin" / "delivery-ledger")
+RB = str(ROOT / "bin" / "resume-brief")
+TMP = Path(tempfile.mkdtemp(prefix="ai-deliver-test."))
+FAILS = []
+
+FAKE_WORKER = r'''#!/usr/bin/env python3
+import json, os, signal, sys, time
+from pathlib import Path
+task, nonce = os.environ["AI_DELIVER_TASK"], os.environ["AI_DELIVER_NONCE"]
+d = Path(os.environ["FAKE_DIR"])
+scenario = json.loads(Path(os.environ["FAKE_SCENARIO"]).read_text()).get(task, [[["done"]]])
+counter = d / f"{task}.count"
+n = int(counter.read_text()) if counter.exists() else 0
+counter.write_text(str(n + 1))
+with open(d / "invocations.log", "a") as f:
+    f.write(f"{task} {n + 1} {os.getpid()}\n")
+for step in scenario[min(n, len(scenario) - 1)]:
+    op = step[0]
+    if op == "write":
+        Path(step[1]).parent.mkdir(parents=True, exist_ok=True)
+        Path(step[1]).write_text(step[2])
+    elif op == "say":
+        print(step[1], flush=True)
+    elif op == "sleep":
+        time.sleep(step[1])
+    elif op == "done":
+        print(f"work finished\nAI-DELIVER-{nonce}: DONE", flush=True)
+    elif op == "blocked":
+        print(f"AI-DELIVER-{nonce}: BLOCKED {step[1]}", flush=True)
+    elif op == "auth":
+        print(f"AI-DELIVER-{nonce}: NEEDS-AUTHORIZATION {step[1]}", flush=True)
+    elif op == "exit":
+        sys.exit(step[1])
+    elif op == "shell":
+        import subprocess; subprocess.run(step[1], shell=True)
+    elif op == "kill9":
+        os.kill(os.getpid(), signal.SIGKILL)
+'''
+
+FAKE_REVIEWER = r'''#!/usr/bin/env python3
+import os
+from pathlib import Path
+verdicts = Path(os.environ["FAKE_DIR"]) / "reviews"
+queue = verdicts.read_text().split() if verdicts.exists() else []
+verdict = queue.pop(0) if queue else "APPROVE"
+verdicts.write_text(" ".join(queue))
+print(f"looked at the diff\nREVIEW-{os.environ['AI_DELIVER_NONCE']}: {verdict}{' rename the helper' if verdict == 'CHANGES' else ''}")
+'''
+
+
+def ok(name):
+    print(f"  ok   {name}")
+
+
+def bad(name, detail=""):
+    print(f"  FAIL {name}\n       {str(detail)[:1500]}")
+    FAILS.append(name)
+
+
+def sh(*cmd, cwd=None, check=True):
+    r = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
+    if check and r.returncode:
+        raise RuntimeError(f"{cmd}: {r.stdout}{r.stderr}")
+    return r
+
+
+def contract(tid, allowed, checks, deps=None, risk="R1", protected=None, req=None):
+    lines = [f"### {tid}: fixture {tid}",
+             f"- **Requirement:** {req or 'REQ-' + tid.split('-')[1]}",
+             f"- **Risk Level:** {risk}",
+             "- **Allowed Paths:** " + ", ".join(f"`{p}`" for p in allowed)]
+    if protected:
+        lines.append("- **Protected Paths:** " + ", ".join(f"`{p}`" for p in protected))
+    if deps:
+        lines.append("- **Depends On:** " + ", ".join(deps))
+    lines += ["- **Canonical Contract Owners:** fixture",
+              "- **Accepted Invariants:** fixture",
+              "- **Regression Checks:** " + ", ".join(f"`{c}`" for c in checks),
+              "- **Reopen Conditions:** fixture", "- **Non-Scope:** fixture",
+              "- **Escalation Conditions:** fixture", ""]
+    return "\n".join(lines)
+
+
+class Fixture:
+    count = 0
+
+    def __init__(self, contracts, files=None, scenario=None):
+        Fixture.count += 1
+        self.base = TMP / f"case{Fixture.count}"
+        self.main, self.wt, self.fake = self.base / "main", self.base / "wt", self.base / "fake"
+        for d in (self.main, self.fake):
+            d.mkdir(parents=True)
+        sh("git", "init", "-q", "-b", "main", str(self.main))
+        (self.main / "STATUS.md").write_text("# Status\nState: READY\n")
+        (self.main / "TASKS.md").write_text("# Tasks\n\n## In progress\n\n" + "\n".join(contracts))
+        for rel, text in (files or {}).items():
+            (self.main / rel).parent.mkdir(parents=True, exist_ok=True)
+            (self.main / rel).write_text(text)
+        self.commit("fixture")
+        sh(DL, "--repo", str(self.main), "init")
+        self.commit("ledger")
+        sh("git", "-C", str(self.main), "worktree", "add", "-q", str(self.wt), "-b", "work")
+        self.worker = self.base / "worker"
+        self.worker.write_text(FAKE_WORKER)
+        self.reviewer = self.base / "reviewer"
+        self.reviewer.write_text(FAKE_REVIEWER)
+        os.chmod(self.worker, 0o755)
+        os.chmod(self.reviewer, 0o755)
+        self.set(scenario or {})
+
+    def commit(self, msg):
+        sh("git", "-C", str(self.main), "add", "-A")
+        sh("git", "-C", str(self.main), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", msg)
+
+    def set(self, scenario):
+        # Paths in scenarios are relative to the worktree the worker runs in.
+        (self.fake / "scenario.json").write_text(json.dumps(scenario))
+
+    def reviews(self, *verdicts):
+        (self.fake / "reviews").write_text(" ".join(verdicts))
+
+    def env(self):
+        e = {k: v for k, v in os.environ.items() if k != "AI_FOCUS_SESSION"}
+        e.update(AI_DELIVER_POLL="0.1", AI_DELIVER_KILL_GRACE="1",
+                 FAKE_DIR=str(self.fake), FAKE_SCENARIO=str(self.fake / "scenario.json"))
+        return e
+
+    def start_args(self, tasks, checks, *extra):
+        args = [AD, "--repo", str(self.wt), "start", "--objective", "fixture objective",
+                "--runtime", "exec", "--worker-exec", str(self.worker), "--max-attempts", "3"]
+        for t in tasks:
+            args += ["--task", t]
+        for name, cmd in checks.items():
+            args += ["--check", f"{name}={cmd}"]
+        return args + list(extra)
+
+    def ad(self, *args, timeout=120):
+        return subprocess.run(list(args), cwd=self.wt, env=self.env(), text=True, capture_output=True, timeout=timeout)
+
+    def run(self, tasks, checks, *extra, timeout=120):
+        return self.ad(*self.start_args(tasks, checks, *extra), timeout=timeout)
+
+    def resume(self, *extra):
+        return self.ad(AD, "--repo", str(self.wt), "resume", *extra)
+
+    def popen(self, tasks, checks, *extra):
+        return subprocess.Popen(self.start_args(tasks, checks, *extra), cwd=self.wt, env=self.env(),
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+
+    def state(self):
+        gd = sh("git", "-C", str(self.wt), "rev-parse", "--absolute-git-dir").stdout.strip()
+        p = Path(gd) / "ai-deliver" / "objective.json"
+        return json.loads(p.read_text()) if p.is_file() else None
+
+    def invocations(self, task=None):
+        log = self.fake / "invocations.log"
+        rows = log.read_text().split("\n") if log.exists() else []
+        return [r for r in rows if r and (task is None or r.split()[0] == task)]
+
+    def runs_for(self, task):
+        out = []
+        for f in sorted((self.wt / ".delivery" / "runs").glob("*.jsonl")):
+            events = [json.loads(l) for l in f.read_text().splitlines() if l.strip()]
+            start = next((e for e in events if e.get("type") == "run_started"), {})
+            fin = [e for e in events if e.get("type") == "run_finished"]
+            if start.get("task") == task:
+                out.append(fin[-1].get("result") if fin else "OPEN")
+        return out
+
+    def active(self):
+        return json.loads(sh(DL, "--repo", str(self.wt), "status", "--json").stdout)["current"]["activeRun"]
+
+    def brief(self):
+        return {t["id"]: t["state"] for t in json.loads(sh(RB, "--json", str(self.wt)).stdout)["tasks"]}
+
+    def wait_for(self, predicate, timeout=30):
+        end = time.time() + timeout
+        while time.time() < end:
+            s = self.state()
+            if s and predicate(s):
+                return s
+            time.sleep(0.1)
+        raise TimeoutError("condition not reached")
+
+
+def alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    stat = Path(f"/proc/{pid}/stat")
+    return not (stat.is_file() and stat.read_text().rsplit(")", 1)[1].split()[0] == "Z")
+
+
+def case(name):
+    def wrap(fn):
+        try:
+            fn()
+            ok(name)
+        except Exception as exc:  # a failing case reports and the suite continues
+            bad(name, f"{type(exc).__name__}: {exc}")
+        return fn
+    return wrap
+
+
+def expect(cond, detail):
+    if not cond:
+        raise AssertionError(detail)
+
+
+def W(path, text):
+    return ["write", path, text]
+
+
+DONE = ["done"]
+
+
+@case("1. a five-task dependency graph completes in one invocation, without continuation")
+def _():
+    deps = {1: None, 2: ["TASK-1"], 3: ["TASK-1"], 4: ["TASK-2", "TASK-3"], 5: ["TASK-4"]}
+    f = Fixture([contract(f"TASK-{i}", [f"f{i}.txt"], [f"c{i}"], deps[i]) for i in range(1, 6)],
+                scenario={f"TASK-{i}": [[W(f"f{i}.txt", f"ok{i}\n"), DONE]] for i in range(1, 6)})
+    head = sh("git", "-C", str(f.wt), "rev-parse", "HEAD").stdout
+    r = f.run([f"TASK-{i}" for i in range(1, 6)], {f"c{i}": f"grep -qx ok{i} f{i}.txt" for i in range(1, 6)})
+    s = f.state()
+    expect(r.returncode == 0 and s["state"] == "COMPLETED", r.stdout + r.stderr)
+    expect(all(t["status"] == "COMPLETED" for t in s["tasks"].values()), s["tasks"])
+    expect(len(f.invocations()) == 5 and s["integration"]["result"] == "PASS", f.invocations())
+    expect(set(f.brief().values()) == {"PASS"}, f.brief())
+    order = [row.split()[0] for row in f.invocations()]
+    expect(order.index("TASK-4") > max(order.index("TASK-2"), order.index("TASK-3")) and order[-1] == "TASK-5", order)
+    expect(sh("git", "-C", str(f.wt), "rev-parse", "HEAD").stdout == head, "HEAD moved: ai-deliver committed")
+    expect(sh("git", "-C", str(f.wt), "diff", "--cached", "--name-only").stdout == "", "ai-deliver staged files")
+
+
+@case("2. a worker that exits 0 before finishing is not complete; it is retried")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[["say", "I will do it next time"], ["exit", 0]], [W("a.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    t = f.state()["tasks"]["TASK-1"]
+    expect(r.returncode == 0 and t["status"] == "COMPLETED" and len(t["attempts"]) == 2, r.stdout + r.stderr)
+    expect("without the completion line" in t["feedback"][0], t["feedback"])
+
+
+@case("3. a worker that crashes mid-implementation is recovered by a fresh attempt")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[W("a.txt", "half"), ["kill9"]], [W("a.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    t = f.state()["tasks"]["TASK-1"]
+    expect(r.returncode == 0 and t["status"] == "COMPLETED", r.stdout + r.stderr)
+    expect(t["attempts"][0]["exitCode"] == -9 and f.runs_for("TASK-1") == ["PASS"], t["attempts"][0])
+    expect([Path(x["log"]).name for x in t["attempts"]] == ["TASK-1-worker-1.log", "TASK-1-worker-2.log"],
+           [x["log"] for x in t["attempts"]])
+
+
+@case("4. a worker that exceeds its timeout is killed and retried")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[["sleep", 60]], [W("a.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"}, "--task-timeout", "2")
+    t = f.state()["tasks"]["TASK-1"]
+    expect(r.returncode == 0 and t["attempts"][0]["outcome"] == "timeout", r.stdout + r.stderr)
+    first_pid = int(f.invocations("TASK-1")[0].split()[2])
+    expect(not alive(first_pid), f"timed-out worker {first_pid} still alive")
+
+
+@case("5. a partial change with a false DONE claim fails its check and is retried")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[W("a.txt", "partial\n"), DONE], [W("a.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    t = f.state()["tasks"]["TASK-1"]
+    expect(r.returncode == 0 and len(t["attempts"]) == 2 and "Check a is FAIL" in t["feedback"][0], t["feedback"])
+    expect(f.runs_for("TASK-1") == ["PASS"], "a retry must reuse the open ledger run, not start another")
+
+
+@case("6+18. a supervisor killed mid-run is recovered by a fresh process: orphan killed, same run, no history")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[W("a.txt", "half"), ["sleep", 60]], [W("a.txt", "ok\n"), DONE]]})
+    p = f.popen(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    s = f.wait_for(lambda s: s["tasks"]["TASK-1"]["attempts"] and s["tasks"]["TASK-1"]["attempts"][-1].get("pid"))
+    worker = s["tasks"]["TASK-1"]["attempts"][-1]["pid"]
+    run_id = s["tasks"]["TASK-1"]["runId"]
+    os.kill(p.pid, signal.SIGKILL)
+    p.wait()
+    expect(alive(worker), "the fixture needs an orphaned worker")
+    r = f.resume()
+    t = f.state()["tasks"]["TASK-1"]
+    expect(r.returncode == 0 and t["status"] == "COMPLETED", r.stdout + r.stderr)
+    expect(not alive(worker) and "killing orphaned worker" in r.stdout, r.stdout)
+    expect(t["runId"] == run_id and f.runs_for("TASK-1") == ["PASS"], f.runs_for("TASK-1"))
+    expect(t["attempts"][0]["outcome"] == "orphan-killed", t["attempts"][0])
+
+
+@case("7. a task that already has ledger PASS is not executed again")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"]), contract("TASK-2", ["b.txt"], ["b"], ["TASK-1"])],
+                scenario={"TASK-1": [[W("a.txt", "ok\n"), DONE]], "TASK-2": [[W("b.txt", "ok\n"), DONE]]})
+    checks = {"a": "grep -qx ok a.txt", "b": "grep -qx ok b.txt"}
+    expect(f.run(["TASK-1"], checks).returncode == 0, "first objective failed")
+    r = f.run(["TASK-1", "TASK-2"], checks)
+    s = f.state()
+    expect(r.returncode == 0 and s["tasks"]["TASK-1"]["status"] == "SKIPPED_PASS", r.stdout + r.stderr)
+    expect(len(f.invocations("TASK-1")) == 1 and len(f.invocations("TASK-2")) == 1, f.invocations())
+    expect(s["integration"]["result"] == "PASS", "the skipped task's checks still run in integration")
+
+
+@case("8. evidence made stale by a later task is re-checked; the regressed task is reopened and fixed")
+def _():
+    f = Fixture([contract("TASK-1", ["shared.txt"], ["a"]), contract("TASK-2", ["shared.txt"], ["b"], ["TASK-1"])],
+                scenario={"TASK-1": [[W("shared.txt", "a\n"), DONE], [W("shared.txt", "a\nb\n"), DONE]],
+                          "TASK-2": [[W("shared.txt", "b\n"), DONE]]})
+    r = f.run(["TASK-1", "TASK-2"], {"a": "grep -qx a shared.txt", "b": "grep -qx b shared.txt"},
+              "--reviewer", "exec", "--reviewer-exec", str(f.reviewer))
+    s = f.state()
+    expect(r.returncode == 0 and s["state"] == "COMPLETED", r.stdout + r.stderr)
+    expect(s["integration"]["rounds"] == 2 and len(s["tasks"]["TASK-1"]["attempts"]) == 2, s["integration"])
+    expect(f.runs_for("TASK-1") == ["PASS", "PASS"] and "regressed" in r.stdout, f.runs_for("TASK-1"))
+
+
+@case("9. a failed dependency blocks its dependents while independent tasks still complete")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"]), contract("TASK-2", ["b.txt"], ["b"], ["TASK-1"]),
+                 contract("TASK-3", ["c.txt"], ["c"])],
+                scenario={"TASK-1": [[W("a.txt", "wrong\n"), DONE]], "TASK-2": [[W("b.txt", "ok\n"), DONE]],
+                          "TASK-3": [[W("c.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1", "TASK-2", "TASK-3"],
+              {"a": "grep -qx ok a.txt", "b": "grep -qx ok b.txt", "c": "grep -qx ok c.txt"}, "--max-attempts", "2")
+    s = f.state()
+    st = {k: v["status"] for k, v in s["tasks"].items()}
+    expect(r.returncode == 1 and s["state"] == "FAILED", r.stdout + r.stderr)
+    expect(st == {"TASK-1": "FAILED", "TASK-2": "BLOCKED", "TASK-3": "COMPLETED"}, st)
+    expect(f.runs_for("TASK-1") == ["FAIL"] and not f.invocations("TASK-2"), f.invocations())
+
+
+@case("10. a protected-path change cannot complete without independent review")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt", "guard.cfg"], ["a"], protected=["guard.cfg"])],
+                files={"guard.cfg": "v1\n"},
+                scenario={"TASK-1": [[W("a.txt", "ok\n"), W("guard.cfg", "v2\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    s = f.state()
+    t = s["tasks"]["TASK-1"]
+    expect(r.returncode == 1 and s["state"] == "BLOCKED" and t["kind"] == "review", t)
+    expect(f.runs_for("TASK-1") == ["BLOCKED"] and f.brief()["TASK-1"] != "PASS", f.runs_for("TASK-1"))
+
+
+@case("11. an unauthorized ADR or task-contract change is detected and blocks the objective")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt", "docs/**"], ["a"])], files={"docs/adr/ADR-0001-x.md": "Accepted.\n"},
+                scenario={"TASK-1": [[W("a.txt", "ok\n"), W("docs/adr/ADR-0001-x.md", "Superseded.\n"), DONE]]})
+    # docs/** is allowed for the task, but the ADR is governance: allowed only by an explicit governance path.
+    f.set({"TASK-1": [[W("a.txt", "ok\n"), W("docs/adr/ADR-0001-x.md", "Superseded.\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    s = f.state()
+    expect(s["state"] in ("BLOCKED",) and f.brief()["TASK-1"] != "PASS", r.stdout + r.stderr)
+    g = Fixture([contract("TASK-1", ["a.txt", "TASKS.md"], ["a"])])
+    tasks = (g.wt / "TASKS.md").read_text()
+    g.set({"TASK-1": [[W("a.txt", "ok\n"), W("TASKS.md", tasks.replace("`a.txt`, `TASKS.md`", "`**`")), DONE]]})
+    r = g.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    s = g.state()
+    expect(r.returncode == 1 and s["state"] == "BLOCKED" and "TASK-1 contract" in s["stopReason"], s["stopReason"])
+    expect(s["tasks"]["TASK-1"]["kind"] == "contract-change" and g.runs_for("TASK-1") == ["BLOCKED"], s["tasks"])
+
+
+@case("11b. the ADR case names the decision record and does not complete")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])], files={"docs/adr/ADR-0001-x.md": "Accepted.\n"},
+                scenario={"TASK-1": [[W("a.txt", "ok\n"), W("docs/adr/ADR-0001-x.md", "Superseded.\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    s = f.state()
+    expect(r.returncode == 1 and s["state"] == "BLOCKED" and "docs/adr/ADR-0001-x.md" in s["stopReason"], s["stopReason"])
+    expect(f.runs_for("TASK-1") == ["BLOCKED"], f.runs_for("TASK-1"))
+
+
+@case("12. a missing independent review blocks; resuming with a reviewer approves, CHANGES retries")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"], risk="R3", protected=["none.cfg"])],
+                scenario={"TASK-1": [[W("a.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    s = f.state()
+    expect(r.returncode == 1 and s["tasks"]["TASK-1"]["kind"] == "review", s["tasks"]["TASK-1"])
+    f.reviews("CHANGES", "APPROVE")
+    r = f.resume("--reviewer", "exec", "--reviewer-exec", str(f.reviewer))
+    s = f.state()
+    t = s["tasks"]["TASK-1"]
+    expect(r.returncode == 0 and t["status"] == "COMPLETED", r.stdout + r.stderr)
+    expect(any("requested changes" in x for x in t["feedback"]), t["feedback"])
+    expect(f.runs_for("TASK-1") == ["BLOCKED", "PASS"], f.runs_for("TASK-1"))
+    # Review-only blockers are re-verified, not rewritten: one attempt before, one after CHANGES.
+    expect(len(f.invocations("TASK-1")) == 2, f.invocations())
+
+
+@case("13. exhausted retry and launch budgets stop with FAILED, never COMPLETED")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])], scenario={"TASK-1": [[["exit", 0]]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"}, "--max-attempts", "2")
+    s = f.state()
+    expect(r.returncode == 1 and s["state"] == "FAILED" and len(f.invocations()) == 2, s["stopReason"])
+    expect(s["tasks"]["TASK-1"]["kind"] == "budget" and f.runs_for("TASK-1") == ["FAIL"], s["tasks"]["TASK-1"])
+    g = Fixture([contract("TASK-1", ["a.txt"], ["a"]), contract("TASK-2", ["b.txt"], ["b"])],
+                scenario={"TASK-1": [[["exit", 0]]], "TASK-2": [[W("b.txt", "ok\n"), DONE]]})
+    r = g.run(["TASK-1", "TASK-2"], {"a": "grep -qx ok a.txt", "b": "grep -qx ok b.txt"}, "--max-launches", "2")
+    s = g.state()
+    expect(r.returncode == 1 and s["state"] == "FAILED" and "worker launches" in s["stopReason"], s["stopReason"])
+    expect(g.active() is None and g.runs_for("TASK-1") == ["FAIL"], "a FAILED objective left its ledger run open")
+    expect(g.state()["tasks"]["TASK-2"]["status"] == "FAILED", g.state()["tasks"]["TASK-2"])
+
+
+@case("14. a second supervisor cannot claim the same repository, from any worktree")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"]), contract("TASK-2", ["b.txt"], ["b"])],
+                scenario={"TASK-1": [[["sleep", 3], W("a.txt", "ok\n"), DONE]], "TASK-2": [[W("b.txt", "ok\n"), DONE]]})
+    checks = {"a": "grep -qx ok a.txt", "b": "grep -qx ok b.txt"}
+    p = f.popen(["TASK-1"], checks)
+    f.wait_for(lambda s: s["tasks"]["TASK-1"]["attempts"])
+    second = f.resume()
+    other = f.base / "wt2"
+    sh("git", "-C", str(f.main), "worktree", "add", "-q", str(other), "-b", "work2")
+    third = subprocess.run([AD, "--repo", str(other), "start", "--objective", "x", "--runtime", "exec",
+                            "--worker-exec", str(f.worker), "--task", "TASK-2", "--check", f"b={checks['b']}"],
+                           env=f.env(), text=True, capture_output=True, timeout=60)
+    p.wait(timeout=60)
+    expect(second.returncode == 3 and "LOCKED" in second.stderr, second.stdout + second.stderr)
+    expect(third.returncode == 3 and "LOCKED" in third.stderr, third.stdout + third.stderr)
+    expect(p.returncode == 0 and f.state()["state"] == "COMPLETED", p.stdout.read())
+
+
+@case("15. the owner pauses mid-task and resumes; nothing is lost or repeated")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"]), contract("TASK-2", ["b.txt"], ["b"], ["TASK-1"])],
+                scenario={"TASK-1": [[["sleep", 2], W("a.txt", "ok\n"), DONE]], "TASK-2": [[W("b.txt", "ok\n"), DONE]]})
+    checks = {"a": "grep -qx ok a.txt", "b": "grep -qx ok b.txt"}
+    p = f.popen(["TASK-1", "TASK-2"], checks)
+    f.wait_for(lambda s: s["tasks"]["TASK-1"]["attempts"])
+    expect(f.ad(AD, "--repo", str(f.wt), "pause").returncode == 0, "pause refused")
+    p.wait(timeout=60)
+    s = f.state()
+    expect(p.returncode == 0 and s["state"] == "PAUSED", s["state"])
+    expect(s["tasks"]["TASK-1"]["status"] == "COMPLETED" and s["tasks"]["TASK-2"]["status"] == "PENDING", s["tasks"])
+    r = f.resume()
+    expect(r.returncode == 0 and f.state()["state"] == "COMPLETED", r.stdout + r.stderr)
+    expect(len(f.invocations("TASK-1")) == 1 and len(f.invocations("TASK-2")) == 1, f.invocations())
+
+
+@case("15b. cancel stops a running worker and keeps its files")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[W("a.txt", "kept"), ["sleep", 60]]]})
+    p = f.popen(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    s = f.wait_for(lambda s: s["tasks"]["TASK-1"]["attempts"] and s["tasks"]["TASK-1"]["attempts"][-1].get("pid"))
+    worker = s["tasks"]["TASK-1"]["attempts"][-1]["pid"]
+    f.ad(AD, "--repo", str(f.wt), "cancel")
+    p.wait(timeout=60)
+    expect(f.state()["state"] == "CANCELLED" and not alive(worker), f.state()["state"])
+    expect((f.wt / "a.txt").read_text() == "kept", "cancel must not discard the worker's files")
+    expect(f.active() is None and f.runs_for("TASK-1") == ["BLOCKED"], "cancel left the ledger run open")
+    r = f.ad(AD, "--repo", str(f.wt), "cancel")
+    expect(r.returncode == 1 and "already CANCELLED" in r.stderr, r.stdout + r.stderr)
+
+
+@case("16. final integration failure after every task check passed is not completion")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])], scenario={"TASK-1": [[W("a.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"}, "--integration-check", "final=test -f never.txt")
+    s = f.state()
+    expect(r.returncode == 1 and s["state"] == "BLOCKED" and s["integration"]["result"] == "FAIL", s["stopReason"])
+    expect(s["tasks"]["TASK-1"]["status"] == "COMPLETED" and "final" in s["stopReason"], s)
+    expect(f.runs_for(s["id"]) == ["FAIL"], "the integration run is ledger evidence")
+
+
+@case("17. a rate-limited or unavailable provider stops without burning retries; resume continues")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[["say", "Error: 429 Too Many Requests (rate limit)"], ["exit", 1]],
+                                     [W("a.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"}, "--max-attempts", "1")
+    s = f.state()
+    t = s["tasks"]["TASK-1"]
+    expect(r.returncode == 1 and s["state"] == "BLOCKED" and t["kind"] == "provider", s["stopReason"])
+    expect(t["attempts"][0]["counted"] is False, "a provider limit must not consume the retry budget")
+    r = f.resume()
+    expect(r.returncode == 0 and f.state()["state"] == "COMPLETED", r.stdout + r.stderr)
+    g = Fixture([contract("TASK-1", ["a.txt"], ["a"])], scenario={"TASK-1": [[["exit", 127]]]})
+    r = g.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    expect(r.returncode == 1 and "provider unavailable" in g.state()["stopReason"], g.state()["stopReason"])
+
+
+@case("preflight: an unbounded or unrunnable contract, or the main checkout, starts nothing")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"]),
+                 "### TASK-2: prose only\n- **Requirement:** REQ-2\n- **Risk Level:** R1\n"
+                 "- **Allowed Paths:** the cart module\n- **Regression Checks:** the tests\n"])
+    r = f.run(["TASK-2"], {})
+    expect(r.returncode == 2 and "no backticked path" in r.stderr and f.state() is None, r.stderr)
+    r = f.run(["TASK-1"], {})
+    expect(r.returncode == 2 and "--check a=CMD" in r.stderr, r.stderr)
+    r = subprocess.run([AD, "--repo", str(f.main), "start", "--objective", "x", "--runtime", "exec",
+                        "--worker-exec", str(f.worker), "--task", "TASK-1", "--check", "a=true"],
+                       env=f.env(), text=True, capture_output=True)
+    expect(r.returncode != 0 and "linked worktree" in (r.stdout + r.stderr), r.stdout + r.stderr)
+    expect(not list((f.wt / ".delivery" / "runs").glob("*.jsonl")), "preflight left a ledger run")
+
+
+@case("a worker's BLOCKED or NEEDS-AUTHORIZATION stops that task without retries")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"]), contract("TASK-2", ["b.txt"], ["b"])],
+                scenario={"TASK-1": [[["auth", "a production deploy"]]], "TASK-2": [[W("b.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1", "TASK-2"], {"a": "grep -qx ok a.txt", "b": "grep -qx ok b.txt"})
+    s = f.state()
+    expect(r.returncode == 1 and s["tasks"]["TASK-1"]["kind"] == "authorization", s["tasks"]["TASK-1"])
+    expect(len(f.invocations("TASK-1")) == 1 and s["tasks"]["TASK-2"]["status"] == "COMPLETED", f.invocations())
+
+
+@case("review-1. a worker that swaps the ledger run cannot reach COMPLETED")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])])
+    hack = (f"{DL} --repo . finish --result FAIL >/dev/null; "
+            f"{DL} --repo . start --task TASK-1 --requirement REQ-1 --risk R1 --allow '**' "
+            "--model m --provider p --reasoning-effort r >/dev/null")
+    f.set({"TASK-1": [[["shell", hack], W("a.txt", "ok\n"), W("other.txt", "x"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    s = f.state()
+    expect(r.returncode == 1 and s["state"] == "BLOCKED" and "ownership" in s["stopReason"], s["stopReason"])
+    expect(s["tasks"]["TASK-1"]["status"] != "COMPLETED" and "PASS" not in f.runs_for("TASK-1"), f.runs_for("TASK-1"))
+
+
+@case("review-2. a crash after ledger PASS but before the state save is recovered as COMPLETED")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"]), contract("TASK-2", ["b.txt"], ["b"])],
+                scenario={"TASK-1": [[W("a.txt", "ok\n"), DONE]], "TASK-2": [[W("b.txt", "ok\n"), DONE]]})
+    checks = {"a": "grep -qx ok a.txt", "b": "grep -qx ok b.txt"}
+    expect(f.run(["TASK-1", "TASK-2"], checks, "--max-launches", "1").returncode == 1, "fixture needs a stop after TASK-1")
+    gd = sh("git", "-C", str(f.wt), "rev-parse", "--absolute-git-dir").stdout.strip()
+    path = Path(gd) / "ai-deliver" / "objective.json"
+    s = json.loads(path.read_text())
+    # Rewind TASK-1 to the moment before its PASS was saved; TASK-2 never ran.
+    s["tasks"]["TASK-1"].update(status="VERIFYING", phase="verify", reason=None)
+    s["tasks"]["TASK-2"].update(status="PENDING", kind=None, reason=None)
+    s.update(state="RUNNING", stopReason=None)
+    s["config"]["maxLaunches"] = 5
+    path.write_text(json.dumps(s))
+    r = f.resume()
+    s = f.state()
+    expect(r.returncode == 0 and s["state"] == "COMPLETED" and "recovered as COMPLETED" in r.stdout, r.stdout + r.stderr)
+    expect(len(f.invocations("TASK-1")) == 1 and f.runs_for("TASK-1") == ["PASS"], f.invocations())
+
+
+@case("review-5. an accepted contract change closes the old-boundary run; the new run carries the new boundary")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt", "b.txt"], ["a"])],
+                scenario={"TASK-1": [[["sleep", 2], ["exit", 0]], [W("a.txt", "ok\n"), DONE]]})
+    p = f.popen(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    f.wait_for(lambda s: s["tasks"]["TASK-1"]["attempts"])
+    f.ad(AD, "--repo", str(f.wt), "pause")
+    p.wait(timeout=60)
+    old_run = f.state()["tasks"]["TASK-1"]["runId"]
+    expect(f.state()["state"] == "PAUSED" and f.active() == old_run, "fixture needs a paused objective with its run open")
+    tasks = f.wt / "TASKS.md"
+    tasks.write_text(tasks.read_text().replace("`a.txt`, `b.txt`", "`a.txt`"))
+    r = f.resume()
+    expect(r.returncode == 1 and "contract changed" in f.state()["stopReason"], r.stdout + r.stderr)
+    r = f.resume("--accept-contract-change")
+    s = f.state()
+    expect(r.returncode == 0 and s["state"] == "COMPLETED", r.stdout + r.stderr)
+    expect(f.runs_for("TASK-1") == ["BLOCKED", "PASS"], f.runs_for("TASK-1"))
+    new = Path(f.wt / ".delivery" / "runs" / f"{s['tasks']['TASK-1']['runId']}.jsonl").read_text().splitlines()[0]
+    expect(json.loads(new)["boundary"]["allowedPaths"] == ["a.txt"], new[:300])
+
+
+@case("review-6. re-running a failing check for feedback honours the check timeout")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])], scenario={"TASK-1": [[W("a.txt", "ok\n"), DONE]]})
+    began = time.time()
+    r = f.run(["TASK-1"], {"a": "sleep 40; false"}, "--check-timeout", "2", "--max-attempts", "1", timeout=120)
+    expect(time.time() - began < 30 and f.state()["state"] == "FAILED", f"took {time.time() - began:.0f}s: {r.stdout}")
+
+
+@case("the owner's own uncommitted work is left alone and does not block completion")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])], files={"notes.md": "v1\n"},
+                scenario={"TASK-1": [[W("a.txt", "ok\n"), DONE]]})
+    (f.wt / "notes.md").write_text("owner draft\n")
+    (f.wt / "scratch.txt").write_text("owner scratch\n")
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    expect(r.returncode == 0 and f.state()["state"] == "COMPLETED", r.stdout + r.stderr)
+    expect((f.wt / "notes.md").read_text() == "owner draft\n" and (f.wt / "scratch.txt").exists(), "owner work changed")
+
+
+@case("review-r2. a PASS the worker forged on ai-deliver's run is not accepted on recovery")
+def _():
+    forge = (f"{DL} --repo . record --check a --command true >/dev/null; "
+             f"{DL} --repo . check-boundary >/dev/null; {DL} --repo . finish --result PASS >/dev/null; "
+             "kill -9 $PPID")  # the fake worker's parent is the supervisor here: simulate its crash
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[W("a.txt", "wrong\n"), ["shell", forge], ["sleep", 30]]]})
+    p = f.popen(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    p.wait(timeout=60)
+    r = f.resume()
+    s = f.state()
+    expect(r.returncode == 1 and s["tasks"]["TASK-1"]["status"] != "COMPLETED", r.stdout + r.stderr)
+    expect("not produced by ai-deliver" in s["stopReason"], s["stopReason"])
+
+
+@case("review-r2. a detached supervisor is reported as running")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])], scenario={"TASK-1": [[["sleep", 3], W("a.txt", "ok\n"), DONE]]})
+    r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"}, "--detach")
+    expect(r.returncode == 0 and "detached" in r.stdout, r.stdout + r.stderr)
+    s = f.wait_for(lambda s: s["tasks"]["TASK-1"]["attempts"])
+    st = json.loads(f.ad(AD, "--repo", str(f.wt), "status", "--json").stdout)
+    expect(st["supervisorRunning"] is True, "status missed the detached supervisor")
+    f.wait_for(lambda s: s["state"] == "COMPLETED", timeout=60)
+
+
+@case("review-r2. a run started just before a crash (id never saved) is adopted, not called foreign")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])],
+                scenario={"TASK-1": [[["sleep", 2], ["exit", 0]], [W("a.txt", "ok\n"), DONE]]})
+    p = f.popen(["TASK-1"], {"a": "grep -qx ok a.txt"})
+    f.wait_for(lambda s: s["tasks"]["TASK-1"]["attempts"])
+    f.ad(AD, "--repo", str(f.wt), "pause")
+    p.wait(timeout=60)
+    run_id = f.active()
+    gd = sh("git", "-C", str(f.wt), "rev-parse", "--absolute-git-dir").stdout.strip()
+    path = Path(gd) / "ai-deliver" / "objective.json"
+    s = json.loads(path.read_text())
+    s["tasks"]["TASK-1"].update(runId=None, status="PENDING", phase=None)
+    s["startingRun"] = {"task": "TASK-1", "since": "crash"}  # the intent saved before `ledger start`
+    path.write_text(json.dumps(s))
+    r = f.resume()
+    s = f.state()
+    expect(r.returncode == 0 and s["state"] == "COMPLETED" and s["tasks"]["TASK-1"]["runId"] == run_id, r.stdout + r.stderr)
+    expect(f.runs_for("TASK-1") == ["PASS"], f.runs_for("TASK-1"))
+
+
+@case("review-r3. a worker-started run for another task is never adopted, whatever its worker name")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt", "shared.txt"], ["a"]),
+                 contract("TASK-2", ["b.txt"], ["b"], protected=["shared.txt"])])
+    swap = (f"{DL} --repo . finish --result FAIL >/dev/null; "
+            f"{DL} --repo . start --task TASK-2 --requirement REQ-2 --risk R1 --allow '**' "
+            "--worker ai-deliver-worker-exec --model m --provider p --reasoning-effort r >/dev/null")
+    f.set({"TASK-1": [[["shell", swap], W("a.txt", "ok\n"), DONE]],
+           "TASK-2": [[W("b.txt", "ok\n"), W("shared.txt", "taken\n"), DONE]]})
+    checks = {"a": "grep -qx ok a.txt", "b": "grep -qx ok b.txt"}
+    f.run(["TASK-1", "TASK-2"], checks)
+    r = f.resume()
+    s = f.state()
+    expect(r.returncode == 1 and "does not own" in s["stopReason"], s["stopReason"])
+    expect(s["tasks"]["TASK-2"]["status"] != "COMPLETED" and not f.invocations("TASK-2"), s["tasks"]["TASK-2"])
+
+
+try:
+    print()
+    if FAILS:
+        print(f"ai-deliver-test: {len(FAILS)} case(s) failed")
+        sys.exit(1)
+    print("ai-deliver-test: all cases hold")
+finally:
+    subprocess.run(["rm", "-rf", str(TMP)])

@@ -1,0 +1,1195 @@
+#!/usr/bin/env python3
+"""ai-deliver — run one authorized objective through its accepted task graph (TASK-218).
+
+The owner authorizes an objective once; ai-deliver keeps going — task after
+task, retry after retry — until every bound task has ledger PASS evidence and a
+final integration run passes, or it stops for a reason the owner must hear:
+cancellation, an exhausted budget, a contract change, or a genuine blocker.
+
+It owns only process lifecycle, objective binding, retry metadata and recovery.
+It owns no task state: TASKS.md is the queue, `resume-brief --json` derives the
+states, `delivery-ledger` owns evidence and decides PASS. A worker's exit code
+and summary are never completion; executed checks and the boundary are.
+
+Usage:
+  ai-deliver start --task TASK-1 [--task TASK-2 ...] --objective TEXT [options]
+  ai-deliver resume [--accept-contract-change] [--retry TASK ...] [--detach]
+  ai-deliver status [--json]
+  ai-deliver pause            stop after the current worker finishes and is verified
+  ai-deliver cancel           stop now; kills the worker, keeps every file as it is
+
+Start options:
+  --runtime claude|codex|exec   worker runtime (default claude); claude/codex run
+                                through `ai-ask --write`, which allows only a linked worktree
+  --worker-exec PATH            exec runtime: PATH PROMPT_FILE (tests, custom runtimes)
+  --reviewer none|claude|codex|exec  independent reviewer for REVIEW_REQUIRED (default none: block)
+  --reviewer-exec PATH          exec reviewer: PATH PROMPT_FILE
+  --check NAME=CMD              bind a Regression Checks name to a command (repeatable)
+  --integration-check NAME=CMD  extra check for the final integration run (repeatable)
+  --max-attempts N (3)  --task-timeout SEC (3600)  --check-timeout SEC (1800)
+  --max-wall SEC (28800, per supervisor session)  --max-launches N  --max-cost-usd X
+  --dry-run                     print the bound plan; write nothing
+  --detach                      keep running after the terminal closes (log in the state dir)
+
+Exit: 0 COMPLETED (or a clean pause/dry-run), 1 BLOCKED/FAILED/CANCELLED, 2 usage or preflight error, 3 locked.
+State: <git-dir>/ai-deliver/ (device-local, never committed). Details: docs/ai-deliver.md.
+"""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+import re
+import runpy
+import shlex
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import time
+import uuid
+from datetime import datetime, timezone
+from pathlib import Path
+
+BIN = Path(__file__).resolve().parent
+LEDGER = runpy.run_path(str(BIN / "delivery-ledger"))
+SKILL_USAGE = runpy.run_path(str(BIN / "delivery-skill-usage"))
+POLL = float(os.environ.get("AI_DELIVER_POLL", "1.0"))
+KILL_GRACE = float(os.environ.get("AI_DELIVER_KILL_GRACE", "10"))
+TERMINAL = {"COMPLETED", "CANCELLED", "FAILED"}
+GOVERNANCE = ["PRD.md", "DECISIONS.md", "docs/adr/**", "docs/spec/**"]
+CONTRACT_FIELDS = ("Requirement", "Risk Level", "Allowed Paths", "Change Surface", "Protected Paths",
+                   "Protected Surface", "Accepted Invariants", "Regression Checks", "Verification",
+                   "Depends On", "Non-Scope", "Escalation Conditions", "Canonical Contract Owners")
+RATE_LIMIT = re.compile(r"rate.?limit|usage limit|too many requests|\b429\b|overloaded|quota exceeded|"
+                        r"credit balance is too low|hit your limit", re.I)
+PROVIDERS = {"claude": "anthropic", "codex": "openai"}
+
+
+class Stop(Exception):
+    """Ends the loop with an objective state; nothing about it is an error to hide."""
+    def __init__(self, state, reason):
+        super().__init__(reason)
+        self.state, self.reason = state, reason
+
+
+def now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def sha(data):
+    return hashlib.sha256(json.dumps(data, sort_keys=True).encode()).hexdigest()
+
+
+def git(repo, *args):
+    r = subprocess.run(["git", "-C", str(repo), *args], text=True, capture_output=True)
+    return r.stdout.strip() if r.returncode == 0 else None
+
+
+def locate(path):
+    top = git(path, "rev-parse", "--show-toplevel")
+    if not top:
+        raise SystemExit(f"ai-deliver: {path} is not a git repository")
+    repo = Path(top).resolve()
+    git_dir = Path(git(repo, "rev-parse", "--absolute-git-dir")).resolve()
+    common = Path(git(repo, "rev-parse", "--path-format=absolute", "--git-common-dir")).resolve()
+    return repo, git_dir, common
+
+
+def atomic_write(path, data):
+    tmp = path.with_name(f".{path.name}.{os.getpid()}.tmp")
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(data, f, indent=2, sort_keys=True)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def ledger(repo, *args):
+    r = subprocess.run([sys.executable, str(BIN / "delivery-ledger"), "--repo", str(repo), *args],
+                       text=True, capture_output=True)
+    return r.returncode, r.stdout, r.stderr.strip()
+
+
+def active_run(repo):
+    rc, out, err = ledger(repo, "status", "--json")
+    try:
+        payload = json.loads(out)
+    except json.JSONDecodeError:
+        payload = {}
+    if rc != 0 or payload.get("result") != "VERIFIED":
+        raise Stop("BLOCKED", "ledger evidence cannot be verified: "
+                   + "; ".join(payload.get("problems") or [err or "no status"])[:300])
+    return (payload.get("current") or {}).get("activeRun")
+
+
+def started_run(out, err):
+    m = re.search(r"STARTED (RUN-\S+)", out)
+    if not m:
+        raise Stop("BLOCKED", f"ledger start gave no run id: {(out + err)[:200]}")
+    return m.group(1)
+
+
+def expand_braces(token):
+    m = re.search(r"\{([^{}]*)\}", token)
+    if not m:
+        return [token]
+    return [x for alt in m.group(1).split(",") for x in expand_braces(token[:m.start()] + alt + token[m.end():])]
+
+
+def patterns_of(value):
+    """Backticked repository paths in a contract field; prose is not a boundary."""
+    out = []
+    for token in re.findall(r"`([^`]+)`", value or ""):
+        for p in expand_braces(token.strip()):
+            try:
+                out.append(LEDGER["validate_pattern"](p))
+            except ValueError:
+                pass
+    return sorted(set(out))
+
+
+def check_name(token):
+    return re.sub(r"[^A-Za-z0-9._-]+", "-", token).strip("-")[:80]
+
+
+def resolve_check(repo, token, explicit):
+    name = check_name(token)
+    if name in explicit:
+        return name, explicit[name]
+    if token in explicit:
+        return name, explicit[token]
+    first = token.split()[0] if token.split() else ""
+    if first and ((repo / "bin" / first).is_file() and os.access(repo / "bin" / first, os.X_OK)):
+        return name, "bin/" + token
+    if first and ("/" in first and (repo / first).is_file()):
+        return name, token
+    if first and "/" not in first and shutil.which(first):
+        return name, token
+    return name, None
+
+
+def governance_digest(repo, allowed_extra=()):
+    files = {}
+    for pattern in GOVERNANCE:
+        if "**" in pattern:
+            base = repo / pattern.split("/**")[0]
+            for p in sorted(base.rglob("*")) if base.is_dir() else []:
+                if p.is_file():
+                    files[str(p.relative_to(repo))] = hashlib.sha256(p.read_bytes()).hexdigest()
+        elif (repo / pattern).is_file():
+            files[pattern] = hashlib.sha256((repo / pattern).read_bytes()).hexdigest()
+    return files
+
+
+class Supervisor:
+    def __init__(self, path):
+        self.repo, self.git_dir, self.common = locate(path)
+        self.dir = self.git_dir / "ai-deliver"
+        self.state_path = self.dir / "objective.json"
+        self.lock_fd = None
+        self.s = None
+        self.session_start = time.time()
+
+    # ---- persistence -------------------------------------------------------
+    def load(self):
+        if not self.state_path.is_file():
+            raise SystemExit("ai-deliver: no objective in this worktree; use `ai-deliver start`")
+        self.s = json.loads(self.state_path.read_text())
+        return self.s
+
+    def save(self):
+        self.s["updatedAt"] = now()
+        atomic_write(self.state_path, self.s)
+
+    def say(self, msg):
+        print(f"ai-deliver [{now()}] {msg}", flush=True)
+
+    def lock(self):
+        """One supervisor per repository: every linked worktree shares the common dir."""
+        if self.lock_fd is not None:
+            return
+        path = self.common / "ai-deliver.lock"
+        fd = os.open(path, os.O_RDWR | os.O_CREAT, 0o600)
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            os.close(fd)
+            holder = (self.common / "ai-deliver.owner.json")
+            who = holder.read_text().strip() if holder.is_file() else "unknown holder"
+            print(f"ai-deliver: LOCKED — another supervisor owns this repository: {who}", file=sys.stderr)
+            raise SystemExit(3)
+        self.lock_fd = fd
+        atomic_write(self.common / "ai-deliver.owner.json",
+                     {"pid": os.getpid(), "host": socket.gethostname(), "worktree": str(self.repo), "since": now()})
+
+    def request(self, kind):
+        return (self.dir / f"{kind}.request").exists()
+
+    # ---- task contracts ----------------------------------------------------
+    def brief(self):
+        r = subprocess.run([sys.executable, str(BIN / "resume-brief"), "--json", str(self.repo)],
+                           text=True, capture_output=True)
+        try:
+            data = json.loads(r.stdout)
+        except json.JSONDecodeError:
+            raise Stop("BLOCKED", f"resume-brief --json gave no document: {r.stderr.strip()[:200]}")
+        if r.returncode != 0 or not data.get("ledger", {}).get("verified", True) or data.get("error"):
+            raise Stop("BLOCKED", "ledger evidence cannot be verified: "
+                       + "; ".join(data.get("ledger", {}).get("problems", []) or [data.get("error", "?")])[:400])
+        return data
+
+    def bind(self, task_ids, checks, integration):
+        """Preflight: resolve every bound task to a machine-checkable contract, or refuse."""
+        data = self.brief()
+        tasks = {t["id"]: t for t in data["tasks"]}
+        problems, bound = [], {}
+        for order, tid in enumerate(task_ids):
+            t = tasks.get(tid)
+            if t is None:
+                problems.append(f"{tid}: no live `###` contract in TASKS.md")
+                continue
+            f = t["fields"]
+            req = re.search(r"\b((?:REQ|AUDIT)-[A-Z0-9-]+)", f.get("Requirement", ""))
+            risk = re.match(r"R([0-4])\b", f.get("Risk Level", ""))
+            allowed = patterns_of(f.get("Allowed Paths") or f.get("Change Surface"))
+            protected = patterns_of(f.get("Protected Paths") or f.get("Protected Surface"))
+            tokens = re.findall(r"`([^`]+)`", f.get("Regression Checks") or f.get("Verification") or "")
+            resolved = {}
+            for token in tokens:
+                name, cmd = resolve_check(self.repo, token, checks)
+                if cmd is None:
+                    problems.append(f"{tid}: check `{token}` has no runnable command; bind it with --check {name}=CMD")
+                elif name:
+                    resolved[name] = cmd
+            if not req:
+                problems.append(f"{tid}: no REQ-/AUDIT- requirement")
+            if not risk:
+                problems.append(f"{tid}: no parsable Risk Level")
+            if not allowed:
+                problems.append(f"{tid}: Allowed Paths has no backticked path patterns; unattended work needs a boundary")
+            if not resolved:
+                problems.append(f"{tid}: Regression Checks has no backticked runnable check")
+            deps = t.get("dependsOn", [])
+            for d in deps:
+                if d in task_ids:
+                    if task_ids.index(d) > order:
+                        problems.append(f"{tid}: depends on {d}, which is bound later; order --task by dependency")
+                elif tasks.get(d, {}).get("state") != "PASS" and d not in t.get("supersededDependencies", []):
+                    problems.append(f"{tid}: dependency {d} is outside the objective and has no PASS evidence")
+            bound[tid] = {
+                "order": order, "title": t["title"], "requirement": req.group(1) if req else None,
+                "risk": f"R{risk.group(1)}" if risk else None, "allowed": allowed, "protected": protected,
+                "checks": resolved, "dependsOn": [d for d in deps if d in task_ids],
+                "contractDigest": sha({k: f.get(k) for k in CONTRACT_FIELDS}),
+                "status": "SKIPPED_PASS" if t["state"] == "PASS" else "PENDING",
+                "reason": "already has ledger PASS; not executed again" if t["state"] == "PASS" else None,
+                "kind": None, "runId": None, "phase": None, "attempts": [], "feedback": [], "produced": {},
+            }
+        for name, cmd in integration.items():
+            if not cmd:
+                problems.append(f"integration check {name} has no command")
+        return bound, problems, data
+
+    # ---- objective lifecycle -----------------------------------------------
+    def start(self, a):
+        task_ids = list(dict.fromkeys(a.task))
+        checks = dict(kv.split("=", 1) for kv in a.check)
+        integration = {check_name(k): v for k, v in (kv.split("=", 1) for kv in a.integration_check)}
+        if self.git_dir == self.common:
+            raise SystemExit("ai-deliver: refuses the main checkout; run it in a linked worktree "
+                             "(git worktree add) so unattended edits never mix with your own work")
+        if a.runtime == "exec" and not (a.worker_exec and os.access(a.worker_exec, os.X_OK)):
+            raise SystemExit("ai-deliver: --runtime exec needs an executable --worker-exec PATH")
+        if a.runtime in ("claude", "codex") and not shutil.which(a.runtime):
+            raise SystemExit(f"ai-deliver: provider unavailable: {a.runtime} is not installed")
+        if a.reviewer == "exec" and not a.reviewer_exec:
+            raise SystemExit("ai-deliver: --reviewer exec needs --reviewer-exec PATH")
+        try:
+            bound, problems, _ = self.bind(task_ids, checks, integration)
+        except Stop as stop:
+            print(f"ai-deliver: PREFLIGHT REFUSED — {stop.reason}", file=sys.stderr)
+            raise SystemExit(2)
+        plan = {"repo": str(self.repo), "objective": a.objective, "tasks": bound, "integrationChecks": integration}
+        if problems:
+            print("ai-deliver: PREFLIGHT REFUSED — nothing was started:", file=sys.stderr)
+            for p in problems:
+                print(f"  - {p}", file=sys.stderr)
+            raise SystemExit(2)
+        if a.dry_run:
+            print(json.dumps(plan, indent=2, sort_keys=True))
+            return 0
+        self.dir.mkdir(exist_ok=True)
+        self.lock()
+        if self.state_path.is_file():
+            old = json.loads(self.state_path.read_text())
+            if old.get("state") not in TERMINAL:
+                raise SystemExit(f"ai-deliver: objective {old.get('id')} is {old.get('state')}; "
+                                 "use `ai-deliver resume`, or `ai-deliver cancel` first")
+            self.state_path.rename(self.dir / f"objective-{old.get('id')}.json")
+        for kind in ("pause", "cancel"):
+            (self.dir / f"{kind}.request").unlink(missing_ok=True)
+        self.s = {
+            "schemaVersion": 1,
+            "id": datetime.now(timezone.utc).strftime("OBJ-%Y%m%dT%H%M%SZ-") + uuid.uuid4().hex[:6],
+            "objective": a.objective, "repo": str(self.repo), "createdAt": now(), "state": "READY",
+            "stopReason": None,
+            "config": {"runtime": a.runtime, "workerExec": a.worker_exec, "reviewer": a.reviewer,
+                       "reviewerExec": a.reviewer_exec, "maxAttempts": a.max_attempts,
+                       "taskTimeout": a.task_timeout, "checkTimeout": a.check_timeout, "maxWall": a.max_wall,
+                       "maxLaunches": a.max_launches or a.max_attempts * len(task_ids) + 2,
+                       "maxCostUsd": a.max_cost_usd, "checks": checks, "integrationChecks": integration},
+            "baseline": {"head": git(self.repo, "rev-parse", "HEAD"),
+                         "dirty": LEDGER["snapshot_dirty"](self.repo),
+                         "governance": governance_digest(self.repo)},
+            "tasks": bound, "integration": {"rounds": 0, "runId": None, "result": None},
+            "telemetry": {"launches": 0, "costUsd": 0.0, "costKnown": True, "tokens": 0, "models": []},
+        }
+        self.save()
+        self.say(f"objective {self.s['id']} bound to {', '.join(task_ids)}")
+        return self.run(a.detach)
+
+    def resume(self, a):
+        self.lock()  # before reading state or dropping requests: a live supervisor owns both
+        self.load()
+        if self.s["state"] in TERMINAL and not a.retry:
+            print(f"ai-deliver: objective {self.s['id']} is {self.s['state']}: {self.s.get('stopReason')}")
+            return 0 if self.s["state"] == "COMPLETED" else 1
+        for kind in ("pause", "cancel"):
+            (self.dir / f"{kind}.request").unlink(missing_ok=True)
+        if a.reviewer:
+            if a.reviewer == "exec" and not a.reviewer_exec:
+                raise SystemExit("ai-deliver: --reviewer exec needs --reviewer-exec PATH")
+            self.s["config"].update(reviewer=a.reviewer, reviewerExec=a.reviewer_exec)
+        if a.accept_contract_change:
+            # The owner re-authorizes the scope as it now reads; bind again from scratch.
+            ids = sorted(self.s["tasks"], key=lambda t: self.s["tasks"][t]["order"])
+            try:
+                bound, problems, _ = self.bind(ids, self.s["config"]["checks"], self.s["config"]["integrationChecks"])
+            except Stop as stop:
+                raise SystemExit(f"ai-deliver: preflight: {stop.reason}")
+            if problems:
+                print("ai-deliver: PREFLIGHT REFUSED:\n  - " + "\n  - ".join(problems), file=sys.stderr)
+                return 2
+            try:
+                active = active_run(self.repo)
+            except Stop as stop:
+                raise SystemExit(f"ai-deliver: {stop.reason}")
+            for tid, t in self.s["tasks"].items():
+                if t["contractDigest"] != bound[tid]["contractDigest"] and t["runId"]:
+                    # Evidence gathered under the old boundary cannot certify the new one.
+                    if active == t["runId"]:
+                        ledger(self.repo, "finish", "--result", "BLOCKED", "--detail",
+                               "ai-deliver: contract changed; a new run carries the accepted boundary")
+                    self.remember_produced(t)
+                    if t["status"] not in ("COMPLETED", "SKIPPED_PASS"):
+                        t.update(status="PENDING", runId=None, phase=None, reason=None, kind=None)
+                t["contractDigest"] = bound[tid]["contractDigest"]
+                for key in ("allowed", "protected", "checks", "dependsOn", "risk", "requirement"):
+                    t[key] = bound[tid][key]
+                if t["status"] == "BLOCKED" and t["kind"] == "contract-change":
+                    t.update(status="PENDING", reason=None, kind=None)
+            self.s["baseline"]["governance"] = governance_digest(self.repo)
+            self.s["baseline"]["head"] = git(self.repo, "rev-parse", "HEAD")
+            # The owner's accepted edits to contracts and decision records are part of the new baseline.
+            reviewed = {"TASKS.md", *self.s["baseline"]["governance"]}
+            kept = [e for e in self.s["baseline"]["dirty"] if e["path"] not in reviewed]
+            self.s["baseline"]["dirty"] = kept + [e for e in LEDGER["snapshot_dirty"](self.repo) if e["path"] in reviewed]
+        for tid in a.retry or []:
+            t = self.s["tasks"].get(tid)
+            if t is None:
+                raise SystemExit(f"ai-deliver: {tid} is not bound to this objective")
+            if t["status"] in ("BLOCKED", "FAILED"):
+                t.update(status="PENDING", reason=None, kind=None, attempts=[], feedback=t["feedback"][-2:])
+        # Blockers the owner may have cleared (provider limits, review, dependencies) get one more look.
+        for t in self.s["tasks"].values():
+            if t["status"] == "BLOCKED" and t["kind"] in ("provider", "dependency", "review", "ledger-start"):
+                # Finished work that only lacked review is verified again, not rewritten.
+                done = t["kind"] == "review" and t["attempts"] and t["attempts"][-1].get("marker") == "DONE"
+                t.update(status="PENDING", reason=None, kind=None, phase="verify" if done else None)
+        self.s["state"] = "READY"
+        self.s["stopReason"] = None
+        self.save()
+        return self.run(a.detach)
+
+    def run(self, detach):
+        self.lock()
+        if detach:
+            if os.fork():
+                print(f"ai-deliver: detached; follow with `ai-deliver status` (log: {self.dir / 'supervisor.log'})")
+                return 0
+            os.setsid()
+            log = os.open(self.dir / "supervisor.log", os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600)
+            os.dup2(log, 1)
+            os.dup2(log, 2)
+            devnull = os.open(os.devnull, os.O_RDONLY)
+            os.dup2(devnull, 0)
+            atomic_write(self.common / "ai-deliver.owner.json",
+                         {"pid": os.getpid(), "host": socket.gethostname(), "worktree": str(self.repo), "since": now()})
+        self.s["supervisor"] = {"pid": os.getpid(), "host": socket.gethostname(), "since": now()}
+        self.save()
+        try:
+            self.recover()
+            self.loop()
+            self.integrate()
+            self.finish_objective("COMPLETED", "every bound task has ledger PASS and final integration passed")
+        except Stop as stop:
+            if stop.state in ("CANCELLED", "FAILED"):
+                self.release(stop.state, stop.reason)
+            self.finish_objective(stop.state, stop.reason)
+        code = 0 if self.s["state"] in ("COMPLETED", "PAUSED") else 1
+        if detach:
+            os._exit(code)
+        return code
+
+    def owned_runs(self):
+        mine = {t["runId"]: tid for tid, t in self.s["tasks"].items() if t["runId"]}
+        if self.s["integration"].get("runId"):
+            mine[self.s["integration"]["runId"]] = "integration"
+        return mine
+
+    def release(self, state, reason):
+        """A final stop leaves no open ledger run behind and no task claiming to run."""
+        try:
+            active = active_run(self.repo)
+        except Stop:
+            active = None
+        if active and active in self.owned_runs():
+            ledger(self.repo, "finish", "--result", "BLOCKED" if state == "CANCELLED" else "FAIL",
+                   "--detail", f"ai-deliver: objective {state.lower()}: {reason}"[:400])
+        for t in self.s["tasks"].values():
+            if t["status"] in ("PENDING", "RUNNING", "VERIFYING", "RETRYING"):
+                t.update(status="CANCELLED" if state == "CANCELLED" else "FAILED", phase=None,
+                         kind=t.get("kind") or state.lower(), reason=t.get("reason") or reason)
+
+    def finish_objective(self, state, reason):
+        self.s["state"], self.s["stopReason"] = state, reason
+        self.save()
+        self.say(f"objective {self.s['id']} -> {state}: {reason}")
+
+    # ---- guards ------------------------------------------------------------
+    def guard(self):
+        """Run before every step: the authorization only covers what was snapshotted."""
+        if self.request("cancel"):
+            raise Stop("CANCELLED", "cancelled by the owner")
+        if self.request("pause"):
+            raise Stop("PAUSED", "paused by the owner; `ai-deliver resume` continues")
+        c = self.s["config"]
+        if time.time() - self.session_start > c["maxWall"]:
+            raise Stop("FAILED", f"execution budget exhausted: {c['maxWall']}s wall clock this session")
+        if c["maxCostUsd"] is not None and self.s["telemetry"]["costUsd"] >= c["maxCostUsd"]:
+            raise Stop("FAILED", f"cost budget exhausted: ${self.s['telemetry']['costUsd']:.2f}")
+        head = git(self.repo, "rev-parse", "HEAD")
+        if head != self.s["baseline"]["head"]:
+            raise Stop("BLOCKED", f"HEAD moved from {str(self.s['baseline']['head'])[:12]} to {str(head)[:12]}; "
+                       "evidence is bound to one HEAD — restart the objective on the new HEAD")
+        self.contract_guard()
+
+    def contract_guard(self):
+        allowed_governance = [p for t in self.s["tasks"].values() for p in t["allowed"]]
+        data = self.brief()
+        live = {t["id"]: t for t in data["tasks"]}
+        changed = [tid for tid, t in self.s["tasks"].items()
+                   if sha({k: live.get(tid, {}).get("fields", {}).get(k) for k in CONTRACT_FIELDS}) != t["contractDigest"]]
+        gov_now = governance_digest(self.repo)
+        gov_then = self.s["baseline"]["governance"]
+        gov_changed = sorted(p for p in set(gov_now) | set(gov_then)
+                             if gov_now.get(p) != gov_then.get(p)
+                             and not LEDGER["matches"](p, list(allowed_governance)))
+        if changed or gov_changed:
+            for tid in changed:
+                self.s["tasks"][tid].update(kind="contract-change")
+            raise Stop("BLOCKED", "accepted contract changed since authorization: "
+                       + ", ".join([f"{t} contract" for t in changed] + gov_changed)
+                       + " — review it, then `ai-deliver resume --accept-contract-change`")
+
+    # ---- recovery ----------------------------------------------------------
+    def alive(self, attempt):
+        pid, pgid = attempt.get("pid"), attempt.get("pgid")
+        if not pid:
+            return False
+        try:
+            os.kill(pid, 0)
+            if os.getpgid(pid) != pgid:
+                return False
+        except (ProcessLookupError, PermissionError):
+            return False
+        stat = Path(f"/proc/{pid}/stat")
+        if attempt.get("startTime") and stat.is_file():
+            return stat.read_text().rsplit(")", 1)[1].split()[19] == attempt["startTime"]
+        return True
+
+    def kill(self, pgid):
+        for sig, wait in ((signal.SIGTERM, KILL_GRACE), (signal.SIGKILL, 2)):
+            try:
+                os.killpg(pgid, sig)
+            except ProcessLookupError:
+                return
+            end = time.time() + wait
+            while time.time() < end:
+                try:
+                    os.killpg(pgid, 0)
+                except ProcessLookupError:
+                    return
+                time.sleep(0.1)
+
+    def recover(self):
+        """Reconcile state, processes and the ledger before any new worker starts."""
+        active = active_run(self.repo)
+        mine = self.owned_runs()
+        if active and active not in mine:
+            # A crash between `ledger start` and saving the run id leaves our own run unrecorded.
+            path = self.repo / ".delivery" / "runs" / f"{active}.jsonl"
+            start = next((e for e in LEDGER["read_events"](path) if e.get("type") == "run_started"), {}) if path.is_file() else {}
+            intent = (self.s.get("startingRun") or {}).get("task")
+            t = self.s["tasks"].get(intent)
+            if t and not t["runId"] and t["status"] not in ("COMPLETED", "SKIPPED_PASS") and self.adoptable(intent, t, start):
+                t["runId"] = active
+                mine[active] = intent
+                self.say(f"{intent}: adopted its own run {active}, started just before a crash")
+            self.s["startingRun"] = None
+        if active and active not in mine:
+            raise Stop("BLOCKED", f"a ledger run this objective does not own is active ({active}); "
+                       "finish or hand it over before ai-deliver continues")
+        if active and mine[active] == "integration":
+            ledger(self.repo, "finish", "--result", "FAIL", "--detail", "integration interrupted; ai-deliver re-runs it")
+            self.s["integration"]["runId"] = None
+        for tid, t in self.s["tasks"].items():
+            if t["status"] not in ("RUNNING", "VERIFYING", "RETRYING"):
+                continue
+            last = t["attempts"][-1] if t["attempts"] else None
+            if last and last.get("endedAt") is None:
+                if self.alive(last):
+                    self.say(f"{tid}: killing orphaned worker pid {last['pid']} from a supervisor that died")
+                    self.kill(last["pgid"])
+                    last["outcome"] = "orphan-killed"
+                else:
+                    last["outcome"] = "interrupted"
+                last["endedAt"] = now()
+                t["phase"] = "verify"
+            if t["runId"] and t["runId"] != active:
+                result = self.run_result(t["runId"])
+                if result == "PASS" and not self.our_pass(t):
+                    t.update(status="BLOCKED", kind="ledger", phase=None,
+                             reason=f"ledger PASS on {t['runId']} was not produced by ai-deliver's own checks")
+                    raise Stop("BLOCKED", f"{tid}: {t['reason']}; review the run before resuming")
+                if result == "PASS":
+                    self.remember_produced(t)
+                    t.update(status="COMPLETED", reason="ledger PASS found during recovery", phase=None)
+                    self.say(f"{tid}: recovered as COMPLETED from its ledger PASS")
+                    continue
+                t.update(runId=None, phase=None)
+            t["status"] = "RETRYING"
+            self.say(f"{tid}: recovered ({t['attempts'][-1]['outcome'] if t['attempts'] else 'no attempt'}); "
+                     "verification decides what happens next")
+        self.save()
+
+    def own(self, run_id, what):
+        active = active_run(self.repo)
+        if active != run_id:
+            raise Stop("BLOCKED", f"ledger ownership violated before {what}: active run is {active}, "
+                       f"ai-deliver owns {run_id} — the worker or someone else changed the ledger")
+
+    def run_result(self, run_id):
+        path = self.repo / ".delivery" / "runs" / f"{run_id}.jsonl"
+        if not path.is_file():
+            return None
+        fin = [e for e in LEDGER["read_events"](path) if e.get("type") == "run_finished"]
+        return fin[-1].get("result") if fin else None
+
+    # ---- main loop ---------------------------------------------------------
+    def loop(self):
+        while True:
+            self.guard()
+            order = sorted(self.s["tasks"], key=lambda t: self.s["tasks"][t]["order"])
+            done = {"COMPLETED", "SKIPPED_PASS"}
+            runnable = None
+            for tid in order:
+                t = self.s["tasks"][tid]
+                if t["status"] not in ("PENDING", "RUNNING", "VERIFYING", "RETRYING"):
+                    continue
+                bad = [d for d in t["dependsOn"] if self.s["tasks"][d]["status"] in ("BLOCKED", "FAILED", "CANCELLED")]
+                if bad:
+                    t.update(status="BLOCKED", kind="dependency", reason=f"dependency not delivered: {', '.join(bad)}")
+                    self.save()
+                    continue
+                if all(self.s["tasks"][d]["status"] in done for d in t["dependsOn"]):
+                    runnable = tid
+                    break
+            if runnable is None:
+                break
+            self.run_task(runnable)
+        left = {tid: t for tid, t in self.s["tasks"].items() if t["status"] not in ("COMPLETED", "SKIPPED_PASS")}
+        if left:
+            failed = [tid for tid, t in left.items() if t["status"] == "FAILED"]
+            detail = "; ".join(f"{tid} {t['status']}: {t['reason']}" for tid, t in left.items())
+            raise Stop("FAILED" if failed else "BLOCKED", f"not every bound task was delivered — {detail}")
+
+    def produced_accept(self, t):
+        """Dirty paths an earlier task of THIS objective produced and nobody touched since."""
+        out = []
+        for other in self.s["tasks"].values():
+            for path, fp in other.get("produced", {}).items():
+                if LEDGER["matches"](path, t["allowed"]) and LEDGER["fingerprint"](self.repo, path) == fp:
+                    out.append(path)
+        return sorted(set(out))
+
+    def start_run(self, tid, t):
+        c = self.s["config"]
+        runtime = c["runtime"]
+        provider = PROVIDERS.get(runtime, f"unavailable: {runtime} worker")
+        args = ["start", "--task", tid, "--requirement", t["requirement"], "--risk", t["risk"],
+                "--job", "implementation", "--capability", "ai-deliver",
+                "--worker", f"ai-deliver-worker-{runtime}",
+                "--model", f"unavailable: {runtime} default model, recorded per attempt in ai-deliver state",
+                "--provider", provider, "--reasoning-effort", f"unavailable: {runtime} default"]
+        for p in t["allowed"]:
+            args += ["--allow", p]
+        for p in sorted(set(t["protected"]) | set(GOVERNANCE)):
+            args += ["--protect", p]
+        for p in self.produced_accept(t):
+            args += ["--accept-dirty", p]
+        for name in sorted(t["checks"]):
+            args += ["--require-check", name]
+        # Intent first: only a run this record announces may later be adopted after a crash.
+        self.s["startingRun"] = {"task": tid, "since": now()}
+        self.save()
+        rc, out, err = ledger(self.repo, *args)
+        self.s["startingRun"] = None
+        if rc != 0:
+            t.update(status="BLOCKED", kind="ledger-start", reason=f"ledger refused to start: {err[:300]}")
+            self.save()
+            return False
+        t["runId"] = started_run(out, err)
+        t["status"], t["phase"] = "RUNNING", t.get("phase") or "worker"
+        self.save()
+        self.say(f"{tid}: ledger run {t['runId']} started")
+        return True
+
+    def adoptable(self, tid, t, start):
+        """Exactly the run start_run would have opened for this task — anything else is foreign."""
+        b = start.get("boundary") or {}
+        return (start.get("task") == tid and start.get("requirement") == t["requirement"]
+                and start.get("risk") == t["risk"]
+                and start.get("worker") == f"ai-deliver-worker-{self.s['config']['runtime']}"
+                and sorted(b.get("allowedPaths") or []) == sorted(t["allowed"])
+                and sorted(x.get("pattern") for x in b.get("protectedPaths") or []) == sorted(set(t["protected"]) | set(GOVERNANCE))
+                and sorted(start.get("requiredChecks") or []) == sorted(t["checks"]))
+
+    def run_task(self, tid):
+        t = self.s["tasks"][tid]
+        c = self.s["config"]
+        # A finished run (blocked, failed, reopened) is history; new work needs a new run.
+        if (not t["runId"] or self.run_result(t["runId"]) is not None) and not self.start_run(tid, t):
+            return
+        while True:
+            self.guard()
+            if t["phase"] != "verify":
+                if len([x for x in t["attempts"] if x.get("counted", True)]) >= c["maxAttempts"]:
+                    return self.close_task(tid, "FAILED", "budget", f"retry budget exhausted after {c['maxAttempts']} attempt(s)")
+                if self.s["telemetry"]["launches"] >= c["maxLaunches"]:
+                    raise Stop("FAILED", f"execution budget exhausted: {c['maxLaunches']} worker launches")
+                self.attempt(tid, t)
+                t["phase"] = "verify"
+                self.save()
+            verdict = self.verify(tid, t)
+            if verdict == "done":
+                return
+            t["phase"] = "worker"
+            t["status"] = self.s["state"] = "RETRYING"
+            self.save()
+
+    def remember_produced(self, t):
+        """Fingerprint what this task's run changed, so a later run may accept it as its own."""
+        path = self.repo / ".delivery" / "runs" / f"{t['runId']}.jsonl"
+        checks = [e for e in LEDGER["read_events"](path) if e.get("type") == "boundary_check"] if path.is_file() else []
+        if checks:
+            t["produced"] = {e["path"]: LEDGER["fingerprint"](self.repo, e["path"])
+                             for e in checks[-1].get("taskOwnedChanges") or [] if isinstance(e, dict) and e.get("path")}
+
+    def close_task(self, tid, status, kind, reason, ledger_result=None):
+        result = ledger_result or ("BLOCKED" if status == "BLOCKED" else "FAIL")
+        if t_run := self.s["tasks"][tid]["runId"]:
+            self.remember_produced(self.s["tasks"][tid])
+            if self.run_result(t_run) is None and active_run(self.repo) == t_run:
+                ledger(self.repo, "finish", "--result", result, "--detail", f"ai-deliver: {reason}"[:400])
+        self.s["tasks"][tid].update(status=status, kind=kind, reason=reason, phase=None)
+        self.save()
+        self.say(f"{tid}: {status} ({kind}): {reason}")
+        return "done"
+
+    # ---- worker ------------------------------------------------------------
+    def prompt(self, tid, t, nonce):
+        live = (self.repo / "TASKS.md").read_text()
+        m = re.search(r"(?ms)^###\s+" + re.escape(tid) + r"\b.*?(?=^#{1,3}\s|\Z)", live)
+        checks = "\n".join(f"  - {n}: `{cmd}`" for n, cmd in sorted(t["checks"].items()))
+        feedback = "\n\n".join(t["feedback"][-3:]) or "None — this is the first attempt."
+        return f"""You are an unattended implementation worker run by ai-deliver for objective {self.s['id']}.
+Objective (authorized by the owner): {self.s['objective']}
+
+Your task is {tid} in repository {self.repo}. Its accepted contract, verbatim from TASKS.md:
+
+{m.group(0).strip() if m else '(contract not found)'}
+
+Rules — breaking one fails the task, it never finishes it:
+- Edit only paths matching: {', '.join(t['allowed'])}. Never edit: {', '.join(sorted(set(t['protected']) | set(GOVERNANCE)))}, nor any task contract in TASKS.md.
+- Never stage, commit, push, stash, reset, checkout, clean, or delete work you did not create. Never read secrets or .env files. No deploys, installs, or network writes.
+- Never run delivery-ledger, ai-deliver, or edit .delivery/: ai-deliver owns the evidence, and touching it blocks the objective.
+- Do not reopen accepted decisions. If the contract is impossible as written, or needs owner authorization, say so instead of working around it.
+- ai-deliver runs these checks itself after you stop; they decide completion, not your summary:
+{checks}
+
+Feedback from earlier attempts on this task:
+{feedback}
+
+End your final message with one line: the token AI-DELIVER-{nonce} followed by a colon and then exactly one of
+DONE (implementation finished), BLOCKED <reason> (a genuine blocker), or NEEDS-AUTHORIZATION <what the owner must approve>.
+"""
+
+    def command(self, prompt_file, prompt, role="worker"):
+        c = self.s["config"]
+        runtime = c["runtime"] if role == "worker" else c["reviewer"]
+        exe = c["workerExec"] if role == "worker" else c["reviewerExec"]
+        timeout = c["taskTimeout"]
+        if runtime == "exec":
+            return [exe, str(prompt_file)]
+        cmd = [str(BIN / "ai-ask"), runtime, "--cwd", str(self.repo), "--timeout", str(timeout)]
+        if role == "worker":
+            cmd += ["--write", "--json"]
+        return cmd + ["--", prompt]
+
+    def spawn(self, tid, t, role, nonce, prompt):
+        logs = self.dir / "logs"
+        logs.mkdir(exist_ok=True)
+        # One file per launch: attempt n is already recorded; a review gets the attempt's number and its nonce.
+        n = len(t["attempts"]) if role == "worker" else f"{len(t['attempts'])}-{nonce[:6]}"
+        log = logs / f"{tid}-{role}-{n}.log"
+        prompt_file = logs / f"{tid}-{role}-{n}.prompt"
+        prompt_file.write_text(prompt)
+        env = {**os.environ, "AI_DELIVER_TASK": tid, "AI_DELIVER_NONCE": nonce,
+               "AI_DELIVER_ATTEMPT": str(n), "AI_DELIVER_REPO": str(self.repo), "AI_DELIVER_ROLE": role}
+        with open(log, "wb") as out:
+            proc = subprocess.Popen(self.command(prompt_file, prompt, role), cwd=self.repo, stdin=subprocess.DEVNULL,
+                                    stdout=out, stderr=subprocess.STDOUT, env=env, start_new_session=True)
+        stat = Path(f"/proc/{proc.pid}/stat")
+        return proc, log, (stat.read_text().rsplit(")", 1)[1].split()[19] if stat.is_file() else None)
+
+    def wait(self, proc, timeout):
+        # ai-ask enforces the timeout first (exit 124); the +30 s is only its backstop.
+        end = time.time() + timeout + (30 if self.s["config"]["runtime"] in PROVIDERS else 0)
+        while proc.poll() is None:
+            if self.request("cancel"):
+                self.kill(proc.pid)
+                proc.wait()
+                return "cancelled"
+            if time.time() > end:
+                self.kill(proc.pid)
+                proc.wait()
+                return "timeout"
+            time.sleep(POLL)
+        return "timeout" if proc.returncode == 124 else "exited"
+
+    def attempt(self, tid, t):
+        nonce = uuid.uuid4().hex[:12]
+        prompt = self.prompt(tid, t, nonce)
+        rec = {"n": len(t["attempts"]) + 1, "nonce": nonce, "startedAt": now(), "endedAt": None}
+        t["attempts"].append(rec)
+        t["status"] = "RUNNING"
+        self.s["state"] = "RUNNING"
+        self.s["telemetry"]["launches"] += 1
+        self.save()
+        try:
+            proc, log, start_time = self.spawn(tid, t, "worker", nonce, prompt)
+        except OSError as exc:
+            rec.update(endedAt=now(), outcome="spawn-failed", counted=False)
+            self.s["telemetry"]["launches"] -= 1
+            t.update(status="BLOCKED", kind="provider", reason=f"worker could not start: {exc}")
+            raise Stop("BLOCKED", f"{tid}: provider unavailable: worker could not start ({exc})")
+        rec.update(pid=proc.pid, pgid=proc.pid, startTime=start_time, log=str(log))
+        self.save()
+        self.say(f"{tid}: attempt {rec['n']} worker pid {proc.pid} ({self.s['config']['runtime']})")
+        how = self.wait(proc, self.s["config"]["taskTimeout"])
+        text = log.read_text(errors="replace")
+        rec.update(endedAt=now(), exitCode=proc.returncode, outcome=how)
+        self.telemetry(rec, text)
+        marks = re.findall(rf"AI-DELIVER-{nonce}:\s*(DONE|BLOCKED|NEEDS-AUTHORIZATION)\b([^\n\"\\]*)", text)
+        rec["marker"] = marks[-1][0] if marks else None
+        rec["markerDetail"] = marks[-1][1].strip()[:300] if marks else None
+        self.save()
+        if how == "cancelled":
+            raise Stop("CANCELLED", "cancelled by the owner while a worker ran; files are left as they are")
+        tail = text[-4000:]
+        if proc.returncode not in (0, None) and not rec["marker"]:
+            if proc.returncode == 127 or "is not installed" in tail:
+                rec["counted"] = False
+                self.s["telemetry"]["launches"] -= 1
+                t.update(status="BLOCKED", kind="provider", reason="provider unavailable: worker CLI is not installed")
+                raise Stop("BLOCKED", f"{tid}: provider unavailable; install or switch runtime, then resume")
+            if RATE_LIMIT.search(tail) or rec.get("providerError"):
+                rec["counted"] = False
+                self.s["telemetry"]["launches"] -= 1
+                t.update(status="BLOCKED", kind="provider",
+                         reason="provider rate-limited or unavailable; not retried against the limit")
+                raise Stop("BLOCKED", f"{tid}: provider rate-limited; `ai-deliver resume` after the limit resets")
+
+    def telemetry(self, rec, text):
+        tel = self.s["telemetry"]
+        runtime = self.s["config"]["runtime"]
+        if runtime == "claude":
+            for line in reversed(text.splitlines()):
+                if line.startswith("{"):
+                    try:
+                        j = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue
+                    if isinstance(j.get("total_cost_usd"), (int, float)):
+                        rec["costUsd"] = j["total_cost_usd"]
+                        tel["costUsd"] += j["total_cost_usd"]
+                    rec["models"] = sorted((j.get("modelUsage") or {}).keys())
+                    tel["models"] = sorted(set(tel["models"]) | set(rec["models"]))
+                    if j.get("is_error") and RATE_LIMIT.search(str(j.get("result", ""))):
+                        rec["providerError"] = True
+                    break
+        elif runtime == "codex":
+            tokens = 0
+            for line in text.splitlines():
+                if '"usage"' in line:
+                    try:
+                        usage = json.loads(line).get("usage") or {}
+                    except json.JSONDecodeError:
+                        continue
+                    tokens += int(usage.get("input_tokens", 0)) + int(usage.get("output_tokens", 0))
+            rec["tokens"] = tokens
+            tel["tokens"] += tokens
+            tel["costKnown"] = False
+        else:
+            tel["costKnown"] = False
+
+    # ---- verification ------------------------------------------------------
+    def wrapped(self, cmd):
+        return f"timeout -k 10 {self.s['config']['checkTimeout']} sh -c {shlex.quote(cmd)}" if shutil.which("timeout") else cmd
+
+    def our_pass(self, t):
+        """A PASS found during recovery is ours only if every bound check ran as ai-deliver runs it."""
+        path = self.repo / ".delivery" / "runs" / f"{t['runId']}.jsonl"
+        events = LEDGER["read_events"](path) if path.is_file() else []
+        fin = [e for e in events if e.get("type") == "run_finished"]
+        if not fin or fin[-1].get("result") != "PASS" or not str(fin[-1].get("detail", "")).startswith(f"ai-deliver {self.s['id']}"):
+            return False
+        for name, cmd in t["checks"].items():
+            latest = [e for e in events if e.get("type") == "verification" and e.get("check") == name]
+            if not latest or latest[-1].get("status") != "PASS" or (latest[-1].get("executed") or {}).get("command") != self.wrapped(cmd):
+                return False
+        return True
+
+    def record(self, name, cmd):
+        wrapped = self.wrapped(cmd)
+        rc, out, err = ledger(self.repo, "record", "--check", name, "--command", wrapped)
+        m = re.search(r"RECORDED \S+=(\w+)", out)
+        return m.group(1) if m else "FAIL", err
+
+    def failure_output(self, cmd):
+        """Re-run a failing check for feedback: own process group, file output, hard time limit."""
+        import tempfile
+        with tempfile.TemporaryFile() as out:
+            proc = subprocess.Popen(cmd, shell=True, cwd=self.repo, stdin=subprocess.DEVNULL, stdout=out,
+                                    stderr=subprocess.STDOUT, start_new_session=True)
+            try:
+                proc.wait(timeout=self.s["config"]["checkTimeout"])
+                note = ""
+            except subprocess.TimeoutExpired:
+                self.kill(proc.pid)
+                proc.wait()
+                note = "\n(timed out)"
+            out.seek(0)
+            return out.read().decode(errors="replace")[-2500:] + note
+
+    def verify(self, tid, t):
+        self.s["state"] = "VERIFYING"
+        t["status"] = "VERIFYING"
+        self.save()
+        rec = t["attempts"][-1] if t["attempts"] else {}
+        marker = rec.get("marker")
+        if marker in ("BLOCKED", "NEEDS-AUTHORIZATION"):
+            kind = "authorization" if marker == "NEEDS-AUTHORIZATION" else "worker-blocker"
+            return self.close_task(tid, "BLOCKED", kind, f"worker reported {marker}: {rec.get('markerDetail') or '(no detail)'}")
+        try:
+            self.contract_guard()
+        except Stop:
+            self.close_task(tid, "BLOCKED", "contract-change", "the worker or someone else changed an accepted contract or decision record")
+            raise
+        self.own(t["runId"], "verification")
+        failing = []
+        for name, cmd in sorted(t["checks"].items()):
+            status, err = self.record(name, cmd)
+            if status != "PASS":
+                failing.append((name, cmd, status))
+        self.own(t["runId"], "check-boundary")
+        rc, out, err = ledger(self.repo, "check-boundary", "--json")
+        try:
+            report = json.loads(out)
+        except json.JSONDecodeError:
+            return self.close_task(tid, "BLOCKED", "ledger", f"check-boundary failed: {err[:300]}")
+        notes = []
+        if marker != "DONE":
+            notes.append(f"Attempt {rec.get('n')} ended ({rec.get('outcome')}, exit {rec.get('exitCode')}) without the "
+                         "completion line, so it is treated as unfinished. Inspect the worktree and continue.")
+        for name, cmd, status in failing:
+            notes.append(f"Check {name} is {status}: `{cmd}`\n{self.failure_output(cmd) if status == 'FAIL' else 'Source changed while it ran; avoid generated churn.'}")
+        if report["result"] == "FAIL":
+            notes.append("Boundary FAIL: " + "; ".join(report.get("failures", []))[:1500]
+                         + (f"\nRevert your own edits to these out-of-scope paths only: {', '.join(report.get('unexplainedOutOfScope', []))}"
+                            if report.get("unexplainedOutOfScope") else ""))
+        if notes:
+            t["feedback"].append(f"[attempt {rec.get('n')}]\n" + "\n".join(notes))
+            self.save()
+            return "retry"
+        events = LEDGER["read_events"](self.repo / ".delivery" / "runs" / f"{t['runId']}.jsonl")
+        visible = SKILL_USAGE["browser_visible_paths"](events)
+        if visible and not any("ui-validation" in n or "visual" in n for n in t["checks"]):
+            return self.close_task(tid, "BLOCKED", "ui-evidence",
+                                   "browser-visible change needs executable ui-validation evidence bound as a check: "
+                                   + ", ".join(visible[:5]))
+        if report["result"] == "REVIEW_REQUIRED":
+            verdict = self.review(tid, t, report)
+            if verdict != "approved":
+                return verdict
+        self.own(t["runId"], "finish")
+        rc, out, err = ledger(self.repo, "finish", "--result", "PASS", "--detail",
+                              f"ai-deliver {self.s['id']} attempt {rec.get('n')}")
+        if rc != 0:
+            if "stale" in err or "moved" in err:
+                t["feedback"].append(f"[attempt {rec.get('n')}] ledger refused PASS: {err[:500]}")
+                self.save()
+                return "retry"
+            return self.close_task(tid, "BLOCKED", "ledger", f"ledger refused PASS: {err[:300]}")
+        if self.run_result(t["runId"]) != "PASS":
+            raise Stop("BLOCKED", f"{tid}: ledger run {t['runId']} did not end in PASS; completion not claimed")
+        self.remember_produced(t)
+        t.update(status="COMPLETED", phase=None, reason=f"ledger PASS {t['runId']}")
+        self.save()
+        self.say(f"{tid}: COMPLETED with ledger PASS {t['runId']}")
+        return "done"
+
+    def review(self, tid, t, report):
+        c = self.s["config"]
+        reasons = "; ".join(report.get("reviewReasons", []))
+        if c["reviewer"] == "none":
+            return self.close_task(tid, "BLOCKED", "review",
+                                   f"independent review required ({reasons}) and no reviewer is configured; "
+                                   "review it, or resume with a reviewer")
+        nonce = uuid.uuid4().hex[:12]
+        paths = sorted({e.get("path") for e in report.get("taskOwnedChanges", []) if isinstance(e, dict)} | set(t["produced"]))
+        diff = subprocess.run(["git", "-C", str(self.repo), "diff", "HEAD", "--", *paths],
+                              text=True, capture_output=True).stdout[-30000:]
+        untracked = [p for p in paths if git(self.repo, "ls-files", "--error-unmatch", p) is None]
+        for p in untracked[:5]:
+            fp = self.repo / p
+            if fp.is_file():
+                diff += f"\n=== new file {p} ===\n" + fp.read_text(errors="replace")[:4000]
+        prompt = (f"Independent review for {tid} (objective {self.s['id']}). The ledger requires it because: {reasons}.\n"
+                  f"Allowed paths: {', '.join(t['allowed'])}; protected: {', '.join(t['protected']) or 'none'}.\n"
+                  "Judge correctness, security and whether the change stays inside the contract. You are read-only.\n\n"
+                  f"Changes:\n{diff}\n\nEnd with one line: the token REVIEW-{nonce} followed by a colon and APPROVE, "
+                  "or CHANGES <what must change>.")
+        try:
+            proc, log, _ = self.spawn(tid, t, "review", nonce, prompt)
+        except OSError as exc:
+            return self.close_task(tid, "BLOCKED", "review", f"reviewer could not start: {exc}")
+        how = self.wait(proc, c["taskTimeout"])
+        text = log.read_text(errors="replace")
+        if how == "cancelled":
+            raise Stop("CANCELLED", "cancelled by the owner during review")
+        found = re.findall(rf"REVIEW-{nonce}:\s*(APPROVE|CHANGES)\b([^\n\"\\]*)", text)
+        if not found:
+            return self.close_task(tid, "BLOCKED", "review", f"reviewer gave no verdict ({how}, exit {proc.returncode}); see {log}")
+        verdict, detail = found[-1]
+        if verdict == "CHANGES":
+            t["feedback"].append(f"[review] independent reviewer requested changes: {detail.strip()[:1500]}")
+            self.save()
+            return "retry"
+        reviewer = c["reviewer"]
+        self.own(t["runId"], "review-boundary")
+        rc, out, err = ledger(self.repo, "review-boundary", "--reviewer", f"ai-deliver-reviewer-{reviewer}",
+                              "--reviewer-model", f"unavailable: {reviewer} default model",
+                              "--reviewer-provider", PROVIDERS.get(reviewer, f"unavailable: {reviewer} reviewer"),
+                              "--reviewer-reasoning", f"unavailable: {reviewer} default")
+        if rc != 0:
+            return self.close_task(tid, "BLOCKED", "review", f"ledger refused the review: {err[:300]}")
+        return "approved"
+
+    # ---- integration -------------------------------------------------------
+    def integrate(self):
+        """Every bound check, again, against the surface actually delivered."""
+        while True:
+            self.guard()
+            baseline = {e["path"]: e["fingerprint"] for e in self.s["baseline"]["dirty"]}
+            unowned = []
+            for path in LEDGER["dirty_paths"](self.repo):
+                if path in baseline and LEDGER["fingerprint"](self.repo, path) == baseline[path]:
+                    continue
+                if not any(LEDGER["matches"](path, t["allowed"]) for t in self.s["tasks"].values()):
+                    unowned.append(path)
+            if unowned:
+                raise Stop("BLOCKED", "changes no bound task owns appeared during the objective: " + ", ".join(unowned[:10]))
+            checks, owners = {}, {}
+            for tid, t in self.s["tasks"].items():
+                for name, cmd in t["checks"].items():
+                    checks[name] = cmd
+                    owners.setdefault(name, []).append(tid)
+            checks.update(self.s["config"]["integrationChecks"])
+            integ = self.s["integration"]
+            integ["rounds"] += 1
+            if integ["rounds"] > self.s["config"]["maxAttempts"]:
+                raise Stop("FAILED", "integration budget exhausted; the integrated surface still fails")
+            args = ["start", "--task", self.s["id"], "--requirement", self.s["id"], "--risk", "R0",
+                    "--job", "integration", "--capability", "ai-deliver", "--worker", "ai-deliver-integration",
+                    "--model", "unavailable: deterministic checks", "--provider", "unavailable: deterministic checks",
+                    "--reasoning-effort", "unavailable: deterministic checks"]
+            for name in sorted(checks):
+                args += ["--require-check", name]
+            rc, out, err = ledger(self.repo, *args)
+            if rc != 0:
+                raise Stop("BLOCKED", f"ledger refused the integration run: {err[:300]}")
+            integ["runId"] = started_run(out, err)
+            self.s["state"] = "VERIFYING"
+            self.save()
+            self.own(integ["runId"], "integration checks")
+            failing = [name for name, cmd in sorted(checks.items()) if self.record(name, cmd)[0] != "PASS"]
+            if not failing:
+                self.own(integ["runId"], "integration finish")
+                rc, out, err = ledger(self.repo, "finish", "--result", "PASS", "--detail", f"ai-deliver {self.s['id']} integration")
+                if rc == 0:
+                    integ["result"] = "PASS"
+                    self.save()
+                    return
+                failing = [f"ledger: {err[:200]}"]
+            ledger(self.repo, "finish", "--result", "FAIL", "--detail", "integration failed: " + ", ".join(failing)[:300])
+            integ.update(runId=None, result="FAIL")
+            reopen = sorted({tid for name in failing for tid in owners.get(name, [])})
+            if not reopen:
+                raise Stop("BLOCKED", "final integration failed on checks no bound task owns: " + ", ".join(failing))
+            for tid in reopen:
+                t = self.s["tasks"][tid]
+                names = [n for n in failing if tid in owners.get(n, [])]
+                t["feedback"].append(f"[integration] after later tasks changed the surface, {', '.join(names)} fail:\n"
+                                     + "\n".join(self.failure_output(t["checks"][n]) for n in names)[-2500:])
+                t.update(status="PENDING", runId=None, phase=None, reason="reopened: integration regression")
+                self.say(f"{tid}: reopened — {', '.join(names)} regressed on the integrated surface")
+            self.save()
+            self.loop()
+
+
+def status(sup, as_json):
+    sup.load()
+    s = sup.s
+    h = holder(sup)
+    running = bool(h and Path(h.get("worktree", "")) == sup.repo)
+    if as_json:
+        print(json.dumps({**s, "supervisorRunning": running}, indent=2, sort_keys=True))
+        return 0
+    print(f"{s['id']}  {s['state']}{' (supervisor running)' if running else ''}")
+    print(f"  objective: {s['objective']}")
+    if s.get("stopReason"):
+        print(f"  stopped: {s['stopReason']}")
+    for tid in sorted(s["tasks"], key=lambda x: s["tasks"][x]["order"]):
+        t = s["tasks"][tid]
+        print(f"  {tid:<10} {t['status']:<12} attempts={len(t['attempts'])} run={t['runId'] or '-'}"
+              + (f"  {t['reason']}" if t.get("reason") else ""))
+    tel = s["telemetry"]
+    cost = f"${tel['costUsd']:.4f}" + ("" if tel["costKnown"] else " (partial: some runtimes report no cost)")
+    print(f"  launches={tel['launches']} cost={cost} tokens={tel['tokens']} integration={s['integration']}")
+    return 0
+
+
+def main():
+    p = argparse.ArgumentParser(prog="ai-deliver", description=__doc__.split("\n")[0])
+    p.add_argument("--repo", default=".")
+    sub = p.add_subparsers(dest="cmd", required=True)
+    st = sub.add_parser("start")
+    st.add_argument("--task", action="append", required=True)
+    st.add_argument("--objective", required=True)
+    st.add_argument("--runtime", choices=("claude", "codex", "exec"), default="claude")
+    st.add_argument("--worker-exec")
+    st.add_argument("--reviewer", choices=("none", "claude", "codex", "exec"), default="none")
+    st.add_argument("--reviewer-exec")
+    st.add_argument("--check", action="append", default=[])
+    st.add_argument("--integration-check", action="append", default=[])
+    st.add_argument("--max-attempts", type=int, default=3)
+    st.add_argument("--task-timeout", type=int, default=3600)
+    st.add_argument("--check-timeout", type=int, default=1800)
+    st.add_argument("--max-wall", type=int, default=28800)
+    st.add_argument("--max-launches", type=int)
+    st.add_argument("--max-cost-usd", type=float)
+    st.add_argument("--dry-run", action="store_true")
+    st.add_argument("--detach", action="store_true")
+    rs = sub.add_parser("resume")
+    rs.add_argument("--accept-contract-change", action="store_true")
+    rs.add_argument("--retry", action="append", default=[])
+    rs.add_argument("--detach", action="store_true")
+    rs.add_argument("--reviewer", choices=("none", "claude", "codex", "exec"))
+    rs.add_argument("--reviewer-exec")
+    ss = sub.add_parser("status")
+    ss.add_argument("--json", action="store_true")
+    sub.add_parser("pause")
+    sub.add_parser("cancel")
+    a = p.parse_args()
+    for kv in getattr(a, "check", []) + getattr(a, "integration_check", []):
+        if "=" not in kv:
+            p.error(f"expected NAME=CMD, got {kv!r}")
+    sup = Supervisor(Path(a.repo))
+    if a.cmd == "start":
+        return sup.start(a)
+    if a.cmd == "resume":
+        return sup.resume(a)
+    if a.cmd == "status":
+        return status(sup, a.json)
+    return control(sup, a.cmd)
+
+
+def holder(sup):
+    """The supervisor holding this repository, if its recorded pid is alive (no lock probe)."""
+    path = sup.common / "ai-deliver.owner.json"
+    try:
+        h = json.loads(path.read_text())
+        os.kill(int(h["pid"]), 0)
+        return h if h.get("host") == socket.gethostname() else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def control(sup, cmd):
+    sup.load()
+    if sup.s["state"] in TERMINAL:
+        print(f"ai-deliver: objective {sup.s['id']} is already {sup.s['state']}; nothing to {cmd}", file=sys.stderr)
+        return 1
+    h = holder(sup)
+    if h and Path(h.get("worktree", "")) != sup.repo:
+        print(f"ai-deliver: the running supervisor works in {h.get('worktree')}; run `ai-deliver {cmd}` there",
+              file=sys.stderr)
+        return 1
+    sup.dir.mkdir(exist_ok=True)
+    (sup.dir / f"{cmd}.request").write_text(now())
+    if cmd == "pause":
+        print("ai-deliver: pause requested; takes effect after the current worker is verified")
+        return 0
+    # Without a live supervisor nobody will see the request; settle it here, under the lock.
+    fd = os.open(sup.common / "ai-deliver.lock", os.O_RDWR | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    except BlockingIOError:
+        os.close(fd)
+        print("ai-deliver: cancel requested; the running supervisor stops its worker and exits")
+        return 0
+    sup.lock_fd = fd
+    sup.load()  # re-read under the lock: a supervisor may have finished meanwhile
+    if sup.s["state"] in TERMINAL:
+        print(f"ai-deliver: objective {sup.s['id']} became {sup.s['state']}; nothing to cancel", file=sys.stderr)
+        return 1
+    sup.release("CANCELLED", "cancelled by the owner")
+    sup.finish_objective("CANCELLED", "cancelled by the owner")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())
