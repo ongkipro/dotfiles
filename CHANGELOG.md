@@ -4,6 +4,11 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-05 — Maintenance
+
+- `config/mise-config.toml`: `age` pinned to 1.4.0 instead of `latest`, like every other tool.
+- `mengantar-api`: verify the host that actually serves partner routes and never follow redirects; a followed 301 replays a signed POST as a GET to another host (observed 2026-12-03).
+
 ## 2026-12-05 — ai-deliver records the provider Codex is routed through (TASK-222)
 
 - `ai-deliver` took the Codex provider from a fixed table (`openai`); on devices where Codex runs through 9Router, every Codex worker and reviewer event named the wrong provider. It now reads the top-level `model_provider` from `$CODEX_HOME/config.toml` (default `~/.codex`), falling back to `openai` when absent or unreadable (`unavailable: …` when Python lacks `tomllib` or the value is `none`/`unknown`, which the ledger refuses). The provider is read when the ledger run starts and when the reviewer launches; changing Codex's route in the middle of an objective is not detected. New `ai-deliver-test` case; live probe on this device returns `9router`. Independent Codex review via 9Router: 12 rounds (exact-value recording, unreadable/invalid/FIFO configs, argv limits, locale-independent read), final APPROVE.
