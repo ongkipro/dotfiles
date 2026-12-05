@@ -20,6 +20,12 @@ endpoints, headers, signing layout, limits or error codes into a public file.
   server clock in sync.
 - **Egress allowlist.** Production refuses calls from addresses not registered with
   Mengantar. Register production egress IPs before go-live and before changing hosts.
+- **Host: verify, never follow redirects.** The base URL in the private docs and the host
+  that actually serves the partner routes have differed (checked 2026-12-03: the documented
+  production host answered the routes with a 301 to another Mengantar host, while the docs
+  pages redirected the opposite way). Point the client at the host that answers an unsigned
+  probe directly with an auth refusal, keep `redirect: "manual"` (a followed 301 replays a
+  signed POST as a GET to another host), and alert on any 3xx.
 - **Idempotent registration.** Registration is keyed on your own stable user id, so a
   timed-out call is retried with the same values, never as a new user.
 - **Consent and ownership.** Registering creates a real seller account, with real COD
