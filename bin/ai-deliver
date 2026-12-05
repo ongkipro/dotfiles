@@ -67,6 +67,43 @@ RATE_LIMIT = re.compile(r"rate.?limit|usage limit|too many requests|\b429\b|over
 PROVIDERS = {"claude": "anthropic", "codex": "openai"}
 
 
+def provider(runtime, cwd="."):
+    """Provider a runtime really uses; Codex may be routed (e.g. 9Router) by its own config.
+
+    Only an absent config, key, or blank value means Codex's built-in default
+    (`openai`). Anything that cannot be read or recorded is said as
+    `unavailable: <reason>`, never guessed. Codex runs in `cwd`, so a relative
+    CODEX_HOME resolves there. Never raises.
+    """
+    if runtime != "codex":
+        return PROVIDERS.get(runtime, f"unavailable: {runtime}")
+    try:
+        import tomllib
+    except ImportError:
+        return "unavailable: codex config unreadable without tomllib (Python < 3.11)"
+    try:
+        cfg = Path(cwd) / Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex") / "config.toml"
+        if cfg.exists() and not cfg.is_file():  # a FIFO or device could block the supervisor forever
+            return "unavailable: codex config unreadable"
+        with open(cfg, "rb") as fh:
+            routed = tomllib.load(fh).get("model_provider")
+    except FileNotFoundError:
+        return PROVIDERS["codex"]
+    except (ValueError, RecursionError):  # TOMLDecodeError, invalid UTF-8; before RuntimeError, its base
+        return "unavailable: codex config is not valid TOML"
+    except (OSError, RuntimeError):
+        return "unavailable: codex config unreadable"
+    if routed is None or (isinstance(routed, str) and not routed.strip()):
+        return PROVIDERS["codex"]
+    if not isinstance(routed, str):
+        return "unavailable: codex model_provider is not a string"
+    if len(routed) > 200:  # one argv string; a huge value would fail the ledger launch (E2BIG)
+        return "unavailable: codex model_provider longer than 200 characters"
+    if not (routed.isascii() and routed.isprintable()):  # the ledger refuses non-ASCII; NUL breaks argv
+        return "unavailable: codex model_provider is not printable ASCII"
+    return routed if LEDGER["resolved_provenance"](routed) else f"unavailable: codex model_provider is {routed!r}"
+
+
 class Stop(Exception):
     """Ends the loop with an objective state; nothing about it is an error to hide."""
     def __init__(self, state, reason):
@@ -638,12 +675,11 @@ class Supervisor:
     def start_run(self, tid, t):
         c = self.s["config"]
         runtime = c["runtime"]
-        provider = PROVIDERS.get(runtime, f"unavailable: {runtime} worker")
         args = ["start", "--task", tid, "--requirement", t["requirement"], "--risk", t["risk"],
                 "--job", "implementation", "--capability", "ai-deliver",
                 "--worker", f"ai-deliver-worker-{runtime}",
                 "--model", f"unavailable: {runtime} default model, recorded per attempt in ai-deliver state",
-                "--provider", provider, "--reasoning-effort", f"unavailable: {runtime} default"]
+                f"--provider={provider(runtime, self.repo)}", "--reasoning-effort", f"unavailable: {runtime} default"]
         for p in t["allowed"]:
             args += ["--allow", p]
         for p in sorted(set(t["protected"]) | set(GOVERNANCE)):
@@ -993,6 +1029,7 @@ DONE (implementation finished), BLOCKED <reason> (a genuine blocker), or NEEDS-A
                   "Judge correctness, security and whether the change stays inside the contract. You are read-only.\n\n"
                   f"Changes:\n{diff}\n\nEnd with one line: the token REVIEW-{nonce} followed by a colon and APPROVE, "
                   "or CHANGES <what must change>.")
+        reviewer_provider = provider(c["reviewer"], self.repo)  # bound at launch, not after the reviewer exits
         try:
             proc, log, _ = self.spawn(tid, t, "review", nonce, prompt)
         except OSError as exc:
@@ -1013,7 +1050,7 @@ DONE (implementation finished), BLOCKED <reason> (a genuine blocker), or NEEDS-A
         self.own(t["runId"], "review-boundary")
         rc, out, err = ledger(self.repo, "review-boundary", "--reviewer", f"ai-deliver-reviewer-{reviewer}",
                               "--reviewer-model", f"unavailable: {reviewer} default model",
-                              "--reviewer-provider", PROVIDERS.get(reviewer, f"unavailable: {reviewer} reviewer"),
+                              f"--reviewer-provider={reviewer_provider}",
                               "--reviewer-reasoning", f"unavailable: {reviewer} default")
         if rc != 0:
             return self.close_task(tid, "BLOCKED", "review", f"ledger refused the review: {err[:300]}")

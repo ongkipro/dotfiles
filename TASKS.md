@@ -1,37 +1,12 @@
 # Tasks — dotfiles
 
-Updated: 2026-12-04
+Updated: 2026-12-05
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-216).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-216 to TASK-222).
 
 ## In progress
-
-### TASK-218: `ai-deliver` persistent objective supervisor
-- **Requirement:** REQ-PERSISTENT-OBJECTIVE (owner 2026-12-04: one authorized objective runs its task graph to verified completion without repeated "continue").
-- **Risk Level:** R3 — delivery governance, unattended workers.
-- **Allowed Paths:** `bin/ai-deliver`, `bin/ai-deliver-test`, `bin/ai-ask`, `bin/ai-ask-test`, `config/ai/runtime-commands.txt`, `docs/ai-deliver.md`, `docs/DOTFILES_SITEMAP.md`, `README.md`, `CHANGELOG.md`, `TASKS.md`.
-- **Protected Paths:** `bin/delivery-ledger`, `bin/resume-brief`, `config/ai/CORE.md`, `config/ai/context/**`.
-- **Depends On:** TASK-217.
-- **Canonical Contract Owners:** `ai-deliver` (process lifecycle, objective binding, retries, recovery); `delivery-ledger` (evidence, boundary, PASS); `TASKS.md` (queue); `resume-brief` (task states).
-- **Accepted Invariants:** no second task database; a task completes only by ledger `PASS` with executed required checks; exit codes and summaries are never completion; workers run only in a linked worktree; no stage/commit/push/deploy/secrets; never discards user changes; contract or governance change blocks until re-authorized; one supervisor per repository; bounded attempts, time and cost; sequential, one worker.
-- **Regression Checks:** `ai-deliver-test`, `ai-ask-test`, `delivery-ledger-test`, `resume-brief-test`, `ai-policy-lint`, `system-map --check`.
-- **Runtime Evidence:** a disposable two-task objective completed by a live Claude Code worker, and by Codex where available; parity is claimed only for runtimes actually run.
-- **Reopen Conditions:** a task reaches completion without ledger `PASS`, a crash re-runs a finished task or loses a worker, or two supervisors claim one repository.
-- **Non-Scope:** parallel workers, runtimes other than Claude Code and Codex, ledger semantics, CORE, commit/push.
-- **Escalation Conditions:** a change to ledger PASS semantics, CORE, or an approval gate.
-
-### TASK-217: Machine-readable task states from `resume-brief`
-- **Requirement:** REQ-PERSISTENT-OBJECTIVE.
-- **Risk Level:** R2.
-- **Allowed Paths:** `bin/resume-brief`, `bin/resume-brief-test`, `TASKS.md`.
-- **Canonical Contract Owners:** `resume-brief` (derived task state); `ai-policy-lint` (contract field parser, reused read-only).
-- **Accepted Invariants:** text output unchanged; `--json` derives from the same code path as the text; contract fields come from the lint's parser, never a third parser.
-- **Regression Checks:** `resume-brief-test`, `ai-policy-lint`.
-- **Reopen Conditions:** text and JSON disagree on a task's state.
-- **Non-Scope:** new state, writes, ledger changes.
-- **Escalation Conditions:** the lint parser must change shape.
 
 ### TASK-175: Cloudflare Asia-Pacific placement default
 - **Requirement:** REQ-CLOUDFLARE-APAC (owner 2026-11-02: web projects for Indonesia/Asia use Cloudflare SEA/Asia/Singapore; understand the breakdown and improve the skill).

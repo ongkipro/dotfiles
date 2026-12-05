@@ -4,6 +4,11 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-05 — ai-deliver records the provider Codex is routed through (TASK-222)
+
+- `ai-deliver` took the Codex provider from a fixed table (`openai`); on devices where Codex runs through 9Router, every Codex worker and reviewer event named the wrong provider. It now reads the top-level `model_provider` from `$CODEX_HOME/config.toml` (default `~/.codex`), falling back to `openai` when absent or unreadable (`unavailable: …` when Python lacks `tomllib` or the value is `none`/`unknown`, which the ledger refuses). The provider is read when the ledger run starts and when the reviewer launches; changing Codex's route in the middle of an objective is not detected. New `ai-deliver-test` case; live probe on this device returns `9router`. Independent Codex review via 9Router: 12 rounds (exact-value recording, unreadable/invalid/FIFO configs, argv limits, locale-independent read), final APPROVE.
+- Finished ledger runs are hash-chained and stay as recorded; the affected TASK-220/221 review events are corrected in their CHANGELOG entries.
+
 ## 2026-12-04 — DTCG design tokens only where tokens cross targets (TASK-221)
 
 - `design-taste` theming: CSS custom properties stay the default; a DTCG Format Module 2025.10 token file (Final Community Group Report, not a W3C Standard; `$value`/`$type`, `{group.token}` references, `.tokens.json`, object colour values) becomes the source of truth only when tokens must reach two or more targets. Generated CSS is never hand-edited; `DESIGN.md` keeps decisions and points to the file.
