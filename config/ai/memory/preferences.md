@@ -5,6 +5,7 @@
 - **Repo content** language (different from conversation), matching the final dotfiles policy:
   - **dotfiles** → skills (`SKILL.md`), memory (`config/ai/memory/*`, `config/ai/project-memory/*`), & system docs all in **English** — these are AI-read artifacts, and English keeps programming terminology unambiguous.
   - **Reasoning/conversation with the user** stays Indonesian; technical terms stay English everywhere.
+- **dotfiles is a PUBLIC repository** (owner rule 2026-12-05). Commits, `CHANGELOG.md`, `TASKS.md`, ledger runs and tags record the behaviour change, not internal detail: no router or proxy names, model ids, local endpoints or ports, personal paths (`~/Documents/work/...`, `~/Projects/<name>`), private project names, or findings from a partner's private docs. That detail goes to `~/Documents/work/` notes or device-local `~/.config/ai-local/`. Write e.g. "Codex's configured provider", "real PRDs on this device". Already-pushed history is not rewritten.
   - **Kamus** (`kamus.ongki.pro`) → **Bahasa Indonesia** (not Malay/Melayu); technical & development terms stay English (*home* not "beranda", *campaign* not "kampanye", dashboard, deploy, commit, funnel).
   - **Husbank** (`~/Projects/Husbank`, private family finance app) → planning docs (PRD, PLAN, TASKS, DESIGN, FLOWS, ADR) in **English**, edited with skill `writer` for plain, clear wording; **app UI copy in casual everyday Bahasa Indonesia** (santai, not formal; no "Anda") (owner decision 2026-12-01).
 - Priority: lightweight, fast, simple, terminal-first.
