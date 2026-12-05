@@ -4,6 +4,12 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-04 — DTCG design tokens only where tokens cross targets (TASK-221)
+
+- `design-taste` theming: CSS custom properties stay the default; a DTCG Format Module 2025.10 token file (Final Community Group Report, not a W3C Standard; `$value`/`$type`, `{group.token}` references, `.tokens.json`, object colour values) becomes the source of truth only when tokens must reach two or more targets. Generated CSS is never hand-edited; `DESIGN.md` keeps decisions and points to the file.
+- Cold-reviewed by Codex via 9Router (`cx/gpt-6.2-sol`; ledger records provider `openai` in error) over 8 rounds to APPROVE.
+- Verified while writing: Style Dictionary's own docs say 2025.10 is not fully supported yet (work in progress in v5), so the guidance requires checking the installed version and recording the format version. The research note's earlier "W3C … Style Dictionary v5 builds platform outputs" wording was corrected.
+
 ## 2026-12-04 — Markdown kit: requirements deltas, cold document review, drift pass (TASK-220)
 
 From GitHub research (`~/Documents/work/research/md-development-kit-2026-12-04.md`): the local kit already covers PRD/EARS, MADR ADRs, spec suites, Mermaid/C4 and `DESIGN.md`; no framework was installed. Three verified gaps were closed inside existing owners:

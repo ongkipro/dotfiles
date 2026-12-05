@@ -111,6 +111,35 @@ inline outranks every selector, so the `.dark` rule becomes dead code and native
 controls, scrollbars, and date pickers freeze in the boot-time scheme when the
 class later flips. That is why the Astro snippet above sets only the class.
 
+## Token source: CSS custom properties or DTCG JSON
+
+Default: the tokens live as CSS custom properties in the project's stylesheet,
+and `DESIGN.md` names them. If the tokens are only ever consumed as CSS, add
+nothing else.
+
+Move the source of truth to a Design Tokens Community Group file only when
+the same tokens must also reach **at least one consumer besides CSS** — email
+templates, a native app, or a design-tool sync. Several themes that are all
+consumed as CSS stay CSS custom properties:
+
+- Format: DTCG Format Module 2025.10, a Final Community Group Report
+  (28 October 2025), not a W3C Standard —
+  <https://www.designtokens.org/TR/2025.10/format/>. Follow the spec for token
+  shape, type resolution, and aliases instead of a summary here. The usual
+  migration trap: a literal 2025.10 colour value is an object
+  (`colorSpace`, `components`, …), not a hex string.
+- Build: generate the CSS custom properties (and other targets) from that
+  file; never hand-edit the generated output. Style Dictionary has DTCG
+  support since v4, but its own docs state 2025.10 is not fully supported
+  yet — before relying on it, build every required target from a sample that
+  uses the token types, aliases, and per-theme overrides the project needs;
+  check each theme's output values and CSS selectors (light values win in
+  light mode, dark overrides win only while dark is active); and record which format version the token file follows.
+- `DESIGN.md` keeps the decisions (roles, contrast pairs, when each token is
+  used) and points to the token file; it does not copy every value.
+
+Adding the build step is a dependency decision (`native-first`).
+
 ## Transparency and contrast preferences
 
 Translucent surfaces (frosted headers, glass panels, scrims) and low-contrast

@@ -1,3 +1,5 @@
 watch: vercel-labs/web-interface-guidelines
+watch: design-tokens/community-group
+watch: style-dictionary/style-dictionary docs
 verified: 2026-10-25
-note: Public-web interface craft and restraint baseline.
+note: Public-web interface craft and restraint baseline; DTCG token format and Style Dictionary support (added 2026-12-04).
