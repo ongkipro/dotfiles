@@ -4,6 +4,11 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-04 — Codex workers under Ubuntu's user-namespace restriction (TASK-219)
+
+- `config/apparmor/codex-sandbox`: AppArmor profile granting `userns` only to the Codex CLI binary (the global `apparmor_restrict_unprivileged_userns` stays on). Installed on this device with owner approval.
+- Live: Codex 0.173.0 completed the same two-task ai-deliver objective that was BLOCKED before (61 s, 274k tokens, integration PASS; files and checks verified independently; nothing staged or committed). Sandbox writes outside the workspace stay denied. Claude Code and Codex have now both completed a live objective.
+
 ## 2026-12-04 — `ai-deliver`: one authorization, the whole task graph (TASK-217, TASK-218)
 
 - `resume-brief --json` (TASK-217): the same derivation as the text brief — `ledger_index()` and `task_queue()` were extracted so both outputs read one code path; contract fields come from `ai-policy-lint`'s parser. Unverifiable ledger evidence exits 2 with no task states. Text output is byte-identical on this repository.

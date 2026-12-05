@@ -1,0 +1,14 @@
+# Codex CLI sandbox on Ubuntu 23.10+ (kernel.apparmor_restrict_unprivileged_userns=1).
+# Grants user namespaces to the Codex binary only; the global restriction stays on.
+# Install (sudo, manual, once per device):
+#   sudo install -m 0644 ~/dotfiles/config/apparmor/codex-sandbox /etc/apparmor.d/codex-sandbox
+#   sudo apparmor_parser -r /etc/apparmor.d/codex-sandbox
+# Check: inside a git repo, `codex sandbox -c sandbox_mode='"workspace-write"' -- touch probe` succeeds.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile codex-sandbox /home/*/.local/share/mise/installs/node/*/lib/node_modules/@openai/codex/node_modules/@openai/codex-linux-x64/vendor/*/bin/codex flags=(unconfined) {
+  userns,
+
+  include if exists <local/codex-sandbox>
+}

@@ -96,11 +96,12 @@ not repository task status.
   `delivery-ledger start-child` under a human or OMP conductor.
 - Claude Code workers run in `acceptEdits` mode, so they edit but cannot run
   shell commands; ai-deliver runs the checks and feeds results back. Codex
-  workers run in `workspace-write` and may run checks themselves — only where
-  Codex's bubblewrap sandbox can start. On Ubuntu with
-  `kernel.apparmor_restrict_unprivileged_userns=1` it cannot (`bwrap: loopback:
-  Failed RTM_NEWADDR`), the worker reports BLOCKED, and ai-deliver stops; fixing
-  that is a system-wide AppArmor change that needs the owner's approval.
+  workers run in `workspace-write` and may run checks themselves. On Ubuntu with
+  `kernel.apparmor_restrict_unprivileged_userns=1` the Codex sandbox cannot start
+  (`bwrap: loopback: Failed RTM_NEWADDR`) until the owner installs
+  `config/apparmor/codex-sandbox` (sudo, once per device; commands in the file).
+  It grants user namespaces to the Codex binary only. Without it the worker
+  reports BLOCKED and ai-deliver stops.
 - Cost telemetry is exact only for Claude Code (`total_cost_usd`); Codex reports
   tokens; `--max-cost-usd` counts only reported cost.
 - A later task that edits a file an earlier task produced touches accepted
