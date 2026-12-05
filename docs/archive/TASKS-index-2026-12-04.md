@@ -91,3 +91,15 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** model and reasoning detection, rewriting finished ledger runs, detecting a Codex route change in the middle of an objective (the provider is read when the run starts and when the reviewer launches).
 - **Escalation Conditions:** none expected.
 - **Outcome (2026-12-05):** run `RUN-20261205T040939Z-a765d316` PASS (Codex review via 9Router, 12 rounds, APPROVE).
+
+## TASK-223: ai-deliver independent of the locale's text encoding
+- **Requirement:** REQ-PERSISTENT-OBJECTIVE (owner 2026-12-05: fix the locale failure found after TASK-222).
+- **Risk Level:** R1.
+- **Allowed Paths:** `bin/ai-deliver`, `bin/ai-deliver-test`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** `bin/ai-deliver`.
+- **Accepted Invariants:** with a non-UTF-8 locale or `PYTHONUTF8=0`, an objective runs exactly as under UTF-8; the supervisor keeps its pid (re-exec, not a child); plain `LC_ALL=C` already works via PEP 540.
+- **Regression Checks:** `ai-deliver-test`, `ai-deliver-test-legacy-locale`, `ai-policy-lint`.
+- **Reopen Conditions:** an ai-deliver run fails with `UnicodeEncodeError`/`UnicodeDecodeError`.
+- **Non-Scope:** other tools' behaviour in legacy locales.
+- **Escalation Conditions:** none expected.
+- **Outcome (2026-12-05):** run `RUN-20261205T080214Z-bc34049c` PASS (Codex review via 9Router, 4 rounds, APPROVE).

@@ -4,6 +4,12 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-05 — ai-deliver independent of the locale's text encoding (TASK-223)
+
+- Under a non-UTF-8 locale (e.g. Latin-1) or `PYTHONUTF8=0`, `ai-deliver` crashed writing its first worker prompt (`UnicodeEncodeError` on `—`). It now re-executes itself in Python UTF-8 mode (same pid) when it lacks it, and always hands `PYTHONUTF8=1` to its Python children (`resume-brief`, the ledger) — also when the supervisor itself was started with `-X utf8`, where children would otherwise inherit `PYTHONUTF8=0` and refuse a non-ASCII `TASKS.md`. `ai-deliver-test` runs its own decoding in UTF-8 mode.
+- Plain `LC_ALL=C` was never affected: Python enables UTF-8 mode there by itself (PEP 540). The earlier note that the suite "fails under `LC_ALL=C`" was wrong — that run also forced `PYTHONUTF8=0`.
+- Evidence: the whole suite passes with `LC_ALL=C PYTHONUTF8=0` (new required check `ai-deliver-test-legacy-locale`); with the guard disabled, 29 cases fail; a new case for the `-X utf8` path fails when children are not given UTF-8 mode. Independent Codex review via 9Router: 4 rounds, final APPROVE.
+
 ## 2026-12-05 — Maintenance
 
 - `config/mise-config.toml`: `age` pinned to 1.4.0 instead of `latest`, like every other tool.

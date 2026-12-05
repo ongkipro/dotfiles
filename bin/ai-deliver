@@ -35,9 +35,11 @@ Exit: 0 COMPLETED (or a clean pause/dry-run), 1 BLOCKED/FAILED/CANCELLED, 2 usag
 State: <git-dir>/ai-deliver/ (device-local, never committed). Details: docs/ai-deliver.md.
 """
 import argparse
+import codecs
 import fcntl
 import hashlib
 import json
+import locale
 import os
 import re
 import runpy
@@ -1229,4 +1231,11 @@ def control(sup, cmd):
     return 0
 
 if __name__ == "__main__":
+    # Prompts, logs and state carry non-ASCII text; a legacy locale (or PYTHONUTF8=0) would make
+    # every open() ASCII/Latin-1 and crash mid-objective. Python children (ledger, resume-brief)
+    # always get UTF-8 mode, even when this process got it from -X utf8 rather than the
+    # environment; this process re-execs into it (same pid) only when it lacks it.
+    os.environ["PYTHONUTF8"] = "1"
+    if not sys.flags.utf8_mode and codecs.lookup(locale.getpreferredencoding(False)).name != "utf-8":
+        os.execv(sys.executable, [sys.executable, "-X", "utf8", *sys.argv])
     sys.exit(main())

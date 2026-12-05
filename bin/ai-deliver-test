@@ -16,6 +16,11 @@ import tempfile
 import time
 from pathlib import Path
 
+if not sys.flags.utf8_mode and __import__("codecs").lookup(__import__("locale").getpreferredencoding(False)).name != "utf-8":
+    # The harness decodes ai-deliver's UTF-8 output. -X utf8 covers this process only; the
+    # environment (e.g. PYTHONUTF8=0) still reaches ai-deliver, so its own guard is what gets tested.
+    os.execv(sys.executable, [sys.executable, "-X", "utf8", *sys.argv])
+
 ROOT = Path(os.environ.get("DOTFILES_DIR") or Path(__file__).resolve().parent.parent)
 AD = str(ROOT / "bin" / "ai-deliver")
 DL = str(ROOT / "bin" / "delivery-ledger")
@@ -738,6 +743,21 @@ def _():
             os.environ.pop("CODEX_HOME", None)
         else:
             os.environ["CODEX_HOME"] = old
+
+@case("TASK-223. under a legacy locale every Python child gets UTF-8 mode, even when -X utf8 started the supervisor")
+def _():
+    f = Fixture([contract("TASK-1", ["a.txt"], ["a"])])
+    probe = 'printf %s "$PYTHONUTF8" > "$FAKE_DIR/child-utf8"'
+    f.set({"TASK-1": [[["shell", probe], W("a.txt", "ok \u2014 caf\u00e9\n"), DONE]]})
+    tasks = f.wt / "TASKS.md"
+    tasks.write_text(tasks.read_text(encoding="utf-8") + "\nNote \u2014 caf\u00e9.\n", encoding="utf-8")
+    sh("git", "-C", str(f.wt), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qam", "non-ASCII contract text")
+    env = dict(f.env(), LC_ALL="C", PYTHONUTF8="0")
+    r = subprocess.run([sys.executable, "-X", "utf8", *f.start_args(["TASK-1"], {"a": "grep -q ok a.txt"})],
+                       cwd=f.wt, env=env, text=True, encoding="utf-8", capture_output=True, timeout=120)
+    s = f.state()
+    expect(r.returncode == 0 and s and s["state"] == "COMPLETED", r.stdout[-800:] + r.stderr[-800:])
+    expect((f.fake / "child-utf8").read_text() == "1", "children must inherit PYTHONUTF8=1")
 
 try:
     print()
