@@ -32,3 +32,4 @@ just = "1.59.0"        # self-documenting task entry points (`just --list`)
 uv = "0.13.7"          # Python tooling; pipx stays for the Meta CLI
 ast-grep = "0.51.1"    # structural search and codemods; opinions differ on general-purpose value, keep for migrations
 hyperfine = "2.0.0"    # measure before optimising (queue wait, test time)
+age = "1.4.0"            # file encryption (`age`, `age-keygen`); pinned like the rest
