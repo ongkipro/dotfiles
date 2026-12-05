@@ -3,7 +3,7 @@
 Ready-made patterns — copy, then swap the data. Install with the project's own
 package manager (check the lockfile); `add` pulls its npm deps itself.
 
-Composition is **Base UI** (`render`, `nativeButton`, Select `items`); on a
+Composition is **Base UI** (`render`, `buttonVariants` on links, Select `items`); on a
 Radix project swap per the table in `SKILL.md` → "Base UI vs Radix". Toasts
 use `sonner`, which is the Radix/Aria choice; a Base UI project uses its
 `toast` component instead.

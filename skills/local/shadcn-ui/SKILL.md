@@ -31,21 +31,22 @@ admin routes, or auto-detected).
 
 ## 1. Project context first
 
-Run the CLI through the project's package runner, chosen from
-`packageManager`/lockfile: `npx shadcn@latest`, `pnpm dlx shadcn@latest`, or
+Run the CLI through the project's package runner, chosen from the
+lockfile: `npx shadcn@latest`, `pnpm dlx shadcn@latest`, or
 `bunx --bun shadcn@latest`. Use only documented flags (`--help`); there is no
 `--package-manager` flag. `ui-validation`'s ban on `npx`/`dlx` for QA tooling
 does not apply to this code generator; do not extend the exception.
 
 ```bash
-shadcn info --json      # framework, tailwindVersion, aliases, resolvedPaths, base, style, iconLibrary, isRSC, packageManager, installed components, preset
+shadcn info --json      # project.*, config.*, preset, components (installed)
 ```
 
-Use its fields, not folder names: `aliases` for import prefixes; `isRSC`
-true ⇒ hooks/handlers/browser APIs need `"use client"`; `tailwindCssFile` is
-the only CSS file to edit for tokens; `base` (`base` | `radix` | `aria`)
-decides component APIs; `iconLibrary` decides icon imports (never assume
-`lucide-react`); `packageManager` for any non-shadcn install.
+Use its fields, not folder names: `config.aliases` for import prefixes;
+`project.rsc` true ⇒ hooks/handlers/browser APIs need `"use client"`;
+`project.tailwindCss` is the only CSS file for tokens; `config.base`
+(`base` | `radix` | `aria`) decides component APIs; `config.iconLibrary`
+decides icon imports (never assume lucide); the lockfile decides the
+package manager.
 
 **One primitive library per project.** `base` is the only headless library
 the UI may import (`base` ⇒ `@base-ui/react`, `radix` ⇒ `radix-ui`, `aria` ⇒
@@ -94,7 +95,7 @@ variant; which items exist; immutable), `tailwind.config` (`""` = v4),
 `init` (alias `create`): `--template next|vite|start|react-router|astro|laravel`,
 `--base base|radix|aria`, `--preset <name|code|url>`, `--name`, `--monorepo`,
 `--rtl`, `--pointer`, `--css-variables`, `--defaults` (= `--template=next
---preset=nova`). It installs `cn`, writes a one-line `lib/utils.ts`
+--preset=base-nova`). It installs `cn`, writes a one-line `lib/utils.ts`
 (`export { cn } from "cn"`), and adds `@import "shadcn/tailwind.css"` to the
 global CSS; `eject` inlines that import (irreversible). Migrations: `migrate
 cn | icons | base-color | radix | rtl` (`migrate cn` needs Tailwind v4; v3
@@ -120,10 +121,11 @@ keeps `tailwind-merge` v2).
 | Concern | Radix | Base UI |
 |---|---|---|
 | Custom trigger / close | `<DialogTrigger asChild><Button/></DialogTrigger>` | `<DialogTrigger render={<Button />}>` |
-| Non-button element | `<Button asChild><a/></Button>` | `<Button render={<a/>} nativeButton={false}>` |
+| Link as button | `<Button asChild><a/></Button>` | `<a className={buttonVariants()}>`; `Button` forces `role="button"` |
+| Other non-button | same `asChild` | `<Button render={<div/>} nativeButton={false}>` |
 | Select | inline items, `<SelectValue placeholder>`, `position="popper"` | `items` prop, placeholder `{ value: null }`, `alignItemWithTrigger`; supports `multiple`, object values |
 | ToggleGroup / Accordion | `type="single|multiple"`, string value | `multiple` boolean, array value |
-| Slider (one thumb) | `defaultValue={[50]}` | `defaultValue={50}` |
+| Slider (one thumb) | `defaultValue={[50]}` | same; a plain number renders `[min, max]` |
 | Toast | `toast()` from `sonner` (also Aria) | `toast` component |
 
 Applies to every trigger/close part plus `NavigationMenuLink`,
@@ -210,4 +212,4 @@ of truth, and every added file is still reviewed.
   [Changelog](https://ui.shadcn.com/docs/changelog),
   [MCP](https://ui.shadcn.com/docs/mcp) (checked 2026-10-31), vendor skill
   `shadcn-ui/ui` `skills/shadcn/` (MIT; `rules/*.md`, `cli.md`,
-  `design-system.md`). Checked 2026-10-29; commands and the pin re-checked 2026-11-22 on `shadcn@4.23.0`.
+  `design-system.md`). Checked 2026-10-29; commands and the pin re-checked 2026-11-22 on `shadcn@4.23.0`; §1/§4 re-checked 2026-12-05 on `4.24.0`.

@@ -79,7 +79,8 @@ do not start it as a side effect of another request.
 3. **Update consumers** with the API table in `SKILL.md` §4. Typical Radix →
    Base UI moves:
    - `asChild` + child element → `render={<Element />}`; a non-button
-     rendered by `Button` also needs `nativeButton={false}`.
+     rendered by `Button` also needs `nativeButton={false}` — except links:
+     put `buttonVariants()` on the `<a>`/framework `Link` instead.
    - Menu item `onSelect` → `onClick`; `event.preventDefault()` to keep a
      menu open becomes `closeOnClick={false}` on the item.
    - Checkbox `checked="indeterminate"` → `indeterminate` prop (boolean),
