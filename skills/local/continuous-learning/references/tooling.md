@@ -69,6 +69,7 @@ For a verified non-trivial fix outside a `.delivery` run, the shared core's path
 
 - Capture only when the lesson is reusable and not already encoded in a repository test or doc.
 - English only; no raw logs, secrets, customer data, changing project status, or unverified diagnosis.
+- `ai-learn import` (pasted `Title:`/`Symptom:`/`Root cause:`/`Invariant:`/`Fix:`/`Check:` block): `Scope:` must be `shared` or `project` (`methodology` only via `delivery-learning stage`); an unknown label such as `Owner:` is not rejected — it is appended to the preceding field, so strip extra labels first.
 - The result is a device-local candidate. Review with `ai-learn list` / `ai-learn show`, then `ai-learn promote ... --yes` or `ai-learn reject CANDIDATE --reason ... --yes`.
 
 ## Automatic candidate harvest

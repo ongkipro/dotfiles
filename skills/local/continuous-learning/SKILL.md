@@ -47,6 +47,10 @@ project constraint), `shared` (cross-project invariant), `methodology`
 
 English only; no secrets, customer data, raw logs, hidden reasoning,
 volatile status, or speculative root cause. No staged lesson → no inference.
+A secret the user pasted is never repeated; tell them to rotate it.
+Root-cause proof is an intervention: the suspected cause was removed or
+changed and the check shows the symptom stopped — ruling out every
+alternative is not required. No reproduction and no intervention = a guess.
 
 ## 3. Before promotion
 
