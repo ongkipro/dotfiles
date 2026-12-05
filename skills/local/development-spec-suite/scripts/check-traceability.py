@@ -805,14 +805,40 @@ STANDALONE_SECTIONS: Dict[str, Tuple[str, ...]] = {
     "Open questions": ("open questions",),
 }
 ACCEPTED_STATUSES = {"accepted", "approved", "implemented", "verified"}
+RETIRED_STATUSES = {"superseded", "removed"}
+DELIVERED_STATUSES = {"implemented", "verified"}
 REQ_BULLET_RE = re.compile(r"^(\s*)[-*]\s+\*\*(REQ-\d+)\*\*(.*)$")
 REQ_HEADING_RE = re.compile(r"^\s*(#{2,6})\s+(?:\[[ xX]\]\s+)?(REQ-\d+)\b(.*)$")
 STANDALONE_TASK_RE = re.compile(r"^\s*(#{2,6})\s+(?:\[[ xX]\]\s+)?(TASK-\d+)\b")
 TASK_REQUIREMENT_RE = re.compile(r"^\s*[-*]\s+\**\s*(?:primary\s+)?requirement\b\s*:?\s*\**\s*:?\s*(.*)$", re.I)
 REQ_ID_RE = re.compile(r"\bREQ-\d+\b")
+SUPERSEDED_BY_RE = re.compile(r"^superseded\s+by\s+(_*)(REQ-\d+)\1\s*\.?$", re.I)  # _REQ-002_ ok, REQ-002_ not
+LIST_ITEM_RE = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")
+STATUS_FIELD_RE = re.compile(r"^\s*(?:(?:[-*+]|\d+[.)])\s+)?\**Status\**\s*:\s*(.*?)\s*$", re.I)
 NOT_APPLICABLE_RE = re.compile(r"^\W*not applicable\b", re.I)
 NOT_APPLICABLE_REASON_RE = re.compile(r"^\W*not applicable\s*[—–:-]+\s*\w", re.I)
 GIVEN_WHEN_THEN_RE = re.compile(r"\bgiven\b[\s\S]*?\bwhen\b[\s\S]*?\bthen\b", re.I)
+
+
+def strip_markup(text: str) -> str:
+    """Remove comments, asterisks, underscore pairs wrapping the whole value, then backticks.
+
+    Emphasis goes before code spans, so an underscore inside `REQ-003_` stays literal and fails the ID match.
+    """
+    value = re.sub(r"<!--.*?-->|\*", "", text).strip()
+    while len(value) > 1 and value[0] == value[-1] == "_":
+        value = value[1:-1].strip()
+    return value.replace("`", "").strip()
+
+
+def parse_status(text: str) -> str:
+    """One status word (optionally followed by ' — note' or '(note)'), or superseded/removed with their detail; else 'unknown'."""
+    value = strip_markup(text)
+    retired = re.match(r"(superseded|removed)(?![A-Za-z])", value, re.I)
+    if retired:
+        return retired.group(1).lower()
+    match = re.fullmatch(r"([A-Za-z]+)\s*(?:[—–-]\s.*|\(.*\))?\.?", value)
+    return match.group(1).lower() if match else "unknown"
 
 
 def indent_of(line: str) -> int:
@@ -869,6 +895,12 @@ def validate_standalone(repo: Path) -> Tuple[List[Finding], List[Finding], Dict[
             return None
 
     prd = read("PRD.md")
+    if prd is not None:
+        # HTML comments (possibly multi-line) are not content; blank them and keep line numbers.
+        # Backslash escapes and inline code spans match first and stay, so a literal `<!--` or \<!-- is not a comment.
+        text = re.sub(r"(\\.|(`+)[^\n]*?\2)|<!--.*?-->",
+                      lambda m: m.group(0) if m.group(1) else "\n" * m.group(0).count("\n"), "\n".join(prd), flags=re.S)
+        prd = text.split("\n")
     plan = read("PLAN.md")
     tasks = read("TASKS.md")
     if prd is None:
@@ -908,54 +940,159 @@ def validate_standalone(repo: Path) -> Tuple[List[Finding], List[Finding], Dict[
         elif NOT_APPLICABLE_RE.match(text) and not NOT_APPLICABLE_REASON_RE.match(text):
             findings.append(Finding("PRD002", "PRD.md", line_number, f"section '{label}' is 'Not applicable' without a reason"))
 
-    document_status = next((match.group(1).lower() for match in (re.match(r"^Status:\s*\**\s*([A-Za-z]+)", line) for line in prd) if match), "")
+
+    # Section of each line and the header cells of the table each row belongs to.
+    section_of: List[str] = []
+    table_headers: Dict[int, List[str]] = {}
+    current_section = ""
+    for index, line in enumerate(prd):
+        match = re.match(r"^\s*##\s+(.+?)\s*#*\s*$", line)
+        if match:
+            current_section = normalize_header(match.group(1))
+        section_of.append(current_section)
+    index = 0
+    while index + 1 < len(prd):
+        headers = split_table_row(prd[index]) if "|" in prd[index] else []
+        separator = split_table_row(prd[index + 1]) if "|" in prd[index + 1] else []
+        if len(headers) >= 2 and len(separator) == len(headers) and is_separator_row(separator):
+            row = index + 2
+            while row < len(prd) and "|" in prd[row] and prd[row].strip():
+                table_headers[row] = [normalize_header(cell) for cell in headers]
+                row += 1
+            index = row
+        else:
+            index += 1
 
     # REQ declarations: bold bullets, headings, or table rows whose first cell is the ID.
     requirements: Dict[str, List[Tuple[int, str]]] = {}
+    covered: Set[int] = set()  # lines inside requirement blocks; their Status lines are not the document's
     for index, line in enumerate(prd):
         bullet = REQ_BULLET_RE.match(line)
         heading = REQ_HEADING_RE.match(line)
         block = [line]
+        last = index
         if bullet:
             identifier = bullet.group(2)
-            for following in prd[index + 1:]:
+            for offset, following in enumerate(prd[index + 1:], index + 1):
                 if not following.strip():
                     continue
-                if indent_of(following) <= len(bullet.group(1)) or ANY_HEADING_RE.match(following):
-                    break
+                if indent_of(following) <= len(bullet.group(1)):
+                    break  # an indented heading stays inside the item (CommonMark)
                 block.append(following)
+                last = offset
         elif heading:
             identifier = heading.group(2)
             level = len(heading.group(1))
-            for following in prd[index + 1:]:
-                if 0 < heading_level(following) <= level or REQ_HEADING_RE.match(following):
-                    break
+            open_items: List[int] = []  # content columns of open list items (CommonMark)
+            for offset, following in enumerate(prd[index + 1:], index + 1):
+                if following.strip():
+                    open_items = [column for column in open_items if column <= indent_of(following)]
+                    inside_item = bool(open_items)
+                    if not inside_item and (0 < heading_level(following) <= level or REQ_HEADING_RE.match(following)):
+                        break  # a heading inside a list item stays in the requirement
+                    item = LIST_ITEM_RE.match(following)
+                    if item:
+                        open_items.append(len(item.group(0)))
+                    elif not inside_item and indent_of(following) == 0:
+                        open_items = []
                 block.append(following)
+                last = offset
         elif line.lstrip().startswith("|") and REQ_ID_RE.fullmatch(split_table_row(line)[0].strip("`* ")):
             identifier = split_table_row(line)[0].strip("`* ")
         else:
             continue
-        requirements.setdefault(identifier, []).append((index + 1, "\n".join(block)))
+        if section_of[index].startswith("change log"):
+            continue  # change history rows mention IDs; they do not declare them
+        covered.update(range(index, last + 1))
+        status_text: Optional[str] = None  # None = no field; "" = a field left empty
+        if index in table_headers and "status" in table_headers[index]:
+            cells = split_table_row(line)
+            position = table_headers[index].index("status")
+            status_text = cells[position].strip("`* ") if position < len(cells) else ""
+        else:
+            list_content: List[int] = []  # content columns of open list items (CommonMark)
+            for field in block[1:] if len(block) > 1 else []:
+                if not field.strip():
+                    continue
+                depth = indent_of(field)
+                list_content = [column for column in list_content if column <= depth]
+                nested = bool(list_content)  # inside another list item's content, e.g. an example
+                if ANY_HEADING_RE.match(field) and not nested:
+                    break  # a sub-section's fields belong to its content, not the requirement
+                item = LIST_ITEM_RE.match(field)
+                if item:
+                    list_content.append(len(item.group(0)))
+                elif depth == 0:
+                    list_content = []  # a top-level paragraph ends any list
+                if nested:
+                    continue  # example content inside another item, not the requirement's own field
+                match = STATUS_FIELD_RE.match(field)
+                if match:
+                    status_text = (match.group(1) or "").strip()
+                    break
+        requirements.setdefault(identifier, []).append((index + 1, "\n".join(block), status_text))
 
-    def requirement_status(block: str) -> str:
-        match = re.search(r"\bStatus\b\**\s*:\s*\**\s*([A-Za-z]+)", block)
-        return match.group(1).lower() if match else document_status
+    # The document status is the first `Status:` line outside every requirement block (header or a
+    # metadata section such as "Document control"), read by its first word as real headers carry free text.
+    document_status = next((match.group(1).lower() for match in (re.match(r"^Status:\s*[`*_]*\s*([A-Za-z]+)", line)
+                            for position, line in enumerate(prd) if position not in covered) if match), "")
+
+    def requirement_status(status_text: Optional[str]) -> str:
+        """An explicit field never falls back to the document status; an empty or unreadable value is 'unknown'."""
+        return document_status if status_text is None else parse_status(status_text)
 
     accepted: Dict[str, int] = {}
+    retired: Dict[str, str] = {}
+    statuses: Dict[str, str] = {}
+    successor: Dict[str, Tuple[int, List[str]]] = {}
     for identifier, declarations in sorted(requirements.items()):
         if len(declarations) > 1:
-            locations = ", ".join(f"PRD.md:{line}" for line, _block in declarations)
-            for line, _block in declarations:
+            locations = ", ".join(f"PRD.md:{line}" for line, _block, _status in declarations)
+            for line, _block, _status in declarations:
                 findings.append(Finding("REQ001", "PRD.md", line, f"duplicate declaration for {identifier}; declarations: {locations}", identifier))
-        line, block = declarations[0]
+        line, block, status_text = declarations[0]
         first_line = block.splitlines()[0]
         priority = re.search(r"\*\*REQ-\d+\*\*\s*\(([^)]*)\)|\bPriority\b\**\s*:\s*\**\s*(\w+)", block)
         priority_text = " ".join(group for group in priority.groups() if group) if priority else ""
         table_must = first_line.lstrip().startswith("|") and "must" in {cell.strip("`* ").lower() for cell in split_table_row(first_line)}
         if (re.search(r"\bmust\b", priority_text, re.I) or table_must) and not GIVEN_WHEN_THEN_RE.search(block):
             findings.append(Finding("REQ002", "PRD.md", line, f"Must requirement {identifier} has no Given/When/Then acceptance", identifier))
-        if requirement_status(block) in ACCEPTED_STATUSES:
-            accepted[identifier] = line
+        status = requirement_status(status_text)
+        statuses[identifier] = status
+        if status in ACCEPTED_STATUSES - DELIVERED_STATUSES:
+            accepted[identifier] = line  # delivered requirements may have archived tasks
+        elif status in RETIRED_STATUSES:
+            retired[identifier] = status
+            if status == "superseded":
+                exact = SUPERSEDED_BY_RE.match(strip_markup(status_text or ""))
+                successor[identifier] = (line, [exact.group(2)] if exact else [])
+            elif not re.match(r"removed\s*[—–:-]+\s*\S", strip_markup(status_text or ""), re.I):
+                findings.append(Finding("REQ004", "PRD.md", line, f"removed requirement {identifier} needs a reason (Status: Removed — <reason>)", identifier))
+
+    # A supersession names one other requirement, and its chain ends at a requirement in force.
+    for identifier, (line, targets) in sorted(successor.items()):
+        problem = ""
+        if len(targets) != 1:
+            problem = "must read exactly 'Superseded by REQ-NNN'"
+        else:
+            seen, current = {identifier}, targets[0]
+            while not problem:
+                if current not in requirements:
+                    problem = f"names {current}, which is not declared"
+                elif current in seen:
+                    problem = f"forms a supersession cycle through {current}"
+                elif current in successor:
+                    seen.add(current)
+                    chained = successor[current][1]
+                    if len(chained) != 1:
+                        break  # reported on its own declaration
+                    current = chained[0]
+                elif statuses.get(current) not in ACCEPTED_STATUSES | {"removed"}:
+                    problem = f"ends at {current}, which is {statuses.get(current) or 'without a status'}, neither accepted nor removed"
+                else:
+                    break
+        if problem:
+            findings.append(Finding("REQ003", "PRD.md", line, f"superseded requirement {identifier} {problem}", identifier))
 
     task_count = 0
     if tasks is not None:
@@ -980,6 +1117,11 @@ def validate_standalone(repo: Path) -> Tuple[List[Finding], List[Finding], Dict[
             for identifier in dict.fromkeys(identifiers):
                 if identifier not in requirements:
                     findings.append(Finding("TASK005", "TASKS.md", index + 1, f"{task_id} requirement {identifier} is not declared in PRD.md", task_id))
+                elif identifier in retired:
+                    warnings.append(Finding("TASK006", "TASKS.md", index + 1, f"{task_id} traces to {retired[identifier]} requirement {identifier}; an open task is re-pointed to the current requirement or cut, a finished one keeps its history", task_id))
+            primary = identifiers[0]
+            if primary in requirements and statuses.get(primary) == "proposed":
+                warnings.append(Finding("TASK007", "TASKS.md", index + 1, f"{task_id} primary requirement {primary} is still Proposed; accept it before building", task_id))
             traced.update(identifiers)
         for identifier, line in sorted(accepted.items()):
             if identifier not in traced:

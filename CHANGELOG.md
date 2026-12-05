@@ -4,6 +4,16 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-04 — Markdown kit: requirements deltas, cold document review, drift pass (TASK-220)
+
+From GitHub research (`~/Documents/work/research/md-development-kit-2026-12-04.md`): the local kit already covers PRD/EARS, MADR ADRs, spec suites, Mermaid/C4 and `DESIGN.md`; no framework was installed. Three verified gaps were closed inside existing owners:
+
+- `prd-taskbreaker`: changes to an accepted `PRD.md` are a requirements delta inside it — propose (`Status: Proposed`, `Proposed change:` markers, accepted behavior stays in force), review, then accept in one edit (`Superseded by REQ-NNN`, `Removed — <reason>`, `Change log` row). `PRD.md` stays the single current truth; no `openspec/` tree (pattern from Fission-AI/OpenSpec, MIT).
+- Cold review: R2+ PRDs and ADRs are reviewed by a runtime that sees the documents, not the conversation (`ai-ask --attach`, read-only; staged drafts outside Git use claude or agy) before owner acceptance (pattern from google/elephant-goldfish-model, Apache-2.0).
+- Drift pass: before updating, accepted docs are compared with code and each item classified (matches / doc stale / code diverged / not built / unverified) — report first, edit after the owner decides.
+- `check-traceability.py --standalone`: `REQ003` (a supersession must read `Superseded by REQ-NNN` and end at an accepted or removed requirement; cycles rejected), `REQ004` (removal needs a reason), `TASK006`/`TASK007` warnings (task on a retired or still-proposed requirement). Status comes from a requirement's own field (CommonMark list nesting, comments and code spans respected) or a `Status` column; delivered (`Implemented`/`Verified`) requirements are not asked for an open task. Findings on all 41 real standalone PRDs under `~/Projects` and `~/Documents/work/prd` are identical to the previous validator.
+- Evidence: the change was itself cold-reviewed by Codex (routed through local 9Router, model `cx/gpt-6.2-sol`; the ledger review event records provider `openai` in error) over 20 rounds (round 1: 6 must-fix; later rounds progressively rarer Markdown cases; final APPROVE), every finding fixed with a regression test; validator mutations each caught. Cold review also caught that this task had overwritten `adr-record/.upstream`; restored with its original scope and date.
+
 ## 2026-12-04 — Codex workers under Ubuntu's user-namespace restriction (TASK-219)
 
 - `config/apparmor/codex-sandbox`: AppArmor profile granting `userns` only to the Codex CLI binary (the global `apparmor_restrict_unprivileged_userns` stays on). Installed on this device with owner approval.

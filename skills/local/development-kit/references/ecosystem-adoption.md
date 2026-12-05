@@ -148,6 +148,27 @@ All local adaptations use local wording and respect existing byte budgets
 | `mattpocock/skills` `writing-for-agents` + `SKILL-MECHANICS.md` | `writer/references/prompt-writing.md` adds the branching test for progressive disclosure, co-location + anti-sediment pruning, and context-load vs cognitive-load discipline. | No blanket `disable-model-invocation: true` / `agents/openai.yaml` rollout because cross-CLI semantics vary across the 6 supported runtimes (Claude, Codex, OMP, Pi, Antigravity, Devin). |
 | `git-guardrails-claude-code`, `check-frontmatter.mjs`, `chief-of-staff`, `software-factory`, `wayfinder`, `triage`, `teach`, `loop-me`, `writing-*`, `wizard` | None imported directly. Dotfiles `config/ai/hooks/git-guard.sh` and `skills/agents-bin/skill-check` already exceed upstream guardrails/validators. Full comparative notes archived in `~/Documents/work/research/2026-11-29 - mattpocock-dictionary-and-skills-audit.md`. | Avoids rival task queues (`wayfinder`/`triage`/`to-tickets`), experimental `in-progress/` loops (`software-factory`/`chief-of-staff`/`loop-me`), and weak regex hooks (`block-dangerous-git.sh`). |
 
+## Markdown development-kit audit — 2026-12-04
+
+GitHub topics adr, architecture-decision-records, prd, spec-driven-development,
+requirements-management, design-tokens, c4-model, docs-as-code and uml were
+searched and the leading sources read without installing or executing them
+(research note: `~/Documents/work/research/md-development-kit-2026-12-04.md`).
+
+| Source inspected | Gap and local adoption | Boundary |
+|---|---|---|
+| [Fission-AI/OpenSpec at 7413e41](https://github.com/Fission-AI/OpenSpec/blob/7413e41/docs/concepts.md) (MIT) | `prd-taskbreaker`'s `update` path said "supersede explicitly" without a form. Changes to an accepted `PRD.md` are now a requirements delta inside it (Proposed / `Superseded by REQ-NNN` / `Removed — <reason>` plus a `Change log` row); the standalone validator rejects a dangling supersession (`REQ003`) and warns on tasks tracing to retired requirements (`TASK006`). | No `openspec/` specs/changes tree, CLI, or archive step: `PRD.md` stays the single current truth. |
+| [google/elephant-goldfish-model at c01b71c](https://github.com/google/elephant-goldfish-model/tree/c01b71c/skills) (Apache-2.0) | The PRD contract gate and ADR acceptance were reviewed only by the drafting agent. They now require a cold reviewer for R2+ via `ai-ask` (read-only, files without the conversation). Its `egm-drift-report` became the read-only drift pass in `prd-taskbreaker` §0. | No plugin install, `concepts_brief.md`/`design_draft.md` artifacts, or `docs/designs/` tree. |
+| [W3C DTCG Format Module 2025.10](https://www.designtokens.org/), [Style Dictionary v5](https://github.com/style-dictionary/style-dictionary) | `design-taste` theming (TASK-221). | Only for projects sharing tokens across two or more platforms or themes. |
+
+Not adopted: GitHub Spec Kit (audited above), BMAD-METHOD, get-shit-done and
+arc-kit (whole frameworks with their own artifact trees and agents), MADR and
+adr-tools (already mapped by `adr-record`), OpenFastTrace/doorstop/sphinx-needs
+(code-level requirement tags; doc-level traceability and the ledger already
+bind REQ to work), awesome-design-md (brand DESIGN.md gallery; conflicts with
+subject-derived direction), PlantUML/Structurizr/arc42 (Mermaid renders natively;
+use them only where a repository already does).
+
 ## PRD conclusion
 
 No first-party Anthropic, OpenAI, shadcn, or Kimi source above defines a

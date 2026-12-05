@@ -1,3 +1,4 @@
 watch: adr/madr
+watch: google/elephant-goldfish-model skills
 verified: 2026-10-02
-note: Markdown Architecture Decision Record template and conventions.
+note: Markdown Architecture Decision Record template and conventions; cold review before acceptance (EGM, adopted 2026-12-04).

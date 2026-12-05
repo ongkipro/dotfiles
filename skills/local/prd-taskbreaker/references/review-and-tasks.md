@@ -4,10 +4,13 @@ Read after the PRD (and PLAN, if any) draft exists and before writing tasks.
 
 ## Contract review gate
 
-Before generating tasks, review the draft as a decision loop:
+Before the owner accepts the draft and before generating tasks, review it as
+a decision loop. Set the expected risk level of the work from its scope first;
+it decides step 6.
 
-1. Every goal has at least one accepted requirement; every requirement supports
-   a goal and has an observable acceptance criterion.
+1. Every goal has at least one requirement that will be in force once this
+   draft or delta is accepted; every requirement supports a goal and has an
+   observable acceptance criterion.
 2. Product/market assumptions are labelled and owned; unresolved direction is
    routed back to discovery rather than hidden in implementation tasks.
 3. Browser-visible work has its required UX/design handoff; architecture/data/
@@ -17,7 +20,29 @@ Before generating tasks, review the draft as a decision loop:
 5. Run the consistency checklist below across every present file
    (`PRD.md`, `PLAN.md`, `DESIGN.md`, draft `TASKS.md`). Feed them together and
    look for contradictions, not just gaps.
-6. Only a reviewed contract proceeds to `TASKS.md`.
+6. **Cold review** — required when the work is R2+; optional below. Your own
+   pass is anchored on the conversation, so give the documents, never the
+   conversation, to one reviewer that has not seen them (`cross-cli`; prefer
+   another vendor):
+   `ai-ask <runtime> --cwd <repo> --attach <abs-path>/PRD.md [--attach ...] -- "<prompt>"`
+   (suite pack: `docs/spec/02-PRD.md` and the touched spec files). Attach by
+   absolute path — relative paths resolve from the caller, not `--cwd`.
+   `--attach` inlines up to 60 KB; split a larger set into several reviews.
+   `--cwd` lets runtimes that read files headless (claude, codex) check claims
+   against code. A staged draft outside any Git repository needs `claude` or
+   `agy`; `codex` refuses to run there. The
+   prompt asks what an implementer would have to guess: contradictions,
+   unstated assumptions, acceptance lines that cannot fail, and claims the code
+   contradicts, each with `file:line` and severity. Fix the draft or record
+   each accepted finding in `Open questions`; tell the owner in one line why
+   any finding was rejected. A material revision gets one more cold review.
+   No reviewer runtime available → the draft stays `Proposed` and the owner is
+   told; only the owner can waive the review. (Fresh-context reviewer pattern
+   adapted from google/elephant-goldfish-model, Apache-2.0.)
+7. **Owner acceptance**, then `TASKS.md`. Draft tasks may be written earlier
+   so the review can check them; a task enters the execution queue only after
+   its primary requirement is accepted. Open findings keep blocking the tasks
+   they affect.
 
 **Consistency checklist** (semantic; the validator covers only the structural
 subset marked *checked*):
@@ -32,8 +57,10 @@ subset marked *checked*):
       limits (cold starts, quotas, region). In a standalone repository they live
       in the `PRD.md` "Quality attributes" table, keeping only applicable rows,
       each with an enforcing command.
-- [ ] No task implements a non-goal; every task traces to an accepted `REQ-*`
-      (*checked: unresolved requirement and orphan accepted requirement*).
+- [ ] No task implements a non-goal; every task traces to a `REQ-*` that is
+      accepted or will be once this draft or delta is accepted; re-check the
+      actual status before a task enters the queue (*checked: unresolved
+      requirement, orphan accepted requirement, Proposed primary warns*).
 - [ ] Every `Must` requirement has a Given/When/Then acceptance line
       (*checked*).
 - [ ] Retention/deletion rules agree with the privacy commitments and with
@@ -64,7 +91,7 @@ Runtime EVID is intentionally absent from this planning example. Only after exec
 
 ## 4. Tasks format
 
-`TASKS.md` at project root, in the repository contract shape (`config/templates/TASKS.md`, installed by `project-init`) so `resume-brief`, `ai-policy-lint`, and `delivery-ledger` can read it. Generate tasks only after their primary requirements are accepted. Each task is **atomic, context-complete, and traces to exactly one primary requirement**; other applicable IDs go in the same field as `constraints`. `Depends On` names tasks, never extra primaries.
+`TASKS.md` at project root, in the repository contract shape (`config/templates/TASKS.md`, installed by `project-init`) so `resume-brief`, `ai-policy-lint`, and `delivery-ledger` can read it. Draft tasks may be prepared for the review gate; a task enters the execution queue only after its primary requirement is accepted. Each task is **atomic, context-complete, and traces to exactly one primary requirement**; other applicable IDs go in the same field as `constraints`. `Depends On` names tasks, never extra primaries.
 
 ```markdown
 # Tasks: [Project Name]

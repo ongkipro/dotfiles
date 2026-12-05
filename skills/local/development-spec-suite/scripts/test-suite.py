@@ -7,6 +7,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -510,6 +511,140 @@ None.
         self.assertEqual(len(only_roles["warnings"]), 2)
         draft = self.standalone("draft", PRD=self.STANDALONE_PRD.replace("Status: Accepted", "Status: Draft"), TASKS="# Tasks\n")
         self.assertEqual(draft["findings"], [])
+        # Requirements delta: a supersession must name one declared replacement; tasks on retired IDs warn.
+        delta_prd = self.STANDALONE_PRD.replace(
+            "- **REQ-002** (Should, ubiquitous) The system shall log every order-status change.\n",
+            "- **REQ-002** (Should, ubiquitous) The system shall log every order-status change.\n"
+            "  - Status: Superseded by REQ-003\n"
+            "- **REQ-003** (Should, ubiquitous) The system shall log every order-status change with the actor.\n"
+            "- **REQ-004** (Could) The system shall export logs.\n  - Status: Removed — no consumer\n")
+        delta_tasks = self.STANDALONE_TASKS.replace("### TASK-002: Log status changes\n- **Requirement:** REQ-002",
+                                                    "### TASK-002: Log status changes\n- **Requirement:** REQ-003")
+        delta = self.standalone("delta", PRD=delta_prd, TASKS=delta_tasks)
+        self.assertEqual(delta["findings"], [])
+        self.assertEqual({item["code"] for item in delta["warnings"]}, {"TASK006"})  # TASK-001 constraint REQ-002
+        dangling = self.standalone("dangling", expected=1,
+                                   PRD=delta_prd.replace("Superseded by REQ-003", "Superseded by REQ-009"), TASKS=delta_tasks)
+        self.assertIn(("REQ003", "REQ-002"), {(item["code"], item.get("identifier", "")) for item in dangling["findings"]})
+        stale = self.standalone("stale", PRD=delta_prd, TASKS=delta_tasks + "\n### TASK-005: Export\n- **Requirement:** REQ-004\n")
+        self.assertEqual(stale["findings"], [])  # a retired requirement needs no task
+        self.assertEqual(sorted(item["identifier"] for item in stale["warnings"]), ["TASK-001", "TASK-005"])
+        # Cold-review regressions: status comes from the field or a Status column, never from prose.
+        base = self.STANDALONE_PRD.split("## Requirements")[0]
+        def codes(name, requirements, tasks="# Tasks\n", expected=None, extra=""):
+            prd = base + "## Requirements\n" + requirements + "\n## Open questions\nNone.\n" + extra
+            result = self.standalone(name, expected=1 if expected else 0, PRD=prd, TASKS=tasks)
+            return {(item["code"], item.get("identifier", "")) for item in result["findings"] + result["warnings"]}
+        prose = codes("prose", '- **REQ-001** (Should) The badge shall read "Status: Superseded" for old plans.\n',
+                      tasks="# Tasks\n### TASK-001: Badge\n- **Requirement:** REQ-001\n")
+        self.assertEqual(prose, set())
+        self.assertNotIn(("REQ003", "REQ-001"), prose)
+        cycle = codes("cycle", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-002\n"
+                               "- **REQ-002** (Could) B.\n  - Status: Superseded by REQ-001\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), cycle)
+        pending = codes("pending", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-002\n"
+                                   "- **REQ-002** (Could) B.\n  - Status: Proposed\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), pending)
+        self_link = codes("self", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-001\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), self_link)
+        no_reason = codes("noreason", "- **REQ-001** (Could) A.\n  - Status: Removed\n", expected=True)
+        self.assertIn(("REQ004", "REQ-001"), no_reason)
+        heading = codes("heading", "### REQ-001 Old export\n- **Status:** Superseded by REQ-002\n\n### REQ-002 New export\nThe system shall export XLSX.\n",
+                        tasks="# Tasks\n### TASK-001: Export\n- **Requirement:** REQ-002\n")
+        self.assertEqual(heading, set())
+        table = codes("table", "| ID | Statement | Status |\n|---|---|---|\n| REQ-001 | Old | Superseded by REQ-002 |\n"
+                               "| REQ-002 | New | Proposed |\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), table)  # the Status column is read, not the document status
+        changelog = codes("changelog", "- **REQ-001** (Could) A.\n", tasks="# Tasks\n### TASK-001: A\n- **Requirement:** REQ-001\n",
+                          extra="\n## Change log\n| REQ-001 | note |\n|---|---|\n| REQ-001 | added |\n")
+        self.assertEqual(changelog, set())
+        # A field line under a heading-form requirement is not the document status.
+        no_header = re.sub(r"(?m)^Status:.*\n", "", base) + "## Requirements\n### REQ-001 Old\nStatus: Removed — replaced by vendor\n\n### REQ-002 Current\nThe system shall work.\n\n## Open questions\nNone.\n"
+        loose = self.standalone("loose", PRD=no_header, TASKS="# Tasks\n### TASK-001: Work\n- **Requirement:** REQ-002\n")
+        self.assertEqual(loose["findings"] + loose["warnings"], [])
+        sub = codes("subsection", "### REQ-001 Export\nThe system shall export.\n#### Example response\nStatus: Proposed for trial users\n", expected=True)
+        self.assertIn(("TRACE002", "REQ-001"), sub)  # the example's field is not the requirement's status
+        for name, target in (("draft-target", "Status: Draft"), ("typo-target", "Status: Acccepted")):
+            bad = codes(name, f"- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-002\n- **REQ-002** (Could) B.\n  - {target}\n", expected=True)
+            self.assertIn(("REQ003", "REQ-001"), bad)
+        negated = codes("negated", "- **REQ-001** (Could) A.\n  - Status: Superseded, not by REQ-002\n- **REQ-002** (Could) B.\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), negated)
+        history = codes("removed-end", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-002\n"
+                                       "- **REQ-002** (Could) B.\n  - Status: Removed — no longer offered\n")
+        self.assertEqual(history, set())  # a legitimate later removal keeps the old link valid
+        markup = codes("markup", "- **REQ-001** (Could) A.\n  - Status: `Proposed`\n",
+                       tasks="# Tasks\n### TASK-001: A\n- **Requirement:** REQ-001\n")
+        self.assertEqual(markup, {("TASK007", "TASK-001")})
+        vague = codes("vague", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-002\n"
+                               "- **REQ-002** (Could) B.\n  - Status: Accepted pending owner approval\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), vague)
+        empty = codes("empty", "- **REQ-001** (Could) A.\n  - Status:\n| ID | Statement | Status |\n|---|---|---|\n| REQ-002 | B |  |\n")
+        self.assertEqual(empty, set())  # an empty field is unknown, not the document's Accepted
+        noted = codes("noted", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-002\n- **REQ-002** (Could) B.\n  - Status: **Accepted** (owner approved)\n"
+                               "- **REQ-003** (Could) C.\n  - Status: `Proposed` — needs review\n",
+                      tasks="# Tasks\n### TASK-001: B\n- **Requirement:** REQ-002\n### TASK-002: C\n- **Requirement:** REQ-003\n")
+        self.assertEqual(noted, {("TASK007", "TASK-002")})
+        delivered = codes("delivered", "| ID | Statement | Status |\n|---|---|---|\n| REQ-001 | Shipped | Implemented |\n")
+        self.assertEqual(delivered, set())  # its task may already be archived
+        hyphen = codes("hyphen", "- **REQ-001** (Could) A.\n  - Status: Superseded-by REQ-002\n- **REQ-002** (Could) B.\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), hyphen)
+        colon = codes("colon", "- **REQ-001** (Could) A.\n  - Status: Removed:no consumer\n",
+                      tasks="# Tasks\n### TASK-001: A\n- **Requirement:** REQ-001\n")
+        self.assertEqual(colon, {("TASK006", "TASK-001")})
+        # The header keeps the first-word reading real PRDs rely on ("Accepted v2.1 — owner sign-off ...").
+        free_header = self.standalone("free-header", expected=1, PRD=base.replace("Status: Accepted", "Status: **Accepted v2.1 — owner sign-off**")
+            + "## Requirements\n- **REQ-001** (Could) A.\n\n## Open questions\nNone.\n", TASKS="# Tasks\n")
+        self.assertIn(("TRACE002", "REQ-001"), {(item["code"], item.get("identifier", "")) for item in free_header["findings"]})
+        nested = codes("nested", "- **REQ-001** (Could) A.\n  - Example receipt:\n    - Status: Removed\n",
+                       tasks="# Tasks\n### TASK-001: A\n- **Requirement:** REQ-001\n")
+        self.assertEqual(nested, set())  # a status inside example content is not the requirement's
+        underscore = codes("underscore", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-00_2\n- **REQ-002** (Could) B.\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), underscore)
+        trailing = codes("trailing", "- **REQ-001** (Could) A.\n  - Status: Superseded by `REQ-002_`\n- **REQ-002** (Could) B.\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), trailing)
+        wrapped = codes("wrapped", "- **REQ-001** (Could) A.\n  - Status: _Superseded by REQ-002_\n- **REQ-002** (Could) B.\n",
+                        tasks="# Tasks\n### TASK-001: B\n- **Requirement:** REQ-002\n")
+        self.assertEqual(wrapped, set())
+        bold = codes("bold", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-002\n- **REQ-002** (Could) B.\n  - Status: __Implemented__\n")
+        self.assertEqual(bold, set())
+        coded = codes("coded", "- **REQ-001** (Could) A.\n  - Status: Superseded by REQ-002\n- **REQ-002** (Could) B.\n  - Status: __Superseded by `REQ-003_`__\n"
+                               "- **REQ-003** (Could) C.\n", expected=True)
+        self.assertIn(("REQ003", "REQ-002"), coded)  # the underscore inside the code span is literal
+        heading_nested = codes("heading-nested", "### REQ-001 Old\n- Status: Superseded by REQ-002\n\n### REQ-002 New\n- Example:\n  - Status: Removed — export cancelled\n- Status: Proposed\n",
+                               expected=True)
+        self.assertIn(("REQ003", "REQ-001"), heading_nested)  # the example's status does not hide REQ-002's Proposed
+        indented = codes("indented", "### REQ-001 Old\n  - Status: Superseded by REQ-002\n\n### REQ-002 New\n  - Status: Proposed\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), indented)  # an indented top-level list under a heading is still its field
+        after_paragraph = codes("after-paragraph", "### REQ-001 Old\nThe system shall export.\n  - Status: Superseded by REQ-999\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), after_paragraph)  # an indented list after a paragraph is still top level
+        sibling = codes("sibling", "### REQ-001 Old\n- Example:\n - Status: Superseded by REQ-999\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), sibling)  # one space is short of the content column: a sibling, not a child
+        in_item = codes("in-item", "- **REQ-001** (Could) A.\n  - Acceptance: Given x, When y, Then z.\n    #### Note\n  - Status: Superseded by REQ-999\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), in_item)  # a heading inside an item does not end the requirement
+        heading_in_item = codes("heading-in-item", "### REQ-001 Orders\nThe system shall list orders.\n- Acceptance: Given x, When y, Then z.\n  ### Empty order history\n  Shows a hint.\n- Status: Superseded by REQ-999\n", expected=True)
+        self.assertIn(("REQ003", "REQ-001"), heading_in_item)
+        for marker in ("+", "1."):
+            plus = codes(f"marker-{marker}", f"- **REQ-001** (Could) A.\n  {marker} Status: Superseded by REQ-999\n", expected=True)
+            self.assertIn(("REQ003", "REQ-001"), plus)
+        control = self.standalone("control", expected=1, PRD=re.sub(r"(?m)^Status:.*\n", "", base).replace("## Goals", "## Document control\nStatus: Accepted\n\n## Goals", 1)
+            + "## Requirements\n- **REQ-001** (Could) A.\n\n## Open questions\nNone.\n", TASKS="# Tasks\n")
+        self.assertIn(("TRACE002", "REQ-001"), {(item["code"], item.get("identifier", "")) for item in control["findings"]})
+        commented = codes("commented", "- **REQ-001** (Could) A.\n  <!-- old:\n  - Status: Superseded by REQ-009\n  -->\n  - Status: Proposed\n",
+                          tasks="# Tasks\n### TASK-001: A\n- **Requirement:** REQ-001\n")
+        self.assertEqual(commented, {("TASK007", "TASK-001")})
+        literal = codes("literal-comment", "- **REQ-001** (Could) The editor shall highlight `<!--` openers.\n- **REQ-002** (Could) B.\n<!-- note -->\n",
+                        tasks="# Tasks\n### TASK-001: A\n- **Requirement:** REQ-001\n### TASK-002: B\n- **Requirement:** REQ-002\n")
+        self.assertEqual(literal, set())
+        escaped = codes("escaped-comment", "- **REQ-001** (Could) The editor shall render \\<!-- as text.\n- **REQ-002** (Could) B.\n<!-- note -->\n",
+                        tasks="# Tasks\n### TASK-001: A\n- **Requirement:** REQ-001\n### TASK-002: B\n- **Requirement:** REQ-002\n")
+        self.assertEqual(escaped, set())
+        quoted = codes("quoted", '- **REQ-001** (Could) A.\n  - Status: Removed — "Legacy exports" no longer has any users.\n')
+        self.assertEqual(quoted, set())
+        emphasized = codes("emphasized", "- **REQ-001** (Could) A.\n  - Status: Superseded by _REQ-002_\n- **REQ-002** (Could) B.\n  - Status: Implemented\n")
+        self.assertEqual(emphasized, set())
+        proposed = codes("proposed", "- **REQ-001** (Could) A.\n  - Status: Proposed\n",
+                         tasks="# Tasks\n### TASK-001: A\n- **Requirement:** REQ-001\n")
+        self.assertEqual(proposed, {("TASK007", "TASK-001")})
         missing = self.standalone("missing", expected=1, TASKS="# Tasks\n")
         self.assertEqual([item["code"] for item in missing["findings"]], ["PRD001"])
         suite = self.root / "suite"

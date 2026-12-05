@@ -7,6 +7,8 @@ Draft into `~/Documents/work/prd/<slug>/PRD.md` first; the final PRD → project
 ```markdown
 # PRD: [Feature/Project Name]
 
+Status: Draft  <!-- Draft until the owner accepts it; then Accepted -->
+
 ## Overview
 One paragraph: what is being built, for whom, why now.
 
@@ -48,6 +50,8 @@ Testable, numbered, EARS-style (see cheatsheet below), with a MoSCoW priority. T
 ## Open questions
 Only questions whose answers change behavior or architecture, including contradictions found by the consistency review. Owner and due gate per item.
 
+## Change log  *(from the first change to an accepted PRD; see "Changing an accepted PRD")*
+
 ## Stack & Constraints
 - Frontend / Backend / DB / Deploy / Constraint. (Don't repeat the global `AGENTS.md` rules. For frontend features, select the actual surface owner: `design-taste` for marketing/storefront visual direction or `admin-dashboard` for data-dense product UI; use `ui-validation` for executable browser evidence and `web-perf` for performance diagnosis.)
 
@@ -64,6 +68,53 @@ Embed a ```mermaid``` block (delegate the how-to to the mermaid-diagram skill).
 - [ ] v0.1 MVP: ...
 - [ ] v0.2: ...
 ```
+
+### Changing an accepted PRD (requirements delta)
+
+`PRD.md` describes how the system behaves now; a change is written into it as a
+delta, never as a rewrite or a separate spec tree (adapted from
+Fission-AI/OpenSpec delta specs, MIT):
+
+1. **Propose.** Each new or replacing requirement gets its own
+   `  - Status: Proposed` field line (without it, it inherits the document's
+   `Status: Accepted`). A requirement to be replaced or removed keeps its
+   status and gets `  - Proposed change: Replace by REQ-NNN` or
+   `  - Proposed change: Remove — <reason>`, so the accepted behavior stays in
+   force and the reviewer sees every intended change.
+2. **Review.** The contract review gate, including the cold review
+   (`review-and-tasks.md` step 6), runs on the delta.
+3. **Accept in one edit**, after the owner accepts:
+   - **Added** — drop the `Proposed` line.
+   - Drop every `Proposed change` line.
+   - **Modified** — the new ID carries the behavior; the old requirement keeps
+     its text with `  - Status: Superseded by REQ-NNN` (exactly one target,
+     itself in force), so history and finished tasks still resolve.
+   - **Removed** — `  - Status: Removed — <reason>`; the text stays.
+   - One `Change log` row; pending tasks re-pointed to the new ID or cut.
+     Finished tasks and their evidence are left as recorded.
+
+```markdown
+Status: Accepted
+...
+- **REQ-005** (Could, optional) Where order export is enabled, the system shall export orders as CSV.
+  - Status: Superseded by REQ-006
+- **REQ-006** (Could, optional) Where order export is enabled, the system shall export orders as CSV or XLSX.
+...
+## Change log
+| Date | Added | Modified (old → new) | Removed | Why | Task |
+|---|---|---|---|---|---|
+| 2026-12-04 | — | REQ-005 → REQ-006 | — | Finance imports XLSX | TASK-007 |
+```
+
+A requirement's own `Status:` field line (or a `Status` table column) overrides
+the document's header `Status:`; a field holds one status word, optionally
+followed by ` — note` or `(note)`, or the exact superseded/removed forms below.
+The header is read by its first word. Supersede only inside an accepted PRD; a
+draft is simply edited. The standalone validator rejects a supersession that
+is not exactly `Superseded by REQ-NNN` or whose chain ends neither at an
+accepted requirement nor at a later removal (`REQ003`), and a
+removal without a reason (`REQ004`), and warns when a task traces to a retired
+(`TASK006`) or still-proposed primary requirement (`TASK007`).
 
 A section that genuinely does not apply stays as a heading with
 `Not applicable — <reason>`; never delete a required section silently. The

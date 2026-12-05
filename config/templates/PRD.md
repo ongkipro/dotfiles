@@ -72,6 +72,12 @@ table only routes it. A target with no enforcing command is a wish, not a requir
 
 Capture only questions whose answers materially change product behavior or architecture, including contradictions found by the consistency review.
 
+## Change log
+
+Empty until the first change to an accepted requirement. One row per change:
+date, added IDs, modified (old → new, the old one marked `Superseded by REQ-NNN`),
+removed IDs (`Removed — <reason>`), why, and the task.
+
 ## Bootstrap decisions
 
 These values describe user-selected direction, not completed integrations:

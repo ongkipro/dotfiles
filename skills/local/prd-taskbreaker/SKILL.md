@@ -17,9 +17,13 @@ open a reference when the step names it.
 **Pick the path first:**
 - `update` — the feature already has accepted `REQ-*`/`TASK-*` entries in the
   repo's PRD/TASKS (an existing `TASKS.md` for other features is not enough;
-  a new feature in an existing repo is `full`): keep every accepted ID (never renumber or
-  reuse), append new IDs, supersede changed items explicitly, keep the file's
-  ID style. Then §3 for the touched part only.
+  a new feature in an existing repo is `full`): run the drift pass (§0), then
+  write the change as a requirements delta inside the accepted `PRD.md`
+  (sequence in `references/prd-template.md` → "Changing an accepted PRD").
+  Never renumber or reuse an ID; keep the file's ID style. Then §3 for the
+  touched part only. A `full` feature added to a repository whose `PRD.md` is
+  already accepted uses the same delta for its new IDs. Standalone root
+  `PRD.md` only — a suite pack keeps `development-spec-suite`'s lifecycle.
 - `tasks` from an existing PRD/PLAN: §3 → `references/review-and-tasks.md`.
 - `prd` / `full` (default): §0 → §1 → §2 → §3.
 
@@ -34,6 +38,24 @@ and `check-traceability.py docs/spec --tasks TASKS.md` validates. Update
 Read repository instructions, existing PRD/spec/design artifacts, `TASKS.md`,
 status evidence, routes, schemas, APIs, tests, and the affected flow. Reuse the
 repository's terminology. Do not design from the request text alone.
+
+**Drift pass** (the `update` path, or any accepted PRD/ADR/`DESIGN.md` older
+than the code it governs). Report first, edit nothing. For each requirement or
+decision you will touch, find the code and test that realize it (paths the doc
+names first, then search) and classify it with its evidence:
+- **matches** — code and a test agree with the doc;
+- **doc stale** — the code differs and a later accepted decision, task, or
+  commit explains why;
+- **code diverged** — the code differs and nothing accepted explains it;
+- **not built** — no implementing code found;
+- **unverified** — code found but no test or other evidence settles it.
+List each item with its paths. Only after the owner decides doc or code per
+item: a PRD fix becomes a delta with a `Change log` row (suite pack: its own
+supersession lifecycle in `development-spec-suite`), an accepted ADR changes
+only by a superseding ADR or a dated note (`adr-record`), a code fix becomes a
+task; then add the found paths beside the requirement so the next pass is
+cheap. (Adapted from google/elephant-goldfish-model `egm-drift-report`,
+Apache-2.0.)
 
 **Tenant boundary.** If the repo shows tenancy (`tenant_id`/`org_id`/
 `store_id`, RLS, tenant middleware, suite `06`), every requirement touching
