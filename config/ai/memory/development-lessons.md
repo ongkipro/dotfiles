@@ -135,3 +135,26 @@ Initialize const prevLocationRef = useRef(location.pathname + location.search) a
 In Playwright on a fresh page load, click the trigger once and assert the dialog/drawer remains [data-state=open] without needing a second click.
 
 > Promoted from a reviewed local candidate on 2026-11-22.
+
+
+---
+
+
+## Lesson: tmux 3.4 logical format operators are binary
+
+### Symptom
+On tmux 3.4, MouseDrag1Pane/WheelUpPane bindings using if-shell -F '#{||:#{alternate_on},#{pane_in_mode},#{mouse_any_flag}}' never entered copy-mode even when all flags were 0.
+
+### Root cause
+tmux 3.4 treats #{||:a,b} and #{&&:a,b} as binary and splits only on the first comma; a third operand makes the second operand the literal '0,0', which is truthy. Not reproduced on tmux 3.8, where #{||:0,0,0} returns 0.
+
+### Durable invariant
+Nest tmux logical format operators to exactly two operands each, e.g. #{||:a,#{||:b,c}}, for compatibility with tmux 3.4.
+
+### Fix
+config/tmux.conf lines 155 and 159 use #{||:#{alternate_on},#{||:#{pane_in_mode},#{mouse_any_flag}}}.
+
+### Regression check
+tmux display -p '#{||:#{alternate_on},#{||:#{pane_in_mode},#{mouse_any_flag}}}' prints 0 on a normal shell pane (verified 0 on tmux 3.8, 2026-12-06; 3.4 behavior from the original 2026-10-28 session).
+
+> Promoted from a reviewed local candidate on 2026-12-06.
