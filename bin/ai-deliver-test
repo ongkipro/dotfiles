@@ -240,6 +240,25 @@ def W(path, text):
 DONE = ["done"]
 
 
+@case("0. stopping a worker survives EPERM from a reaped process group (macOS)")
+def _():
+    import importlib.machinery, types
+    mod = types.ModuleType("ai_deliver_under_test")
+    mod.__file__ = AD
+    importlib.machinery.SourceFileLoader(mod.__name__, AD).exec_module(mod)
+    real, calls = os.killpg, []
+    def fake(pgid, sig):
+        calls.append(sig)
+        if sig == 0:
+            raise PermissionError(1, "Operation not permitted")
+    os.killpg = fake
+    try:
+        started = time.time()
+        mod.Supervisor.kill(None, 424242)
+    finally:
+        os.killpg = real
+    expect(calls[:2] == [signal.SIGTERM, 0] and time.time() - started < 5, calls)
+
 @case("1. a five-task dependency graph completes in one invocation, without continuation")
 def _():
     deps = {1: None, 2: ["TASK-1"], 3: ["TASK-1"], 4: ["TASK-2", "TASK-3"], 5: ["TASK-4"]}

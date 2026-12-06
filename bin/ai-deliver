@@ -560,16 +560,19 @@ class Supervisor:
         return True
 
     def kill(self, pgid):
+        # The group is one this supervisor started, so EPERM cannot mean another
+        # user's process: macOS answers EPERM for a group left with only zombies
+        # (TASK-228). Either way nothing of ours can still be signalled.
         for sig, wait in ((signal.SIGTERM, KILL_GRACE), (signal.SIGKILL, 2)):
             try:
                 os.killpg(pgid, sig)
-            except ProcessLookupError:
+            except (ProcessLookupError, PermissionError):
                 return
             end = time.time() + wait
             while time.time() < end:
                 try:
                     os.killpg(pgid, 0)
-                except ProcessLookupError:
+                except (ProcessLookupError, PermissionError):
                     return
                 time.sleep(0.1)
 
