@@ -132,20 +132,31 @@ import_block() {
   parsed="$(mktemp)"
   # Parsed into a file, not a process substitution, so a python3 failure stops
   # the import instead of surfacing later as "missing fields".
-  if ! printf '%s' "$text" | python3 -c '
-import re, sys
+  if ! printf '%s' "$text" | PYTHONIOENCODING=utf-8 python3 -c '
+import re, sys, unicodedata
 labels = {"title": "--title", "symptom": "--symptom", "root cause": "--root-cause",
           "root-cause": "--root-cause", "invariant": "--invariant", "durable invariant": "--invariant",
           "fix": "--fix", "check": "--check", "regression check": "--check",
           "scope": "--scope", "project": "--project", "repo": "--repo", "repository": "--repo",
           "source": "--source"}
 pat = re.compile(r"^[\s>*#-]*\**\s*(" + "|".join(sorted(map(re.escape, labels), key=len, reverse=True)) + r")\s*\**\s*:\s*\**\s*(.*)$", re.I)
+# An unindented "Label:" line inside a field that is not itself a field
+# (TASK-224). Indented lines, URLs and times are content; text before the first
+# field is dropped as before, so it cannot reach a candidate.
+# lazy: only capitalised "Label: " forms of one to three words (no
+# apostrophes, ASCII digits or combining marks) are caught, so prose such as
+# "note: ..." still imports; widen the pattern if a lower-case label slips in.
+other = re.compile(r"^(?:[>*#-]\s*)*([^\W0-9_]+(?:[\s-]+[^\W0-9_]+){0,2})\s*(?:\*+\s*)?:\**(?:\s|$)")
 fields, cur, in_fence, plain_bullets = {}, None, False, False
-for raw in sys.stdin.read().splitlines():
-    fence = raw.strip().startswith("```")
-    m = None if (in_fence or fence) else pat.match(raw)
+for lineno, raw in enumerate(sys.stdin.read().splitlines(), 1):
+    st = re.sub(r"^[\s>]+", "", raw).rstrip()
+    mark = st[:3]
+    # A fence opens with ``` or ~~~ (info string allowed, also inside a
+    # blockquote) and closes only with a bare run of the marker that opened it.
+    fence = (mark == in_fence and set(st) == {mark[0]}) if in_fence else mark in ("```", "~~~")
+    m = known = None if (in_fence or fence) else pat.match(raw)
     if fence:
-        in_fence = not in_fence
+        in_fence = False if in_fence else mark
     bulleted = bool(re.match(r"^\s*[-*]\s", raw)) and "**" not in raw.split(":", 1)[0]
     if m and cur is None and bulleted:
         plain_bullets = True          # the block itself uses "- Label:" lines
@@ -154,6 +165,10 @@ for raw in sys.stdin.read().splitlines():
     # overwrite. Lines inside code fences are always content.
     if m and cur is not None and bulleted and not plain_bullets:
         m = None
+    plain = bulleted and "*" not in re.sub(r"^\s*[-*]\s", "", raw).split(":", 1)[0]
+    u = None if (known or cur is None or in_fence or fence or (plain and not plain_bullets)) else other.match(unicodedata.normalize("NFC", raw))
+    if u and not u.group(1)[0].islower():
+        sys.exit("unknown label \"%s:\" on line %d; remove the line, or indent it if it is content" % (u.group(1), lineno))
     if m and labels[m.group(1).lower()] not in fields:
         cur = labels[m.group(1).lower()]
         fields[cur] = m.group(2)
@@ -163,7 +178,7 @@ for flag, value in fields.items():
     value = re.sub(r"^\s*\*\*\s*|\s*\*\*\s*$", "", value.strip("\n")).strip()
     sys.stdout.write(flag + "\0" + value + "\0")
 ' >"$parsed"; then
-    rm -f "$parsed"; die "import could not parse the block"
+    rm -f "$parsed"; die "import refused the block"
   fi
   while IFS= read -r -d '' item; do args+=("$item"); done <"$parsed"
   rm -f "$parsed"

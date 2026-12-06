@@ -50,8 +50,12 @@ ai-learn promote <candidate> --target shared:development-lessons --yes
 ```
 
 `import` accepts `**Bold:**` labels, list markers, code fences, and wrapped
-lines. It refuses a block that is missing a required field or that looks like
-it contains a credential.
+lines. It refuses a block that is missing a required field, that looks like
+it contains a credential, or that carries, inside a field and outside a code fence, an unindented
+capitalised label of up to three words (no ASCII digits) it does not know (`Owner:`,
+`Tags:`); indent such a line when it is content. Lower-case `owner:` lines stay
+content, and so does a plain `- Owner: …` bullet unless the block writes its own
+labels as plain bullets.
 
 ## Why not a remote MCP or Kelola sync?
 

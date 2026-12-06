@@ -254,6 +254,46 @@ fi
 [ "$(find "$IMP" -maxdepth 1 -name '*.md' | wc -l | tr -d ' ')" = "1" ] \
   || { echo "FAIL: a rejected import left a candidate behind" >&2; exit 1; }
 
+# Unknown labels (TASK-224): refused by name instead of merged into the previous field.
+IMP3="$TEST_ROOT/import-inbox3"; mkdir -p "$IMP3"
+for extra in 'Owner|Owner: someone' 'Tags|**Tags:** cron, queue' 'Next step|- **Next step:** ship it' \
+  'Release  Owner|Release  Owner: two spaces' 'Owner|*Owner:* Sam' 'Owner|> - **Owner:** Sam' 'Owner|- *Owner:* Sam' 'Owner٢|Owner٢: Sam' 'ℂoordinator|ℂoordinator: Sam' "Release Owner|$(printf 'Release\xc2\xa0Owner: nbsp')" 'Résumé|Résumé: non-ASCII' "Résumé|$(printf 'Re\xcc\x81sume\xcc\x81: decomposed')" \
+  'Owner|```
+~~~
+```
+Owner: after a closed fence'; do
+  want="${extra%%|*}"; extra="${extra#*|}"
+  if err="$(printf 'Title: t\nSymptom: s\nRoot cause: r\nInvariant: i\nFix: f\nCheck: c\n%s\n' "$extra" \
+     | AI_MEMORY_INBOX_DIR="$IMP3" "$learn" import 2>&1 >/dev/null)"; then
+    echo "FAIL: import merged the unknown label line: $extra" >&2; exit 1
+  fi
+  err="${err//$'\xc2\xa0'/ }"
+  case "$err" in *"unknown label \"$want:\""*) ;; *) echo "FAIL: unknown label not named for: $extra ($err)" >&2; exit 1 ;; esac
+done
+err="$(printf 'Title: t\nSymptom: s\nRoot cause: r\nInvariant: i\nFix: f\nCheck: c\nOwner: someone\n' | AI_MEMORY_INBOX_DIR="$IMP3" "$learn" import 2>&1 >/dev/null || true)"
+case "$err" in *'unknown label "Owner:" on line 7;'*) ;; *) echo "FAIL: wrong line reported for an unknown label ($err)" >&2; exit 1 ;; esac
+if err="$(printf -- '- Title: t\n- Symptom: s\n- Root cause: r\n- Invariant: i\n- Fix: f\n- Check: c\n-  Owner: Sam\n' \
+   | AI_MEMORY_INBOX_DIR="$IMP3" "$learn" import 2>&1 >/dev/null)"; then
+  echo "FAIL: a plain-bullet block merged an unknown bullet label" >&2; exit 1
+fi
+case "$err" in *'unknown label "Owner:"'*) ;; *) echo "FAIL: bullet label not named ($err)" >&2; exit 1 ;; esac
+for enc in 'PYTHONUTF8=0' 'PYTHONIOENCODING=latin-1' 'PYTHONIOENCODING=ascii:strict'; do
+  if err="$(printf 'Title: t\nSymptom: s\nRoot cause: r\nInvariant: i\nFix: f\nCheck: c\nRésumé: legacy locale\n' \
+     | env LC_ALL=C "$enc" AI_MEMORY_INBOX_DIR="$IMP3" "$learn" import 2>&1 >/dev/null)"; then
+    echo "FAIL: a non-ASCII unknown label was merged under $enc" >&2; exit 1
+  fi
+  case "$err" in *'unknown label "Résumé:"'*) ;; *) echo "FAIL: label not named under $enc ($err)" >&2; exit 1 ;; esac
+done
+[ -z "$(find "$IMP3" -maxdepth 1 -name '*.md' -print -quit)" ] \
+  || { echo "FAIL: an import with an unknown label left a candidate" >&2; exit 1; }
+# Indented, fenced, prose-with-colon and URL lines are content, not labels.
+printf 'Dotfiles Inbox:\nTitle: content colons\nSymptom: first\n  Note: indented stays content\nsee https://example.com/a: b\nat 12:30 it failed\nnote: lower-case stays\nOwner2: an ASCII digit\n- *Fix:* an emphasised known bullet\n>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>Owner2: quoted\nSymptom: a repeated label is content\n- Step one: a plain bullet\n```\nOwner: fenced\n```\n~~~\nScope: invalid\n~~~\n```\n~~~\nReviewer: nested\n~~~\n```\n~~~text\n~~~example\nApprover: not a closer\n~~~\n> ~~~text\n> Signer: quoted fence\n> ~~~\nRoot cause: r\nInvariant: i\nFix: f\nCheck: c\n' \
+  | AI_MEMORY_INBOX_DIR="$IMP3" "$learn" import >/dev/null || { echo "FAIL: content with colons was refused" >&2; exit 1; }
+f3="$(grep -l 'Lesson: content colons' "$IMP3"/*.md)"
+grep -q '^  Note: indented stays content$' "$f3" && grep -q '^Owner: fenced$' "$f3" && grep -q '^Scope: invalid$' "$f3" && grep -q '^Reviewer: nested$' "$f3" && grep -q '^Approver: not a closer$' "$f3" && grep -q '^> Signer: quoted fence$' "$f3" && grep -q '^>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>Owner2: quoted$' "$f3" && grep -q '^note: lower-case stays$' "$f3" && grep -q '^Owner2: an ASCII digit$' "$f3" && grep -q '^- \*Fix:\* an emphasised known bullet$' "$f3" && grep -q '^see https://example.com/a: b$' "$f3" && ! grep -q 'Dotfiles Inbox' "$f3" && grep -q '^Symptom: a repeated label is content$' "$f3" && grep -q '^at 12:30 it failed$' "$f3" \
+  && grep -q '^- Step one: a plain bullet$' "$f3" \
+  || { echo "FAIL: content lines with colons were lost" >&2; exit 1; }
+
 # Provenance (TASK-107): an external candidate cannot be promoted without --allow-external.
 EXT="$TEST_ROOT/ext-inbox"; mkdir -p "$EXT"
 AI_MEMORY_INBOX_DIR="$EXT" "$learn" capture --title "External lead about caching" --symptom "A blog said X." \
