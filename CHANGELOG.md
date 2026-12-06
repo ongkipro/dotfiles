@@ -4,6 +4,12 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-06 — ai-deliver on macOS (TASK-228); macOS CI evidence for TASK-096
+
+- `ai-deliver` crashed while stopping a worker on macOS: `os.killpg(pgid, 0)` answered `EPERM` for a group left with only zombies. The group is always the supervisor's own, so `EPERM` now counts as gone.
+- Stock macOS has no GNU `timeout`, so a bound check ran without its limit. `ai-deliver` now falls back to `gtimeout`, then to a Perl parent that stops the whole group.
+- Hosted Core runtime CI on Linux and macOS is green (run `47631569108`); the same run closes the pending macOS evidence for TASK-096 (`dotpush-test`, `dotsync-test`).
+
 ## 2026-12-06 — Installers wire the Devin Git guard (TASK-227)
 
 - `install.sh` and `install-macos.sh` now run `ai-hooks-install --runtime devin` when the `devin` command exists, so a fresh device no longer needs the manual step from TASK-225. A device without Devin gets no Devin config file. `read_config_from.claude: false` is still set by hand; `ai-doctor` warns until it is.

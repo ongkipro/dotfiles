@@ -194,3 +194,29 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** migrating existing D1/R2 resources; deploys; commit/push.
 - **Escalation Conditions:** any change to a live D1/R2/DO resource or deploy.
 - **Outcome (2026-12-06):** implemented in `614aa616`; re-checked against the current D1, R2 and Durable Objects data-location docs (no finer Asian D1/R2 hint, no Asian jurisdiction), so no reopen condition holds.
+
+## TASK-228: ai-deliver stops a worker on macOS
+- **Requirement:** REQ-PERSISTENT-OBJECTIVE (hosted macOS CI 2026-12-06: `ai-deliver-test` failed in 3 cases with `PermissionError` from `os.killpg(pgid, 0)` in `Supervisor.kill`).
+- **Risk Level:** R1.
+- **Allowed Paths:** `bin/ai-deliver`, `bin/ai-deliver-test`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** `bin/ai-deliver` (worker lifecycle).
+- **Accepted Invariants:** stopping a worker never raises out of the supervisor; a group that can no longer be signalled with `EPERM` after TERM/KILL counts as gone (on macOS a group whose members are only zombies answers `EPERM`); Linux behaviour unchanged.
+- **Regression Checks:** `ai-deliver-test`, `ai-policy-lint`, hosted macOS `Self-test`.
+- **Reopen Conditions:** a macOS run of `ai-deliver-test` fails in a stop/cancel/timeout case.
+- **Non-Scope:** other macOS checks; CI workflow changes.
+- **Escalation Conditions:** `EPERM` turns out to mean a live process we cannot signal.
+- **Outcome (2026-12-06):** fixed in `13b8be97` (EPERM on stop) and `411eaac5` (gtimeout/Perl fallback for the check timeout); hosted macOS CI run `47631569108` green. Earlier runs `RUN-20261206T083043Z-5d3d69f1` and `RUN-20261206T083954Z-886d5a80` were closed BLOCKED while waiting for that evidence.
+
+## TASK-096: TASK-080 tests depend on the caller's environment
+
+- **Requirement:** REQ-CI-DETERMINISM (`5c6c1fb`: dotpush identity and macOS `/var`/`/private/var` fixture mismatch).
+- **Risk Level:** R1.
+- **Allowed Paths:** `bin/dotpush-test`, `bin/dotsync-test`, `TASKS.md`, `.delivery/**`.
+- **Canonical Contract Owners:** `runtime.readiness`.
+- **Accepted Invariants:** assertions unchanged; `dotpush` still sees its own managed `home/gitconfig` (a file-wide `GIT_CONFIG_GLOBAL` broke three cases).
+- **Regression Checks:** `dotpush-test` and `dotsync-test`, each also run with an empty `HOME`; Core runtime CI on both OSes.
+- **Runtime Evidence:** implementation complete; local run `RUN-20260924T162918Z-e96c87ba` passed. Hosted Linux/macOS CI evidence: run `47631569108` (2026-12-06), both OSes green.
+- **Reopen Conditions:** a caller's global git config or temp-dir symlink changes a verdict.
+- **Non-Scope:** `bin/dotpush`, `bin/dotsync`.
+- **Escalation Conditions:** isolation needs a subject change.
+- **Outcome (2026-12-06):** closed on the hosted macOS evidence above.
