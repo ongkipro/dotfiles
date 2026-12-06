@@ -699,7 +699,26 @@ if command -v agy >/dev/null 2>&1 && [ -x "$DOT/bin/ai-hooks-install" ]; then
     wrn "Antigravity hooks: BELUM terpasang — perbaiki dengan: ai-hooks-install --runtime agy"
   fi
 fi
-for rt in omp pi devin; do
+# Devin CLI reads Claude-style hooks from its own user config (TASK-225). With
+# read_config_from.claude left at its default, ~/.claude/CLAUDE.md is loaded as
+# a second copy of the shared policy.
+if command -v devin >/dev/null 2>&1; then
+  if [ ! -x "$DOT/bin/ai-hooks-install" ]; then
+    wrn "Devin hooks: tidak bisa diverifikasi — bin/ai-hooks-install tidak ada atau tidak executable"
+  elif hook_out="$("$DOT/bin/ai-hooks-install" --runtime devin --check --dotfiles "$DOT" 2>&1)"; then
+    ok "Devin hooks: git-guard terpasang di ~/.config/devin/config.json"
+  else
+    wrn "Devin hooks: BELUM terpasang dengan aman — perbaiki dengan: ai-hooks-install --runtime devin (pakai --force bila diminta). Detail: $(printf '%s' "$hook_out" | tr '\n' ' ')"
+  fi
+  if python3 -c 'import json,os,sys
+p=os.path.expanduser("~/.config/devin/config.json")
+sys.exit(0 if json.load(open(p)).get("read_config_from",{}).get("claude") is False else 1)' 2>/dev/null; then
+    ok "Devin: read_config_from.claude = false (policy dimuat sekali)"
+  else
+    wrn "Devin: read_config_from.claude belum false — CLAUDE.md ikut dimuat (policy dobel). Set di ~/.config/devin/config.json"
+  fi
+fi
+for rt in omp pi; do
   command -v "$rt" >/dev/null 2>&1 && note_hookless="${note_hookless:-}${note_hookless:+, }$rt"
 done
 [ -z "${note_hookless:-}" ] || ok "tanpa hook dotfiles (aturan Git ditegakkan lewat CORE.md saja): $note_hookless"

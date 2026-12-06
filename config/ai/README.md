@@ -194,9 +194,13 @@ working tree is this repository.
   `ai-hooks-install --runtime codex`. Codex also requires trusting each exact
   hook definition through `/hooks` in an interactive session. Antigravity (`agy`)
   wires `hooks/git-guard.sh` (`PreToolUse` on `run_command`) into
-  `~/.gemini/config/hooks.json` via `ai-hooks-install --runtime agy`. `ai-doctor`
-  verifies wiring, not trust or actual execution. OMP, Pi, and Devin rely on the
-  Git rules in `CORE.md` alone.
+  `~/.gemini/config/hooks.json` via `ai-hooks-install --runtime agy`. Devin CLI
+  wires the same guard (`PreToolUse` on `exec`) into the `hooks` key of
+  `~/.config/devin/config.json` via `ai-hooks-install --runtime devin`; Devin
+  cannot ask, so the guard blocks where Claude Code would prompt. `ai-doctor`
+  verifies wiring, not trust or actual execution, and warns when Devin's
+  `read_config_from.claude` is not `false` (the policy would load twice). OMP
+  and Pi rely on the Git rules in `CORE.md` alone.
 
 ## Learning loop
 

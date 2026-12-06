@@ -154,7 +154,7 @@ Every runtime retains independent login, provider config, and session ownership.
 | **Antigravity** (`agy`) | `~/.gemini/GEMINI.md` | `~/.gemini/config/skills` *(dir link)* | `~/.gemini/config/mcp_config.json` | Wired (`~/.gemini/config/hooks.json`: `git-guard`) |
 | **OMP** (`omp`) | `~/.omp/agent/AGENTS.md` | `~/.omp/agent/skills` *(dir link)* | `~/.omp/agent/mcp.json` | Policy-enforced (upstream-native config untouched) |
 | **Pi** (`pi`) | `pi()` wrapper → `context/pi.md` | `~/.pi/agent/skills` *(dir link)* | `~/.pi/agent/mcp.json` | Policy-enforced (`CORE.md`) |
-| **Devin CLI** (`devin`) | `~/.config/devin/AGENTS.md` | `~/.config/devin/skills` *(dir link)* | `~/.config/devin/mcp_config.json` | Policy-enforced (`read_config_from.claude: false`) |
+| **Devin CLI** (`devin`) | `~/.config/devin/AGENTS.md` | `~/.config/devin/skills` *(dir link)* | `~/.config/devin/mcp_config.json` | Wired (`~/.config/devin/config.json`: `git-guard`; keep `read_config_from.claude: false`) |
 
 ---
 
@@ -244,7 +244,7 @@ Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · 
 3. **`git push` fails with `"could not read Username"`:**
    `gh auth login && gh auth setup-git`
 4. **Context, skill, hook, or MCP drift after a pull or new CLI install:**
-   `ai-memory-link && skill-update && ai-mcp-sync && ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && ai-hooks-install --runtime agy && ai-doctor` *(re-trust Codex definitions via `/hooks`)*.
+   `ai-memory-link && skill-update && ai-mcp-sync && ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && ai-hooks-install --runtime agy && ai-hooks-install --runtime devin && ai-doctor` *(re-trust Codex definitions via `/hooks`)*.
 5. **Wrong commit email inside one repo:**
    `git config --local --unset user.email` *(local repo config overrides `~/.gitconfig`)*.
 6. **Global npm CLIs missing after a Node pin upgrade in `mise`:**

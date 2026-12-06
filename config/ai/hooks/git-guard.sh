@@ -21,6 +21,12 @@ allow_pass() {
   if [ "${AI_HOOK_RUNTIME:-claude}" = agy ]; then
     printf '{"decision":"allow"}\n'
   fi
+  # Devin's launcher (ai-hooks-install) allows a command only on this token, so
+  # a guard that printed nothing because it never ran its screening (an empty
+  # or truncated script) is not mistaken for "safe". The launcher swallows it.
+  if [ "${AI_HOOK_RUNTIME:-claude}" = devin ]; then
+    printf 'git-guard:screened\n'
+  fi
   exit 0
 }
 
@@ -31,6 +37,14 @@ decide() { # <allow|deny|ask> <reason>
     local agy_dec="$1"
     [ "$agy_dec" = ask ] && agy_dec="force_ask"
     printf '{"decision":"%s","reason":"%s"}\n' "$agy_dec" "$2"
+    exit 0
+  fi
+  # Devin CLI (TASK-225) reads a top-level {"decision":"block"} and has no
+  # "ask", so deny and ask both block; the reason says how to proceed.
+  if [ "${AI_HOOK_RUNTIME:-claude}" = devin ]; then
+    local why="$2"
+    [ "$1" = ask ] && why="$2 (Devin cannot ask for confirmation, so this is blocked; run it yourself if intended.)"
+    printf '{"decision":"block","reason":"%s"}\n' "$why"
     exit 0
   fi
   # Codex cannot ask: an "ask" there fails the hook and the command RUNS
@@ -54,11 +68,21 @@ decide() { # <allow|deny|ask> <reason>
 # If neither parser exists the guard asks rather than allowing. A prompt on every
 # git command is loud and annoying, which is the point: a security control that
 # cannot run should be visible, not absent.
-payload=$(cat)
+if ! payload=$(cat); then
+  decide ask "git-guard could not read the hook payload from stdin, so destructive-git protection is OFF for this command. Verify the command yourself."
+fi
+# Devin always sends a payload for an exec call; an empty one means the command
+# was never seen, so it is not waved through there (TASK-225).
+if [ -z "$payload" ] && [ "${AI_HOOK_RUNTIME:-}" = devin ]; then
+  decide ask "git-guard received an empty hook payload, so this command was not screened. Verify the command yourself."
+fi
 [ -n "$payload" ] || allow_pass
 # Codex payloads carry `turn_id`; Antigravity payloads carry `toolCall`.
 # Detect both from the payload too, so a lost AI_HOOK_RUNTIME cannot misroute decisions.
-case "$payload" in
+# An explicit devin runtime is never overridden: its payload has no marker of its
+# own, and command text containing one of these strings must not switch the
+# output to a shape Devin ignores (TASK-225).
+[ "${AI_HOOK_RUNTIME:-}" = devin ] || case "$payload" in
   *'"turn_id"'*) AI_HOOK_RUNTIME=codex ;;
   *'"toolCall"'*) AI_HOOK_RUNTIME=agy ;;
 esac
@@ -81,7 +105,28 @@ fi
 if [ "$parsed" -eq 0 ]; then
   decide ask "git-guard could not read the hook payload: no working jq or python3, so destructive-git protection is OFF on this machine. Verify the command yourself."
 fi
+# The Devin entry matches only the exec tool, which always carries a command.
+# A whitespace-only command reads as empty here and is blocked too; it is a
+# no-op, so nothing is lost.
+if [ -z "$cmd" ] && [ "${AI_HOOK_RUNTIME:-}" = devin ]; then
+  decide ask "git-guard found no command in the hook payload, so nothing was screened. Verify the command yourself."
+fi
 [ -n "$cmd" ] || allow_pass
+
+# The screening below is text tools all the way down. Without one of them every
+# pattern silently fails to match, which would wave the command through.
+for tool in awk sed grep tr; do
+  command -v "$tool" >/dev/null 2>&1 \
+    || decide ask "git-guard cannot screen this command: $tool is missing, so destructive-git protection is OFF on this machine. Verify the command yourself."
+done
+
+# A tool that exists but fails at run time is the same hole: its empty output
+# reads as "nothing matched".
+screen_failed() { decide ask "git-guard could not screen this command ($1 failed), so destructive-git protection is OFF for it. Verify the command yourself."; }
+
+# grep reports "no match" and "could not run" with the same status on some
+# builds, so prove it can still match before trusting a non-match.
+printf 'git push' | grep -Eq '^git[[:space:]]+push$' || screen_failed grep
 
 # Drop heredoc bodies first: a commit message that *describes* a forbidden
 # command (`git commit -F - <<'EOF' ... git push --force ... EOF`) is data, not
@@ -95,25 +140,31 @@ cmd=$(printf '%s\n' "$cmd" | awk '
       marker = m; skip = 1
     }
     print
-  }')
+  }') || screen_failed awk
+# The first line of a command is never inside a heredoc body, so an empty
+# result means awk did not do its job.
+[ -n "$cmd" ] || screen_failed awk
 
 # Evaluate each shell segment on its own so an unrelated `rm -f` later in a
 # chained command cannot be mistaken for `git push -f`.
-segments=$(printf '%s\n' "$cmd" | sed -E 's/(\|\||&&|[;&|])/\n/g')
+segments=$(printf '%s\n' "$cmd" | sed -E 's/(\|\||&&|[;&|])/\n/g') || screen_failed sed
 
+screened=0
 while IFS= read -r seg; do
+  screened=1
   [ -n "$seg" ] || continue
   # Drop the global options that carry a value (`git -C <dir> push`, `git -c k=v
   # commit`) so the subcommand sits directly after `git`.
-  seg=$(printf '%s' "$seg" | sed -E 's/(^|[[:space:]])-(C|c)[[:space:]]+[^[:space:]]+//g')
+  seg=$(printf '%s' "$seg" | sed -E 's/(^|[[:space:]])-(C|c)[[:space:]]+[^[:space:]]+//g') || screen_failed sed
   # Strip whatever can legitimately precede a command: subshell/substitution
   # openers and leading whitespace. What remains must START with git, so a
   # mere mention of the command as an argument is not treated as running it.
-  seg=$(printf '%s' "$seg" | sed -E 's/^[[:space:]]*(\$\(|\(|`)*[[:space:]]*//; s/[[:space:]]*(\)|`)+[[:space:]]*$//')
+  seg=$(printf '%s' "$seg" | sed -E 's/^[[:space:]]*(\$\(|\(|`)*[[:space:]]*//; s/[[:space:]]*(\)|`)+[[:space:]]*$//') || screen_failed sed
   # Quoting must not hide an argument: `git push origin '+main:main'` slipped the
   # refspec rule because the quote sat where a space was expected.
-  seg=$(printf '%s' "$seg" | tr -d "'\"")
-  has() { printf '%s' "$seg" | grep -Eq "$1"; }
+  seg=$(printf '%s' "$seg" | tr -d "'\"") || screen_failed tr
+  # grep: 0 = match, 1 = no match, anything else = it could not run the test.
+  has() { local rc=0; printf '%s' "$seg" | grep -Eq "$1" || rc=$?; [ "$rc" -le 1 ] || screen_failed grep; return "$rc"; }
   git_sub() { # <subcommand> — true when the segment actually invokes it
     # A `NAME=value` prefix is still a git invocation: `GIT_DIR=.git git push
     # --force` ran unguarded before this alternative existed.
@@ -175,5 +226,8 @@ while IFS= read -r seg; do
 done <<EOF
 $segments
 EOF
+# A here-document needs a writable temp directory. When the shell cannot create
+# it the loop never runs, and reaching allow_pass would wave the command through.
+[ "$screened" -eq 1 ] || screen_failed "the shell here-document"
 
 allow_pass

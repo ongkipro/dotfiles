@@ -34,6 +34,7 @@ import os
 import re
 import shutil
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -52,7 +53,9 @@ def load_manifest(dotfiles: Path) -> dict:
 
 
 def commands_in(group: dict) -> list:
-    return [h.get("command", "") for h in group.get("hooks", []) if isinstance(h, dict)]
+    hooks = group.get("hooks", [])
+    return [h["command"] for h in (hooks if isinstance(hooks, list) else [])
+            if isinstance(h, dict) and isinstance(h.get("command"), str)]
 
 
 def find_group(groups: list, match: str) -> int:
@@ -83,6 +86,32 @@ AGY_GUARD_CMD = (
     'if [ -x "$g" ] && decision=$(exec "$g") && [ -n "$decision" ]; then '
     'printf \'%s\\n\' "$decision"; exit 0; fi; '
     'printf \'%s\\n\' \'{"decision":"deny","reason":"Git guard is missing, not executable, or failed. Restore the guard before running shell commands."}\''
+)
+
+
+DEVIN_GUARD_CMD = (
+    'export AI_HOOK_RUNTIME=devin; g="$HOME/dotfiles/config/ai/hooks/git-guard.sh"; '
+    # Only a guard that ran cleanly and printed its "screened" token allows the
+    # command (silently). Every other outcome exits 2, which Devin treats as a
+    # block whatever is on stdout, so an empty or truncated guard, one answering
+    # in another runtime's shape, or broken JSON cannot wave a command through.
+    # The guard's own block object is passed on for its reason (best effort: the
+    # exit code, not the JSON, is what blocks); anything else gets the fallback.
+    # A hook that outlives Devin's own timeout is logged and the command runs,
+    # so the guard gets a shorter deadline of its own.
+    # lazy: needs coreutils `timeout`; without it (stock macOS) a hung guard is
+    # not blocked. Upgrade path: a shell watchdog around the guard.
+    # The answer goes through a file, not a pipe: a stray child of the guard
+    # that keeps the pipe open would otherwise hold the launcher past the
+    # deadline even after the guard itself was killed.
+    't=; command -v timeout >/dev/null 2>&1 && t="timeout -k 1 5"; o=$(mktemp) || o=; decision=; '
+    'if [ -n "$o" ] && [ -x "$g" ] && $t "$g" >"$o" 2>/dev/null && decision=$(cat "$o") '
+    # cmp, not a string test: a shell drops NUL bytes from $(...), so a
+    # corrupted token could otherwise compare equal.
+    '&& printf \'git-guard:screened\\n\' | cmp -s - "$o"; then rm -f "$o"; exit 0; fi; '
+    '[ -z "$o" ] || rm -f "$o" & '
+    'case "$decision" in \'{"decision":"block",\'*\'}\') printf \'%s\\n\' "$decision";; '
+    '*) printf \'%s\\n\' \'{"decision":"block","reason":"Git guard is missing, not executable, failed, or answered in a form Devin does not read. Restore the guard before running shell commands."}\';; esac; exit 2'
 )
 
 
@@ -125,6 +154,34 @@ def for_runtime(manifest: dict, runtime: str) -> dict:
                 }
             ],
         }
+    if runtime == "devin":
+        # Devin CLI (TASK-225): Claude-style groups under the "hooks" key of the
+        # user config, shell tool named "exec", top-level {"decision":"block"}.
+        # Only the guard: the other hooks read Claude-shaped payloads.
+        guard_spec = next((s for s in manifest.get("hooks", []) if s.get("id") == "git-guard"), None)
+        if guard_spec is None:
+            raise ValueError("hook manifest missing required 'git-guard' entry for devin")
+        return {
+            "schemaVersion": manifest.get("schemaVersion", 1),
+            "hooks": [{
+                "id": "git-guard",
+                "event": "PreToolUse",
+                # Stricter than the shared pattern: a Claude- or Codex-shaped
+                # launcher answers in a form Devin ignores, and a group that
+                # does not match `exec` never runs the guard at all.
+                "match": r"export AI_HOOK_RUNTIME=devin; [^\n]*git\-guard\.sh",
+                "strict": True,
+                "entry": {
+                    # Anchored: the matcher is a regex on the tool name, and
+                    # an MCP tool named `…exec…` carries no shell command.
+                    "matcher": "^exec$",
+                    # Well above the launcher's own 5 s + 1 s deadline: even a
+                    # guard whose child ignores TERM and holds stdout is killed
+                    # and answered with exit 2 long before Devin gives up.
+                    "hooks": [{"type": "command", "command": DEVIN_GUARD_CMD, "timeout": 30}],
+                },
+            }],
+        }
     out = json.loads(json.dumps(manifest))
     for spec in out.get("hooks", []):
         spec["legacyCommands"] = [f"export AI_HOOK_RUNTIME={runtime}; " + cmd
@@ -162,7 +219,7 @@ def reconcile_agy(settings: dict, manifest: dict, force: bool) -> list:
         for group in groups:
             if not isinstance(group, dict):
                 continue
-            for hook in group.get("hooks", []):
+            for hook in (group.get("hooks") if isinstance(group.get("hooks"), list) else []):
                 if isinstance(hook, dict) and hook.get("command") in spec.get("legacyCommands", []):
                     hook["command"] = spec["entry"]["hooks"][0]["command"]
                     migrated = True
@@ -199,7 +256,7 @@ def reconcile(settings: dict, manifest: dict, force: bool) -> list:
         for group in groups:
             if not isinstance(group, dict):
                 continue
-            for hook in group.get("hooks", []):
+            for hook in (group.get("hooks") if isinstance(group.get("hooks"), list) else []):
                 if isinstance(hook, dict) and hook.get("command") in spec.get("legacyCommands", []):
                     hook["command"] = spec["entry"]["hooks"][0]["command"]
                     migrated = True
@@ -210,6 +267,14 @@ def reconcile(settings: dict, manifest: dict, force: bool) -> list:
         elif force and groups[index] != spec["entry"]:
             groups[index] = spec["entry"]
             actions.append((spec["id"], "replaced"))
+        elif spec.get("strict") and not any(
+                isinstance(g, dict) and g.get("matcher") == spec["entry"]["matcher"]
+                and isinstance(g.get("hooks"), list) and spec["entry"]["hooks"][0] in g["hooks"]
+                for g in groups):
+            # The matcher decides whether the guard runs, the launcher carries
+            # the fail-closed fallback, and the hook timeout must outlast the
+            # launcher's own deadline, so the whole hook must be canonical.
+            actions.append((spec["id"], "wrong matcher or launcher (--force to replace)"))
         elif migrated:
             # Migrate only the known unsafe launcher. Keep local matchers,
             # timeouts, and unrelated hooks; arbitrary customization needs --force.
@@ -225,8 +290,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="report drift, write nothing")
     parser.add_argument("--force", action="store_true", help="replace matching entries with the canonical form")
-    parser.add_argument("--runtime", choices=["claude", "codex", "agy"], default="claude",
-                        help="claude: ~/.claude/settings.json (default); codex: ~/.codex/hooks.json; agy: ~/.gemini/config/hooks.json")
+    parser.add_argument("--runtime", choices=["claude", "codex", "agy", "devin"], default="claude",
+                        help="claude: ~/.claude/settings.json (default); codex: ~/.codex/hooks.json; agy: ~/.gemini/config/hooks.json; devin: ~/.config/devin/config.json")
     parser.add_argument("--settings")
     parser.add_argument("--dotfiles")
     args = parser.parse_args()
@@ -244,6 +309,9 @@ def main() -> int:
     if args.runtime == "codex":
         default_settings = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).expanduser() / "hooks.json"
         settings_path = Path(args.settings or default_settings).expanduser()
+    elif args.runtime == "devin":
+        default_settings = Path.home() / ".config" / "devin" / "config.json"
+        settings_path = Path(args.settings or default_settings).expanduser()
     elif args.runtime == "agy":
         default_settings = Path(os.environ.get("AGY_CONFIG_DIR", Path.home() / ".gemini" / "config")).expanduser() / "hooks.json"
         settings_path = Path(args.settings or default_settings).expanduser()
@@ -260,9 +328,9 @@ def main() -> int:
 
     if settings_path.is_file():
         try:
-            original = settings_path.read_text(encoding="utf-8")
-            settings = json.loads(original)
-        except (OSError, json.JSONDecodeError) as exc:
+            original = settings_path.read_bytes()
+            settings = json.loads(original.decode("utf-8"))
+        except (OSError, ValueError) as exc:  # ValueError: bad JSON or bad UTF-8
             # Never rewrite a settings file we could not parse — that would
             # destroy device-local configuration to install a hook.
             print(f"ai-hooks-install: ERROR: cannot read {settings_path}: {exc}", file=sys.stderr)
@@ -293,6 +361,7 @@ def main() -> int:
         "replaced",
         "unsafe launcher (migration needed)",
         "disabled (enable or --force)",
+        "wrong matcher or launcher (--force to replace)",
     }]
     if args.check:
         if missing:
@@ -301,19 +370,59 @@ def main() -> int:
         print(f"ai-hooks-install: all {len(actions)} canonical hook(s) wired")
         return 0
 
+    unsafe = [i for i, a in actions if a.startswith("wrong matcher")]
+    if unsafe:
+        print(f"ai-hooks-install: {', '.join(unsafe)} NOT wired safely in {settings_path}; re-run with --force", file=sys.stderr)
+        return 1
     if not changed:
         print(f"ai-hooks-install: already up to date ({settings_path})")
         return 0
 
     try:
-        if original is not None:
-            backup = settings_path.with_suffix(settings_path.suffix + ".bak")
-            shutil.copy2(settings_path, backup)
-            print(f"  backup: {backup}")
         settings_path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = settings_path.with_suffix(settings_path.suffix + ".tmp")
-        tmp.write_text(json.dumps(settings, indent=2) + "\n", encoding="utf-8")
-        os.replace(tmp, settings_path)
+        if original is not None:
+            # Same care as the config itself: private from the first byte, the
+            # original's mode, and an atomic rename so an existing `.bak`
+            # symlink is replaced rather than written through.
+            backup = settings_path.with_suffix(settings_path.suffix + ".bak")
+            fd, btmp = tempfile.mkstemp(dir=settings_path.parent, prefix=backup.name + ".", suffix=".tmp")
+            try:
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(original)
+                shutil.copystat(settings_path, btmp)  # mode, times, xattrs/ACLs, as copy2 did
+                # Checked after the metadata copy: content and permissions
+                # then belong to the same version of the file, or nothing is
+                # published.
+                if settings_path.read_bytes() != original:
+                    raise OSError("the file changed while it was being updated; re-run")
+                os.replace(btmp, backup)
+            except OSError:
+                Path(btmp).unlink(missing_ok=True)
+                raise
+            print(f"  backup: {backup}")
+        # Private from the first byte, then the mode of the file it replaces
+        # (device-local, often 0600); a new file keeps the umask default.
+        fd, tmp = tempfile.mkstemp(dir=settings_path.parent, prefix=settings_path.name + ".", suffix=".tmp")
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as handle:
+                handle.write(json.dumps(settings, indent=2) + "\n")
+            if original is not None:
+                shutil.copystat(settings_path, tmp)  # mode and xattrs/ACLs of the file it replaces
+                os.utime(tmp)                        # but a fresh mtime: the content is new
+                if settings_path.read_bytes() != original:
+                    raise OSError("the file changed while it was being updated; re-run")
+                os.replace(tmp, settings_path)
+            else:
+                umask = os.umask(0)
+                os.umask(umask)
+                os.chmod(tmp, 0o666 & ~umask)
+                # link() refuses an existing target: a config the runtime
+                # created in the meantime is never overwritten.
+                os.link(tmp, settings_path)
+                os.unlink(tmp)
+        except OSError:
+            Path(tmp).unlink(missing_ok=True)
+            raise
     except OSError as exc:
         print(f"ai-hooks-install: ERROR: cannot write {settings_path}: {exc}", file=sys.stderr)
         return 1

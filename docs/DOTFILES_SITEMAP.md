@@ -102,7 +102,7 @@ Rules that hold by absence; the code rarely states them.
 - Each collection has one index; no second list of the same members exists.
 - Recall and harvest are advisory: they cite and propose, never apply canonical changes.
 - Each runtime keeps its own execution and provider configuration; the shared core only sets policy.
-- Canonical hooks are wired for Claude Code, Codex, and Antigravity (`agy` — `git-guard`); Codex also requires trust of the exact definitions. OMP, Pi, and Devin rely on policy text.
+- Canonical hooks are wired for Claude Code, Codex, Antigravity (`agy` — `git-guard`), and Devin CLI (`git-guard`, blocks instead of asking); Codex also requires trust of the exact definitions. OMP and Pi rely on policy text.
 
 ### Inventory
 
