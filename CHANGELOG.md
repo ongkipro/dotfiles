@@ -4,10 +4,10 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
-## 2026-12-06 — Installers wire the Devin Git guard (TASK-227, review open)
+## 2026-12-06 — Installers wire the Devin Git guard (TASK-227)
 
 - `install.sh` and `install-macos.sh` now run `ai-hooks-install --runtime devin` when the `devin` command exists, so a fresh device no longer needs the manual step from TASK-225. A device without Devin gets no Devin config file. `read_config_from.claude: false` is still set by hand; `ai-doctor` warns until it is.
-- Checks pass; the independent review has not approved (its remaining findings need a hostile shell environment), so the ledger run is BLOCKED and the task stays open.
+- Checks pass. The independent review did not approve in 9 rounds; its last finding needs a poisoned Bash hash table and was accepted by the owner as an open gap.
 
 ## 2026-12-06 — Skill guidance follows the installed project (TASK-226)
 

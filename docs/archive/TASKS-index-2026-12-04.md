@@ -169,3 +169,16 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** SDK installs, runtime synchronization, migration, deployment, router changes, a full re-sync of the Cloudflare fork.
 - **Escalation Conditions:** a package install or runtime-link change becomes necessary.
 - **Outcome (2026-12-06):** run `RUN-20261206T060847Z-5fd8d893` PASS (boundary PASS at R2). The patch was written in a separate session and worktree, then audited and integrated here; the first integration run (`RUN-20261206T052259Z-e453123f`) was closed BLOCKED. An independent reviewer (a separate CLI) ran 9 rounds across both runs without approving; every finding was applied, the last two without a re-review, and the owner accepted completion on that basis.
+
+## TASK-227: Installers wire the Devin Git guard
+- **Requirement:** REQ-RUNTIME-GUARD-PARITY (follow-up to TASK-225: a fresh device got the Devin guard only by hand).
+- **Risk Level:** R1.
+- **Allowed Paths:** `install.sh`, `install-macos.sh`, `bin/installer-link-test`, `README.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** platform installers.
+- **Accepted Invariants:** both installers run `ai-hooks-install --runtime devin` only when an executable regular file named `devin` is on `PATH`; a device without Devin gets no Devin config file; the other runtimes' wiring lines are unchanged.
+- **Regression Checks:** `installer-link-test`, `ai-policy-lint`.
+- **Reopen Conditions:** a fresh install with Devin present leaves `ai-doctor` reporting the Devin guard unwired.
+- **Non-Scope:** setting `read_config_from` from the installer; `dotsync` autopull.
+- **Escalation Conditions:** the installer would have to edit a Devin key other than `hooks`.
+- **Accepted open gap (owner decision 2026-12-06):** a hostile shell environment that poisons Bash's command hash table (e.g. `hash -p` via `BASH_ENV`) can make the guard see a `devin` that is not on `PATH`.
+- **Outcome (2026-12-06):** run `RUN-20261206T080614Z-5cae8e21` PASS. An earlier run (`RUN-20261206T072050Z-f9a5e5ad`) was closed BLOCKED: an independent reviewer (a separate CLI) ran 9 rounds without approving; all findings in normal environments were fixed, and the owner accepted the gap above. The boundary result records the owner's acceptance, not reviewer approval.
