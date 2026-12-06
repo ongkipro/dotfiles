@@ -59,6 +59,11 @@ LEDGER = runpy.run_path(str(BIN / "delivery-ledger"))
 SKILL_USAGE = runpy.run_path(str(BIN / "delivery-skill-usage"))
 POLL = float(os.environ.get("AI_DELIVER_POLL", "1.0"))
 KILL_GRACE = float(os.environ.get("AI_DELIVER_KILL_GRACE", "10"))
+PERL_TIMEOUT = ('use POSIX qw(WNOHANG); my $s = shift; my $p = fork; exit 127 unless defined $p; '
+                'if (!$p) { setpgrp(0, 0); exec @ARGV; exit 127 } '
+                'local $SIG{ALRM} = sub { kill "TERM", -$p; for (1 .. 100) { last if waitpid($p, WNOHANG) == $p; '
+                'select undef, undef, undef, 0.1 } kill "KILL", -$p; waitpid $p, 0; exit 124 }; '
+                'alarm $s; waitpid $p, 0; exit(($? & 127) ? 128 + ($? & 127) : $? >> 8)')
 TERMINAL = {"COMPLETED", "CANCELLED", "FAILED"}
 GOVERNANCE = ["PRD.md", "DECISIONS.md", "docs/adr/**", "docs/spec/**"]
 CONTRACT_FIELDS = ("Requirement", "Risk Level", "Allowed Paths", "Change Surface", "Protected Paths",
@@ -909,7 +914,13 @@ DONE (implementation finished), BLOCKED <reason> (a genuine blocker), or NEEDS-A
 
     # ---- verification ------------------------------------------------------
     def wrapped(self, cmd):
-        return f"timeout -k 10 {self.s['config']['checkTimeout']} sh -c {shlex.quote(cmd)}" if shutil.which("timeout") else cmd
+        limit = self.s["config"]["checkTimeout"]
+        tool = shutil.which("timeout") and "timeout" or shutil.which("gtimeout") and "gtimeout"
+        if tool:
+            return f"{tool} -k 10 {limit} sh -c {shlex.quote(cmd)}"
+        # Stock macOS has no GNU timeout (TASK-228): Perl stays the parent and stops the
+        # whole group, so a child holding the output pipe cannot outlive the limit.
+        return f"perl -e {shlex.quote(PERL_TIMEOUT)} {limit} sh -c {shlex.quote(cmd)}"
 
     def our_pass(self, t):
         """A PASS found during recovery is ours only if every bound check ran as ai-deliver runs it."""

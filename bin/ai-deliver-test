@@ -259,6 +259,22 @@ def _():
         os.killpg = real
     expect(calls[:2] == [signal.SIGTERM, 0] and time.time() - started < 5, calls)
 
+@case("0b. the check timeout holds without GNU timeout (stock macOS)")
+def _():
+    import importlib.machinery, shutil, types
+    mod = types.ModuleType("ai_deliver_under_test")
+    mod.__file__ = AD
+    importlib.machinery.SourceFileLoader(mod.__name__, AD).exec_module(mod)
+    real = shutil.which
+    shutil.which = lambda name, *a, **k: None if name in ("timeout", "gtimeout") else real(name, *a, **k)
+    try:
+        cmd = mod.Supervisor.wrapped(types.SimpleNamespace(s={"config": {"checkTimeout": 2}}), "sleep 40; true")
+    finally:
+        shutil.which = real
+    began = time.time()
+    r = subprocess.run(cmd, shell=True, capture_output=True, timeout=30)
+    expect(r.returncode != 0 and time.time() - began < 10, f"rc={r.returncode} after {time.time() - began:.0f}s: {cmd[:120]}")
+
 @case("1. a five-task dependency graph completes in one invocation, without continuation")
 def _():
     deps = {1: None, 2: ["TASK-1"], 3: ["TASK-1"], 4: ["TASK-2", "TASK-3"], 5: ["TASK-4"]}
