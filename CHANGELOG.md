@@ -4,6 +4,11 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-06 — Installers wire the Devin Git guard (TASK-227, review open)
+
+- `install.sh` and `install-macos.sh` now run `ai-hooks-install --runtime devin` when the `devin` command exists, so a fresh device no longer needs the manual step from TASK-225. A device without Devin gets no Devin config file. `read_config_from.claude: false` is still set by hand; `ai-doctor` warns until it is.
+- Checks pass; the independent review has not approved (its remaining findings need a hostile shell environment), so the ledger run is BLOCKED and the task stays open.
+
 ## 2026-12-06 — Skill guidance follows the installed project (TASK-226)
 
 - Hydrogen skills choose the generation from the storefront's lockfile and installed exports instead of a stated npm `latest`; undated version claims were removed (on 2026-12-06 `latest` is `2026.10.4` and the `2026-04` tag is `2026.4.9`). A project already locked to Classic Hydrogen is a migration, never the "add Hydrogen" path. Tracking verification names the event per cart action and requires a destination check with consent denied and granted.

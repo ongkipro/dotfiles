@@ -382,6 +382,26 @@ test_runtime_command_manifest() {
   grep -qxF "ai-hooks-install" "$manifest"
   grep -qF '"$HOME/.local/bin/ai-hooks-install"' "$ROOT/install.sh"
   grep -qF '"$HOME/.local/bin/ai-hooks-install"' "$ROOT/install-macos.sh"
+  # Devin CLI gets the Git guard too (TASK-227), only where Devin is installed.
+  # The call must sit directly under the "is devin executable" guard: run the
+  # guarded block with a stub installer, with and without a devin on PATH.
+  # lazy: the block is cut as guard line + call + fi, so reformatting it needs
+  # this extraction updated; upgrade path is running the whole hook section.
+  for installer in "$ROOT/install.sh" "$ROOT/install-macos.sh"; do
+    block="$(grep -B1 -A1 -F 'ai-hooks-install" --runtime devin' "$installer")"
+    [ "$(printf '%s\n' "$block" | wc -l)" -eq 3 ]
+    # One Devin wiring call per installer, so no second, unguarded one can hide.
+    [ "$(grep -c -E "ai-hooks-install.*devin" "$installer")" -eq 1 ]
+    sb="$(mktemp -d "$TMP/devin-guard.XXXXXX")"; mkdir -p "$sb/home/.local/bin" "$sb/with" "$sb/without" "$sb/noexec"
+    printf '#!/bin/sh\n[ "$#" -eq 2 ] && [ "$1" = --runtime ] && [ "$2" = devin ] && echo called > "$HOME/called"\n' > "$sb/home/.local/bin/ai-hooks-install"; chmod +x "$sb/home/.local/bin/ai-hooks-install"
+    printf '#!/bin/sh\n' > "$sb/with/devin"; chmod +x "$sb/with/devin"
+    printf '#!/bin/sh\n' > "$sb/noexec/devin"
+    for case in with without noexec; do
+      rm -f "$sb/home/called"
+      env -i HOME="$sb/home" PATH="$sb/$case" "$BASH" -c "$block"
+      if [ "$case" = with ]; then [ -f "$sb/home/called" ]; else [ ! -f "$sb/home/called" ]; fi
+    done
+  done
   # Upgrades must prune commands removed from the manifest on both platforms.
   grep -qF 'pruned stale command link' "$ROOT/install.sh"
   grep -qF 'pruned stale command link' "$ROOT/install-macos.sh"

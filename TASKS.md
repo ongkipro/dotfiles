@@ -8,6 +8,18 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 
 ## In progress
 
+### TASK-227: Installers wire the Devin Git guard
+- **Requirement:** REQ-RUNTIME-GUARD-PARITY (follow-up to TASK-225: a fresh device got the Devin guard only by hand).
+- **Risk Level:** R1.
+- **Allowed Paths:** `install.sh`, `install-macos.sh`, `bin/installer-link-test`, `README.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** platform installers.
+- **Accepted Invariants:** both installers run `ai-hooks-install --runtime devin` only when an executable regular file named `devin` is on `PATH`; a device without Devin gets no Devin config file; the other runtimes' wiring lines are unchanged.
+- **Regression Checks:** `installer-link-test`, `ai-policy-lint`.
+- **Reopen Conditions:** a fresh install with Devin present leaves `ai-doctor` reporting the Devin guard unwired.
+- **Non-Scope:** setting `read_config_from` from the installer; `dotsync` autopull.
+- **Escalation Conditions:** the installer would have to edit a Devin key other than `hooks`.
+- **State (2026-12-06):** committed; run `RUN-20261206T072050Z-f9a5e5ad` BLOCKED — checks pass and the test fails without the guard, but the independent review did not approve in 9 rounds. Its last findings need a hostile shell environment (a socket named `devin`, a poisoned Bash hash table). Needs the owner's acceptance.
+
 ### TASK-175: Cloudflare Asia-Pacific placement default
 - **Requirement:** REQ-CLOUDFLARE-APAC (owner 2026-11-02: web projects for Indonesia/Asia use Cloudflare SEA/Asia/Singapore; understand the breakdown and improve the skill).
 - **Risk Level:** R1.
