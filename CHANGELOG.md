@@ -4,6 +4,19 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-06 — Devin CLI runs the Git guard (TASK-225); memory budget restored
+
+- Devin CLI supports `PreToolUse` hooks, but dotfiles wired none, and the Claude Code entry (matcher `Bash`) never matches Devin's `exec` tool. `ai-hooks-install --runtime devin` now merges the `git-guard` entry into the `hooks` key of the Devin user config and touches no other key. Devin cannot ask, so the guard blocks force-push, `--amend`, and destructive refspecs where Claude Code would prompt; a missing or failing guard blocks too.
+- `ai-doctor` reports the Devin wiring and warns when `read_config_from.claude` is not `false` (the shared policy would load twice).
+- Review: an independent reviewer did not approve TASK-224 or TASK-225 after many rounds; remaining findings concern exotic input, races and hostile tooling, and were accepted by the owner as open gaps listed in the archived contracts. Both ledger runs record the owner's acceptance, not reviewer approval.
+- `config/ai/memory/preferences.md` had grown past the router's byte budget, so it could no longer be selected and `ai-memory-route-test` failed; the newest rule was tightened and moved out of the nested language list.
+
+## 2026-12-05 — ai-learn import refuses unknown labels; shadcn-ui and continuous-learning corrections (TASK-224)
+
+- `ai-learn import` merged an unknown label line (`Owner: …`) into the preceding field, so it ended up inside `Regression check`. An unindented `Label:` line inside a field that is not a known field now stops the import and names the label and line; indented lines, fenced lines, plain bullets in a non-bullet block, URLs and times stay content. New `ai-learn-test` cases fail without the guard.
+- `shadcn-ui`: `info --json` keys corrected (`project.rsc`, `project.tailwindCss`, `config.*`; no `packageManager`), Base UI links use `buttonVariants` on `<a>` (Base UI `Button` always applies `role="button"`), Slider takes an array on both bases, `init --defaults` is `base-nova`. Re-checked on `shadcn@4.24.0` and the official docs.
+- `continuous-learning`: an intervention that stops the symptom counts as root-cause proof; a secret pasted by the user is never repeated and must be rotated; `import` label rules documented.
+
 ## 2026-12-05 — ai-deliver independent of the locale's text encoding (TASK-223)
 
 - Under a non-UTF-8 locale (e.g. Latin-1) or `PYTHONUTF8=0`, `ai-deliver` crashed writing its first worker prompt (`UnicodeEncodeError` on `—`). It now re-executes itself in Python UTF-8 mode (same pid) when it lacks it, and always hands `PYTHONUTF8=1` to its Python children (`resume-brief`, the ledger) — also when the supervisor itself was started with `-X utf8`, where children would otherwise inherit `PYTHONUTF8=0` and refuse a non-ASCII `TASKS.md`. `ai-deliver-test` runs its own decoding in UTF-8 mode.

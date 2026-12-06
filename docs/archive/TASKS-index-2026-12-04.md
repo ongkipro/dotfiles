@@ -103,3 +103,57 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** other tools' behaviour in legacy locales.
 - **Escalation Conditions:** none expected.
 - **Outcome (2026-12-05):** run `RUN-20261205T080214Z-bc34049c` PASS (Codex review via 9Router, 4 rounds, APPROVE).
+
+## TASK-224: `ai-learn import` refuses unknown labels
+- **Requirement:** REQ-KNOWLEDGE-CAPTURE (owner 2026-12-05: a pasted `Owner:` line was merged silently into `Regression check`; make import reject it).
+- **Risk Level:** R1 (boundary escalated to R2).
+- **Allowed Paths:** `bin/ai-learn`, `bin/ai-learn-test`, `docs/chatgpt-inbox.md`, `skills/local/continuous-learning/references/tooling.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** `bin/ai-learn` (import parser).
+- **Accepted Invariants:**
+  - Every block the pre-existing import cases in `bin/ai-learn-test` accept still imports identically (bold labels, bullets, fences, wrapped lines, a repeated known label as content).
+  - Inside a field and outside a code fence, an unindented line of the form `Label: ` — one to three words made of word characters other than ASCII digits and `_`, separated by whitespace or hyphens, first character not lower-case, compared after NFC normalisation, optionally behind blockquote/bullet/heading markers and `*` emphasis — that is not a known field stops the import, names the label and line, and leaves no candidate.
+  - Indented lines, fenced lines and lower-case `label:` lines stay content, as does a plain `- Label:` bullet in a block whose own labels are not plain bullets (the pre-existing known-label rule). Text before the first field is dropped as before.
+  - A fence opens with ``` or `~~~` (info string allowed, also behind `>` blockquote markers) and closes only with a bare run of the marker that opened it. This also applies to known labels: one inside such a fence is content.
+  - The parser reads its input as UTF-8 under any locale.
+- **Accepted open gaps (owner decision 2026-12-06, after 16 independent review rounds):**
+  - The rule fails closed: an unusual line it matches (a bare `Owner:`, `Owner:*** x`, a label containing a modifier letter such as U+02BC) is refused and can be indented; apostrophes, ASCII digits and combining marks fall outside the label pattern, so such lines stay content.
+  - Lines are split as Python `splitlines()` does; a label spanning a vertical tab, form feed or other line-boundary control character is not detected.
+  - The plain-bullet classification is unchanged, so a block whose first label is a single-asterisk bullet (`- *Title:*`) counts as a plain-bullet block and its `- Owner:` bullets are refused.
+  - Line markers are the set the known-label pattern already uses (`>`, `*`, `#`, `-`); a `+` bullet is not a marker, so `+ **Owner:**` stays content.
+  - CommonMark fence length and indentation rules are not implemented.
+- **Regression Checks:** `ai-learn-test`, `ai-policy-lint`.
+- **Reopen Conditions:** an unknown label reaches a candidate, or a previously valid block is refused.
+- **Non-Scope:** `capture` flags, a `methodology` scope for `ai-learn`, promotion, pre-existing known-label parsing and its tests.
+- **Escalation Conditions:** the rule needs a change to `capture` validation or the candidate format.
+- **Outcome (2026-12-06):** run `RUN-20261206T051918Z-9c59c276` PASS. An earlier run was closed BLOCKED: an independent reviewer (a separate CLI) ran 17 rounds without approving; its findings were fixed or, for exotic Markdown input, accepted by the owner as the open gaps above. The boundary review is recorded as the owner's acceptance, not as reviewer approval.
+
+## TASK-225: Devin CLI runs the Git guard and loads the policy once
+- **Requirement:** REQ-RUNTIME-GUARD-PARITY (owner 2026-12-06: a Devin session loaded the shared policy twice and ran without the Git guard, although Devin CLI supports `PreToolUse` hooks).
+- **Risk Level:** R3 — hook wiring and the Git guard are safety controls.
+- **Allowed Paths:** `bin/ai-hooks-install`, `bin/ai-hooks-install-test`, `config/ai/hooks/git-guard.sh`, `config/ai/hooks/git-guard.test.sh`, `bin/ai-doctor`, `bin/ai-doctor-test`, `config/ai/adapters/devin.md`, `config/ai/context/devin.md`, `config/ai/README.md`, `README.md`, `docs/DOTFILES_SITEMAP.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Protected Paths:** `config/ai/hooks/git-guard.sh`, `bin/ai-hooks-install`.
+- **Canonical Contract Owners:** `bin/ai-hooks-install` (wiring); `config/ai/hooks/git-guard.sh` (decisions).
+- **Accepted Invariants:**
+  - `ai-hooks-install --runtime devin` merges only the `git-guard` `PreToolUse` entry (matcher `^exec$`) into the `hooks` key of the Devin user config; no other key's value is changed by intent (the file is re-serialised as JSON, as for every runtime).
+  - Devin has no "ask": every guard `deny` and `ask` blocks (launcher exit 2, with the guard's block object for the reason). A safe command produces no hook output.
+  - The launcher allows a command only when the guard exits 0 and its output is byte-for-byte the `git-guard:screened` token; a missing, non-executable, failing, hung (with coreutils `timeout`), empty, truncated or foreign-shaped guard blocks.
+  - Other runtimes' decisions are unchanged, except that a guard that cannot read its payload, or whose text tool (`awk`, `sed`, `grep`, `tr`) is missing or fails, now asks (Claude), denies (Codex) or force-asks (Antigravity) instead of staying silent.
+  - `--check` accepts only the canonical hook object (type, launcher, timeout) in a group whose matcher is `^exec$`; `ai-doctor` reports the wiring and warns when `read_config_from.claude` is not `false`.
+  - The device config keeps its mode and access metadata; the backup is a byte copy with the same metadata; neither is written through a symlink or published when the file changed during the update.
+- **Accepted open gaps (owner decision 2026-12-06, after 24 independent review rounds):**
+  - The threat model is an honest but faulty guard and ordinary tool failures. A hostile or hanging filesystem, a misbehaving `cat`/`rm`/`mktemp`/`cmp`, and a writer or permission change racing the installer between its last re-read and the rename are outside it.
+  - Replaced files are created by the invoking user: owner and group are not carried over (only mode, times and extended attributes). The backup is published before the final re-read of the config, so an update refused because the config changed can still have refreshed `.bak` with the content read at the start.
+  - A mode change made to the config while the installer runs can be reverted to the mode read earlier; an ACL the temp file inherits from a directory default ACL is not removed.
+  - The launcher path is `$HOME/dotfiles/...` for every runtime; `--dotfiles` selects the manifest, not the launcher path (pre-existing, shared by all runtimes).
+  - Without coreutils `timeout` (stock macOS) a hung guard is not blocked (`# lazy:` in the source).
+  - The launcher needs a writable temp directory and blocks every shell command without one.
+  - A whitespace-only Devin command is blocked as unscreened; a foreign hook whose text imitates the Devin launcher makes the installer refuse until `--force`.
+  - A text tool that exits 0 with subtly wrong output is not detected (only: missing, non-zero exit, empty `awk` output, a `grep` that cannot match a known positive).
+  - Untested: a here-document that cannot be created (bash falls back from `TMPDIR` to `/tmp`).
+  - `--force` replaces the whole matching group; payload-marker detection for Codex and Antigravity and the guard's text-matching limits are unchanged.
+- **Regression Checks:** `ai-hooks-install-test`, `git-guard-test`, `ai-doctor-test`, `ai-policy-lint`, `ai-memory-link-check`, `system-map-check`.
+- **Runtime Evidence:** live Devin print-mode probe in a scratch repository: a safe `git status` runs, `git commit --amend` is blocked by the hook, history unchanged.
+- **Reopen Conditions:** a forbidden Git command runs in Devin with the hook wired, or the installer changes a Devin key other than `hooks`.
+- **Non-Scope:** `memory-usage` and `session-restore` hooks for Devin; setting `read_config_from` from the installer; project-level `.devin/` hooks.
+- **Escalation Conditions:** Devin's hook contract cannot express a fail-closed block.
+- **Outcome (2026-12-06):** run `RUN-20261206T050931Z-42bf52d9` PASS; live Devin probe blocked `git commit --amend`. An earlier run (`RUN-20261206T033012Z-ed6b3099`) was closed BLOCKED: an independent reviewer (a separate CLI) ran 27 rounds across both runs without approving; the last rounds reported no violation of the core invariants, and the residual findings were accepted by the owner as the open gaps above. The boundary review is recorded as the owner's acceptance, not as reviewer approval.
