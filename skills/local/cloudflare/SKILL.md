@@ -8,13 +8,15 @@ description: >-
 
 Help agents discover what they can build with Cloudflare and choose the products that fit. Start with the user's goal, recommend relevant Cloudflare products, then load the product-specific skills or references needed to implement the solution.
 
-## Check for the Cloudflare CLI (`cf`) first
+## Choose the project CLI
 
-If the project has a `cloudflare.config.ts` file, or the user has asked you to use the `cf` CLI, stop reading the Wrangler-specific guidance in this skill and do not load the `wrangler` skill. Read the [Cloudflare CLI documentation](https://developers.cloudflare.com/cf/index.md) now, starting with [Use cf with coding agents](https://developers.cloudflare.com/cf/agents/index.md), and follow it for commands and project configuration. The product guidance below still applies.
+Inspect the target app, not just the monorepo root. Its scripts and CI (including a config file they point to) show which CLI is really in use; a project that deploys with Wrangler stays a Wrangler project until migration is requested, whatever else appears:
 
-`cf` is in beta, and its commands and configuration can change before the stable release. Retrieve its documentation rather than relying on memorized commands or Wrangler equivalents; `cf cli search "<task>"` finds the command for a task. Do not run `cf dev`, `cf build`, or `cf deploy` in a project that has a Wrangler configuration file but no `cloudflare.config.ts`; migrate it first.
+- **Wrangler project:** if it has `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` and no `cloudflare.config.ts`, keep Wrangler for development, build and deployment. Do not run `cf init`, `cf dev`, `cf build`, or `cf deploy` there: automatic configuration does not read Wrangler bindings. Migrate only on an explicit migration request; a request to "use `cf`" here is one to confirm first, and this choice holds even when a linked skill says to switch on any mention of `cf`.
+- **`cf` project:** use `cf` with `cloudflare.config.ts`. A migrated project may retain its old Wrangler file; do not delete it or re-run migration. If scripts conflict with the apparent configuration, resolve which one the project actually uses first.
+- **No established CLI:** default to `cf` unless Wrangler was explicitly requested. For a new framework app, use the framework's Cloudflare guide rather than assuming a generic scaffold; take its `cf` path when it offers one, and if it only scaffolds a Wrangler config, say before scaffolding that the result is a Wrangler project.
 
-Install the latest release from npm, for example with `npm install --global cf@latest`. A project that uses `cf` instead of Wrangler should also install `cf` as a development dependency; inside that project, the global `cf` command runs the project's installed version.
+The product map applies to both CLIs. For `cf`, follow [Use cf with coding agents](https://developers.cloudflare.com/cf/agents/index.md); Wrangler examples below are not instructions to create a second config or install another CLI. Find `cf` commands with `cf cli search "<task>"` or the [Wrangler to cf reference](https://developers.cloudflare.com/cf/wrangler/reference/index.md), never by translating Wrangler from memory.
 
 ## Help the user find the right product
 
@@ -34,7 +36,7 @@ Find the row closest to the user's task. Products can appear in multiple rows, a
 | Choose the building blocks for an AI application | AI overview | Compare Cloudflare's AI services before choosing inference, retrieval, or agent tooling | [AI docs](https://developers.cloudflare.com/ai/index.md) |
 | Choose infrastructure for a customer-facing platform | Cloudflare for Platforms | Compare running customer code with serving an app on customer domains | [Platform overview](https://developers.cloudflare.com/cloudflare-for-platforms/index.md) |
 | Choose an approach to live audio and video | Realtime | Compare application SDKs, media infrastructure, and connectivity relays | [Realtime overview](https://developers.cloudflare.com/realtime/index.md) |
-| Start a Worker or framework project | C3 | Scaffold a project using the appropriate framework template | [C3](references/c3/README.md); `wrangler` skill |
+| Start a Worker or framework project | Project CLI and framework guide | Match the scaffold to the chosen CLI and framework | [Framework guides](https://developers.cloudflare.com/workers/framework-guides/); [C3](references/c3/README.md) for Wrangler projects |
 | Build or deploy a Next.js app on Cloudflare | vinext + Workers | Use vinext rather than OpenNext for new projects | [nextjs-on-cloudflare skill](https://github.com/cloudflare/skills/tree/main/skills/nextjs-on-cloudflare); [Next.js docs](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/index.md) |
 | Host a new static site, SPA, or full-stack app | Workers + Workers Static Assets | Serve site files and add server-side logic where needed | [Static Assets](references/static-assets/README.md); `workers-best-practices` skill |
 | Build an API or handle webhooks | Workers | Run request handlers with access to Cloudflare services | `workers-best-practices` skill; [Workers docs](https://developers.cloudflare.com/workers/index.md) |
@@ -108,7 +110,7 @@ Find the row closest to the user's task. Products can appear in multiple rows, a
 | Forward incoming email | Email Routing | Route addresses on a domain to destination mailboxes | [Email Routing](references/email-routing/README.md) |
 | Process incoming email in code | Email Workers | Apply custom logic to inbound messages | [Email Workers](references/email-workers/README.md) |
 | Manage third-party tags and scripts | Zaraz | Load and manage third-party tools through Cloudflare | [Zaraz](references/zaraz/README.md) |
-| Run locally and manage resources from the CLI | Wrangler | Develop, configure, deploy, and inspect the intended account and environment | `wrangler` skill; [Wrangler docs](https://developers.cloudflare.com/workers/wrangler/index.md) |
+| Run locally and manage resources from the CLI | Project CLI | Use the CLI selected above for the intended account and environment | [Cloudflare CLI](https://developers.cloudflare.com/cf/agents/index.md); `wrangler` skill for Wrangler projects |
 | Test Worker behavior before deployment | Workers testing tools | Choose runtime tests or integration tests for the affected behavior | [Testing docs](https://developers.cloudflare.com/workers/testing/index.md); `durable-objects` skill for DO tests |
 | Embed local Worker simulation in tooling | Miniflare | A programmatic emulator is needed for a custom development or test harness | [Miniflare](references/miniflare/README.md) |
 | Run or investigate the underlying Workers runtime | workerd | Work directly with the runtime outside normal managed deployment | [workerd](references/workerd/README.md) |

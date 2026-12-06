@@ -1,5 +1,5 @@
 # Skills & Capability Map
-> Durable skill profile for AI CLI. Use this to calibrate explanation depth, avoid over-explaining basics, and choose practical execution paths.
+> For "what skills does dotfiles own?", open the [generated catalog](../../../skills/local/README.md). For "what can the operator do?", use the profile below.
 
 ## Operating profile
 - Role: full-stack website development + full-stack digital marketing.
@@ -64,19 +64,8 @@ runs isolated regression tests that create temporary sandbox files.
 `~/.agents/bin/skill-update` must resolve to
 `~/dotfiles/skills/agents-bin/skill-update`.
 
-Runtime adapters:
-
-- Claude: `~/.claude/skills` is a real directory with one link per owned skill; Claude Code syncs claude.ai skills into its `synced/` there, which must never enter the canonical source (TASK-207).
-- Pi: `~/.pi/agent/skills` is a directory symlink to the canonical source.
-- OMP: `~/.omp/agent/skills` is a directory symlink to the canonical source.
-- Antigravity: `~/.gemini/config/skills` is a directory symlink to the canonical source.
-- Codex: `~/.codex/skills` remains a real native directory. `.system` is
-  runtime-owned; each owned capability is linked beside it.
-
-Adding or removing an owned capability is immediately visible through directory
-links. Run `skill-update` after source additions/removals to reconcile Claude and Codex and
-after installing a new runtime. The updater does not fetch external repositories
-or copy capability content.
+For runtime discovery and link ownership, use the [local registry note](../project-memory/local-skills-registry.md) and [runtime wiring](../README.md#runtime-wiring).
+A skill visible in a CLI is not necessarily owned by dotfiles: check where its link resolves before editing it. `skill-update` reconciles links; it does not download upstream changes.
 
 Third-party or experimental capability sources must remain explicitly separate.
 Do not mix them into `skills/local/`, and do not install provider-specific

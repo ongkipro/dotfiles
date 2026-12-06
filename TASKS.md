@@ -8,6 +8,18 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 
 ## In progress
 
+### TASK-226: Keep skill discovery and SDK guidance tied to the installed project
+- **Requirement:** REQ-SKILL-SOURCE-PRECISION (owner-requested follow-up to the 2026-12-06 skill audit).
+- **Risk Level:** R1, guidance only.
+- **Allowed Paths:** `skills/local/headless-shopify/SKILL.md`, `skills/local/hydrogen-development/**`, `skills/local/hydrogen-headless-tracking/SKILL.md`, `skills/local/cloudflare/SKILL.md`, `skills/local/cloudflare/.local-fork`, `config/ai/memory/skills.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** Hydrogen generation selectors; Cloudflare CLI selection and fork ledger; shared capability profile.
+- **Accepted Invariants:** the installed Hydrogen generation (lockfile and exports) wins over registry tags, and no moving version is stated as current without its date; existing Wrangler projects stay on Wrangler, an unconfigured project defaults to `cf` unless Wrangler was requested, and migration needs an explicit request; the operator profile is distinct from the owned catalog and external skill links.
+- **Regression Checks:** `skill-check`, `skill-map-check`, `ai-memory-route-test`, `ai-policy-lint`.
+- **Reopen Conditions:** a moving dist-tag selects an existing storefront's generation, or a new-project example silently migrates a Wrangler app.
+- **Non-Scope:** SDK installs, runtime synchronization, migration, deployment, router changes, a full re-sync of the Cloudflare fork.
+- **Escalation Conditions:** a package install or runtime-link change becomes necessary.
+- **State (2026-12-06):** integrated on `main`; run `RUN-20261206T052259Z-e453123f` BLOCKED — checks pass, independent review not approved after 7 rounds (each round's findings were applied; the last two were wording fixes applied without a re-review). Needs one clean review or the owner's acceptance.
+
 ### TASK-175: Cloudflare Asia-Pacific placement default
 - **Requirement:** REQ-CLOUDFLARE-APAC (owner 2026-11-02: web projects for Indonesia/Asia use Cloudflare SEA/Asia/Singapore; understand the breakdown and improve the skill).
 - **Risk Level:** R1.

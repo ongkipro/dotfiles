@@ -1,6 +1,6 @@
 # Starting a New Hydrogen Storefront or Migrating to Hydrogen 2026-10
 
-Use this reference when scaffolding a brand-new Hydrogen storefront (`@shopify/hydrogen@2026.10.3`), adding Hydrogen to an existing framework (React Router 7, Next.js App Router, Astro, Nuxt, SvelteKit, SolidStart), or migrating a Classic Hydrogen (`<= 2026.4.x`) project to `2026.10`.
+Use this reference when scaffolding a Hydrogen toolkit storefront, adding it to an existing framework, or explicitly migrating a Classic Hydrogen storefront to the `2026.10` line.
 
 ---
 
@@ -9,13 +9,13 @@ Use this reference when scaffolding a brand-new Hydrogen storefront (`@shopify/h
 ### Official Templates, Setup CLI & Caret Version Trap
 
 1. **CRITICAL SemVer Caret Trap (`^2026.4.0` vs `~2026.4.0`)**:
-   - Both Classic Hydrogen (`2026.4.x`) and the new toolkit (`2026.10.x`) are published under `@shopify/hydrogen`, and `2026.10.3` is now npm `latest`.
-   - Because of CalVer major `2026`, a caret range like `"@shopify/hydrogen": "^2026.4.0"` in a Classic storefront **resolves to `2026.10.x` on fresh install and breaks the build**!
-   - If maintaining a Classic Hydrogen (`2026.4.x`) storefront without migrating yet, pin with a tilde range (`"~2026.4.0"`) or exact version (`"2026.4.8"`, the `2026-04` dist-tag).
+   - Both generations use `@shopify/hydrogen`. For a new project, inspect the selected template's manifest and lockfile; for an existing one, run the generation check in `SKILL.md` §2 (lockfile and installed exports must agree) rather than reading npm `latest`.
+   - Both release lines share the `2026` major. Without a frozen lockfile, `"^2026.4.0"` can resolve outside the Classic line.
+   - If maintaining a Classic Hydrogen (`2026.4.x`) storefront without migrating yet, pin with a tilde range (`"~2026.4.0"`) or the exact version already in its lockfile. Check the `2026-04` dist-tag (`npm view @shopify/hydrogen dist-tags`; `2026.4.9` on 2026-12-06) only when an upgrade is being evaluated.
 2. **Choose your starting path (`2026.10+`)**:
    - **React Router 7 on Oxygen (`Shopify/hydrogen/templates/react-router`)**: Start from Shopify's canonical React Router 7 template (its `dist` branch, 2026-11-22: `react-router@7.15.1` with `@react-router/dev@7.15.1`, `vite@^8.0.3`, `react@^19.2.7`, `@shopify/hydrogen@2026.10.3`, `@shopify/mini-oxygen@4.3.0`, `@shopify/cli@4.8.1`, `@remix-run/cookie`, `@remix-run/session`, `isbot`, Node `^22.12 || ^24`). The template stays on React Router 7 because it sets `future.v8_middleware: true`; React Router 8 rejects that flag, so do not bump the template to 8 without removing it.
    - **Next.js 16+ App Router on Vercel (`vercel/shop`)**: Start from [Vercel Shop](https://github.com/vercel/shop) (`https://vercel.shop`, Next.js 16+ App Router + `@shopify/hydrogen`).
-   - **Existing Framework Project (Astro, Nuxt, SvelteKit, SolidStart, React Router, Next.js)**: Run:
+   - **Existing Framework Project without `@shopify/hydrogen` (Astro, Nuxt, SvelteKit, SolidStart, React Router, Next.js)**: a project already locked to Classic Hydrogen is a migration (section below), never this path. Run:
      ```bash
      npm install @shopify/hydrogen
      npx @shopify/hydrogen@latest setup
@@ -97,7 +97,7 @@ Use this reference when scaffolding a brand-new Hydrogen storefront (`@shopify/h
 
 ## 4. Classic Hydrogen (`<= 2026.4.x`) -> `2026.10` Migration Traps (`migrate-to-hydrogen-2026-10`)
 
-When upgrading an existing Classic Hydrogen project (`2026.4.8` or earlier), watch for these high-frequency silent failure traps:
+When upgrading an existing Classic Hydrogen project (any `2026.4.x` or earlier, per the generation check), watch for these high-frequency silent failure traps:
 
 1. **Deferred root `cart` leaves Cart Drawer empty**: Delete the deferred `cart` promise and `<Await resolve={cart}>` from `app/root.tsx`. Instead, `await cartHandlers.get(...)` in the root loader, pass `data` (`{ cart, errors? }`) to `<CartProvider initialData={data}>`, and read `useCart((s) => s.data)` in all cart surfaces.
 2. **Cart drawer stops opening on add-to-cart**: `useCartForm()` submits through `CartStore`, not React Router fetchers, so `useFetchers()` never sees the mutation. Open the drawer when `useCart((s) => s.pending.lines.size > 0)` transitions to `true`.

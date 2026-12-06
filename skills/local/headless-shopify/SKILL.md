@@ -27,7 +27,7 @@ Use this skill when deciding whether a Shopify project should go headless, selec
 
 1. **Challenge headless first**: Do not build a custom headless storefront when an Online Store 2.0 Liquid theme (`storefront-development`), Storefront Web Components (`<shopify-account>`, embedded buy widgets), or Checkout/Customer Account UI Extensions solve the business requirement with lower operational risk.
 2. **Choose the right headless tier**:
-   - **Hydrogen `2026.10+` (`@shopify/hydrogen@2026.10.3`, current `latest`)**: Framework-agnostic storefront toolkit and server-handler library added to React Router 7 (Oxygen), Next.js App Router (Vercel), Astro, Nuxt, SvelteKit, or SolidStart. Preferred for all web headless builds (`hydrogen-development`).
+   - **Hydrogen toolkit (`2026.10` line)**: Framework-agnostic storefront toolkit for React Router on Oxygen or another supported web framework. For an existing storefront, use its lockfile and the generation check in `hydrogen-development`; evaluating headless architecture does not require upgrading Classic Hydrogen.
    - **Bring Your Own Stack (Raw Storefront API `2026-10`)**: Reserve for native mobile apps, kiosks, or non-JS server runtimes.
 
 ### 2. Token, Client & Privacy Boundaries

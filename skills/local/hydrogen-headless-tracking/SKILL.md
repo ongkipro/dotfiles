@@ -6,7 +6,7 @@ description: >-
 
 # Shopify Hydrogen Headless Tracking & Signal Engine
 
-Use this skill when implementing, migrating, auditing, or debugging **first-party Shopify analytics, Customer Privacy consent, cart-to-checkout attribution, and ad-platform signal pipelines** in a Shopify Hydrogen storefront (`@shopify/hydrogen@2026.10.x`, `latest` `2026.10.3`, or Classic Hydrogen `<= 2026.4.x`).
+Use this skill for **first-party Shopify analytics, Customer Privacy consent, cart-to-checkout attribution, and ad-platform signals** in toolkit or Classic Hydrogen storefronts.
 
 ## Role & Specialist Boundaries
 
@@ -26,12 +26,14 @@ Use this skill when implementing, migrating, auditing, or debugging **first-part
 
 ### 1. Detect Hydrogen Analytics Generation First
 
-1. **Hydrogen `2026.10+` (`@shopify/hydrogen@2026.10.3`, current `latest`)**:
+Read the storefront's resolved `@shopify/hydrogen` version from its lockfile and confirm its installed exports before choosing a path. A manifest range or the registry's `latest` tag does not identify the running generation. If the version and imports disagree, resolve that discrepancy before changing analytics.
+
+1. **Hydrogen toolkit (`2026.10` line)**:
    - `<Analytics.Provider>`, `useAnalytics()`, `<Analytics.ProductView>` (and other view components), `getShopAnalytics()`, `analytics.subscribe()`, and `analytics.destroy()` are **removed**.
    - Render `<ShopifyScripts shop={shop} i18n={i18n} consent={consentConfig} />` from `@shopify/hydrogen/react` (`./vue`) in the root layout (or `renderShopifyScriptTags` + `initializeShopifyScripts` in Astro/SvelteKit). `shop` and `i18n` are top-level props; `analytics` is optional bus config only (`channel`, `customData`), and `shop` is not a key of it.
    - Mount `useCartAnalytics()` (or `trackCartAnalytics(cartStore)`) once inside `<CartProvider>` so `product_added_to_cart`, `product_removed_from_cart`, and `cart_updated` publish automatically.
    - Publish route events (`AnalyticsEvent.PAGE_VIEWED`, `PRODUCT_VIEWED`, `COLLECTION_VIEWED`, `SEARCH_VIEWED`, `CART_VIEWED`) via `window.Shopify?.analytics.publish(event, payload)` in client `useEffect` hooks when location/entity changes.
-2. **Classic Hydrogen (`<= 2026.4.8`)**:
+2. **Classic Hydrogen (`2026.4.x` and earlier)**:
    - Uses `<Analytics.Provider cart={cart} shop={shop} consent={consent}>`, `useAnalytics()`, and `<Analytics.ProductView>` / `<Analytics.CollectionView>` / `<Analytics.CartView>`.
 
 ### 2. Consent-Gated Destinations & `2026-10` Payload Traps
@@ -64,5 +66,5 @@ Use this skill when implementing, migrating, auditing, or debugging **first-part
 
 ## Verification & Approval Gate
 
-1. Verify all 7 standard events (`page_viewed`, `product_viewed`, `collection_viewed`, `search_viewed`, `cart_viewed`, `product_added_to_cart`, `product_removed_from_cart`/`cart_updated`) and `/__shopify/*` proxy responses in browser DevTools.
+1. Exercise the page, product, collection, search and cart views, then add a cart line, change its quantity, and remove it. On the toolkit, inspect the bus events (`page_viewed`, `product_viewed`, `collection_viewed`, `search_viewed`, `cart_viewed`; `product_added_to_cart` on add; `product_removed_from_cart` on remove; `cart_updated` on a quantity change); on Classic, inspect the `Analytics.Provider` subscriptions. On both, check the first-party requests that version actually sends (toolkit: `/__shopify/*` and `/.well-known/shopify/fec/produce`) separately; a bus event alone does not prove a consent-gated destination received it, so also confirm each destination: no event while consent is denied, the expected events once it is granted ([delivery-contract.md](references/delivery-contract.md)).
 2. Stop and ask for explicit approval before modifying live Shopify Admin Web Pixels, GTM containers, or production ad-platform credentials.

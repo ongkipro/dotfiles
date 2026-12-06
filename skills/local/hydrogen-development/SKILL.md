@@ -6,7 +6,7 @@ description: >-
 
 # Shopify Hydrogen & Oxygen Development
 
-Use this skill when discovering, linking, implementing, debugging, migrating, auditing, or deploying a **Shopify Hydrogen storefront on Oxygen** across both **Hydrogen `2026.10+` (npm `latest` `2026.10.3` on 2026-11-11)** and **Classic Hydrogen (`<= 2026.4.8`, React Router 7 / Remix framework mode)**.
+Use this skill when discovering, linking, implementing, debugging, migrating, auditing, or deploying a **Shopify Hydrogen storefront on Oxygen**, whether it uses the Hydrogen toolkit or Classic Hydrogen.
 
 ## Role & Specialist Boundaries
 
@@ -32,16 +32,18 @@ When asked to pull, sync, or connect a Hydrogen storefront for `<shop>.myshopify
 2. **Two CLIs:** inside a repo, `npx shopify` runs the project-pinned `@shopify/cli` (often `3.x`: no `--json` on `hydrogen list`/`env list`, no `--shop` on `link`); bare `shopify` is the global `5.x`. Check both `version`s; use global `shopify` for discovery/link JSON, `npx shopify` for `build`/`codegen`/`debug cpu`.
 3. `hydrogen list` only runs inside a Hydrogen project (or `--path`). Find the repo first (`.github/workflows/oxygen-deployment-<storefrontId>.yml`, `gh repo list`), clone, then `shopify hydrogen link --shop <shop>.myshopify.com --storefront "<Name>"` -> `shopify hydrogen list --json` (GIDs, production URL, deployed commit) -> `env list --json` -> `env pull -f` (never read/print `.env*`; ignore `.env*`, `.shopify/`, `dist/`, `.react-router/`).
 
-### 2. Detect the Hydrogen Generation (`package.json`)
+### 2. Detect the installed Hydrogen generation
 
-| Signal | Hydrogen `2026.10+` (`latest`: `2026.10.3`) | Classic Hydrogen (`<= 2026.4.8`) |
+Check the storefront lockfile and installed exports, not npm `latest`. If they disagree or match neither column, resolve that first.
+
+| Signal | Hydrogen toolkit (`2026.10` line) | Classic Hydrogen (`2026.4.x` and earlier) |
 | --- | --- | --- |
 | Architecture | **Framework-agnostic storefront toolkit & server-handler library** added to React Router 7 (`future.v8_middleware: true`; React Router 8 removed that flag, middleware is always on there), Next.js, Astro, Nuxt, or SvelteKit. | **React Router 7 / Remix framework** where Hydrogen owns `createHydrogenContext()` in `server.ts` and the `hydrogen()` Vite plugin. |
 | Server & GraphQL | `createShopifyRequestContext` + `createStorefrontClient` + `handleShopifyRoutes` + `handleShopifyRedirects` + `applyResponseHeaders`; `storefrontClient.graphql(gql(...))`, `@shopify/hydrogen/ts-plugin`, `hydrogen gql check --fail-on-warn`, `Cache.short()`/`Cache.long()`. | `createHydrogenContext()` (`context.storefront`, `context.cart`, `context.customerAccount`); `context.storefront.query(#graphql...)`, `@shopify/hydrogen-codegen` (`.graphqlrc.ts` -> `storefrontapi.generated.d.ts`), `CacheShort()`/`CacheLong()`. |
 | Cart, Account & Analytics | `createCartServerHandlers` (`/api/cart`) + `createCartComponents`, `createCustomerAccountServerHandlers`, `<ShopifyScripts />` + `useCartAnalytics()`. | `createCartHandler` (`context.cart` + `/cart` action + `<CartForm>`), `context.customerAccount`, `<Analytics.Provider>` + `getShopAnalytics()` + `useNonce()`. |
 | Build & Deploy | `react-router build` (`buildDirectory: 'dist'`), `shopify hydrogen deploy --assets-dir dist/client --worker-dir dist/server`. | `shopify hydrogen check routes`, `shopify hydrogen codegen`, `shopify hydrogen build`, `shopify hydrogen deploy`. |
 
-- **SemVer Caret Trap (`^2026.4.0` vs `~2026.4.0`)**: Both lines share CalVer major `2026`. Pin Classic storefronts with `"~2026.4.0"` or exact `"2026.4.8"` (the `2026-04` dist-tag) so fresh installs do not resolve `2026.10.x` and break the build.
+- **SemVer Caret Trap (`^2026.4.0` vs `~2026.4.0`)**: Both lines share CalVer major `2026`. Pin a `2026.4.x` storefront with `"~2026.4.0"` or its exact version (older lines: keep theirs) so fresh installs do not resolve `2026.10.x` and break the build.
 
 ---
 
