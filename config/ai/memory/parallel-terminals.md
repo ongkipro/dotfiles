@@ -15,3 +15,26 @@ Several AI terminals and projects run on one machine (8 cores, 31 GB). Without c
 - Heavy jobs run in `ai-heavy.slice` (`CPUWeight=20`, `MemoryHigh=40%` per job): full speed when the machine is idle, but agents, editors and shells win under contention. `AI_HEAVY_NO_SCOPE=1` disables it. When a job ends or times out, everything left in its process group (servers or watchers started with `&`) is stopped too; never daemonize (setsid) under it. Nested `heavy-run` inside a job only reuses locks the outer job holds; asking for another lock fails, so put every lock on the outer call.
 - Before machine maintenance, a force close or a long pause: `dev-freeze` (exit 1 and INCOMPLETE rows if any artifact failed; it copies untracked files such as `.env` as they are, so keep snapshots private and delete old ones): bundle of all refs, uncommitted patches, untracked files, dirty worktrees, per-repo `RESUME.md`, `INDEX.md`; default `/data/backups/dev-freeze-<time>/`; and ask each running terminal to checkpoint its repo notes (STATUS, log, ledger) without starting new work.
 - Still open: suite sharding, full suite in CI. See 99ribu `STATUS.md` "Test infrastructure".
+
+
+---
+
+
+## Lesson: A dev server started as a background job ignores kill -INT; end its process group
+
+### Symptom
+kill -INT of the dev-local script's PID left wrangler and workerd running and the port still listening, although the script handles SIGINT.
+
+### Root cause
+A command started with & in a non-interactive shell has SIGINT ignored, and its children (npm exec, wrangler, workerd) inherit that, so the SIGINT the script forwards to them does nothing.
+
+### Durable invariant
+Stop a background server by signalling the process group this session created, never a single PID and never by port or name.
+
+### Fix
+Record the group id of the job's shell and send kill -TERM -- -PGID, then confirm the group is empty and the port is free.
+
+### Regression check
+ps shows no process with that PGID and ss shows the port is not listening.
+
+> Promoted from a reviewed local candidate on 2026-12-06.

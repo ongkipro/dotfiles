@@ -43,3 +43,72 @@ Strip bg-sidebar-accent hover/active from sidebar links/sub-links and translate-
 In Playwright, hover and mouse.down() on sidebar sub-links, header text links, buttons, dropdown items, and filter controls: assert backgroundColor is transparent on text/sub-links, transform is none and cursor is pointer on buttons, consistent borderRadius on admin filters, zero overflow/console errors at 390/1366/1440px, and instant system colors under emulateMedia({ forcedColors: 'active' }).
 
 > Promoted from a reviewed local candidate on 2026-11-30.
+
+
+---
+
+
+## Lesson: Playwright cannot plant a __Host- cookie for another host; replay as a header
+
+### Symptom
+browserContext.addCookies with {name:'__Host-…', url: otherHost} failed: Protocol error (Storage.setCookies): Invalid cookie fields
+
+### Root cause
+Chrome's DevTools protocol enforces the __Host- prefix rules on injected cookies, so a cross-host replay of a stolen session cannot be staged as a cookie
+
+### Durable invariant
+A cookie-replay isolation test must still send the stolen value to the other host, or it proves nothing
+
+### Fix
+Use browser.newContext({ extraHTTPHeaders: { cookie: '__Host-name=value' } }) for the replaying context; assert the redirect to login and 401 on the API
+
+### Regression check
+tests/browser/isolation.spec.ts ISO-3/AUTHZ-1 test passes and a replay with the platform cookie name returns 401 on /api/platform/tenants
+
+> Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: Playwright click() can hang forever in javaScriptEnabled:false contexts
+
+### Symptom
+In a browser context with javaScriptEnabled:false, locator.click() intermittently times out; the call log shows 2x 'element is not stable', then 'retrying click action', 'waiting 20ms', and nothing more until the test timeout.
+
+### Root cause
+Playwright 1.63 retries a not-stable target after 0/20/100/100/500 ms using setTimeout in the page's utility world. With JavaScript disabled Chromium never runs those setTimeout callbacks (requestAnimationFrame still runs), so after two not-stable checks the retry never resumes.
+
+### Durable invariant
+In JS-disabled contexts, never rely on Playwright actions whose retry waits on in-page timers; use actions without actionability retries.
+
+### Fix
+Activate submit buttons and links in JS-disabled contexts with locator.press('Enter') (focus + keyboard, no stability wait); the form POST still carries the pressed button as submitter.
+
+### Regression check
+Reproduce: JS-disabled page with a continuously moving submit button; click() hangs at 'waiting 20ms', press('Enter') submits within ~150 ms. Repeat the no-JS specs with --repeat-each.
+
+> Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: Opt-in link underline policy: never blanket a:hover underline with component blacklists
+
+### Symptom
+Newly added pill links, stat tiles, voucher chips, quick-tag chips, nav pills, and composite card rows accidentally display underlines on hover, looking cluttered and unpolished.
+
+### Root cause
+Global a:hover { text-decoration: underline } paired with a manual :is(.btn, .chip, ...):hover { text-decoration: none } suppression list leaks underlines onto every newly created link-based UI component.
+
+### Durable invariant
+Keep a { text-decoration: none } as the default across all interactive components (buttons, pills, chips, tags, badges, tabs, nav items, cards, tiles, media, icon+label rows). Opt in to underline ONLY for: (1) inline links inside prose/paragraphs/help copy (always underlined for WCAG 1.4.1 clarity), and (2) explicit standalone text links (breadcrumbs, section links, table/list text titles, back links, footer column text links) on hover. Composite rows in Tailwind/shadcn use hover:bg-muted/50 + group-hover:text-primary instead of row-wide hover:underline.
+
+### Fix
+Remove global a:hover underline and the brittle :is(...) exclusion list; declare explicit :where(.prose a, p > a:not([class]), ...) default underline and explicit standalone text-link :hover underline; give pills/cards/tiles tactile border/bg/color/chevron hover feedback instead.
+
+### Regression check
+Hover every pill, chip, tile, card, nav link, breadcrumb, section link, and inline paragraph link in Playwright and assert getComputedStyle(el).textDecorationLine === 'none' on all container/composite components and 'underline' only on prose/standalone text links.
+
+> Promoted from a reviewed local candidate on 2026-12-06.

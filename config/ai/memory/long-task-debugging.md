@@ -112,3 +112,26 @@ Prefix with 'export VAR=value;' instead of 'env VAR=value', and add a test that 
 Revert the fix and confirm the execution test fails; with the fix, a live 'codex exec' probe reports 'Command blocked by PreToolUse hook'.
 
 > Promoted from a reviewed local candidate on 2026-10-02.
+
+
+---
+
+
+## Lesson: Power loss can truncate uncommitted working files with NUL bytes even when git fsck is clean
+
+### Symptom
+After a power outage, git fsck (after repair) was clean and the working tree looked intact, but an uncommitted Markdown file had its last ~1 KB replaced by NUL bytes (file ended at a 60 KB block boundary); the newest appended section was gone.
+
+### Root cause
+The filesystem had allocated the file's last block but the data write never reached disk; git only verifies its own objects, never uncommitted working files.
+
+### Durable invariant
+After any crash or power loss, every uncommitted file is suspect until checked for NUL bytes and against its expected content; fsck says nothing about the working tree.
+
+### Fix
+Scan changed and untracked files for NUL bytes (tr -cd '\000' < f | wc -c), strip the NUL tail, rebuild the lost content from its source (here the committed phase file), and re-run the content validators before committing.
+
+### Regression check
+for f in $(git diff --name-only; git ls-files -o --exclude-standard); do n=$(tr -cd '\000' < "$f" | wc -c); [ "$n" -gt 0 ] && echo "$f $n"; done
+
+> Promoted from a reviewed local candidate on 2026-12-06.

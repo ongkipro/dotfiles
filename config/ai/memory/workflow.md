@@ -80,3 +80,26 @@ All development projects: web app, SaaS, Shopify, bots, etc.
 > lives in `~/.config/ai/project-memory/`; device-only facts live in `~/.config/ai-local/`.
 > Repository execution truth stays in each repository. Do not recreate legacy
 > `memori-ai` stores.
+
+
+---
+
+
+## Lesson: Keep /goal objectives short (<800 chars) and put detailed rules in a repo file
+
+### Symptom
+pi-goal rejected a 4628-char /goal prompt (>4000 limit) and rendered a huge warning banner even after trimming to 3274 chars
+
+### Root cause
+Stuffed multi-paragraph workflow/skill/review rules inline into /goal instead of checking pi-goal limits and referencing a file
+
+### Durable invariant
+/goal <objective> must stay concise (<800 chars, quote-safe, single-line) and reference canonical repo files (TASKS.md, WORKFLOW.md, or a short runbook) for detailed rules
+
+### Fix
+Write detailed execution/review/gate instructions into the repository contract file first, verify length <800 chars and zero unpaired quotes, then pass a short /goal pointer
+
+### Regression check
+Before sending /goal, verify objective length <= 800 chars and zero raw quotes; inspect pi-goal command constraints before first paste
+
+> Promoted from a reviewed local candidate on 2026-12-06.

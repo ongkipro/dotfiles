@@ -95,3 +95,49 @@ Load `/produk/x?fbclid=1` twice -> second hit skips tenant DB (`X-Edge-Cache: HI
 Local workerd can return a bookmark while rejecting the restore operation; this is expected per the [SQLite storage API](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/). A synthetic edge probe verified that restoring a bookmark and restarting removed the later row and returned an undo bookmark. Use an isolated Worker/namespace, with no public URL or production bindings, and invoke it via a private service binding. Primitive success does not prove application write fencing, tenant isolation, executing the undo, safe reopening, or D1 backup restoration. Prove those separately where applicable.
 
 For account email, [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/platform/pricing/) and inbound Email Routing are separate. Verify eligibility and sender onboarding before choosing a transport; a confirmation email is not proof of mailbox ownership.
+
+
+---
+
+
+## Lesson: SQLite ISO-8601 T timestamps break datetime() space-separated range comparisons
+
+### Symptom
+Rolling 10-minute SQLite/D1 rate-limit query counted all rows since UTC midnight instead of the last 10 minutes
+
+### Root cause
+Columns populated with strftime('%Y-%m-%dT%H:%M:%SZ','now') contain 'T' (0x54) between date and time, whereas datetime('now','-10 minutes') emits a space ' ' (0x20); lexicographically 'T' > ' ', so every same-day timestamp satisfies >= cutoff
+
+### Durable invariant
+String range predicates on ISO-8601 text timestamps in SQLite/D1 must format the comparison bound with the identical delimiter and UTC suffix: strftime('%Y-%m-%dT%H:%M:%SZ','now','<offset>')
+
+### Fix
+Replaced datetime('now','-10 minutes') with strftime('%Y-%m-%dT%H:%M:%SZ','now','-10 minutes') and constrained leading index columns so idx_leads_source_created is used
+
+### Regression check
+node:sqlite test inserting rows at -1 day, -5 hours, and -2 minutes asserts count === 1 and EXPLAIN QUERY PLAN uses idx_leads_source_created
+
+> Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: DO outbox concurrency test must assert the invariant, not RPC overlap
+
+### Symptom
+A Workers Vitest test expecting two parallel stub.flushOutbox() calls to join the same in-flight promise passed normally but failed under heavy-run (nice 10)
+
+### Root cause
+Whether two RPCs to one Durable Object overlap depends on scheduling; at low CPU priority the first call finished before the second arrived
+
+### Durable invariant
+Concurrency tests on DO RPCs assert the end state (each row delivered once, queue empty), never which call won or whether calls overlapped
+
+### Fix
+Accept either joined (same result) or serial (sum equals total) outcomes and assert the outbox is empty
+
+### Regression check
+heavy-run --lock <repo>-env -- <worker test command> (twice)
+
+> Promoted from a reviewed local candidate on 2026-12-06.

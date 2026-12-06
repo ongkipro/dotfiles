@@ -158,3 +158,72 @@ config/tmux.conf lines 155 and 159 use #{||:#{alternate_on},#{||:#{pane_in_mode}
 tmux display -p '#{||:#{alternate_on},#{||:#{pane_in_mode},#{mouse_any_flag}}}' prints 0 on a normal shell pane (verified 0 on tmux 3.8, 2026-12-06; 3.4 behavior from the original 2026-10-28 session).
 
 > Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: Astro scoped style injects data-astro-cid bloat on high-cardinality HTML lists
+
+### Symptom
+An Astro archive/directory page rendering ~300 rows (~1,200 tags) remained 190.6 KB even after replacing repeated Tailwind utility classes with a component <style> block.
+
+### Root cause
+Astro component-scoped <style> stamps data-astro-cid-xxxxxxxx attributes (~26 bytes per element) onto every tag rendered by that component, adding ~32 KB of HTML overhead on large static lists.
+
+### Durable invariant
+High-cardinality static list/directory templates in Astro must place row styles in global CSS (or <style is:global> with a unique prefix) when raw HTML byte budgets matter for crawlers and low-bandwidth users.
+
+### Fix
+Move prefixed row classes (e.g. .arsip-row, .arsip-title, .arsip-date) into the global stylesheet and remove the component-scoped <style> block, dropping HTML output from 190,577 bytes to 158,240 bytes.
+
+### Regression check
+stat -c '%s' dist/jurnal/arsip/index.html && node scripts/check-seo.mjs
+
+> Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: Next.js Server Actions cap request bodies at 1 MB by default — uploads above it 413
+
+### Symptom
+Image uploads between 1 MB and the app's promised 2 MB limit failed with a generic 'gagal diunggah' while client-side size checks passed.
+
+### Root cause
+Uploads went through Server Actions; Next's default serverActions.bodySizeLimit is '1 MB' (app-render/action-handler), below the app's own MAX_BYTES.
+
+### Durable invariant
+Any upload path built on Server Actions must set experimental.serverActions.bodySizeLimit above the largest accepted file plus multipart overhead; the app's own size check stays the boundary.
+
+### Fix
+next.config.ts: experimental: { serverActions: { bodySizeLimit: '3mb' } } for a 2 MB file cap.
+
+### Regression check
+Browser: upload a ~1.8 MB JPEG through the real form and assert the media row count increases.
+
+> Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: React 19 form actions reset uncontrolled inputs even when the action returns an error
+
+### Symptom
+A login form lost the typed email after a wrong password, and email+password when a 2FA step appeared; a multi-step signup lost every step after a server refusal and then blocked resubmit silently (required fields emptied inside hidden steps).
+
+### Root cause
+<form action={dispatch}> with useActionState: React 19 resets every uncontrolled field once the action settles, regardless of the returned state.
+
+### Durable invariant
+A form whose action can return a refusal the user must correct must not rely on <form action> with uncontrolled inputs.
+
+### Fix
+Keep useActionState but dispatch from onSubmit: e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => dispatch(fd)). Native required validation still runs before onSubmit; pending from useActionState still works.
+
+### Regression check
+Browser: submit with a wrong password, wait for the role=alert message, assert the email (and password) inputs still hold their values.
+
+> Promoted from a reviewed local candidate on 2026-12-06.
