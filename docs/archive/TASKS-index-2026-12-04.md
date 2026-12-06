@@ -205,7 +205,7 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Reopen Conditions:** a macOS run of `ai-deliver-test` fails in a stop/cancel/timeout case.
 - **Non-Scope:** other macOS checks; CI workflow changes.
 - **Escalation Conditions:** `EPERM` turns out to mean a live process we cannot signal.
-- **Outcome (2026-12-06):** fixed in `13b8be97` (EPERM on stop) and `411eaac5` (gtimeout/Perl fallback for the check timeout); hosted macOS CI run `47631569108` green. Earlier runs `RUN-20261206T083043Z-5d3d69f1` and `RUN-20261206T083954Z-886d5a80` were closed BLOCKED while waiting for that evidence.
+- **Outcome (2026-12-06):** fixed in `13b8be97` (EPERM on stop) and `411eaac5` (gtimeout/Perl fallback for the check timeout); hosted macOS CI run `47631569108` green; closing run `RUN-20261206T093212Z-6195c937` PASS (CI result verified by command). Earlier runs were closed BLOCKED while waiting for that evidence or after a commit landed mid-run.
 
 ## TASK-096: TASK-080 tests depend on the caller's environment
 

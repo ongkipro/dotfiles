@@ -1,23 +1,14 @@
 {
-  "activeRun": "RUN-20261206T092900Z-b76b0243",
-  "activeTask": "TASK-228",
-  "capability": "unattributed",
-  "job": "review",
+  "activeRun": null,
   "lastRun": {
-    "finishedAt": "2026-12-06T09:09:04Z",
-    "result": "BLOCKED",
-    "runId": "RUN-20261206T083954Z-886d5a80"
+    "finishedAt": "2026-12-06T09:35:15Z",
+    "result": "PASS",
+    "runId": "RUN-20261206T093212Z-6195c937"
   },
-  "model": "unavailable: withheld from a public repository",
-  "observedHead": "411eaac55026f07171a51c01cbdb67183d58ab8e",
+  "observedHead": "f2619e5cc80c3b86e3df2f40a2f23252e9198a73",
   "observedState": "READY",
   "project": "dotfiles",
-  "provider": "unavailable: withheld from a public repository",
-  "reasoningEffort": "low",
-  "requirement": "REQ-PERSISTENT-OBJECTIVE",
-  "risk": "R1",
   "schemaVersion": 1,
   "statusAuthority": "STATUS.md",
-  "updatedAt": "2026-12-06T09:31:59Z",
-  "worker": "devin-cli"
+  "updatedAt": "2026-12-06T09:35:15Z"
 }
