@@ -20,6 +20,9 @@ if command -v mise >/dev/null; then
   eval "$(mise activate "$(_shell_name)")"
 fi
 
+# Bun global binaries stay after mise so the mise-managed bun keeps precedence.
+case ":$PATH:" in *":$HOME/.bun/bin:"*) ;; *) export PATH="$PATH:$HOME/.bun/bin";; esac
+
 # --- zsh completion system ---
 # Completion scripts call compdef; initialize it before user-specific completion
 # files loaded later in ~/.zshrc. Guarding compdef keeps re-sourcing cheap.
