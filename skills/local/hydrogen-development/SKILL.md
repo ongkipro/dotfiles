@@ -43,7 +43,7 @@ Check the storefront lockfile and installed exports, not npm `latest`. If they d
 | Cart, Account & Analytics | `createCartServerHandlers` (`/api/cart`) + `createCartComponents`, `createCustomerAccountServerHandlers`, `<ShopifyScripts />` + `useCartAnalytics()`. | `createCartHandler` (`context.cart` + `/cart` action + `<CartForm>`), `context.customerAccount`, `<Analytics.Provider>` + `getShopAnalytics()` + `useNonce()`. |
 | Build & Deploy | `react-router build` (`buildDirectory: 'dist'`), `shopify hydrogen deploy --assets-dir dist/client --worker-dir dist/server`. | `shopify hydrogen check routes`, `shopify hydrogen codegen`, `shopify hydrogen build`, `shopify hydrogen deploy`. |
 
-- **SemVer Caret Trap (`^2026.4.0` vs `~2026.4.0`)**: Both lines share CalVer major `2026`. Pin a `2026.4.x` storefront with `"~2026.4.0"` or its exact version (older lines: keep theirs) so fresh installs do not resolve `2026.10.x` and break the build.
+- **SemVer Caret Trap (`^2026.4.0` vs `~2026.4.0`)**: Both lines share CalVer major `2026`. Pin a Classic storefront to its own minor line (`"~2026.4.0"`) or its exact lockfile version so fresh installs do not resolve `2026.10.x` and break the build.
 
 ---
 

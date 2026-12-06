@@ -4,12 +4,12 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
-## 2026-12-06 — Skill guidance follows the installed project (TASK-226, review open)
+## 2026-12-06 — Skill guidance follows the installed project (TASK-226)
 
 - Hydrogen skills choose the generation from the storefront's lockfile and installed exports instead of a stated npm `latest`; undated version claims were removed (on 2026-12-06 `latest` is `2026.10.4` and the `2026-04` tag is `2026.4.9`). A project already locked to Classic Hydrogen is a migration, never the "add Hydrogen" path. Tracking verification names the event per cart action and requires a destination check with consent denied and granted.
 - Cloudflare skill: an existing Wrangler project stays on Wrangler until migration is requested; a project with no established CLI defaults to `cf`; partial comparison with upstream recorded in `.local-fork`.
 - `config/ai/memory/skills.md` separates the operator profile from the owned skill catalog and points to the runtime-wiring source instead of repeating it.
-- Checks pass; the independent review has not approved yet, so the ledger run is BLOCKED and the task stays open.
+- Checks pass. An independent reviewer ran 9 rounds without approving; every finding was applied, the last two without a re-review, and the owner accepted completion on that basis.
 
 ## 2026-12-06 — Devin CLI runs the Git guard (TASK-225); memory budget restored
 

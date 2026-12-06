@@ -1,5 +1,5 @@
 # Skills & Capability Map
-> For "what skills does dotfiles own?", open the [generated catalog](../../../skills/local/README.md). For "what can the operator do?", use the profile below.
+> For "what skills does dotfiles own?", open the [generated catalog](../../../skills/local/README.md) (`~/dotfiles/skills/local/README.md`). For "what can the operator do?", use the profile below.
 
 ## Operating profile
 - Role: full-stack website development + full-stack digital marketing.

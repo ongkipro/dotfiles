@@ -157,3 +157,15 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** `memory-usage` and `session-restore` hooks for Devin; setting `read_config_from` from the installer; project-level `.devin/` hooks.
 - **Escalation Conditions:** Devin's hook contract cannot express a fail-closed block.
 - **Outcome (2026-12-06):** run `RUN-20261206T050931Z-42bf52d9` PASS; live Devin probe blocked `git commit --amend`. An earlier run (`RUN-20261206T033012Z-ed6b3099`) was closed BLOCKED: an independent reviewer (a separate CLI) ran 27 rounds across both runs without approving; the last rounds reported no violation of the core invariants, and the residual findings were accepted by the owner as the open gaps above. The boundary review is recorded as the owner's acceptance, not as reviewer approval.
+
+## TASK-226: Keep skill discovery and SDK guidance tied to the installed project
+- **Requirement:** REQ-SKILL-SOURCE-PRECISION (owner-requested follow-up to the 2026-12-06 skill audit).
+- **Risk Level:** R1, guidance only.
+- **Allowed Paths:** `skills/local/headless-shopify/SKILL.md`, `skills/local/hydrogen-development/**`, `skills/local/hydrogen-headless-tracking/SKILL.md`, `skills/local/cloudflare/SKILL.md`, `skills/local/cloudflare/.local-fork`, `config/ai/memory/skills.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** Hydrogen generation selectors; Cloudflare CLI selection and fork ledger; shared capability profile.
+- **Accepted Invariants:** the installed Hydrogen generation (lockfile and exports) wins over registry tags, and no moving version is stated as current without its date; existing Wrangler projects stay on Wrangler, an unconfigured project defaults to `cf` unless Wrangler was requested, and migration needs an explicit request; the operator profile is distinct from the owned catalog and external skill links.
+- **Regression Checks:** `skill-check`, `skill-map-check`, `ai-memory-route-test`, `ai-policy-lint`.
+- **Reopen Conditions:** a moving dist-tag selects an existing storefront's generation, or a new-project example silently migrates a Wrangler app.
+- **Non-Scope:** SDK installs, runtime synchronization, migration, deployment, router changes, a full re-sync of the Cloudflare fork.
+- **Escalation Conditions:** a package install or runtime-link change becomes necessary.
+- **Outcome (2026-12-06):** run `RUN-20261206T060847Z-5fd8d893` PASS (boundary PASS at R2). The patch was written in a separate session and worktree, then audited and integrated here; the first integration run (`RUN-20261206T052259Z-e453123f`) was closed BLOCKED. An independent reviewer (a separate CLI) ran 9 rounds across both runs without approving; every finding was applied, the last two without a re-review, and the owner accepted completion on that basis.
