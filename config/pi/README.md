@@ -290,6 +290,20 @@ upstream (hidden in 9Router, dropped from `enabledModels`): `mmf/mimo-auto`
 unavailable"), `ag/gemini-3.{1-pro,6-flash,7-flash}-*` and `ag/gemini-pro-agent`
 (404). `ag/claude-*` and `ag/gpt-oss` returned quota 503s that day, not removal.
 
+Revalidated 2026-12-06 on 9Router 0.5.128 (Pi 1.8.0, OMP 19.4.5): every `/v1/models`
+chat row probed live — all 8 `cc/` and 9 `cx/` rows answer, all `oc/` rows answer
+except `oc/jev-1.13-free` (`ModelProtocolUnsupported`; it is the `systemone`
+classifier, not a chat row, so it stays listed for the gateway and excluded from
+Pi). No dead rows to hide; the 0.5.128 upgrade did not re-list `ag/` or `mmf/`
+rows. OMP roundtrips with `retry.modelFallback: false` passed on
+`cc/claude-sonnet-5-5`, `cc/claude-haiku-5-5` (`:minimal`, `:off`, `:low`),
+`cx/gpt-6.2-sol:medium` and `cx/gpt-6.2-astra:high`. A stale duplicate Pi provider
+named plain `9router` (unreferenced by settings, sessions or the seed template,
+carrying an inline plaintext gateway key) was removed from this device's
+`models.json`; `9router-fantastico` with auth-store credentials is the only Pi
+provider. Note: `cc/` rows answer `/v1/chat/completions` as SSE even without
+`stream: true` — probes must parse the stream or they false-fail on valid JSON.
+
 The selected device can retain `9router-fantastico` while OMP calls its provider
 `9router`: verify the same intended endpoint and available model IDs, rather
 than copying accounts or demanding identical provider labels.
