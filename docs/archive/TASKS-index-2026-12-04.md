@@ -182,3 +182,15 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Escalation Conditions:** the installer would have to edit a Devin key other than `hooks`.
 - **Accepted open gap (owner decision 2026-12-06):** a hostile shell environment that poisons Bash's command hash table (e.g. `hash -p` via `BASH_ENV`) can make the guard see a `devin` that is not on `PATH`.
 - **Outcome (2026-12-06):** run `RUN-20261206T080614Z-5cae8e21` PASS. An earlier run (`RUN-20261206T072050Z-f9a5e5ad`) was closed BLOCKED: an independent reviewer (a separate CLI) ran 9 rounds without approving; all findings in normal environments were fixed, and the owner accepted the gap above. The boundary result records the owner's acceptance, not reviewer approval.
+
+## TASK-175: Cloudflare Asia-Pacific placement default
+- **Requirement:** REQ-CLOUDFLARE-APAC (owner 2026-11-02: web projects for Indonesia/Asia use Cloudflare SEA/Asia/Singapore; understand the breakdown and improve the skill).
+- **Risk Level:** R1.
+- **Allowed Paths:** `skills/local/cloudflare/SKILL.md`, `skills/local/cloudflare/.local-fork`, `skills/local/cloudflare/references/apac-placement.md`, `config/ai/memory/preferences.md`, `CHANGELOG.md`, `TASKS.md`, `docs/DOTFILES_SITEMAP.md`.
+- **Canonical Contract Owners:** `cloudflare` skill (product guidance); `memory/preferences.md` (owner default).
+- **Accepted Invariants:** facts from current Cloudflare docs only; hints never presented as residency; no remote resource changed.
+- **Regression Checks:** `skill-check`; `bin/system-map --check`; `ai-policy-lint`.
+- **Reopen Conditions:** Cloudflare adds a finer Asian hint or an Asian jurisdiction; a project created with `--location apac` is found outside APAC.
+- **Non-Scope:** migrating existing D1/R2 resources; deploys; commit/push.
+- **Escalation Conditions:** any change to a live D1/R2/DO resource or deploy.
+- **Outcome (2026-12-06):** implemented in `614aa616`; re-checked against the current D1, R2 and Durable Objects data-location docs (no finer Asian D1/R2 hint, no Asian jurisdiction), so no reopen condition holds.
