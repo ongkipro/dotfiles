@@ -4,20 +4,9 @@ Updated: 2026-12-06
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-216 to TASK-228).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-216 to TASK-228).
 
 ## In progress
-
-### TASK-229: On-demand macOS mutation sweep
-- **Requirement:** REQ-MUTATION-COVERAGE (owner 2026-12-07: give TASK-097 a way to sweep under macOS bash 3.2; no Mac in the fleet).
-- **Risk Level:** R1.
-- **Allowed Paths:** `.github/workflows/core-runtime.yml`, `TASKS.md`, `CHANGELOG.md`, `docs/archive/TASKS-index-2026-12-04.md`.
-- **Canonical Contract Owners:** Core runtime workflow.
-- **Accepted Invariants:** a `workflow_dispatch` choice input `mutation_subject` (default `none`, only listed subjects) runs `mutation-sweep --subject <subject>` on `macos-latest` with `/bin/bash` (3.2) first on `PATH`; push, pull request and schedule behaviour is unchanged; a dispatch with a subject skips the regular jobs; read-only token, no secrets.
-- **Regression Checks:** `actionlint`, `ai-policy-lint`, one hosted dispatch.
-- **Reopen Conditions:** a push or schedule run changes jobs, or the sweep runs a non-3.2 bash.
-- **Non-Scope:** running sweeps on Linux CI; raising the mutation cap.
-- **Escalation Conditions:** the sweep needs secrets or write access.
 
 ### TASK-148: Scope remaining owner priorities
 
@@ -44,7 +33,7 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 - **Non-Scope:** raising the cap; changing subjects.
 - **Verification:** each claimed subject reports zero survivors and no CAPPED row.
 - **Escalation Conditions:** a gap needs a subject change or a live side effect.
-- **State (2026-12-07):** still open. `vps-pgdump:45` needs a sweep under bash < 4.4 (macOS `/bin/bash`); no macOS device is in the fleet and the hosted workflow runs no mutation sweep. Options: run `mutation-sweep --subject vps-pgdump` on a Mac, or add a manual macOS sweep job (CI workflow change, owner decision).
+- **State (2026-12-07):** `vps-pgdump` closed: the first macOS bash 3.2 sweep (TASK-229 dispatch `47744425970`) confirmed the former `:45` guard (now `:48`) is killed there, and found four guards added since TASK-080 that no test exercised; `ab995ae5` kills them, and the re-sweep (`47744786154`) reports the subject fully covered. Still open: `dotsync` 3 and `mutation-sweep` 18 statements beyond the cap; `pi-9router-restore` deferred by the owner. Re-sweep any subject on macOS with `gh workflow run core-runtime.yml -f mutation_subject=<name>` after adding it to the input's options.
 
 ### TASK-089: Control-plane integrity and adaptive routing
 

@@ -261,3 +261,15 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Reopen Conditions:** the test fails again on macOS after the fix.
 - **Escalation Conditions:** the failure cannot be reproduced after repeated macOS runs.
 - **Outcome (2026-12-07):** closed as not reproduced (owner decision): `ai-memory-harvest-test` passed on hosted macOS in runs `47626380153`, `47628993494` and `47631569108` and on Linux; no fix was made. Reopen if a scheduled macOS run fails it.
+
+## TASK-229: On-demand macOS mutation sweep
+- **Requirement:** REQ-MUTATION-COVERAGE (owner 2026-12-07: give TASK-097 a way to sweep under macOS bash 3.2; no Mac in the fleet).
+- **Risk Level:** R1.
+- **Allowed Paths:** `.github/workflows/core-runtime.yml`, `TASKS.md`, `CHANGELOG.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** Core runtime workflow.
+- **Accepted Invariants:** a `workflow_dispatch` choice input `mutation_subject` (default `none`, only listed subjects) runs `mutation-sweep --subject <subject>` on `macos-latest` with `/bin/bash` (3.2) first on `PATH`; push, pull request and schedule behaviour is unchanged; a dispatch with a subject skips the regular jobs; read-only token, no secrets.
+- **Regression Checks:** `actionlint`, `ai-policy-lint`, one hosted dispatch.
+- **Reopen Conditions:** a push or schedule run changes jobs, or the sweep runs a non-3.2 bash.
+- **Non-Scope:** running sweeps on Linux CI; raising the mutation cap.
+- **Escalation Conditions:** the sweep needs secrets or write access.
+- **Outcome (2026-12-07):** `89a1914c`; dispatch runs `47744425970` (found 4 survivors, bash 3.2.57 confirmed) and `47744786154` (subject fully covered); push and schedule jobs unchanged (the dispatch skipped them).

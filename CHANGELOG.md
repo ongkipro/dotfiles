@@ -4,6 +4,11 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-07 — macOS mutation sweep on demand (TASK-229); task closures
+
+- `Core runtime` gained a `workflow_dispatch` choice input `mutation_subject`: it runs only `mutation-sweep --subject <name>` on macOS with `/bin/bash` 3.2 first on `PATH`; push, pull request and schedule runs are unchanged. The first sweep of `vps-pgdump` confirmed the bash-3.2-only mutant is killed and found four untested guards; `vps-pgdump-test` now kills them (TASK-097, subject fully covered on macOS).
+- Closed: TASK-143 (not reproduced on hosted macOS, owner decision), TASK-156 (owner-accepted heuristic gaps), TASK-158 (CORE reply-language default). Still open: TASK-089 (needs a device with an OMP model registry), TASK-097 (`dotsync`/`mutation-sweep` beyond the cap), TASK-148 (planning).
+
 ## 2026-12-07 — Memory routing precision and reply-language default (TASK-156, TASK-158)
 
 - Changed paths alone no longer select memory for an arithmetic question, and a negation after a project name ("tokophi jangan dipakai") no longer opens that project's notes. Residual word-list gaps accepted by the owner.
