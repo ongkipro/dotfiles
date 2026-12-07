@@ -44,6 +44,8 @@ grep -qi 'usage' "$TMP/out" && ok "and it prints usage" || bad "no usage message
 mkdir -p "$TMP/h2"
 PGREADY=1 vps "$TMP/h2" user@example.invalid
 [ "$rc" -ne 0 ] && ok "no serving Postgres aborts" || bad "it continued with no live server"
+grep -q 'Tak ada container yang benar-benar melayani Postgres' "$TMP/out" \
+  && ok "and it says no container serves Postgres" || bad "no-server abort is silent or for another reason"
 grep -q 'pg_isready' "$TMP/ssh.log" && ok "each candidate is probed with pg_isready" \
   || bad "candidates were accepted without probing"
 
@@ -82,6 +84,7 @@ case "$*" in
   *pg_isready*) exit 0 ;;
   *psql*)
     [ "${SSH_SCENARIO:-}" != enumerate-fail ] || exit 23
+    [ "${SSH_SCENARIO:-}" != no-dbs ] || exit 0
     if [ "${SSH_SCENARIO:-}" = quoted-name ]; then
       printf '%s\n' "space ' quote; \$(printf injected)"
     else
@@ -94,7 +97,9 @@ case "$*" in
     fi
     if [ "${SSH_SCENARIO:-}" = partial ] && [[ "$*" = *db-2* ]]; then printf PARTIAL; exit 24; fi
     printf '%s %s' "$DUMP_CONTENT" "$*" ;;
+  *docker\ ps*Status*) printf '  db-1\tpostgres:16\tUp\n' ;;
   *docker\ ps*)
+    # Fails only the candidate inventory, so the refusal at that step is what stops the run.
     [ "${SSH_SCENARIO:-}" != inventory-fail ] || exit 22
     printf 'db-1\tpostgres:16\n'
     case "${SSH_SCENARIO:-}" in duplicate|partial) printf 'db-2\tpostgres:16\n' ;; esac ;;
@@ -133,6 +138,8 @@ dump() { # dump <home> <content> <with-pg_restore:1|0>
 dump "$TMP/h6a" GOODDUMP 1
 [ "$rc" -eq 0 ] && [ -n "$DUMPFILE" ] && ok "a dump pg_restore can read is kept and the run succeeds" \
   || bad "a verified dump was not kept (exit $rc): $(tail -3 "$TMP/out" | tr '\n' ' ')"
+[ "$(cat "$(find "$TMP/h6a" -name backup.status | head -1)")" = 'DATABASE_ARCHIVES_VERIFIED; RESTORE_NOT_TESTED' ] \
+  && ok "a verified backup is labelled archives-verified, restore not tested" || bad "verified backup status wrong"
 
 dump "$TMP/h6b" CORRUPT 1
 [ "$rc" -ne 0 ] && ok "a dump pg_restore rejects fails the run" || bad "a corrupt dump exited 0"
@@ -143,6 +150,8 @@ dump "$TMP/h6c" GOODDUMP 0
   || bad "a dump was discarded only because pg_restore is missing (exit $rc)"
 grep -q 'BELUM TERVERIFIKASI' "$TMP/out" && ok "and it is labelled unverified" \
   || bad "an unverified dump was not labelled unverified"
+[ "$(cat "$(find "$TMP/h6c" -name backup.status | head -1)")" = DATABASE_DUMPS_UNVERIFIED ] \
+  && ok "and its status file says unverified" || bad "unverified backup status file claims verification"
 
 # Same database name on two servers must retain independent, identifiable dumps.
 SSH_SCENARIO=duplicate dump "$TMP/duplicate" GOODDUMP 1
@@ -156,10 +165,10 @@ done
 grep -q 'discovered=2 dumped=2 archive-verified=2' "$TMP/out" \
   && ok "backup reports discovery, dump and verification totals" || bad "backup totals missing"
 
-for failure in inventory-fail enumerate-fail; do
-  SSH_SCENARIO="$failure" dump "$TMP/$failure" GOODDUMP 1
-  [ "$rc" -ne 0 ] && [ -z "$DUMPFILE" ] \
-    && ok "$failure cannot report success" || bad "$failure reported success"
+for failure in inventory-fail:'container enumeration failed' enumerate-fail:'database enumeration failed' no-dbs:'no databases discovered'; do
+  SSH_SCENARIO="${failure%%:*}" dump "$TMP/${failure%%:*}" GOODDUMP 1
+  [ "$rc" -ne 0 ] && [ -z "$DUMPFILE" ] && grep -q "${failure#*:}" "$TMP/out" \
+    && ok "${failure%%:*} cannot report success and says why" || bad "${failure%%:*} reported success or the wrong reason"
 done
 SSH_SCENARIO=partial dump "$TMP/partial" GOODDUMP 1
 [ "$rc" -ne 0 ] && [ "$(find "$TMP/partial" -name '*-appdb.dump' | wc -l)" -eq 1 ] \
