@@ -4,21 +4,9 @@ Updated: 2026-12-06
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-230, TASK-232, TASK-216 to TASK-228).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-230, TASK-231, TASK-232, TASK-216 to TASK-228).
 
 ## In progress
-
-### TASK-231: Backup also carries SSH keys and project env files
-- **Requirement:** REQ-DEVICE-LOCAL-RECOVERY (owner 2026-12-07: SSH keys and project `.env` files had no off-device copy).
-- **Risk Level:** R2 — handles secrets.
-- **Allowed Paths:** `bin/ai-local-backup`, `bin/ai-local-backup-test`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
-- **Canonical Contract Owners:** `bin/ai-local-backup`.
-- **Accepted Invariants:** `create` adds `~/.ssh` and every `.env`, `.env.<name>` and `.dev.vars` file under `~/Projects` (not inside `node_modules` or `.git`, not `*example*`/`*sample*`/`*template*`) to the same encrypted archive, under their path relative to `$HOME`; CLI login stores are not included; every TASK-230 invariant still holds.
-- **Regression Checks:** `ai-local-backup-test`, `ai-policy-lint`.
-- **Reopen Conditions:** an archive misses `~/.ssh` or a project env file, or contains an excluded one.
-- **Non-Scope:** CLI login stores; automatic upload.
-- **Escalation Conditions:** none expected.
-- **State (2026-12-07):** implemented; tests cover a symlinked `~/.ssh`, anchored cache excludes and restore. Run BLOCKED: review notes a symlink to a single key or env file inside `~/.ssh`/`~/Projects` is not followed (marked `# lazy:`). Owner acceptance needed.
 
 ### TASK-148: Scope remaining owner priorities
 

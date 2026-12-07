@@ -8,9 +8,9 @@ evidence outrank anything written here; where this file and `TASKS.md` disagree,
 
 - Temporary owner rule: every owner device routes Codex through the shared gateway. `ai-doctor` now reports Codex as ready from its configured provider rather than from a ChatGPT login file, and warns with the fix when it is not routed through the gateway. Dotfiles still never writes the Codex config.
 
-## 2026-12-07 — Backup also carries SSH keys and project env files (TASK-231, review open)
+## 2026-12-07 — Backup also carries SSH keys and project env files (TASK-231)
 
-- `ai-local-backup create` now adds `~/.ssh` and every `.env`, `.env.*` and `.dev.vars` under `~/Projects` (skipping `node_modules`, `.git` and example/sample/template files) to the same encrypted archive, under their path relative to `$HOME`. CLI login stores are deliberately not copied. A symlink to a single key or env file inside those folders is not followed (marked lazy).
+- `ai-local-backup create` now adds `~/.ssh` and every `.env`, `.env.*` and `.dev.vars` under `~/Projects` (skipping `node_modules`, `.git`, build output in `dist`/`.wrangler`, and example/sample/template files) to the same encrypted archive, under their path relative to `$HOME`. CLI login stores are deliberately not copied. A symlink to a single key or env file inside those folders is not followed (marked lazy; accepted by the owner).
 
 ## 2026-12-07 — Encrypted backup of the device-local store (TASK-230)
 

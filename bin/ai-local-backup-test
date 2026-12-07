@@ -18,6 +18,7 @@ H="$TMP/home"; mkdir -p "$TMP/real-ssh" "$H"; ln -s "$TMP/real-ssh" "$H/.ssh"; m
 printf 'ssh-key\n' > "$H/.ssh/id_test"; chmod 600 "$H/.ssh/id_test"
 printf 'A=1\n' > "$H/Projects/app/.env"; printf 'B=1\n' > "$H/Projects/app/.env.production"; printf 'C=1\n' > "$H/Projects/svc/.dev.vars"
 mkdir -p "$H/Projects/ai-local/recall"; printf 'D=1\n' > "$H/Projects/ai-local/recall/.env"
+mkdir -p "$H/Projects/svc/dist/server" "$H/Projects/svc/.wrangler/tmp"; printf 'X=1\n' > "$H/Projects/svc/dist/server/.dev.vars"; printf 'X=1\n' > "$H/Projects/svc/.wrangler/tmp/.dev.vars"
 printf 'X=1\n' > "$H/Projects/app/.env.example"; printf 'X=1\n' > "$H/Projects/app/node_modules/x/.env"; printf 'X=1\n' > "$H/Projects/app/.git/.env"
 run(){ env HOME="$H" AI_LOCAL_DIR="$SRC" AI_LOCAL_BACKUP_DIR="$OUT" AI_LOCAL_BACKUP_KEY_DIR="$KEYDIR" "$CMD" "$@"; }
 
@@ -41,7 +42,7 @@ grep -Eq '^(\./)?ai-local/(recall|memory-usage|venvs|backups)/' "$TMP/list" && b
 for want in .ssh/id_test Projects/ai-local/recall/.env Projects/app/.env Projects/app/.env.production Projects/svc/.dev.vars; do
   grep -qx "$want" "$TMP/list" && ok "carries $want" || bad "missing $want"
 done
-grep -Eq 'env\.example|node_modules|\.git/' "$TMP/list" && bad "an example, node_modules or .git env file is in the archive" || ok "example, node_modules and .git env files are left out"
+grep -Eq 'env\.example|node_modules|\.git/|/dist/|\.wrangler/' "$TMP/list" && bad "an example, node_modules, .git or build-output env file is in the archive" || ok "example, node_modules, .git and build-output env files are left out"
 [ ! -e "$SRC.restored" ] && ok "verify extracted nothing" || bad "verify wrote files"
 
 printf 'tampered' >> "$arc"; run verify "$arc" --identity "$key" >/dev/null 2>&1 && bad "a tampered archive verified" || ok "a tampered archive fails verify"

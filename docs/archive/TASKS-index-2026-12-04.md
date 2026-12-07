@@ -298,3 +298,16 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** writing `~/.codex/config.toml`; other runtimes.
 - **Escalation Conditions:** the owner lifts the temporary rule.
 - **Outcome (2026-12-07):** `ai-doctor` reports Codex readiness from its configured provider; the rule is recorded in shared runtime memory. Verified on this device (healthy) and by fixtures for both cases.
+
+## TASK-231: Backup also carries SSH keys and project env files
+- **Requirement:** REQ-DEVICE-LOCAL-RECOVERY (owner 2026-12-07: SSH keys and project `.env` files had no off-device copy).
+- **Risk Level:** R2 — handles secrets.
+- **Allowed Paths:** `bin/ai-local-backup`, `bin/ai-local-backup-test`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** `bin/ai-local-backup`.
+- **Accepted Invariants:** `create` adds `~/.ssh` and every `.env`, `.env.<name>` and `.dev.vars` file under `~/Projects` (not inside `node_modules`, `.git`, `dist` or `.wrangler`, not `*example*`/`*sample*`/`*template*`) to the same encrypted archive, under their path relative to `$HOME`; CLI login stores are not included; every TASK-230 invariant still holds.
+- **Regression Checks:** `ai-local-backup-test`, `ai-policy-lint`.
+- **Reopen Conditions:** an archive misses `~/.ssh` or a project env file, or contains an excluded one.
+- **Non-Scope:** CLI login stores; automatic upload.
+- **Escalation Conditions:** none expected.
+- **Accepted open gap (owner decision 2026-12-07):** a symlink to a single key or env file inside `~/.ssh` or `~/Projects` is not followed (marked `# lazy:`).
+- **Outcome (2026-12-07):** `041caf0c`, plus build output (`dist`, `.wrangler`) excluded on the owner's request; a real backup of this device carried `~/.ssh` and every project env file. Independent review did not approve in 2 rounds; its findings were fixed except the gap above, which the owner accepted.

@@ -13,7 +13,7 @@
 #   ai-local-backup restore FILE --identity KEY --to DIR
 #
 # Also carried: ~/.ssh and project env files under ~/Projects (.env, .env.*,
-# .dev.vars). Rebuildable caches (recall, memory-usage, venvs, backups) are left out.
+# .dev.vars), skipping node_modules, .git and build output (dist, .wrangler). Rebuildable caches (recall, memory-usage, venvs, backups) are left out.
 # lazy: excludes are tar patterns, so a store directory whose name holds glob
 # characters would not match them; the default name has none.
 # Plaintext never touches disk: tar streams straight into age.
@@ -64,7 +64,7 @@ case "$cmd" in
       # lazy: a symlink to a single key or env file inside them is not followed;
       # keep real files there, or move the target into the store.
       [ ! -d .ssh ] || find -H .ssh -type f -print0
-      [ ! -d Projects ] || find -H Projects \( -name node_modules -o -name .git \) -prune -o -type f \
+      [ ! -d Projects ] || find -H Projects \( -name node_modules -o -name .git -o -name dist -o -name .wrangler \) -prune -o -type f \
         \( -name .env -o -name '.env.*' -o -name .dev.vars \) \
         ! -iname '*example*' ! -iname '*sample*' ! -iname '*template*' -print0
     ) > "$list"
