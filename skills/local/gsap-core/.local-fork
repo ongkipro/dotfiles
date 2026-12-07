@@ -1,5 +1,5 @@
 upstream: https://raw.githubusercontent.com/greensock/gsap-skills/main/skills/gsap-core/SKILL.md
-verified: 2026-10-08
+verified: 2026-12-07
 scope: directory
 reason: local adds GSAP 3.15 facts the upstream skill lacks
 note: Local edit 2026-10-08: added `easeReverse` and the `yoyoEase` deprecation to
@@ -17,3 +17,4 @@ note3: 2026-10-31 (D1, TASK-164): easeReverse example `sine.in` -> `sine.out`.
 note: Local overlay 2026-10-31 (owner decision D3, TASK-164): blockquotes marked
   "Local (dotfiles)" defer library choice and reduced motion to design-taste
   references/motion-craft.md. Upstream sentences are left untouched.
+recheck-2026-12-07: diffed against greensock/gsap-skills main (0 new upstream commits; gsap@3.15.1 latest, 4.0.0-beta.5 prerelease); all local fixes stand.

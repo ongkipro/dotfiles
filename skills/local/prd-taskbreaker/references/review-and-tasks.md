@@ -28,8 +28,8 @@ it decides step 6.
    (suite pack: `docs/spec/02-PRD.md` and the touched spec files). Attach by
    absolute path — relative paths resolve from the caller, not `--cwd`.
    `--attach` inlines up to 60 KB; split a larger set into several reviews.
-   `--cwd` lets runtimes that read files headless (claude, codex) check claims
-   against code. A staged draft outside any Git repository needs `claude` or
+   `--cwd` lets runtimes that read files headless (`claude`, `codex`, `pi`) check claims
+   against code. A staged draft outside any Git repository needs `claude`, `pi`, or
    `agy`; `codex` refuses to run there. The
    prompt asks what an implementer would have to guess: contradictions,
    unstated assumptions, acceptance lines that cannot fail, and claims the code
@@ -44,8 +44,7 @@ it decides step 6.
    its primary requirement is accepted. Open findings keep blocking the tasks
    they affect.
 
-**Consistency checklist** (semantic; the validator covers only the structural
-subset marked *checked*):
+**Consistency checklist** (semantic; run `python3 ~/dotfiles/skills/local/development-spec-suite/scripts/check-traceability.py --standalone <repo>` for the structural subset marked *checked*; suite pack: `check-traceability.py docs/spec --tasks TASKS.md`):
 
 - [ ] Roles named in the PRD = roles in PLAN authorization rules = roles in the
       DESIGN permission/state matrix (*checked: PRD/PLAN role-name mismatch warns*).

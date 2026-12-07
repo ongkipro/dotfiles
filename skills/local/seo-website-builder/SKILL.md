@@ -117,7 +117,7 @@ owner conventions, not Google's character limits or ranking requirements.
 
 ## Indexing and platform decisions
 
-Google snapshot reviewed 2026-10-26; use the source index for retrieval and
+Google snapshot reviewed 2026-12-07; use the source index for retrieval and
 recheck task-relevant changing facts rather than treating this as an auto-update.
 
 - Choose URL purpose before changing indexability. Canonical consolidates
@@ -139,7 +139,8 @@ recheck task-relevant changing facts rather than treating this as an auto-update
 - Structured data must match visible, real content and current feature-specific
   eligibility. Check both the current guide and search gallery: absence of a
   standalone gallery row does not prove retirement. Book Actions remains a
-  restricted-provider feature; FAQ rich results are retired. Recheck before
+  restricted-provider feature (Data Feed validation tool turned down 2026-11-18);
+  FAQ rich results are retired. Recheck before
   recommending either rather than relying on this dated summary.
 - Back-button hijacking is an explicit spam-policy violation (enforced since
   2026-06-15) and often comes from a library or ad script: audit third-party code.
@@ -150,10 +151,14 @@ recheck task-relevant changing facts rather than treating this as an auto-update
   assessment interval before comparing appropriate periods. Segment page/query
   families and alternative causes; small fluctuations do not justify rewriting
   an already-performing site.
-- Google now documents dedicated generative-AI visibility reports in Search
-  Console alongside overall reporting. Use only the metrics/dimensions actually
-  available for that property; do not infer AI-only clicks, CTR, conversions, or
-  API access. The AI owner (`ai-traffic-os`) covers participation controls, other vendors' crawlers and `ai-bots.mjs`.
+- Since 2026-12-01, Search Console's Generative AI reports expose **Clicks,
+  Impressions, and Average CTR** globally (plus AI Query Groups in Insights)
+  alongside overall reporting; UK Search/Discover AI clicks carry `googsrc=ai-uk`
+  (UK-only, aggregates AIO/AI Mode/Discover AI). Use only metrics available for
+  that property; do not invent conversions or unsupported API breakdowns.
+  "Preferred sources" became **Favorites** (`google-favorites-btn`); `ai-features`
+  moved into `ai-optimization-guide`. The AI owner (`ai-traffic-os`) covers
+  participation controls, other vendors' crawlers, and `ai-bots.mjs`.
 
 ## Deliverable and authority
 

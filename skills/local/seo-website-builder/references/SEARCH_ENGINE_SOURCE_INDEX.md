@@ -1,6 +1,6 @@
 # Search Engine Source Index
 
-Last updated: 2026-10-26. Google sources below were rechecked for this update;
+Last updated: 2026-12-07. Google sources below were rechecked for this update;
 other vendors retain their earlier source dates and need task-relevant rechecks.
 
 Use this file to keep SEO recommendations tied to trusted public sources. Prefer official sources first.
@@ -45,13 +45,13 @@ is installed by this skill.
 
 ### AI Search Features
 
-- Current generative-AI optimization guide
+- Current generative-AI optimization guide (absorbed retired `appearance/ai-features` on 2026-12-02)
   https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
-- Generative-AI performance report announcement (June 3; global-rollout note August 31, 2026)
+- Generative-AI performance report announcement (June 3; global rollout August 31, 2026; Clicks + Average CTR + AI Query Groups added 2026-12-01)
   https://developers.google.com/search/blog/2026/06/gen-ai-performance-reports
 - Documented report metrics, dimensions, and absence conditions
   https://support.google.com/webmasters/answer/16984139
-- Content-sharing controls and Search Console participation setting
+- Content-sharing controls and Search Console participation setting (updated with Nov 24 ranking/AI-attribution docs)
   https://developers.google.com/search/docs/crawling-indexing/control-what-you-share
   https://support.google.com/webmasters/answer/16908024
 
@@ -62,9 +62,16 @@ Key notes:
 - Search fundamentals remain the basis; check the documented Search Console
   generative-AI participation setting separately from Google-Extended controls.
 - Query fan-out can surface diverse supporting links.
-- Dedicated generative-AI reports expose documented impressions/dimensions;
-  data remains in overall reporting. Do not invent AI-only clicks, CTR,
-  conversions, query/API breakdowns, or infer zero when a report is absent.
+- As of **2026-12-01**, dedicated generative-AI reports expose **Clicks,
+  Impressions, and Average CTR** globally (plus **AI Query Groups** and
+  impression share in Search Console Insights, platform properties, and property
+  groups); data remains in overall reporting. Do not invent AI-only conversions
+  or unsupported API breakdowns, or infer zero when a report is absent.
+- Since **2026-12-01**, Google appends `googsrc=ai-uk` to clicks from UK
+  generative AI features in Search & Discover (UK-only, aggregates AIO + AI
+  Mode + Discover AI, copy-shared URLs can bleed the parameter).
+- "Preferred sources" was unified and renamed to **Favorites**
+  (`google-favorites-btn`, `data-label`; 2026-12-01/2026-12-04).
 - No mandatory llms.txt, special schema, keyword variation quotas, or chunk sizes.
 
 ### Crawling / Indexing / Technical
@@ -104,7 +111,7 @@ Key notes:
   https://developers.google.com/search/docs/appearance/structured-data/breadcrumb
 - Article structured data  
   https://developers.google.com/search/docs/appearance/structured-data/article
-- Book Actions (restricted provider participation; not blanket-retired)
+- Book Actions (restricted provider participation; Data Feed validation tool turned down 2026-11-18)
   https://developers.google.com/search/docs/appearance/structured-data/book
 - Structured data policies  
   https://developers.google.com/search/docs/appearance/structured-data/sd-policies

@@ -185,12 +185,11 @@ When a test flakes:
 5. use retries or quarantine only as a visible, owned, time-bounded containment
    policy—not as evidence of correctness.
 
-Runner majors change defaults that alter results (Vitest 5 `clearMocks`,
-unawaited assertions, report paths; Playwright trace CLI, `--debug=cli`,
-component-test fixture). Check the installed major against
-`references/source-ledger.md` § Installed-runner specifics before blaming a
-test. Never run `playwright-cli install --skills -g` or any agent-skill
-installer: runtime skill directories (`~/.pi/agent/skills`, `~/.claude/skills/<name>`) link into owned dotfiles skills.
+Runner upgrades change defaults (Vitest 5 `clearMocks`, unawaited assertions,
+`--last-failed`; Playwright 1.64–1.65 `not-inert`, `useDefineForClassFields`,
+`{ lock }`, Node 20 drop). Check the installed version in
+`references/source-ledger.md` § Installed-runner specifics (including the ban on
+`playwright-cli install --skills -g`) before blaming a test.
 
 ## 8. Evidence gate and report
 

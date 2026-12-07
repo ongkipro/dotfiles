@@ -38,8 +38,8 @@ export function generateLeadEventId(leadId: string): string {
   return `lead:${leadId.trim()}`;
 }
 
-export function generateAddToCartEventId(sessionId: string, sku: string): string {
-  return `add_to_cart:${sessionId}:${sku}`;
+export function generateAddToCartEventId(sessionId: string, catalogId: string): string {
+  return `add_to_cart:${sessionId}:${catalogId}`;
 }
 ```
 
@@ -55,7 +55,7 @@ const eventId = `purchase:${orderId}`;
 fbq('track', 'Purchase', {
   value: 299000,
   currency: 'IDR',
-  content_ids: ['SKU-GINKLIN-60'],
+  content_ids: ['1911261001'], // canonical immutable catalog id (never an editable SKU)
   content_type: 'product'
 }, {
   eventID: eventId

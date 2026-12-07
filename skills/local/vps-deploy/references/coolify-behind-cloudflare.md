@@ -7,10 +7,12 @@ and `secrets-env`, never here.
 
 Verified end to end on 2026-10-30: Ubuntu 24.04, vultr-cli 3.11, Coolify 4.5.3,
 Traefik 3.7, Docker 29.9. Re-applied 2026-11-10 on a second host (Coolify 4.7.2,
-Traefik 3.7.17): installer `ROOT_USER_*` bootstrap, `DOCKER-USER` guard, and the
-SSL-mode ordering below. To update: re-verify the step, change it in place, and
-bump the verified line for that step. Do not append a second procedure beside this
-one.
+Traefik 3.7.17): `DOCKER-USER` guard and SSL-mode ordering below. Upstream
+re-audited 2026-12-07: Coolify `v4.7.10` (defaults new proxies to `traefik:v3.8`
+since `v4.7.9`; Ubuntu 24.04 LTS verified and 26.04 LTS compatible via
+`MIN_DOCKER_VERSION=24`) and `install.sh` root-password persistence hazard fixed
+in §2.2 below. To update: re-verify the step, change it in place, and bump the
+verified line for that step. Do not append a second procedure beside this one.
 
 ## Target state
 
@@ -64,24 +66,32 @@ are recorded in `~/.config/ai-local/fleet-inventory.md`, not here.
    dashboard) so upgrades are manual and watched.
 2. The first registrant becomes owner, and the installer shows a 10-minute window
    (`docker restart coolify` reopens it). Never open `/register` in a browser.
-   Preferred (documented in Coolify's installation page, "Advanced installations
-   → Root user"): pass `ROOT_USERNAME`, `ROOT_USER_EMAIL` and `ROOT_USER_PASSWORD`
-   to the installer environment so the root user exists before the page is
-   reachable. Read the password from stdin in the remote shell (for example
-   `read -r ROOT_USER_PASSWORD; export ROOT_USER_PASSWORD`), never from a
-   command-line argument or the docs' inline example. Fallback on an existing install: the official
-   seeder, again with the password on stdin so it never reaches argv or `.env`:
+   **Preferred** (while port 8000 is closed at the provider firewall and behind
+   `DOCKER-USER`): install Coolify without `ROOT_USER_PASSWORD`, then run the
+   official seeder with the password piped over stdin so it never reaches argv
+   or `/data/coolify/source/.env`:
 
    ```bash
    secrets-env get <PASSWORD_VAR> | ssh root@<host> \
      "docker exec -i coolify sh -c 'read -r P; ROOT_USER_EMAIL=<email> ROOT_USER_PASSWORD=\"\$P\" php artisan db:seed --class=RootUserSeeder --force'"
    ```
 
-   It creates user id 0 as team-0 owner and disables registration. The password
-   must have upper, lower, digit and symbol and pass the breached-password check.
-   Confirm with `Auth::validate` in a PHP one-off, not the seeder's SUCCESS line.
+   **Warning if using `install.sh` `ROOT_USER_*` env vars:** Coolify's
+   `scripts/install.sh` calls `set_env_var "ROOT_USER_PASSWORD" ...`, writing the
+   plaintext root password directly into `/data/coolify/source/.env`, and
+   **never clears it**. If you pass `ROOT_USERNAME` / `ROOT_USER_EMAIL` /
+   `ROOT_USER_PASSWORD` to the installer (always via stdin `read -r`, never argv),
+   you **must scrub `ROOT_USER_PASSWORD` from `/data/coolify/source/.env`**
+   immediately after verifying `Auth::validate` — and strictly **before** step 4
+   copies `.env` off the host.
+
+   The seeder creates user id 0 as team-0 owner and disables registration. The
+   password must have upper, lower, digit and symbol and pass the breached-password
+   check. Confirm with `Auth::validate` in a PHP one-off, not the seeder's
+   SUCCESS line.
 3. Recovery is `docker exec -it coolify php artisan root:reset-password` (needs a TTY).
-4. Copy `/data/coolify/source/.env` off the host (0600, compare sha256 both sides).
+4. Verify `ROOT_USER_PASSWORD` is NOT present in `/data/coolify/source/.env`, then
+   copy `/data/coolify/source/.env` off the host (0600, compare sha256 both sides).
 
 ## 3. Dashboard domain and API
 
@@ -139,7 +149,9 @@ are recorded in `~/.config/ai-local/fleet-inventory.md`, not here.
    `_headers` file is ignored by nginx; put the same headers in the app's
    `custom_nginx_configuration` (base64 via API), starting from Coolify's
    `defaultNginxConfiguration('static')`, plus `server_tokens off`.
-4. Deploys are `POST /api/v1/deploy {"uuid": ...}` (GET is rejected); poll
+4. Deploys are `POST /api/v1/deploy {"uuid": ...}` (GET is rejected; `v4.7.0+`
+   auto-cancels older queued webhook deployments by default and accepts
+   `"cancel_previous": "none"|"queued"|"building"`); poll
    `/api/v1/deployments/<uuid>`.
 
 ## 5. Cloudflare zone settings

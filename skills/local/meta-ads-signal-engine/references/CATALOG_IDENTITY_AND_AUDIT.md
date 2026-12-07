@@ -15,7 +15,8 @@ system. No platform hands one back that you should use:
   Graph API product item `id`) when the item enters the catalog; ignore it for
   tracking. The id that matters is the merchant's: the `id` column of a data
   feed, shown in Commerce Manager as **Content ID**, called `retailer_id` in the
-  Catalog / Items Batch API (WhatsApp: `product_retailer_id`). The Pixel's
+  Catalog `/items_batch` API (Meta deprecated `/batch` in v27.0; migrate to
+  `/items_batch`; WhatsApp: `product_retailer_id`). The Pixel's
   `content_ids` / `contents[].id` and CAPI must equal this value exactly. If two
   catalog items share it, Meta ignores **all** of them.
 - **Google:** the feed `id` / `<g:id>` (Merchant API `offerId`).
@@ -101,7 +102,7 @@ The reliable check is end-to-end: fire a real event, then confirm the value, `co
 
 - Meta catalog fields (`id` ≤100 chars, unique, duplicates all ignored, must match Pixel content ID; `item_group_id` for variants): https://developers.facebook.com/docs/commerce-platform/catalog/fields/
 - Meta Pixel for Advantage+ catalog ads (`content_ids` / `contents[].id` must match catalog ids on ViewContent, AddToCart, Purchase): https://developers.facebook.com/docs/meta-pixel/get-started/advantage-catalog-ads/
-- Meta Items Batch API (`retailer_id`): https://developers.facebook.com/docs/marketing-api/catalog-batch/reference/
+- Meta Items Batch API (`retailer_id`; `/batch` deprecated in v27.0 -> use `/items_batch`): https://developers.facebook.com/docs/marketing-api/catalog-batch/reference/
 - Google Merchant `id` (1–50 chars, stable, never recycled, unique per variant, parent in `item_group_id`): https://support.google.com/merchants/answer/6324405
 - TikTok catalog match rate (`content_id` must equal catalog `sku_id`): https://ads.tiktok.com/resources/help/article/how-to-troubleshoot-catalog-match-rate-issues
 

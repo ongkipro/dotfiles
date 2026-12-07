@@ -1,6 +1,6 @@
 # Shopify CLI 5.x Store Operations, Diagnostics & HTTP 402 Triage
 
-Verified against `@shopify/cli@5.0.1+` (`shopify store`, `shopify organization`, `shopify doc`, `shopify theme`, `shopify hydrogen`).
+Verified against `@shopify/cli@5.2.1` (`shopify store`, `shopify organization`, `shopify doc`, `shopify theme`, `shopify hydrogen`).
 
 ---
 
@@ -74,7 +74,10 @@ shopify store auth \
 shopify store auth list
 ```
 
-- If a subsequent `store execute` returns `ACCESS_DENIED` on a field, re-run `shopify store auth` adding the exact missing scope (for example `write_products`, `write_content`, `write_online_store_pages`, `write_online_store_navigation`, `write_metaobjects`, `write_metaobject_definitions`, `write_publications`).
+- If a subsequent `store execute` returns `ACCESS_DENIED` on a field, re-run `shopify store auth` adding the exact missing scope (for example `write_products`, `write_content`, `write_online_store_pages`, `write_online_store_navigation`, `write_metaobjects`, `write_metaobject_definitions`, `write_publications`, or `read_reports` for ShopifyQL analytics).
+- **Alias-domain mismatch**: If `shopify store auth` fails with `OAuth callback store does not match the requested store`, re-run using the permanent `*.myshopify.com` domain printed in the error message rather than an alias/custom domain.
+- **Token revocation & telemetry opt-out**: As of `@shopify/cli@5.2.0`, `shopify auth logout` revokes tokens remotely at Shopify before clearing local credentials. For CI/automation telemetry opt-out, `@shopify/cli@5.1.0+` honors `DO_NOT_TRACK=1` alongside `SHOPIFY_CLI_NO_ANALYTICS=1` and `OPT_OUT_INSTRUMENTATION=true`.
+- **Dev store lifecycle**: Scriptable dev-store provisioning/teardown uses `shopify store create dev --json` and `shopify store delete --force --json` (destructive teardown requires explicit user approval).
 - Never read, echo, or log raw `.env` files or cached CLI credential tokens.
 
 ---
@@ -95,7 +98,14 @@ shopify store execute \
   --store <shop>.myshopify.com \
   --query-file ./queries/catalog-audit.graphql \
   --variables '{"first": 50}' \
-  --version 2026-04 \
+  --version 2026-10 \
+  --json
+
+# Read-only ShopifyQL merchant analytics (requires --scopes read_reports; always check parseErrors)
+shopify store execute \
+  --store <shop>.myshopify.com \
+  --query 'query Analytics { shopifyqlQuery(query: """FROM sales SHOW total_sales SINCE -30d""") { tableData { columns { name dataType } rows } parseErrors } }' \
+  --version 2026-10 \
   --json
 
 # Authorized mutation (ONLY after explicit user approval + dry-run verification of inputs)
@@ -152,10 +162,16 @@ Never guess Admin or Storefront GraphQL field names from memory:
 
 ```bash
 # Vector search across shopify.dev (returns relevant chunks as JSON)
-shopify doc search --query "productSet mutation publications" --api-name admin --api-version 2026-04
+shopify doc search --query "productSet mutation publications" --api-name admin --api-version 2026-10
 
 # Fetch an entire shopify.dev page verbatim as Markdown
 shopify doc fetch --url https://shopify.dev/docs/api/admin-graphql/latest/mutations/productSet
+
+# Machine-readable CLI discovery & streaming JSONL inspection
+shopify commands --json
+shopify help store execute --json
+shopify store execute --json-schema
+# Pipe streaming JSONL commands (e.g., store graphiql, bulk --watch) through jq --unbuffered
 ```
 
 When the `@shopify/dev-mcp` server is available in the runtime, pair `learn_shopify_api(api: "admin")` + `introspect_graphql_schema` + `validate_graphql_codeblocks` before running `shopify store execute`.

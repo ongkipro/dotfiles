@@ -32,6 +32,21 @@
       "local_use": "Starter authority for candidate EU/EEA applicability and Chapter V transfer review"
     },
     {
+      "id": "SRC-EU-AI",
+      "kind": "normative-authority",
+      "authority": "EUR-Lex",
+      "url": "https://eur-lex.europa.eu/eli/reg/2024/1689/oj",
+      "exact_path": "Regulation (EU) 2024/1689 official journal text",
+      "revision": "CELEX 32024R1689 (OJ published 2024-07-12, entered into force 2024-08-01); ELI endpoint checked 2026-12-07 (HTTP 202 WAF challenge on automated HEAD); phased application applies — verify current consolidated text and any amending acts affecting high-risk deadlines before deciding obligations",
+      "license": "EU official publication reuse terms apply",
+      "source_status": "in-force",
+      "effective_date": "2024-08-01 (phased application; verify obligation-specific dates)",
+      "retrieved_date": "2026-12-07",
+      "owner": "Privacy/legal owner",
+      "next_review": "2027-03-07 or when amending acts or phased milestones take effect",
+      "local_use": "Starter authority for candidate EU AI role, risk classification, transparency, and technical evidence review"
+    },
+    {
       "id": "SRC-US-FTC",
       "kind": "normative-authority",
       "authority": "Federal Trade Commission",

@@ -4,10 +4,10 @@
 
 | Client / Token | Scope & Exposure | Mandatory Guardrails |
 | --- | --- | --- |
-| **Private Storefront Token** (`PRIVATE_STOREFRONT_API_TOKEN`, `type: 'private'`) | Server-only (`server.ts`, framework middleware, loaders/actions). Never bundled into browser code. | Must pass a real `buyerIp` (`oxygen-buyer-ip`, `cf-connecting-ip`, or `x-forwarded-for`) into `createShopifyRequestContext({ request, i18n, buyerIp })` so Shopify rate-limits per buyer rather than throttling your server IP. |
+| **Private Storefront Token** (`PRIVATE_STOREFRONT_API_TOKEN`, `type: 'private'`) | Server-only (`server.ts`, framework middleware, loaders/actions). Never bundled into browser code. | Must pass a real `buyerIp` (`oxygen-buyer-ip`, `cf-connecting-ip`, or `x-forwarded-for`) into `createShopifyRequestContext({ request, i18n, buyerIp })` where `i18n` comes from `defineShopifyI18n(...)` (exposing resolved `requestContext.locale`, replacing deprecated fixed-locale objects since `2026.10.3`) so Shopify rate-limits per buyer rather than throttling your server IP. |
 | **Private No-Buyer-Context Client** (`type: 'private_no_buyer_context'`) | Server-only / build-time SSG / cron jobs / sitemaps. | Omit `buyerIp`; never use for buyer-specific cart, personalized pricing, or authenticated queries. |
 | **Public Storefront Token** (`PUBLIC_STOREFRONT_API_TOKEN`, `type: 'public'`) | Safe for client or server; omit token completely when pointing at `mock.shop`. | Never set `PUBLIC_STOREFRONT_API_TOKEN=""` to an empty string (the `2026.10` client rejects empty strings). |
-| **Customer Account API Client** (`PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `@shopify/hydrogen/customer-account`) | OAuth 2.0 + PKCE (`2026-10`). | Store tokens in a signed `HttpOnly; Secure; SameSite=Lax` cookie via `WritableCustomerSessionManager`. Always call `requestContext.applyResponseHeaders(response.headers)` so responses touching Customer Account or setting cookies get `Cache-Control: private, no-store` and have CDN cache headers stripped. |
+| **Customer Account API Client** (`PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID`, `@shopify/hydrogen/customer-account`) | OAuth 2.0 + PKCE (`2026-10`). | Store tokens in a signed `HttpOnly; Secure; SameSite=Lax` cookie via `WritableCustomerSessionManager`. Always call `requestContext.applyResponseHeaders(response.headers, response.status)` so responses touching Customer Account, setting cookies, or calling `cartHandlers.get()` (`2026.10.4+` unconditionally marks cart GET personalized) get `Cache-Control: private, no-store` with `Oxygen-Cache-Control`/`*-Cache-Control` stripped; it also emits `Link: </.well-known/ucp>; rel="ucp"` and restores `429` `Retry-After` / `Cache-Control: no-store` when `response.status` is passed. |
 
 ## 2. Storefront API & Customer Account API (`2026-10`) Schema Contract
 
@@ -30,6 +30,7 @@ When headless storefronts pair with custom Checkout or Customer Account UI Exten
 - Target `2026-04` or later using `@shopify/ui-extensions/preact` and Polaris `<s-*>` web components (`<s-banner>`, `<s-stack>`, `<s-button>`, `<s-text>`).
 - Before calling `shopify.applyAttributeChange()`, `applyNoteChange()`, `applyDiscountCodeChange()`, or `applyCartLinesChange()`, always check `shopify.instructions.value.attributes.canUpdateAttributes` (or the corresponding instruction flag), which can be `false` on accelerated wallets (Shop Pay, Apple Pay) or B2B checkouts.
 - Declare `network_access = true` under `[extensions.capabilities]` in `shopify.extension.toml` before making external `fetch()` calls, and prefer `useAppMetafields()` (`$app:` reserved metafields in `shopify.app.toml`) to read data in checkout with zero network latency.
+- **`2027-01` breaking change (`owner_type`)**: `owner_type` is optional in `2026-10` and **mandatory (deploy-blocking)** in `2027-01` on every `[[extensions.metafields]]` / `[[extensions.targeting.metafields]]` declaration in `shopify.extension.toml` (see `https://shopify.dev/changelog/posts/metafield-owner-types-required-for-checkout-and-customer-account-ui-extensions`).
 
 ## 4. Live Storefront API CMS, Navigation & Legal Policy Parity Audit
 

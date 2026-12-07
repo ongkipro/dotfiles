@@ -1,3 +1,5 @@
-watch: google/stitch
-verified: 2026-10-29
-note: Google Stitch CLI, Canvas, and Loop agent workflows with DESIGN.md support.
+watch: google-labs-code/stitch-sdk
+watch: google-labs-code/stitch-skills
+watch: google-labs-code/design.md
+verified: 2026-12-07
+note: Synced from npm @google/stitch@0.13.0 (package/skills/loop/stitch/); companion public repos are stitch-sdk, stitch-skills (MCP V2), and design.md.

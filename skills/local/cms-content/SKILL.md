@@ -10,7 +10,7 @@ Clients always edit their own content. Pick the **smallest system that gives a
 non-technical editor a safe login, a preview, and media upload**, without
 adding a server the project does not otherwise need.
 
-Facts below were verified against official docs on **2026-10-02**; CMS pricing,
+Facts below were verified against official docs on **2026-12-07**; CMS pricing,
 versions, and runtime support change often. Re-check the vendor page before
 quoting a price or committing to a hosting target, and say when a fact is
 unverified.
@@ -23,7 +23,7 @@ unverified.
 | Landing page, company profile (1–2 editors) | **Astro content collections + TinaCloud** (email login, visual editing), or **Keystatic Cloud** when the site already has a Node-capable server runtime | Files stay in git, no database, editor needs no GitHub account | — |
 | Blog / news (2–5 editors, frequent posts) | **TinaCloud** or **Keystatic Cloud Pro** (CDN images) | Visual editing or image CDN avoid repo bloat | Rebuilds get slow or content becomes relational → Payload |
 | Catalogue with relations, per-role permissions | **Payload v3 on Postgres** (VPS/Coolify) | Relational data, auth, drafts; same Postgres/Drizzle stack | — |
-| Multi-step approvals | Git: **TinaCloud Team Plus**, or **Decap editorial workflow** with Decap Turbo / Git Gateway logins (never GitHub accounts for clients); app: **Payload** drafts + access rules | Review before publish | Ready-made enterprise workflows (Strapi Enterprise, Directus) only on explicit request |
+| Multi-step approvals | Git: **TinaCloud Team**, or **Decap editorial workflow** with Decap Turbo / Git Gateway logins (never GitHub accounts for clients); app: **Payload** drafts + access rules | Review before publish | Ready-made enterprise workflows (Strapi Enterprise, Directus) only on explicit request |
 
 Clients never get GitHub accounts or repository write access; pick a login
 mode where editors sign in with email or the CMS's own accounts. On Cloudflare
@@ -50,7 +50,7 @@ only), GitHub (each editor needs a GitHub account with write access, plus a
 GitHub App), Keystatic Cloud (editors without GitHub accounts; free up to 3
 users per team, Pro from $10/month plus $5/month per user beyond 3, Pro adds
 Cloud Images). Images are committed to the repo by default. Core is still 0.x
-(0.6.9).
+(0.6.10).
 **Cloudflare Workers:** not officially documented. Community evidence (one
 public repo) runs GitHub mode on Workers with the admin routes as
 `prerender: false`, but the GitHub App **creation** step needs `fs` and fails
@@ -60,22 +60,27 @@ under workerd: create the app once under a local Node adapter, then set
 secrets/build vars. Cloud mode on Workers remains unverified. Prove either
 mode on a preview deploy before promising it.
 
-**Decap CMS.** MIT, actively maintained. GitHub backend needs editor GitHub
-accounts and an OAuth proxy (can be a Worker); Git Gateway can run without
-Netlify with your own JWT issuer. Editorial workflow turns edits into PRs.
-Decap Turbo (managed hosting, public preview) adds hosted auth with
-invite-based editors, roles, and an S3-compatible media library; it has a Free
-plan (low daily request cap) and paid Pro/Enterprise tiers in EUR.
+**Decap CMS.** MIT, actively maintained (`decap-cms-app` 3.19.0 adds React 18/19
+support plus OAuth CSRF and entry-card CSS injection fixes). GitHub backend
+needs editor GitHub accounts and an OAuth proxy (can be a Worker); Git Gateway
+can run without Netlify with your own JWT issuer. Editorial workflow turns edits
+into PRs. Decap Turbo (managed hosting, public preview) adds hosted auth with
+invite-based editors, roles, and an S3-compatible media library; plans are Free
+(1 site, 1 seat, 100 saves/mo), Starter (2 sites, 500 saves/mo), and paid
+Pro/Agency tiers in EUR (media library and custom roles start on Pro).
 
-**TinaCMS.** Strong Astro support with click-to-edit. TinaCloud: editors sign
-up with email; plans are per project (Free 2 users; Team $24; Team Plus $41
-with Editorial Workflow; Business $249 — per project per month). Self-hosting
+**TinaCMS.** Strong Astro support with click-to-edit (`@tinacms/cli` 4.x;
+`4.0.5` fixes `EMFILE` crashes on Cloudflare Workers Builds). TinaCloud: editors
+sign up with email; plans are per project (Free 2 users; Team $24 with Editorial
+Workflow; Business $249; Enterprise custom — per project per month). Self-hosting
 needs your own auth, a database adapter, and a Git provider, and loses
 TinaCloud's media CDN, branch switching, and search. `@tinacms/datalayer` is
 not MIT ("SEE LICENSE IN LICENSE" on npm): read it before self-hosting.
 
 **Payload v3.** MIT, installs into a Next.js app (admin, auth, REST/GraphQL).
-`@payloadcms/db-postgres` is built on Drizzle and uses migrations in production.
+Stay on stable v3 (`3.94.2+` for security fixes) for production while v4 is in
+beta (`4.0.0-beta.12`). `@payloadcms/db-postgres` is built on Drizzle and uses
+migrations in production.
 Access control is functions you write (no built-in RBAC); drafts, autosave, and
 scheduled publish exist; multi-step approval is built from status fields plus
 access rules. Live preview works in the admin. Owned by Figma since 2025.
@@ -119,7 +124,7 @@ no extra cost.
 - Record the CMS choice and its reason in the project's DECISIONS or design
   artifact.
 
-## Sources (accessed 2026-10-02)
+## Sources (accessed 2026-12-07)
 
 - Keystatic Cloud plans and Cloud Images: https://keystatic.com/docs/cloud
 - Keystatic Astro install ("needs to run serverside code and use Node.js
@@ -130,6 +135,7 @@ no extra cost.
 - Decap Turbo plans and preview status: https://decapcms.org/docs/turbo-billing/
   and https://decapcms.org/blog/decap-turbo-public-preview/
 - Payload joins Figma (2025-06-17): https://payloadcms.com/posts/blog/payload-is-joining-figma
-- Versions from the npm registry on the same date: `@keystatic/core` 0.6.9,
-  `@keystatic/astro` 6.0.0, `tinacms` 3.14.2, `decap-cms-app` 3.16.3,
-  `payload` 3.90.2 (`@payloadcms/db-postgres` depends on `drizzle-orm`).
+- Versions from the npm registry on the same date: `@keystatic/core` 0.6.10,
+  `@keystatic/astro` 6.0.0, `tinacms` 3.15.2 + `@tinacms/cli` 4.0.5,
+  `decap-cms-app` 3.19.0, `payload` 3.94.2 (`4.0.0-beta.12` beta;
+  `@payloadcms/db-postgres` depends on `drizzle-orm`).

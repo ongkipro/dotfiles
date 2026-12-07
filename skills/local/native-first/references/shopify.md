@@ -2,7 +2,7 @@
 
 Highest-frequency stack in this workspace. Two very different modes — don't mix them up:
 
-- **Store ops / listings / SEO** → the `shopify-listing` and `shopify-memory` skills owned this, and were deactivated 2026-08-10. Restore with `git revert` + `skill-update` before catalog work.
+- **Store ops / Admin GraphQL / Liquid theme CLI** → `shopify-development` (Shopify CLI 5.x, catalog/metaobjects/menus/policies, theme CLI); headless architecture → `headless-shopify`; Hydrogen/Oxygen code → `hydrogen-development`; Hydrogen tracking → `hydrogen-headless-tracking`.
 - **Theme / app / extension code** → this file + repo map `~/dotfiles/docs/shopify-ai-development-repos.md`.
 
 ## Don't build it; Shopify already has it
@@ -34,13 +34,13 @@ Live on: pixsgo, petcue, homelook, aussie-malaysia, petanisejahtera.
 - Respect rate limits: GraphQL Admin is **cost-based**, not request-count. Read `extensions.cost` in the response and back off.
 - Bulk work (catalog rewrites) → **Bulk Operations**, not a `for` loop of mutations.
 
-## Content rules (non-negotiable, from AGENTS.md)
+## Content rules (non-negotiable, from `CORE.md`)
 
 No "Buy Now"/"Shop Now"/CTA in descriptions or meta. Brand-generic unless the user opts in — no third-party brand names in titles/ALT.
 
 ## Validation
 
-`shopify theme check` → `shopify theme dev` (preview) → only then push.
+`npx --no-install shopify theme check` → `npx --no-install shopify theme dev` (preview) → only then push.
 
 **`shopify theme push` to a live theme is a production action** — explicit approval. Push to an unpublished theme first.
-Bulk product mutations are production actions too (see `AGENTS.md` → Approval gates).
+Bulk product mutations are production actions too (see `CORE.md` → Approval gates).

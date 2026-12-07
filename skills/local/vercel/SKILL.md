@@ -1,13 +1,13 @@
 ---
 name: vercel
 description: >-
-  Vercel projects via CLI/git: linking, preview/prod deploys, env vars, domains, logs, edge config, crons. Not Next.js code (nextjs-development), Actions YAML (github-actions), or VPS.
+  Vercel projects via CLI/git: linking, preview/prod deploys, env vars, domains, logs, global config, crons. Not Next.js code (nextjs-development), Actions YAML (github-actions), or VPS.
 ---
 
 # Vercel
 
 `vercel --version` first. Commands and flags in
-[cli-runbook.md](references/cli-runbook.md) were checked against CLI 62.7.0 and re-read against 66.6.0 on 2026-11-22;
+[cli-runbook.md](references/cli-runbook.md) were verified against CLI 68.0.0 (latest 68.7.0) on 2026-12-07;
 the local `--help` and https://vercel.com/docs/cli win when they differ.
 Vercel's own agent plugin and `vercel-labs/agent-skills` exist; this skill's
 gates apply when they conflict.
@@ -23,15 +23,15 @@ Read only this file up front; open the runbook section the step names.
 - Preview deploy of a linked project → §1 → §2 → runbook "Deployment".
 - First link or new project → §1 → confirm team + project with the user →
   runbook "Project Linking".
-- Env vars, domains, crons, Edge Config, Blob → §1 → matching runbook section.
+- Env vars, domains, crons/schedules, Global Config (formerly Edge Config), Blob → §1 → matching runbook section.
 - Production, promote, rollback → §1 → §2 → explicit approval → runbook
   "Staged Production".
 
 ## 1. Inspect first (non-interactive)
 
-`vercel whoami --format json`; `git remote get-url origin`; the existing
+`vercel whoami --json`; `git remote get-url origin`; the existing
 `.vercel/project.json` or `.vercel/repo.json`; then
-`vercel project inspect --non-interactive --format json` before any
+`vercel project inspect --non-interactive --json` before any
 consequential read or mutation. Stop on `link_required` or an owner/project
 mismatch and ask; never auto-link, never run bare `vercel link` in an
 unlinked directory. Being inside an app subdirectory is not proof of the
@@ -59,7 +59,12 @@ target project.
 
 1. Local build (`npm run build` or the project script) before any deploy.
 2. `vercel deploy -y --no-wait` → `vercel inspect <url> --wait` until
-   `READY`. `--wait` exits `1` at its timeout in 66.6.0 (it was `124` in 62.7.0), the same code as a failed deploy, so on a nonzero exit read `readyState` from `vercel inspect <url> --json` before calling it failed.
+   `READY` (or `vercel deploy -y --verify` when you want CLI 65+ to verify the
+   loaded URL after `READY`, including behind Deployment Protection; use
+   `vercel deploy --dry` to inspect framework/files without uploading).
+   `--wait` exits `1` at its timeout (the same code as a failed deploy), so on
+   a nonzero exit read `readyState` from `vercel inspect <url> --json` before
+   calling it failed.
 3. Smoke: `curl -fsS -I <url>` or the protected-preview `vercel curl`;
    browser-visible changes go through `ui-validation`.
 4. Only then production, with approval.

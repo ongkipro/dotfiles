@@ -34,7 +34,7 @@ Checking out a PR and then “only running a safe script from main” is not saf
 
 Prefer not to use it. If a metadata workflow genuinely requires it:
 
-- leave checkout absent (with `actions/checkout` v7+, never set `allow-unsafe-pr-checkout: true`; the default refusal is the control);
+- leave checkout absent (with `actions/checkout` `v5.1.0`/`v6.1.0`/`v7+`, never set `allow-unsafe-pr-checkout: true`; the default refusal is the control);
 - remember the job shares the default branch's cache scope, so anything it saves can reach other privileged workflows;
 - do not download PR artifacts or restore PR-influenced caches;
 - do not run a script, action, executable, configuration, or container from the PR;
@@ -83,11 +83,11 @@ For each `uses: owner/repository@ref` or cross-repository workflow:
 2. Confirm ownership, maintenance, security posture, license where relevant, and the current release.
 3. Resolve the intended release tag to its full commit SHA using GitHub/upstream evidence.
 4. Review release notes and the changed source/build output for the version transition.
-5. Pin the 40-character SHA and retain the release label in a comment for update readability.
-6. Inspect whether a JavaScript/composite action invokes further executables, images, scripts, or actions.
-7. Let dependency automation propose future SHA updates; require normal review and verification.
+5. Pin the full commit SHA (40-char SHA-1, or 64-char SHA-256 where Git SHA-256 is used) and retain the release label in a comment for update readability.
+6. Inspect whether a JavaScript/composite action invokes further executables, images, scripts, or actions (or lock transitive actions via a Workflow Dependency Lockfile).
+7. Let dependency automation propose future SHA and lockfile updates; require normal review and verification.
 
-GitHub's secure-use reference calls full-SHA pinning "currently the only way to use an action as an immutable release", and the allowed-actions policy can require SHA pinning and block (`!owner/repo@ref`) compromised actions at repository or organization level ([changelog, 2025-08-15](https://github.blog/changelog/2025-08-15-github-actions-policy-now-supports-blocking-and-sha-pinning-actions/), accessed 2026-10-02). Report whether that policy is on; a YAML review alone cannot prove it.
+Use inline full-SHA pinning and/or **Workflow Dependency Lockfiles** (GA: `gh actions-lock` writes `.github/workflows/actions.lock`, pinning both direct and transitive action dependencies to commit SHAs; Dependabot maintains entries), alongside immutable GitHub Releases. Enterprise/org/repo policies can enforce **Require lockfile**, require full-SHA pinning, and block (`!owner/repo@ref`) compromised actions ([changelog, 2025-08-15](https://github.blog/changelog/2025-08-15-github-actions-policy-now-supports-blocking-and-sha-pinning-actions/), rechecked 2026-12-07). Report whether those policies are on; a YAML review alone cannot prove them.
 
 A full SHA makes the selected Git object immutable. It does not establish that the repository owner, source, generated distribution, or release process is trustworthy.
 
@@ -153,7 +153,7 @@ The workflow and cloud/provider policy form one control:
 
 - job permissions: `id-token: write` only where used;
 - audience: exact provider-expected value;
-- subject/claims: restrict to the expected GitHub organization/owner, repository, environment or protected ref/tag, and workflow identity as supported by the provider;
+- subject/claims: restrict to the expected GitHub organization/owner, repository, environment or protected ref/tag, and workflow identity as supported by the provider; check whether your repository emits GitHub's **immutable OIDC `sub` claim format** with numeric owner/repo IDs (`repo:owner@123456/repo@456789:...`), which prevents renamed/squatted org or repo token forgery;
 - provider role: minimum resource permissions and short session duration;
 - environment: required reviewers and deployment branch/tag controls for production;
 - logs: no token or exchanged credential output.

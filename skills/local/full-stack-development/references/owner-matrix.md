@@ -11,12 +11,12 @@ Open when the trace surfaces a concern and its owner is not obvious from the ski
 | Cross-stack logs, metrics, traces, SLI/SLOs, alerts, and telemetry safety | `observability-engineering` |
 | GitHub Actions workflow design, permissions, caching, matrices, artifacts, and CI evidence | `github-actions` |
 | Astro rendering, routes, islands, Actions, sessions, adapters, and endpoints | `astro-development` |
-| Cloudflare Worker code and bindings | `workers-best-practices` |
-| Cloudflare product choice; Wrangler CLI, config, and deploy | `cloudflare`; `wrangler` |
+| Cloudflare Worker code and bindings; Durable Objects persistent state and coordination | `workers-best-practices`; `durable-objects` |
+| Cloudflare product choice; Wrangler CLI, config, and deploy; multi-tenant custom hostnames/O2O | `cloudflare`; `wrangler`; `cloudflare-for-saas` |
 | VPS deploy/operate (Coolify or Docker Compose), backups, rollback, workers, cron | `vps-deploy` (provider console/provisioning: `vultr`) |
 | Vercel projects, env, domains, preview/production deploys | `vercel` |
 | Client-edited content layer and CMS selection | `cms-content` |
-| Shopify headless architecture; Hydrogen implementation; Hydrogen tracking surfaces | `headless-shopify`; `hydrogen-development`; `hydrogen-headless-tracking` |
+| Shopify store ops, CLI 5.x, Admin GraphQL, and Liquid theme CLI; headless architecture, Hydrogen, and tracking | `shopify-development`; `headless-shopify`; `hydrogen-development`; `hydrogen-headless-tracking` |
 | Technical SEO, metadata, schema, sitemap/canonical, hreflang | `seo-website-builder` |
 | Transactional email from a Worker (Cloudflare Email Sending/Routing) | `cloudflare-email-service` |
 | Transactional email outside Workers (SMTP or provider API from Node) | no dedicated owner: provider's official docs + `native-first` before an SDK; secrets/abuse via `application-security`; send from a job (row below), not the request path |

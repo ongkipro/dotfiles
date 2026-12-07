@@ -13,17 +13,17 @@ See [workflow/orient.md](workflow/orient.md) for context preparation and upload 
 
 ## Focus
 
-Focus defines the workspace priorities that drive analysis:
-- **Independent analysis threads**: each priority runs separately without connecting findings across priorities, so choose priorities that cover distinct problem areas without overlap.
+Focus defines the workspace loops that drive analysis:
+- **Independent analysis threads**: each loop runs separately without connecting findings across loops, so choose loops that cover distinct problem areas without overlap.
 - **Specificity matches certainty**: use specific phrasing when you know what to target, and open phrasing when exploring with rich context.
 
-See [workflow/focus.md](workflow/focus.md) for priority design and phrasing patterns.
+See [workflow/focus.md](workflow/focus.md) for loop design and phrasing patterns.
 
 ## Understand
 
-Understand synthesizes what Stitch found across priorities:
+Understand synthesizes what Stitch found across loops:
 - **Materialize the workspace wiki**: run `stitch wiki generate` to write the workspace graph into searchable local markdown files instead of making sequential API calls.
-- **Synthesize across priorities**: search across priority and insight files in the wiki to connect shared root causes that independent priority runs do not link automatically.
+- **Synthesize across loops**: search across loop and insight files in the wiki to connect shared root causes that independent loop runs do not link automatically.
 
 See [workflow/understand.md](workflow/understand.md) for wiki analysis recipes.
 
@@ -39,7 +39,7 @@ See [workflow/act.md](workflow/act.md) for solution selection strategy.
 
 Refine loops back to improve any earlier state:
 - **Re-Orient**: upload richer context, delete noisy data sources, or add new signal types.
-- **Re-Focus**: tighten or broaden priority phrasing, add priorities for uncovered gaps, or delete unproductive priorities.
+- **Re-Focus**: tighten or broaden loop phrasing, add loops for uncovered gaps, or delete unproductive loops.
 - **Re-Understand**: dismiss irrelevant insights and regenerate the wiki after workspace changes.
 
 See [workflow/refine.md](workflow/refine.md) for iteration and restart criteria.

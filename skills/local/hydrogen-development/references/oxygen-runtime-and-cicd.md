@@ -1,6 +1,6 @@
 # Oxygen Runtime, Live Storefront Sync, Full-Page Cache & GitHub CI/CD Playbook
 
-Use this reference for **Hydrogen storefront discovery & linking, enforcing 100% live Storefront API synchronization (zero static mock JSON), real cart/checkout/account gates, diagnosing `oxygen-full-page-cache: uncacheable`, GraphQL codegen + Vite 8 (`envDir: false`), worker bundle/CPU profiling, and production GitHub Actions -> Oxygen CI/CD pipelines** across both **Classic Hydrogen (`<= 2026.4.x`, React Router 7 framework mode)** and **Hydrogen `2026.10+` (`@shopify/hydrogen@2026.10.1+`)**.
+Use this reference for **Hydrogen storefront discovery & linking, enforcing 100% live Storefront API synchronization (zero static mock JSON), real cart/checkout/account gates, diagnosing `oxygen-full-page-cache: uncacheable`, GraphQL codegen + Vite 8 (`envDir: false`), worker bundle/CPU profiling, and production GitHub Actions -> Oxygen CI/CD pipelines** across both **Classic Hydrogen (`<= 2026.4.x`, React Router 7 framework mode)** and **Hydrogen `2026.10+` (`@shopify/hydrogen@2026.10.4`)**.
 
 ---
 
@@ -10,8 +10,8 @@ When asked to pull, sync, audit, or set up local development for an existing Hyd
 
 1. **Never run `shopify theme pull`**:
    - `shopify theme pull` downloads the Online Store Liquid theme (often a dormant Dawn copy or `Shopify/hydrogen-redirect-theme`), **never** the Hydrogen React Router codebase!
-2. **Know which CLI runs** (verified 2026-11-11):
-   - Bare `shopify` is the global CLI (`5.0.1`). Inside a repo, `npx shopify` runs the **project-pinned** `@shopify/cli` from `package.json` — often `3.x`.
+2. **Know which CLI runs** (verified 2026-12-07):
+   - Bare `shopify` is the global CLI (`5.2.1`). Inside a repo, `npx shopify` runs the **project-pinned** `@shopify/cli` from `package.json` — often `3.x`.
    - `3.x` has **no** `--json` on `hydrogen list` / `hydrogen env list` / `hydrogen check` and **no** `--shop` on `hydrogen link`; it errors `Nonexistent flag: --json`. Run `shopify version` and `npx shopify version` first.
    - Use global `shopify` for JSON discovery and linking; use the project's `npx shopify` for `build`, `codegen`, `debug cpu`, and `deploy` so the build matches what CI runs.
 3. **Find the repository before linking**: `hydrogen list` aborts outside a Hydrogen project (`Looks like you're trying to run a Hydrogen command outside of a Hydrogen project`), so it cannot discover a storefront from an empty directory. Locate the repo first: Oxygen-generated repos carry `.github/workflows/oxygen-deployment-<storefrontId>.yml`; search `gh repo list <owner> --limit 200` for the brand; check sibling workspaces' `.shopify/project.json`.
@@ -30,7 +30,7 @@ When asked to pull, sync, audit, or set up local development for an existing Hyd
    shopify hydrogen env pull -f --no-input
    ```
    Compare `currentProductionDeployment.commitMessage` with `git log -1` to prove the checkout matches production before editing.
-3. **Mandatory `.gitignore` Contract**:
+5. **Mandatory `.gitignore` Contract**:
    Ensure the repository `.gitignore` always excludes local Oxygen state, secrets, build artifacts, and profiling dumps:
    ```gitignore
    .env
@@ -82,7 +82,7 @@ When asked to pull, sync, audit, or set up local development for an existing Hyd
 | Generation | Server Wiring | Client Mutation Pattern |
 | --- | --- | --- |
 | **Classic Hydrogen (`<= 2026.4.x`)** | `createCartHandler({ storefront, getCartId: cartGetIdDefault(request.headers), setCartId: cartSetIdDefault(), customMethods })` in `app/lib/context.ts` -> `context.cart` (`addLines`, `updateLines`, `removeLines`, `updateDiscountCodes`, `updateBuyerIdentity`) handled in `app/routes/cart.tsx` `action`. | `<CartForm route="/cart" action={CartForm.ACTIONS.LinesAdd} inputs={{ lines }}>` |
-| **Hydrogen `2026.10+`** | `createCartServerHandlers({ customerSession, fragment })` registered in pre-router `handleShopifyRoutes` (`/api/cart`). | `createCartComponents` (`<CartProvider initialData={initialCart}>`, `useCart`, `useCartForm`). |
+| **Hydrogen `2026.10+`** | `createCartServerHandlers({ customerSession, fragment })` registered in pre-router `handleShopifyRoutes` (`/api/cart`). | `createCartComponents` (`<CartProvider>` loading `/api/cart` on client; seed via `cartHandlers.get()` on `/cart` route loader only in `2026.10.4+` so public pages stay cacheable, `useCart`, `useCartForm`). |
 
 **Non-Negotiable Cart & Checkout Bans**:
 - **BAN `useState` / `localStorage` fake carts** and **BAN pre-populated dummy cart items**.
@@ -126,7 +126,7 @@ The cache cannot be purged; a new deployment starts empty.
 | Symptom in Headers | Root Cause | Exact Fix |
 | --- | --- | --- |
 | `uncacheable`, `cache-control: public, max-age=...` present, **no** `oxygen-cache-control`, **no** `vary` | The route only sets browser `Cache-Control`. Seen on production 2026-11-11 with the session already gated behind `isPending`. | Return `Oxygen-Cache-Control: public, max-age=<n>, stale-while-revalidate=<m>` **and** `Vary: Accept-Encoding, Accept-Language` from public route `headers` (or once in `server.ts` for anonymous GETs). Personalized output must never be cached. |
-| `uncacheable` **and** `set-cookie: session=...` on an anonymous `GET` | `server.ts` commits the session unconditionally. | Classic: `if (hydrogenContext.session.isPending) response.headers.set('Set-Cookie', await hydrogenContext.session.commit())`. `2026.10+`: emit only when `sessionManager` was mutated, then `requestContext.applyResponseHeaders(response.headers)`. |
+| `uncacheable` **and** `set-cookie: session=...` on an anonymous `GET` | `server.ts` commits the session unconditionally, or (`2026.10.4+`) the root loader calls `cartHandlers.get()`. | Classic: `if (hydrogenContext.session.isPending) response.headers.set('Set-Cookie', await hydrogenContext.session.commit())`. `2026.10+`: emit only when `sessionManager` was mutated, keep `cartHandlers.get()` out of the root loader (only `/cart`), then `requestContext.applyResponseHeaders(response.headers, response.status)`. |
 | `uncacheable` with `set-cookie: _shopify_essential/_shopify_analytics/_shopify_marketing` | Consent/analytics cookies issued on the HTML response. | Decide with `hydrogen-headless-tracking` whether those cookies may move off the HTML response (e.g. set client-side after consent). Until then, full-page cache cannot apply to that route; rely on sub-request `CacheShort()`/`CacheLong()`. |
 | `uncacheable`, `cache-control: no-store` or `private` | A loader used `CacheNone()` / `Cache.none()` or read Customer Account data. | Keep public catalog queries on `CacheShort()`/`CacheLong()` (`Cache.short()`/`Cache.long()`); keep cart/account on `/api/cart` or private routes. |
 | Headers (`Cache-Control`, `Set-Cookie`, `X-Robots-Tag`, `404` status) silently dropped | Status and headers flush with the stream shell before `<Suspense><Await>` resolves. | Resolve `404`s, redirects, auth, and `session.set()` **before** returning from `loader`; `await body.allReady` for `isbot(...)`. |
@@ -146,7 +146,7 @@ Oxygen runs on global V8 isolates with strict startup CPU and worker memory/size
    ```bash
    npx shopify hydrogen debug cpu --output startup.cpuprofile
    ```
-   Run it with the project's `npx shopify`: the global CLI `5.0.1` against a Classic `2026.4.x` project failed with `[plugin hydrogen:cli:server] TypeError: r is not a constructor` (2026-11-11).
+   Run it with the project's `npx shopify`: global CLI `5.x` (`5.0.1`–`5.2.1`) against a Classic `2026.4.x` project can fail with `[plugin hydrogen:cli:server] TypeError: r is not a constructor`.
    Inspect `startup.cpuprofile` in Chrome DevTools Performance panel to remove heavy module-scope initialization, regex compilation, or synchronous crypto/parsing at worker boot.
 
 ### GraphQL Codegen (`@shopify/hydrogen-codegen`) & React Router Typegen
@@ -193,6 +193,7 @@ What each setting actually does (checked against Vite `8.3.1` types and the offi
 - `build.assetsInlineLimit: 0` is in the official template ("Allow a strict Content-Security-Policy without inlining assets as base64"). Keep it.
 - `envDir: false` (Vite 8 type `string | false`) stops Vite reading `.env*` files. The official template does **not** set it. Classic Hydrogen on Vite 8 prints `The \`envFile\` option is deprecated, please use \`envDir: false\` instead.` during `shopify hydrogen build`/`debug cpu`; set it then, because MiniOxygen supplies worker bindings itself.
 - Neither setting is the secret boundary. Vite only exposes `VITE_`-prefixed (`envPrefix`) variables to client code, so `PRIVATE_STOREFRONT_API_TOKEN` and `SESSION_SECRET` must stay unprefixed and server-only; the `dist/client` grep in the CI template is the proof.
+- **`@shopify/mini-oxygen@4.4.0` `compatibilityDate` warning (`6127d88`)**: `oxygen()` now sets `compatibilityDate` from its bundled Workers runtime (`2026-07-30` in `4.4.0`) instead of Hydrogen's CalVer (`2026-10-01`). Set `compatibilityDate` explicitly if your storefront relied on `2026-10-01`.
 
 ```ts
 // vite.config.ts
@@ -220,7 +221,7 @@ Follow `github-actions` security invariants:
 - **Least-privilege `permissions`**: top-level `permissions: {}` and job-level `permissions: { contents: read, deployments: write }` only on the deploy job.
 - **Do NOT use archived `Shopify/oxygenctl-action` or `Shopify/github-deployment-action`**. Invoke `npx shopify hydrogen deploy` directly.
 - **CI `--env` Rejection Trap**: shopify.dev `hydrogen deploy` (fetched 2026-11-11): "In CI, requires an Oxygen deployment token set with `--token` or `SHOPIFY_HYDROGEN_DEPLOYMENT_TOKEN`, and rejects `--env`. Use `--env-branch` instead." Always pass `--env-branch <branch>` (or `SHOPIFY_HYDROGEN_ENVIRONMENT_BRANCH`) in CI.
-  - CLI `5.0.1` prints `Warning: --env-branch is deprecated. Use --env instead.` on a **local** deploy. That warning is for linked local deploys only; locally, prefer `--env <handle>` from `hydrogen env list`. Do not "fix" CI workflows to `--env`.
+  - CLI `5.x` (`5.2.1`) prints `Warning: --env-branch is deprecated. Use --env instead.` on a **local** deploy. That warning is for linked local deploys only; locally, prefer `--env <handle>` from `hydrogen env list`. Do not "fix" CI workflows to `--env`.
 - **Workflow-file push scope**: GitHub rejects a push that adds or changes `.github/workflows/*` from an OAuth token without `workflow` scope (`refusing to allow an OAuth App to create or update workflow ... without workflow scope`). Run `gh auth refresh -h github.com -s workflow`, then push. Never revert or drop the workflow change, and never `git commit --amend` a shared commit, just to get the push through.
 - **The generated workflow deploys on every push to any branch** (`on: [push]`, single job, no verify gate). Replace it with the template below so preview and production are separate and gated.
 - **Fork PR secret safety**: Never pass `SHOPIFY_HYDROGEN_DEPLOYMENT_TOKEN` to untrusted public fork `pull_request` runs (`if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository`).
@@ -254,10 +255,10 @@ jobs:
     steps:
       # Replace <40-char-sha> with the verified commit SHA for the current action release
       - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (verified 2026-11-11; re-verify)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1 (verified 2026-12-07; re-verify)
 
       - name: Setup Node.js 24
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0 (verified 2026-11-11; re-verify)
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0 (verified 2026-12-07; re-verify)
         with:
           node-version: '24'
           cache: 'npm'
@@ -314,7 +315,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js 24
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'
@@ -351,7 +352,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node.js 24
-        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
           cache: 'npm'

@@ -43,7 +43,7 @@ shopify theme pull --store <shop>.myshopify.com --theme <theme-id> --path ./them
 shopify theme dev --store <shop>.myshopify.com --path ./theme
 ```
 
-- `shopify theme dev` uploads an ephemeral `[development]` theme bound to your CLI session, syncs Liquid/CSS/JS edits live, and serves a local proxy (`http://127.0.0.1:9292`).
+- `shopify theme dev` uploads an ephemeral `[development]` theme bound to your CLI session, syncs Liquid/CSS/JS edits live, and serves a local proxy (`http://127.0.0.1:9292`). `@shopify/cli@5.1.0+` fixes `401` errors on locale/market subfolders (such as `/fr/cart/add.js`).
 - Validate real rendering at mobile (`390x844`) and desktop (`1440x900`) viewports via `ui-validation`.
 - Download current shop metafield definitions locally for IDE/theme-check completions when needed:
   ```bash
@@ -53,12 +53,14 @@ shopify theme dev --store <shop>.myshopify.com --path ./theme
 ### Step 4: Static Validation & Liquid Profiling
 
 ```bash
-# Run official theme-check linter (from @shopify/theme-tools)
+# Run official theme-check linter (Theme Check 4.1.0 / Liquid Language Server 3.1.0 in @shopify/cli@5.2.0+)
 shopify theme check --path ./theme --fail-level error
 
 # Optional: profile server-side Liquid render bottlenecks on slow templates
 shopify theme profile --store <shop>.myshopify.com --url /products/<sample-handle>
 ```
+
+- **Custom Theme Checks operator permission (`@shopify/cli@5.1.0+`)**: Running `shopify theme check`, `shopify theme language-server`, or `shopify theme push --strict` against custom Theme Checks requires explicit operator permission and ignores consent flags placed inside theme TOML files.
 
 ### Step 5: Staging Push, Share Preview & Merchant Cutover
 

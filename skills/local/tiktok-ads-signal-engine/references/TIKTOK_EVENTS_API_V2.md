@@ -6,7 +6,7 @@
 
 ## 1. Endpoint, Version, and Authentication
 
-Audit baseline: TikTok Marketing API `v1.3` matched the official server-events documentation on 2026-08-16, and the Events API 2.0 doc URL still carried `v1.3` on 2026-10-02. This is point-in-time provenance, not an evergreen "latest" claim. Re-check [TikTok's official Marketing API documentation](https://ads.tiktok.com/marketing_api/docs) and changelog before implementation or any version change.
+Audit baseline: TikTok Marketing API `v1.3` matched the official server-events documentation on 2026-08-16, and the Events API 2.0 doc URL still carried `v1.3` on 2026-10-02 (re-checked 2026-12-07). This is point-in-time provenance, not an evergreen "latest" claim. Re-check [TikTok's official Marketing API documentation](https://business-api.tiktok.com/portal/docs) and changelog before implementation or any version change.
 
 ```typescript
 export const TIKTOK_MARKETING_API_VERSION = "v1.3";
@@ -47,7 +47,7 @@ Use `TIKTOK_EVENTS_TRACK_URL` everywhere rather than repeating the versioned URL
           {
             "price": 250000,
             "quantity": 1,
-            "content_id": "SKU-9912",
+            "content_id": "1911261001",
             "content_type": "product"
           }
         ],
@@ -107,7 +107,7 @@ The official [`tiktok-business-api-sdk`](https://github.com/tiktok/tiktok-busine
   // Fire Purchase (legacy name: CompletePayment) with matching event_id
   ttq.track('Purchase', {
     contents: [{
-      content_id: 'SKU-9912',
+      content_id: '1911261001', // canonical immutable catalog sku_id (not an editable SKU)
       content_type: 'product',
       quantity: 1,
       price: 250000

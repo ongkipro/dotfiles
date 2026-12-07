@@ -1,4 +1,4 @@
 watch: mrdoob/three.js
 watch: pmndrs/react-three-fiber
-verified: 2026-10-02
-note: Three.js r170+ WebGL/WebGPU and React Three Fiber.
+verified: 2026-12-07
+note: Three.js r170+ (verified through r187) WebGL/WebGPU and React Three Fiber 9 (10 beta).

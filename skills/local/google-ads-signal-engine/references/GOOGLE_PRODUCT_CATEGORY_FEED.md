@@ -31,7 +31,7 @@
 
 ```json
 {
-  "id": "SKU-9912",
+  "id": "1911261001",
   "title": "Jaket Outdoor Waterproof Breathable - Black L",
   "description": "Jaket outdoor pria tahan air dan angin cocok untuk hiking dan mendaki gunung.",
   "link": "https://example.com/products/jaket-outdoor-waterproof",

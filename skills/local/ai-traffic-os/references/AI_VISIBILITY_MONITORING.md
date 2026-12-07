@@ -4,7 +4,7 @@ Answer one question honestly: **is the site cited or shown in AI answers, and is
 
 | Evidence | What it counts | Who produces it | Trust |
 | --- | --- | --- | --- |
-| First-party engine reports | Impressions (Google) or citations (Bing) | The engine, for your verified property | Highest; scope and gaps are documented |
+| First-party engine reports | Impressions, clicks & CTR (Google) or citations (Bing) | The engine, for your verified property | Highest; scope and gaps are documented |
 | Observed visits | Clicks that arrived with a referrer or tag | Your analytics and logs ([AI referral tracking](AI_REFERRAL_TRACKING.md)) | Only what was seen; tags can disappear |
 | Sampled answers | Whether a prompt's answer cited you, on the days you asked | You (this file) | A sample: it has a margin of error and drifts with the model |
 
@@ -12,7 +12,7 @@ On 2026-11-21 no first-party citation report from OpenAI, Anthropic, Perplexity 
 
 ## 1. First-party reports
 
-**Google.** [Generative AI performance report](https://support.google.com/webmasters/answer/16984139) (Search Console; all sites worldwide since 2026-08-31): impressions in AI Overviews and AI Mode, by page, country, device and date; text and multimodal search types; dates in Pacific Time; the newest data is preliminary; the usual 1,000-row limit applies; the report is absent when impressions are too few. It reports **impressions, not clicks**. Clicks from these features are already inside the normal Performance report under search type "Web" ([AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)). Do not publish an "AI-only CTR". The Search generative AI control (Settings > Search generative AI) decides whether you appear at all, with parent/child inheritance; see its [help page](https://support.google.com/webmasters/answer/16908024) before reading a zero.
+**Google.** [Generative AI performance report](https://support.google.com/webmasters/answer/16984139) (Search Console; all sites worldwide since 2026-08-31): as of **2026-12-01**, reports **Clicks, Impressions, and Average CTR** globally in AI Overviews and AI Mode (plus **AI Query Groups** and impression share in Search Console Insights, generative AI reporting for platform properties, and property groups) by page, country, device and date; text and multimodal search types; dates in Pacific Time; the newest data is preliminary; the usual 1,000-row limit applies; the report is absent when impressions are too few. Clicks and impressions from these features remain included inside the normal Performance report under search type "Web" ([AI optimization guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide), which replaced retired `ai-features` on 2026-12-02). Do not invent AI-only conversions or Search Console API breakdowns where a property does not expose them. The Search generative AI control (Settings > Search generative AI) decides whether you appear at all, with parent/child inheritance; see its [help page](https://support.google.com/webmasters/answer/16908024) before reading a zero.
 
 **Bing.** [AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/) in Bing Webmaster Tools: total citations, average cited pages per day, grounding queries (**a sample**, Bing says), page-level citation counts, trend over time, across Copilot, AI summaries in Bing and select partners. The 2026-06 preview adds Intents, Topics, Citation Share (your share of citations for one grounding query, "an observational metric, not a ranking") and Compare. Bing states that citation counts do not show placement, ranking, authority or the role of a page in an answer.
 
@@ -20,8 +20,8 @@ On 2026-11-21 no first-party citation report from OpenAI, Anthropic, Perplexity 
 
 ```text
 month | engine | metric (as named by the engine) | value | property | report access date | caveat
-2026-11 | Google | AI impressions | n | sc-domain:example.com | 2026-11-21 | preliminary last 2 days
-2026-11 | Bing   | total citations | n | example.com           | 2026-11-21 | grounding queries are a sample
+2026-12 | Google | AI clicks / impressions / CTR | c / n / r | sc-domain:example.com | 2026-12-07 | preliminary last 2 days; Clicks & CTR added 2026-12-01
+2026-12 | Bing   | total citations               | n         | example.com           | 2026-12-07 | grounding queries are a sample
 ```
 
 Compare a month with the prior month only when the engine's own "compare" or date-range feature produced both numbers. Annotate known measurement events (for example 2026-10-08 to 2026-10-15, when ChatGPT links lost their tag) beside the row.
@@ -56,9 +56,9 @@ wilson(60, 100); // { rate: 0.6, low: 0.502, high: 0.691 }  -- same rate, ten ti
 
 ## 4. What to conclude and what not to
 
-Allowed: "Google showed the site in AI Overviews or AI Mode N times in the period (impressions)". "Bing cited n pages, m% more than the prior period (Compare)". "In 40 prompt runs ChatGPT cited the domain in 9 (22%, interval 12% to 37%)". "AI-attributed sessions were n; Direct on the same pages was m".
+Allowed: "Google's Search Console Generative AI report recorded C clicks, N impressions, and R% average CTR in AI Overviews / AI Mode in the period". "Bing cited n pages, m% more than the prior period (Compare)". "In 40 prompt runs ChatGPT cited the domain in 9 (22%, interval 12% to 37%)". "AI-attributed sessions were n; Direct on the same pages was m".
 
-Not allowed without more evidence: "AI traffic grew X%" from one source; "we rank in ChatGPT" (no ranking list exists); any causal claim from a content change to a citation change without a control; "AI-only clicks, CTR or conversions" for Google; third-party scores presented as vendor data.
+Not allowed without more evidence: "AI traffic grew X%" from one source; "we rank in ChatGPT" (no ranking list exists); any causal claim from a content change to a citation change without a control; "AI-only conversions" or unsupported API breakdowns for Google (use Search Console's first-party Generative AI report for Clicks, Impressions, and Average CTR, live 2026-12-01); third-party scores presented as vendor data.
 
 ## Pair with
 

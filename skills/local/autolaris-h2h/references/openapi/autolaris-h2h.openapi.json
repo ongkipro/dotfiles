@@ -3,7 +3,7 @@
   "jsonSchemaDialect": "https://json-schema.org/draft/2020-12/schema",
   "info": {
     "title": "AutoLaris H2H API",
-    "version": "2026-09-03",
+    "version": "2026-12-07",
     "description": "Repository snapshot of the public AutoLaris Postman collection plus a clearly labeled merchant-specific non-physical /submit profile. Field requiredness is derived from published examples. Confirm callback, settlement-status, idempotency, rate-limit, and timezone contracts before production."
   },
   "externalDocs": {
@@ -102,10 +102,10 @@
         },
         "responses": {
           "200": {
-            "description": "Returns shipment status and histories when rc is 00",
+            "description": "Returns shipment status, optional ref_awb, and histories when rc is 00",
             "content": {
               "application/json": {
-                "schema": { "$ref": "#/components/schemas/ApiResponse" }
+                "schema": { "$ref": "#/components/schemas/TrackingResponse" }
               }
             }
           },
@@ -132,6 +132,34 @@
             "content": {
               "application/json": {
                 "schema": { "$ref": "#/components/schemas/ApiResponse" }
+              }
+            }
+          },
+          "default": { "$ref": "#/components/responses/ErrorResponse" }
+        }
+      }
+    },
+    "/api/h2h/pickup": {
+      "post": {
+        "operationId": "requestPickup",
+        "summary": "Pickup order",
+        "description": "Requests physical pickup for an existing transaction_id. Published Postman 200 sample returns awb and transaction_id; confirm /order vs /submit pickup interaction and error codes with sandbox or AutoLaris support before production use.",
+        "tags": ["Shipping"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PickupOrderRequest" },
+              "example": { "transaction_id": "13518" }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Returns awb and transaction_id when rc is 00",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/PickupOrderResponse" }
               }
             }
           },
@@ -355,6 +383,30 @@
         },
         "additionalProperties": false
       },
+      "TrackingResponse": {
+        "type": "object",
+        "required": ["rc", "ket", "data"],
+        "properties": {
+          "rc": { "type": "string", "description": "00 indicates success" },
+          "ket": { "type": "string" },
+          "data": {
+            "type": "object",
+            "properties": {
+              "awb": { "type": "string" },
+              "ref_awb": { "type": "string", "description": "Optional reference AWB observed in published Postman tracking sample" },
+              "courier_code": { "type": "string" },
+              "courier_name": { "type": "string" },
+              "stats": { "type": "string" },
+              "histories": {
+                "type": "array",
+                "items": { "type": "object", "additionalProperties": true }
+              }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
+      },
       "CancelShipmentRequest": {
         "type": "object",
         "required": ["transaction_id"],
@@ -362,6 +414,35 @@
           "transaction_id": { "type": "string" }
         },
         "additionalProperties": false
+      },
+      "PickupOrderRequest": {
+        "type": "object",
+        "required": ["transaction_id"],
+        "properties": {
+          "transaction_id": {
+            "type": "string",
+            "description": "Provider-issued transaction identifier to request pickup for"
+          }
+        },
+        "additionalProperties": false
+      },
+      "PickupOrderResponse": {
+        "type": "object",
+        "required": ["rc", "ket", "data"],
+        "properties": {
+          "rc": { "type": "string", "description": "00 indicates success" },
+          "ket": { "type": "string" },
+          "data": {
+            "type": "object",
+            "required": ["awb", "transaction_id"],
+            "properties": {
+              "awb": { "type": "string" },
+              "transaction_id": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        },
+        "additionalProperties": true
       },
       "AdviceRequest": {
         "type": "object",

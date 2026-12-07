@@ -4,10 +4,10 @@ Synchronize and calibrate workspace skills when Loop returns generic engineering
 
 ## Automatic Skill Synchronization via Template Registry
 
-In the Priority Template & Skill Registry, each priority template (such as `ui-prototyping`) declares its associated workspace skills (`design-synthesis`, `insight-guidelines`, `assessment-guidelines`) and synchronizes them automatically when the priority is created.
+In the Loop Template & Skill Registry, each loop template (such as `ui-prototyping`) declares its associated workspace skills (`design-synthesis`, `insight-guidelines`, `assessment-guidelines`) and synchronizes them automatically when the loop is created.
 
-- Create the UI prototyping standing order and synchronize all three skills in one command: `stitch create priority --template ui-prototyping --json`.
-- Customize the objective while still synchronizing the template's registered skills: `stitch create priority --template ui-prototyping --objective="..." --json`.
+- Create the UI prototyping standing order and synchronize all three skills in one command: `stitch create loop --template ui-prototyping --json`.
+- Customize the objective while still synchronizing the template's registered skills: `stitch create loop --template ui-prototyping --objective="..." --json`.
 
 ## Why All Three Skills Are Required
 

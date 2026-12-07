@@ -1,6 +1,6 @@
 # AutoLaris H2H API — Referensi Endpoint
 
-Referensi ini mengikuti koleksi Postman AutoLaris `latest` yang diperiksa pada 2026-09-03. Nama field seperti `reff_id` dan `courir_id` mempertahankan ejaan API.
+Referensi ini mengikuti koleksi Postman AutoLaris `latest` yang diperiksa pada 2026-12-07. Nama field seperti `reff_id` dan `courir_id` mempertahankan ejaan API.
 
 Untuk contoh Astro, Next.js, Node.js, Cloudflare Workers, dan PHP, lihat [integration guide](../guides/integration.md).
 
@@ -43,13 +43,14 @@ if (!response.ok || payload.rc !== "00") {
 | 6 | [List Payment Channel](#6-list-payment-channel) | `GET` | `/api/h2h/list_payment` |
 | 7 | [Create Order](#7-create-order) | `POST` | `/api/h2h/submit` |
 | 8 | [Advice](#8-advice) | `POST` | `/api/h2h/advice` |
+| 9 | [Pickup Order](#9-pickup-order) | `POST` | `/api/h2h/pickup` |
 
 ## Pilih flow yang tepat
 
 | Kebutuhan | Flow |
 |---|---|
 | Tarif saja | `ongkir` |
-| Pengiriman terpisah dari payment | `ongkir` → `order` → `lacak` / `cancel` |
+| Pengiriman terpisah dari payment | `ongkir` → `order` → (`pickup`) → `lacak` / `cancel` |
 | Payment-only sebagai produk digital/subscription | `list_payment` → `submit` (`courir_id: 1`, kontrak operasional akun) → `advice` |
 | Tagihan payment generik | `list_payment` → `create_payment` |
 | Order + pengiriman + payment terpadu | `ongkir` → `list_payment` → `submit` |
@@ -263,7 +264,7 @@ Simpan:
 }
 ```
 
-Field penerima dan pengirim lain yang teramati: `recipient_district`, `recipient_name`, `recipient_regency`, `shipper_district`, `shipper_name`, dan `shipper_regency`.
+Field lain yang teramati pada sample response terbaru: `ref_awb`, `recipient_district`, `recipient_name`, `recipient_regency`, `shipper_district`, `shipper_name`, dan `shipper_regency`.
 
 Kode histori yang ada pada sample vendor:
 
@@ -579,6 +580,41 @@ Aturan aman:
 Koleksi Postman mempublikasikan request Advice, tetapi tidak menyertakan contoh
 respons atau mapping settlement final. Response di atas adalah observasi
 integrasi, bukan schema resmi provider.
+
+---
+
+## 9. Pickup Order
+
+`POST /api/h2h/pickup`
+
+Meminta penjemputan (pickup) untuk transaksi pengiriman berdasarkan `transaction_id`.
+
+### Request
+
+```json
+{
+  "transaction_id": "13518"
+}
+```
+
+### Response sukses (sample Postman)
+
+```json
+{
+  "rc": "00",
+  "ket": "Success",
+  "data": {
+    "awb": "ALDMY20251023155938",
+    "transaction_id": "13518"
+  }
+}
+```
+
+Aturan aman:
+
+- konfirmasikan interaksi `/pickup` dengan data pickup dari `/order` vs `/submit` serta daftar error code melalui uji sandbox tersanitasi atau support AutoLaris sebelum production;
+- permintaan pickup adalah aksi fisik (dispatch) dan wajib meminta persetujuan eksplisit seperti pembuatan order;
+- jangan memanggil `/pickup` untuk profil payment-only/digital (`courir_id: 1`).
 
 ---
 

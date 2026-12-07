@@ -1,6 +1,6 @@
 # Supabase setup and snippet reference
 
-Shapes checked 2026-10-14 against the vendor docs listed at the end; installed versions win (`supabase --version`, lockfile). Any Supabase docs URL returns Markdown with `.md` appended; `https://supabase.com/changelog.md` lists breaking changes.
+Shapes checked 2026-12-07 against the vendor docs listed at the end; installed versions win (`supabase --version`, lockfile). Any Supabase docs URL returns Markdown with `.md` appended; `https://supabase.com/changelog.md` lists breaking changes.
 
 ## Setup: Supabase Cloud
 
@@ -27,12 +27,20 @@ supabase migration new init
 supabase db reset
 supabase db advisors   # if the installed CLI lists it under `supabase db --help`
 
-# Push schema local → cloud (production write: needs approval)
-supabase db push
+# Push schema local → cloud (CLI v3 is local-by-default; hosted writes require --remote, plus --yes in CI, and user approval)
+supabase db push --remote
+# CI / unattended: supabase db push --yes --remote
 
-# Pull schema cloud → local
-supabase db pull
+# Pull schema cloud → local (CLI v3)
+supabase db pull --remote
 ```
+
+CLI v3 notes (`v3.0.0`–`v3.5.0`; [migration guide](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3)):
+- Database commands target the local stack by default; pass `--remote` for hosted projects (`--linked`, `--project-ref`, and `--db-url` warn in v3 and are removed in v4), and pass `--yes` for non-interactive hosted confirmations.
+- `supabase init` creates `supabase/config.jsonc` by default since `v3.4.0` (existing projects keep `supabase/config.toml`).
+- `[inbucket]` was removed in v3 — rename it to `[local_smtp]` in pre-v2.108.0 configs or v3 refuses to load the config.
+- `pg-delta` is the default schema diff engine.
+- PostgreSQL 14 support was dropped in `v3.5.0`: local stacks require PostgreSQL 15+, and `supabase start` refuses local data volumes created by a different PG major version.
 
 ## Setup: Self-Hosted on VPS (Docker)
 
@@ -80,7 +88,7 @@ server {
 
 ## Schema & Migration
 
-If `supabase/schemas/` exists (or `config.toml` sets `schema_paths`), the project uses [declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas): edit the schema files, then generate and review the migration with the command that guide shows for the installed CLI; do not hand-write it. Never use the MCP `apply_migration` tool to change a local schema — each call records migration history, so you cannot iterate and later diffs come out empty or conflicting. Before upgrading the CLI or client libraries, scan `https://supabase.com/changelog.md` for `breaking-change` entries that touch the task.
+If `supabase/schemas/` exists (or `config.toml`/`config.jsonc` sets `schema_paths`), the project uses [declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas): edit the schema files, then generate and review the migration with the command that guide shows for the installed CLI; do not hand-write it. Never use the MCP `apply_migration` tool to change a local schema — each call records migration history, so you cannot iterate and later diffs come out empty or conflicting. Before upgrading the CLI or client libraries, scan `https://supabase.com/changelog.md` for `breaking-change` entries that touch the task.
 
 ```sql
 -- supabase/migrations/<timestamp>_init.sql  (created by `supabase migration new init`)
@@ -336,12 +344,23 @@ supabase functions deploy send-email     # production write: needs approval
 ```
 
 Auth ([securing functions](https://supabase.com/docs/guides/functions/auth)): the
-platform default is `verify_jwt = true`. The `@supabase/server` package's
-`withSupabase` wrapper declares who may call: `auth: 'user'` (user JWT, RLS-scoped
-client, `ctx.userClaims`), `'secret'` (server-to-server via secret key; set
-`verify_jwt = false` for that function), `'publishable'`, or `'none'` for signed
-webhooks — then verify the raw-body HMAC signature inside the handler (`Deno.serve` +
-`EdgeRuntime.waitUntil`; see [`storage-realtime-edge-advanced.md`](storage-realtime-edge-advanced.md)).
+platform default is `verify_jwt = true`. Wrap handlers with `withSupabase` from
+`npm:@supabase/server@1` to declare the caller contract (`auth: 'user' | 'secret' | 'publishable' | 'none'`):
+
+```ts
+import { withSupabase } from 'npm:@supabase/server@1'
+
+export default {
+  fetch: withSupabase({ auth: 'secret' }, async (req, ctx) => {
+    // 'user' -> verified user JWT + RLS-scoped client + ctx.userClaims
+    // 'secret' -> server-to-server via `apikey: sb_secret_...` (NOT Authorization: Bearer); set verify_jwt = false
+    // 'publishable' -> public client key; 'none' -> third-party webhooks (verify raw-body HMAC yourself)
+    return Response.json({ ok: true })
+  }),
+}
+```
+
+Set `verify_jwt = false` in `supabase/config.toml` or `supabase/config.jsonc` whenever a function uses `auth: 'secret'` or `'none'` (for signed webhooks, verify the raw-body HMAC inside the handler; use `EdgeRuntime.waitUntil` for post-response work — see [`storage-realtime-edge-advanced.md`](storage-realtime-edge-advanced.md)).
 
 ## Vectors (`pgvector`), Queues (`pgmq`), Cron (`pg_cron`), and Supavisor Pooling
 
@@ -360,17 +379,18 @@ NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=sb_publishable_...
 SUPABASE_SECRET_KEY=<secret key from Dashboard → API keys>
 ```
 
-`sb_publishable_…` / `sb_secret_…` are the current keys (short strings, not JWTs). A long `eyJ…` value is a legacy `anon`/`service_role` JWT key, which Supabase is deprecating by end of 2026; both systems work side by side until legacy keys are disabled in the dashboard. A secret key is rejected (HTTP 401) when sent from a browser `User-Agent` — a 401 from browser code usually means the wrong key, not a policy bug ([API keys](https://supabase.com/docs/guides/api/api-keys)). Self-hosted Docker also uses `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`.
+`sb_publishable_…` / `sb_secret_…` are the current keys (short strings, not JWTs). A long `eyJ…` value is a legacy `anon`/`service_role` JWT key, which Supabase is deprecating in early 2027; both systems work side by side until legacy keys are disabled in the dashboard. A secret key is rejected (HTTP 401) when sent from a browser `User-Agent` — a 401 from browser code usually means the wrong key, not a policy bug ([API keys](https://supabase.com/docs/guides/api/api-keys)). Self-hosted Docker also uses `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`.
 
-## Sources (checked 2026-10-14)
+## Sources (checked 2026-12-07)
 
-- Versions via npm registry: `supabase` CLI 2.119.0+, `@supabase/supabase-js` 2.117.2+,
-  `@supabase/ssr` 0.12.7+, `@supabase/server` 1.9.0+ — re-check; installed versions win.
+- Versions via npm registry: `supabase` CLI `3.5.0` (`v2.stable: 2.122.1`, `beta: 3.6.0-beta.27`, `next: 4.0.0-next.99`), `@supabase/supabase-js` `2.120.0`,
+  `@supabase/ssr` `0.12.7`, `@supabase/server` `1.10.0` — re-check; installed versions win.
 - [API keys](https://supabase.com/docs/guides/api/api-keys) ·
   [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) ·
   [Securing the Data API](https://supabase.com/docs/guides/api/securing-your-api) ·
   [SSR client](https://supabase.com/docs/guides/auth/server-side/creating-a-client)
 - [Storage access control](https://supabase.com/docs/guides/storage/security/access-control) ·
+  [Storage object versioning & lifecycle](https://supabase.com/changelog/object-versioning-lifecycle-policies) ·
   [Postgres Changes](https://supabase.com/docs/guides/realtime/postgres-changes) ·
   [Realtime Broadcast](https://supabase.com/docs/guides/realtime/broadcast) ·
   [Edge Function auth](https://supabase.com/docs/guides/functions/auth)
@@ -380,11 +400,12 @@ SUPABASE_SECRET_KEY=<secret key from Dashboard → API keys>
   [Declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)
 - [Self-hosting with Docker](https://supabase.com/docs/guides/self-hosting/docker) ·
   [CLI reference](https://supabase.com/docs/reference/cli/introduction) ·
+  [CLI v3 migration](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3) ·
   [Pricing](https://supabase.com/pricing) · [MCP](https://supabase.com/docs/guides/getting-started/mcp)
 - Vendor agent skills (credit; methodology cross-checked and expanded into local references):
   [Supabase AI Skills docs](https://supabase.com/docs/guides/ai-tools/ai-skills) ·
   [supabase/agent-skills](https://github.com/supabase/agent-skills) — `supabase` and
-  `supabase-postgres-best-practices` (MIT; checked 2026-10-14).
+  `supabase-postgres-best-practices` (MIT; checked 2026-12-07).
 - Incident reports: [CVE-2025-48757](https://nvd.nist.gov/vuln/detail/CVE-2025-48757) (disputed) ·
   [Wiz: Moltbook exposed database](https://www.wiz.io/blog/exposed-moltbook-database-reveals-millions-of-api-keys) ·
   [Database testing (pgTAP)](https://supabase.com/docs/guides/database/testing)

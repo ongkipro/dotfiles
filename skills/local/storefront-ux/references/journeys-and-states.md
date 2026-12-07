@@ -161,7 +161,7 @@ courier.
     **`Siapkan Uang Tunai Pas: Rp XX.XXX`** (exact total including shipping and
     COD fee) and **`Bayar ke kurir saat paket tiba`**.
   - **Courier & Delivery Window**: state the selected courier (`J&T`, `SiCepat`,
-    `JNE`, `SAP`, `Ninja`) and realistic arrival range (`Estimasi tiba: 2–4 hari
+    `JNE`, `SAP`, `SPX`) and realistic arrival range (`Estimasi tiba: 2–4 hari
     kerja`), plus a reminder to keep the registered WhatsApp/phone number active
     for the courier call.
   - **"Kabari Orang Rumah" Share Action**: provide a 1-tap share/copy summary

@@ -1,6 +1,6 @@
 # Flow Playbook: Prototype Onboarding (`prototype`)
 
-Onboard a repository to Stitch Loop by pairing a workspace, capturing and uploading live application views to Stitch Canvas, syncing `DESIGN.md`, and setting a standing-order priority for prototype synthesis.
+Onboard a repository to Stitch Loop by pairing a workspace, capturing and uploading live application views to Stitch Canvas, syncing `DESIGN.md`, and setting a standing-order loop for prototype synthesis.
 
 ## 1. Evaluate Flow State and Environment Facets
 
@@ -14,9 +14,9 @@ Run `stitch status --flow=loop --json` first (bare `stitch status --json` report
 - `AMBIGUOUS_WORKSPACE` (step 2, `nextAction: "SELECT_WORKSPACE"`): multiple candidate workspaces match in `data.details.candidates` (`{ id, displayName, repos }`). Disambiguate with the user and bind via `stitch config set workspace <workspace-id>` (see Step 2).
 - `NEEDS_MANIFEST` (`stitch get status --json` or `--flow=design`, `nextAction: "RUN_EXTRACT"`): `!data.facets.capture.hasSnapshot` or `!data.facets.design.hasManifest`. Capture and upload core application views and link the Canvas project (see Step 3).
 - `NEEDS_DESIGN_MD` (`--flow=design`, `nextAction: "CREATE_DESIGN_MD"`): project is linked, but `DESIGN.md` is missing locally. Extract tokens via [../references/design-md.md](../references/design-md.md) and sync via [design.md](design.md).
-- `NEEDS_PRIORITY` (step 3, `nextAction: "CREATE_PRIORITY"`): `data.facets.synthesis.hasPriority` is `false`. If `data.facets.capture.hasSnapshot` or `data.facets.design.hasManifest` is false, finish Step 3 first, then create the standing-order priority (see Step 5).
-- `SYNTHESIZING_PROTOTYPES` (step 4, `nextAction: "WAIT_FOR_PROTOTYPES"`): `data.facets.synthesis.status` is `SYNTHESIZING` or `data.facets.synthesis.prototypesCount` is `0` (`data.details.synthesisInProgress`, `data.details.pollIntervalSeconds`). Verify multi-route Canvas coverage and priority configuration while synthesis runs (see Step 4).
-- `READY` (step 4, `nextAction: "SELECT_PROTOTYPE"`): proposed solutions are available in `data.prototypes` (`{ id, title, summary, recommendedRank, taskCreated }`). Present the proposals and generate approved screens (see Step 4), then ensure a priority is set in Step 5.
+- `NEEDS_PRIORITY` (step 3, `nextAction: "CREATE_PRIORITY"`): `data.facets.synthesis.hasPriority` is `false`. If `data.facets.capture.hasSnapshot` or `data.facets.design.hasManifest` is false, finish Step 3 first, then create the standing-order loop (see Step 5).
+- `SYNTHESIZING_PROTOTYPES` (step 4, `nextAction: "WAIT_FOR_PROTOTYPES"`): `data.facets.synthesis.status` is `SYNTHESIZING` or `data.facets.synthesis.prototypesCount` is `0` (`data.details.synthesisInProgress`, `data.details.pollIntervalSeconds`). Verify multi-route Canvas coverage and loop configuration while synthesis runs (see Step 4).
+- `READY` (step 4, `nextAction: "SELECT_PROTOTYPE"`): proposed solutions are available in `data.prototypes` (`{ id, title, summary, recommendedRank, taskCreated }`). Present the proposals and generate approved screens (see Step 4), then ensure a loop is set in Step 5.
 
 ### Parallel Track Execution (`data.parallelActions`)
 
@@ -48,13 +48,13 @@ Onboarding places the application's 3–5 core views onto a Stitch Canvas projec
 
 ## Step 4 - Review Synthesized Prototypes and Generate Screens
 
-- **When `data.state` is `SYNTHESIZING_PROTOTYPES`**: Check `.stitch/manifest.json` for `stitch.projectId` and run `stitch find screens --project <project-id> --json`. If the project has only 1–2 screens while the codebase has additional core views, complete Step 3 first so every core view is on Canvas. Once all core views are uploaded, explain that background synthesis is analyzing the repository (typically 15+ minutes) and guide the user to Step 5 to review or create workspace priorities while waiting. Do not fabricate or call `stitch generate screen` from local code or `DESIGN.md` while `data.prototypes` is empty.
+- **When `data.state` is `SYNTHESIZING_PROTOTYPES`**: Check `.stitch/manifest.json` for `stitch.projectId` and run `stitch find screens --project <project-id> --json`. If the project has only 1–2 screens while the codebase has additional core views, complete Step 3 first so every core view is on Canvas. Once all core views are uploaded, explain that background synthesis is analyzing the repository (typically 15+ minutes) and guide the user to Step 5 to review or create workspace loops while waiting. Do not fabricate or call `stitch generate screen` from local code or `DESIGN.md` while `data.prototypes` is empty.
 - **When `data.state` is `READY`**: Present the proposed solutions from `data.prototypes` (`id`, `title`, `summary`, `recommendedRank`, `taskCreated`, or fetch full specifications with `stitch get solution <id> --json`) as concise two-line cards. When the user approves a proposal from `data.prototypes`, pass the calibrated Canvas prompt from its specification (`specs/*.md`, opening with `This is a targeted edit. Maintain this exact screen layout except for the following instructions. [Canvas Reference: ... Reference Screen ID: ...]`) directly to `stitch generate screen --project <project-id> --title "<Solution Title>" --device DESKTOP --prompt "<prompt from solution>"` without inventing ad-hoc prompts.
 
-## Step 5 - Configure Standing-Order Priority
+## Step 5 - Configure Standing-Order Loop
 
-Establish the workspace's standing-order priority from the Priority Template Registry, offering `ui-prototyping` (`Scale Interactive Visual Prototyping`) as the recommended option alongside a custom focus:
+Establish the workspace's standing-order loop from the Loop Template Registry, offering `ui-prototyping` (`Scale Interactive Visual Prototyping`) as the recommended option alongside a custom focus:
 
-- **Recommended template**: Run `stitch create priority --template ui-prototyping --json` to create the `Scale Interactive Visual Prototyping` priority with `CREATE_SUGGESTIONS` autonomy and synchronize the template's registered workspace skills (`design-synthesis`, `insight-guidelines`, `assessment-guidelines`) for the Assessment Triad (`seed.json`, `DESIGN.md`, narrative Canvas prompt).
-- **Custom objective**: If the user asks for a custom aesthetic or interaction objective, run `stitch create priority --template ui-prototyping --objective "<Custom Objective>" --json` (with optional `--description`) so the `ui-prototyping` workspace skills still synchronize.
-- **Inspect templates or priorities**: List starter templates with `stitch create priority --templates` or existing workspace priorities with `stitch find priorities --json`. See [../references/priorities-and-insights.md](../references/priorities-and-insights.md) and [../references/skill-calibration.md](../references/skill-calibration.md).
+- **Recommended template**: Run `stitch create loop --template ui-prototyping --json` to create the `Scale Interactive Visual Prototyping` loop with `CREATE_SUGGESTIONS` autonomy and synchronize the template's registered workspace skills (`design-synthesis`, `insight-guidelines`, `assessment-guidelines`) for the Assessment Triad (`seed.json`, `DESIGN.md`, narrative Canvas prompt).
+- **Custom objective**: If the user asks for a custom aesthetic or interaction objective, run `stitch create loop --template ui-prototyping --objective "<Custom Objective>" --json` (with optional `--description`) so the `ui-prototyping` workspace skills still synchronize.
+- **Inspect templates or loops**: List starter templates with `stitch create loop --templates` or existing workspace loops with `stitch find loops --json`. See [../references/priorities-and-insights.md](../references/priorities-and-insights.md) and [../references/skill-calibration.md](../references/skill-calibration.md).

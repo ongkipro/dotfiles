@@ -29,6 +29,6 @@ Discover, classify, and activate GitHub, API-key, and OAuth integrations in a St
 ### Branch C: OAuth Providers (`authType: "OAUTH"`)
 
 1. Initiate the connection with `stitch create connection --json '{"providerId": "<PROVIDER_ID>"}'`.
-2. Inspect the response for `state: "AUTH_PENDING"`, `authType: "OAUTH"`, and `authorizationUrl` (for example, `https://stitch.google.com/loop/<WORKSPACE_ID>/context?toolkit=SLACK`).
+2. Inspect the response for `authorizationUrl` (for catalog toolkits, a `https://connect.composio.dev/link/<LINK_ID>` URL) and `state: "AUTH_PENDING"`. `AUTH_PENDING` only describes this response: the link was created and is waiting for sign-in. `stitch find connections` and `stitch get connection` keep showing the provider as `UNAUTHENTICATED` until consent is done.
 3. Share `authorizationUrl` with the user and ask them to open it in their browser, select their team or workspace, and click **Allow**.
-4. After the user completes consent, run `stitch find connections --filter 'providerId="<PROVIDER_ID>"'` and confirm `state` updated from `AUTH_PENDING` to `ACTIVE`.
+4. After the user completes consent, run `stitch find connections --filter 'providerId="<PROVIDER_ID>"'` and confirm `state` updated from `UNAUTHENTICATED` to `ACTIVE`.

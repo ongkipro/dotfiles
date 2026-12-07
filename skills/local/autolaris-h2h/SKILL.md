@@ -15,7 +15,7 @@ explicit approval for those actions.
 ## Evidence boundary
 
 The local references are a sanitized snapshot of the public AutoLaris Postman
-collection, reviewed on 2026-09-03. The current provider documentation,
+collection, re-verified on 2026-12-07. The current provider documentation,
 merchant account configuration, and a sanitized observed response override this
 skill if they conflict.
 
@@ -90,15 +90,15 @@ for the review.
 | `POST` | `/api/h2h/submit` | Create an order with payment instruction |
 | `POST` | `/api/h2h/advice` | Read one provider transaction status |
 
-Re-checked 2026-10-02 against the public collection
-(https://documenter.getpostman.com/view/25938923/2sB2iwFuwz). It lists nine
-requests: the eight in the local references plus "Pickup Order",
-`POST /api/h2h/pickup` with body `{ transaction_id }`. The local references
-and the OpenAPI file do not model it yet. Its response shape and its
-interaction with `/order` and `/submit` pickup data are unverified as of
-2026-10-02. Confirm them with a sanitized sandbox response or provider support
-before you build on it. Dispatch is a physical side effect: it needs the same
-explicit approval as order creation.
+Re-checked 2026-12-07 against the public collection
+(https://documenter.getpostman.com/view/25938923/2sB2iwFuwz). All nine requests
+are now modeled in the local references and OpenAPI file, including "Pickup
+Order" (`POST /api/h2h/pickup`, body `{ transaction_id }`), whose published
+Postman 200 sample returns `{ rc: "00", ket: "Success", data: { awb,
+transaction_id } }`. Its exact interaction with `/order` vs `/submit` pickup
+data and error codes still requires confirmation via a sanitized sandbox
+response or provider support before production use. Dispatch is a physical side
+effect: it needs the same explicit approval as order creation.
 
 ## Safety checks before handoff
 

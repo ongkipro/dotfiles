@@ -50,8 +50,11 @@ conflict resolution, reconciliation query, and removal gate.
 
 Preflight nulls, duplicates, orphans, range violations, and tenant mismatches. PostgreSQL
 can add some check/FK constraints without validating historical rows and validate later;
-exact syntax and lock behavior must be retrieved for the target version. A partially
-validated invariant must be visible in the rollout plan.
+on **PostgreSQL 18+**, `NOT NULL` constraints are stored in `pg_constraint` and also
+support **`NOT NULL NOT VALID`** followed by `VALIDATE CONSTRAINT` (`SHARE UPDATE
+EXCLUSIVE` rather than a prolonged `ACCESS EXCLUSIVE` full-table scan on large tables).
+Retrieve exact syntax and lock behavior for the target version; a partially validated
+invariant must be visible in the rollout plan.
 
 Building a supporting index separately/concurrently and attaching a constraint can
 reduce blocking for some unique/primary-key changes. It has transaction and eligibility
@@ -62,7 +65,15 @@ constraints; do not generalize it without current official documentation and reh
 Estimate table size, write rate, build duration, disk headroom, replica impact, and lock
 behavior. PostgreSQL concurrent index operations have special transaction rules and can
 leave invalid indexes after failure. Plan detection and cleanup; never automatically
-repeat or drop one on a target that has not been confirmed.
+repeat or drop one on a target that has not been confirmed. Note that
+**`drizzle-kit@1.0.0-rc.6` removed `.concurrently()` from PostgreSQL index builders**
+(PG snapshot format 10) because `CREATE INDEX CONCURRENTLY` cannot execute inside a
+migration transaction block — author concurrent index builds as an explicit
+non-transactional SQL migration or runbook step. For online table bloat reclamation
+without blocking reads/writes, **PostgreSQL 19** adds native **`REPACK (CONCURRENTLY)`**
+(replacing blocking `VACUUM FULL`/`CLUSTER` or `pg_repack`), along with online
+`wal_level = logical` enablement and parallel autovacuum index vacuuming
+(`autovacuum_max_parallel_workers`).
 
 ### Backfills
 

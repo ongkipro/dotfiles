@@ -28,6 +28,8 @@ export default {
     }
 
     const staleModifier = `-${refreshDays} days`;
+    // Requires `updated_at` stored as ISO 8601 UTC (`YYYY-MM-DD...`) so
+    // SQLite's lexicographic comparison against DATE('now', ?) holds.
     const candidates = await env.DB.prepare(
       `SELECT id, slug, url FROM pages
        WHERE updated_at < DATE('now', ?)

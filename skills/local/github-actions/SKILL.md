@@ -64,8 +64,8 @@ artifacts, runner, token, and secrets are all inputs.
   PR code is hostile.
 - Avoid `pull_request_target`; if required, metadata-only: never checkout,
   execute, or consume PR-head content, caches, or artifacts. `actions/checkout`
-  v7+ refuses fork-PR checkout there unless `allow-unsafe-pr-checkout: true`
-  — that input is a blocking finding, not a fix.
+  `v5.1.0`/`v6.1.0`/`v7+` refuses fork-PR checkout there unless
+  `allow-unsafe-pr-checkout: true` — that input is a blocking finding, not a fix.
 - `workflow_run` can have secrets and write access the trigger lacked; every
   artifact, cache, output, filename, and command from the untrusted run is
   hostile.
@@ -74,9 +74,12 @@ artifacts, runner, token, and secrets are all inputs.
   through `env`/inputs and quote in the receiving program; never splice
   expressions into shell.
 - Third-party actions run with the job's token, filesystem, network, and
-  supplied secrets: review and pin to a verified full SHA; keep the reviewed
-  tag in a comment. Node 20 left hosted runners 2026-09-23 — a failing old
-  action needs a `runs.using: node24` release.
+  supplied secrets: review and pin to a verified full commit SHA (keep the
+  reviewed tag in a comment) and/or enforce a Workflow Dependency Lockfile
+  (`gh actions-lock` → `.github/workflows/actions.lock`, which also pins
+  transitive actions). Prefer `$/path` self-repository syntax (runner `>= 2.336.0`)
+  for local actions/reusable workflows. Node 20 left hosted runners 2026-09-23 —
+  a failing old action needs a `runs.using: node24` release.
 - `id-token: write`, publishing, releases, attestations, and repository
   writes stay out of build/test jobs; top-level `permissions: {}` and
   job-level grants.

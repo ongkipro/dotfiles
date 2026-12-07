@@ -18,7 +18,7 @@ Always pass `--json` so a TTY does not launch the interactive Ink TUI. Successfu
 
 - `NEEDS_LOOP_AUTH` (`nextAction: "AUTH_LOOP"`): no Loop credential and no stored OAuth session (`data.details.reason`, `data.details.missing`). Run `stitch login` or set `STITCH_API_KEY`.
 - `LOOP_UNREACHABLE` (`nextAction: "RETRY_CONNECTION"`): workspaces probe failed for a non-auth reason (`data.details.reason`). Check connectivity and retry; re-authenticating will not help.
-- `NEEDS_STITCH_AUTH` (`nextAction: "AUTH_STITCH"`): Canvas credential missing or rejected on post-priority checks; cleared automatically by unified Google OAuth via `stitch login` or `STITCH_API_KEY`.
+- `NEEDS_STITCH_AUTH` (`nextAction: "AUTH_STITCH"`): Canvas credential missing or rejected on post-loop checks; cleared automatically by unified Google OAuth via `stitch login` or `STITCH_API_KEY`.
 - `STITCH_UNREACHABLE` (`nextAction: "RETRY_CONNECTION"`): Stitch Design API could not be reached (`data.details.reason`). Check connectivity and retry.
 - `NOT_IN_GIT_REPO` (`nextAction: "INIT_GIT"`): no `.git` directory or no `remote.origin.url`. Run `git init` and `git remote add origin <url>`.
 - `AWAITING_GITHUB_APP_INSTALL` (`nextAction: "INSTALL_GITHUB_APP"`): repository is invisible to Loop. Upload the local codebase with `stitch upload code .`, or connect GitHub with `stitch github login` (`data.details.installUrl`).
@@ -26,8 +26,8 @@ Always pass `--json` so a TTY does not launch the interactive Ink TUI. Successfu
 - `AMBIGUOUS_WORKSPACE` (`nextAction: "SELECT_WORKSPACE"`): multiple candidate workspaces match (`data.details.candidates`). Pick one with the user, then run `stitch config set workspace <id>`.
 - `NEEDS_MANIFEST` (`nextAction: "RUN_EXTRACT"`): no `.stitch/manifest.json`, missing `projectId`, or missing local snapshot. Capture a reference screen and run `stitch loop link --project <project-id>`.
 - `NEEDS_DESIGN_MD` (`nextAction: "CREATE_DESIGN_MD"`): `DESIGN.md` is missing in the design or review flow. Follow [../flows/design.md](../flows/design.md) and upload with `stitch upload design DESIGN.md --json`.
-- `NEEDS_PRIORITY` (`nextAction: "CREATE_PRIORITY"`): no active standing-order priority goal in the workspace. Run `stitch create priority --template ui-prototyping --json`.
-- `SYNTHESIZING_PROTOTYPES` (`nextAction: "WAIT_FOR_PROTOTYPES"`): workspace and priority are wired and analysis is running (`data.details.synthesisInProgress`, `data.details.pollIntervalSeconds`), with zero prototypes synthesized yet. Wait and re-poll `stitch status --flow=loop --json`.
+- `NEEDS_PRIORITY` (`nextAction: "CREATE_PRIORITY"`): no active standing-order loop in the workspace. Run `stitch create loop --template ui-prototyping --json`.
+- `SYNTHESIZING_PROTOTYPES` (`nextAction: "WAIT_FOR_PROTOTYPES"`): workspace and loop are wired and analysis is running (`data.details.synthesisInProgress`, `data.details.pollIntervalSeconds`), with zero prototypes synthesized yet. Wait and re-poll `stitch status --flow=loop --json`.
 - `READY` (`nextAction: "SELECT_PROTOTYPE"`): prototypes are available in `data.prototypes`. Present them to the user.
 
 ## Credentials and Workspace Resolution

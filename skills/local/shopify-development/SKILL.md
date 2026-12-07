@@ -99,7 +99,7 @@ Use `shopify store auth` + `shopify store execute` (single queries/mutations) or
 | Task / Operational Playbook | Reference File |
 | --- | --- |
 | Shopify CLI 5.x (`store info/list/auth/execute/bulk`, `doc search/fetch`), surface disambiguation, and HTTP 402 / paused / password-lock triage | [`references/cli-5-operations.md`](references/cli-5-operations.md) |
-| Admin GraphQL (`2026-04`/`2026-10`) queries & mutations: `publications`, `productSet`, collections, `pages`, `blogs`, `shopPolicies`, `menus`, `urlRedirects`, and Metaobject `PUBLIC_READ` / `ACTIVE` rules | [`references/admin-graphql-catalog-cms-sync.md`](references/admin-graphql-catalog-cms-sync.md) |
+| Admin GraphQL (`2026-10` stable; `2027-01` RC) queries & mutations: `publications`, `productSet`, collections, `pages`, `blogs`, `shopPolicies`, `menus`, `urlRedirects`, and Metaobject `PUBLIC_READ` / `ACTIVE` rules | [`references/admin-graphql-catalog-cms-sync.md`](references/admin-graphql-catalog-cms-sync.md) |
 | Online Store 2.0 / Horizon / Dawn / `hydrogen-redirect-theme` CLI lifecycle, merchant JSON protection, `theme check`, and GitHub CI | [`references/liquid-theme-workflow.md`](references/liquid-theme-workflow.md) |
 
 ---

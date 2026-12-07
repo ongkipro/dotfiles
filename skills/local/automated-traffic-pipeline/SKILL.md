@@ -61,10 +61,10 @@ An architecture for building self-sustaining, scalable, and automated traffic sy
 4. **Visual & Social Auto-Syndication**: Auto-generate a 2:3 vertical Pin graphic (1000 × 1500 px) for every new high-value page and publish to Pinterest boards.
 5. **Durable Attribution Context**: Store `gclid`, `gbraid`, `wbraid`, `_fbp`, `_fbc`, and `utm_source` across the entire funnel so automated traffic converts into verifiable revenue.
 
-## Sources (accessed 2026-10-02)
+## Sources (accessed 2026-10-02; Google AI guide URL updated 2026-12-07)
 
 - Google spam policies (scaled content abuse, doorway abuse): https://developers.google.com/search/docs/essentials/spam-policies
 - IndexNow participants: https://www.indexnow.org/searchengines.json; protocol limits and response codes: https://www.indexnow.org/documentation
-- Google AI features (no AI text files or special schema needed): https://developers.google.com/search/docs/appearance/ai-features
+- Google AI optimization guide (replaced retired `ai-features` on 2026-12-02; no AI text files or special schema needed): https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
 - Google crawl budget guide scope (1M+ pages weekly change, or 10k+ pages daily change): https://developers.google.com/crawling/docs/crawl-budget
 - Syndication vs `rel=canonical`: https://developers.google.com/search/docs/crawling-indexing/canonicalization-troubleshooting

@@ -1,12 +1,12 @@
 # Hydrogen Dynamic Storefront Pages, Online Store 2.0 Section CMS, and Commerce Architecture
 
-Use this reference when building or refactoring dynamic pages in Hydrogen (`@shopify/hydrogen@2026.10.3` or Classic Hydrogen `<= 2026.4.x`): home, collection/PLP, product/PDP, search, cart, customer account, and **Online Store 2.0 (Theme 2.0) parity via Metaobject Dynamic Content Sections**.
+Use this reference when building or refactoring dynamic pages in Hydrogen (`@shopify/hydrogen@2026.10.4` or Classic Hydrogen `<= 2026.4.x`): home, collection/PLP, product/PDP, search, cart, customer account, and **Online Store 2.0 (Theme 2.0) parity via Metaobject Dynamic Content Sections**.
 
 ---
 
 ## 1. Online Store 2.0 (Theme 2.0) Parity in Hydrogen: Metaobjects as Dynamic Section CMS
 
-Liquid Online Store 2.0 themes use `templates/*.json` + `sections/*.liquid` + `blocks/*.liquid`. Hydrogen does **not** execute `.liquid` files or read theme `settings_data.json`. Instead, Shopify's official **Dynamic Content with Metaobjects** architecture (`https://shopify.dev/docs/storefronts/headless/hydrogen/cookbook/metaobjects`) gives merchants the same Admin-editable Section & Block authoring experience natively in Shopify Admin (`Content -> Metaobjects`) without an external headless CMS:
+Liquid Online Store 2.0 themes use `templates/*.json` + `sections/*.liquid` + `blocks/*.liquid`. Hydrogen does **not** execute `.liquid` files or read theme `settings_data.json`. Instead, Shopify's official **Dynamic Content with Metaobjects** architecture (`https://shopify.dev/docs/storefronts/headless/legacy/hydrogen/cookbook/metaobjects`) gives merchants the same Admin-editable Section & Block authoring experience natively in Shopify Admin (`Content -> Metaobjects`) without an external headless CMS:
 
 ### Hierarchical Metaobject Schema (`Route -> Sections -> Blocks/References`)
 
@@ -79,7 +79,7 @@ Map `section.type` 1:1 to modular React components with a safe `default: return 
 ### Parsing Metaobject Fields & Rich Text AST (`2026.10` vs Classic)
 
 - **Hydrogen `2026.10+`**:
-  - Core `@shopify/hydrogen@2026.10.3` (checked against its published types) does **not** export `<RichText>`, `parseMetafield`, `<Image>`, or `<Money>`.
+  - Core `@shopify/hydrogen@2026.10.4` (checked against its published types) does **not** export `<RichText>`, `parseMetafield`, `<Image>`, or `<Money>`.
   - Read scalar strings directly from `field.value`, list/JSON fields via `JSON.parse(field.value)`, prices via `formatMoney(money, { locale })`, and images via `URL.searchParams` (`width`, `height`, `crop`) on `MediaImage.image.url`.
   - Render `rich_text_field` values by parsing `JSON.parse(field.value)` (Shopify's Rich Text AST: `root`, `heading`, `paragraph`, `list`, `list-item`, `link`, `text` with `bold`/`italic`) into semantic HTML elements (`<h2>`–`<h6>`, `<p>`, `<ul>`/`<ol>`, `<a>`).
 - **Classic Hydrogen (`<= 2026.4.x`)**:
@@ -102,7 +102,7 @@ Map `section.type` 1:1 to modular React components with a safe `default: return 
 ### Collection / PLP (`collections.$handle.tsx`) & Search (`search.tsx`)
 
 - **URL state owns filters, sort, and pagination**:
-  - In **Hydrogen `2026.10+`**, parse the request URL with `parseCollectionParams(request.url)` (`filter.v.price.gte`, `filter.v.price.lte`, `filter.v.availability`, `filter.p.m.*`, `sort_by`, `cursor`, `direction`) and pass `filters`, `sortKey`, `reverse`, and pagination variables into `storefrontClient.graphql()`. Wrap the route in `<CollectionProvider data={collectionData} defaultPriceStep={1}>` and bind filter/sort controls with `useCollectionForm()`.
+  - In **Hydrogen `2026.10+`**, parse the request URL with `parseCollectionParams(request.url)` (`filter.v.price.gte`, `filter.v.price.lte`, `filter.v.availability`, `filter.p.category`, `filter.p.m.*`, `sort_by`, `cursor`, `direction`; keep price inputs `type="number"` because `2026.10.4+` rejects locale-formatted decimals like `12,50`) and pass `filters`, `sortKey`, `reverse`, and pagination variables into `storefrontClient.graphql()`. Wrap the route in `<CollectionProvider data={collectionData} defaultPriceStep={1}>` and bind filter/sort controls with `useCollectionForm()`.
   - In **Classic Hydrogen (`<= 2026.4.x`)**, use `getPaginationVariables(request, { pageBy })` and `<Pagination connection={collection.products}>`.
 - **Zero-results & filter recovery**: When active filters yield 0 products, keep the filter bar mounted and render one-click removal chips (`getFilterRemovalUrl(location.search, filter.id)` in `2026.10`) plus a `Clear all` link so shoppers are never trapped.
 
@@ -121,13 +121,13 @@ Map `section.type` 1:1 to modular React components with a safe `default: return 
 ### Cart Drawer & `/cart` Page
 
 - **Single source of truth**:
-  - In **Hydrogen `2026.10+`**, hydrate `<CartProvider initialData={initialCart}>` from `await cartHandlers.get({ storefrontClient, request, sessionManager, requestContext })` in the root loader and read `useCart((s) => s.data)` everywhere. Never mix a deferred root `cart` promise with `useCart`.
+  - In **Hydrogen `2026.10.4+`**, **do NOT call `cartHandlers.get(...)` in the root loader** (it unconditionally marks responses personalized and breaks full-page caching site-wide). Read `await cartHandlers.get({ storefrontClient, request, sessionManager, requestContext })` **only** in the `/cart` route loader to seed `<CartProvider>` on `/cart`; on all other routes let `<CartProvider>` fetch `/api/cart` in the browser (early cart mutations queue and apply automatically), and read `useCart((s) => s.data)` everywhere. Never mix a deferred root `cart` promise with `useCart`.
   - Keep a dedicated `/cart` route alongside the `<dialog closedby="any">` cart drawer so no-JS form submissions, shared cart links, and pre-hydration `<a href="/cart">` header clicks always work.
   - Render `checkoutUrl` via a plain `<a href={cart.checkoutUrl}>` (never client router `<Link>`) so the browser navigates cleanly to Shopify-hosted Checkout.
 
 ### Customer Account Pages (`account.*.tsx`)
 
 - **Protected server loaders**:
-  - In **Hydrogen `2026.10+`**, `/account/login`, `/account/authorize`, `/account/refresh`, and `/account/logout` are handled automatically by `createCustomerAccountServerHandlers` inside `handleShopifyRoutes`. App routes only own `/account` (profile/dashboard), `/account/orders`, `/account/orders/:id`, and `/account/addresses`.
+  - In **Hydrogen `2026.10+`**, `/account/login`, `/account/authorize`, `/account/refresh`, `/account/logout`, and `/account/widget-data` (`GET`, `CUSTOMER_ACCOUNT_WIDGET_DATA_PATH` in `2026.10.4+`) are handled automatically by `createCustomerAccountServerHandlers` inside `handleShopifyRoutes`. App routes only own `/account` (profile/dashboard), `/account/orders`, `/account/orders/:id`, and `/account/addresses`.
   - Use `countryCode` (`CountryCode` two-letter uppercase) on `CustomerAddressInput` and `Order.shippingLine { title }` on orders (`territoryCode` and `Order.shippingTitle` are deprecated/removed in `2026-10`).
-  - Optionally enable `<ShopifyScripts account />` when embedding Shopify's `<shopify-account>` web component (`https://cdn.shopify.com/storefront/web-components/account.js`) in headers.
+  - Optionally render `<ShopifyAccount>` (`@shopify/hydrogen/react` or `/vue`, `2026.10.4+`) paired with `<ShopifyScripts account />` when embedding Shopify's hosted `<shopify-account>` web component (`https://cdn.shopify.com/storefront/web-components/account.js`) in headers, and pass `marketingConsent` via `prepareLoginUrl` or `/account/login?marketing_consent=...` when needed.

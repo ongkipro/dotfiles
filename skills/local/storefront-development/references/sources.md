@@ -1,6 +1,6 @@
 # Sources and Freshness
 
-Verified `2026-10-14` against `shopify.dev`; the Hydrogen and toolkit facts were rechecked `2026-11-22` against `@shopify/hydrogen@2026.10.3` and `Shopify/Shopify-AI-Toolkit` (plugin `v2.4.0`). Retrieve current official documentation before coding against any platform API, plan entitlement, extension target, field, limit, version, or migration date.
+Verified `2026-12-07` against `shopify.dev`, `@shopify/hydrogen@2026.10.4`, `@shopify/cli@5.2.1` (Theme Check `4.1.0`), and `Shopify/Shopify-AI-Toolkit` (plugin `v2.6.0`). Retrieve current official documentation before coding against any platform API, plan entitlement, extension target, field, limit, version, or migration date.
 
 ## Shopify implementation sources
 
@@ -31,7 +31,7 @@ Verified `2026-10-14` against `shopify.dev`; the Hydrogen and toolkit facts were
 - Hydrogen `2026-10` Toolkit (when storefront is Hydrogen):
   https://shopify.dev/docs/storefronts/hydrogen
 - Dynamic Content with Metaobjects in Hydrogen (Theme 2.0 Section CMS parity):
-  https://shopify.dev/docs/storefronts/headless/hydrogen/cookbook/metaobjects
+  https://shopify.dev/docs/storefronts/headless/legacy/hydrogen/cookbook/metaobjects
 - Checkout technologies and availability:
   https://shopify.dev/docs/apps/build/checkout/technologies
 - Checkout UI extensions (`2026-04+` Preact + `<s-*>` Polaris web components):

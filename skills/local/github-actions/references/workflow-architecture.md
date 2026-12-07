@@ -21,7 +21,7 @@ A reusable workflow is called at job level. Define `workflow_call` inputs/secret
 - Secret inputs are explicit and minimal. Blanket inheritance is exceptional because it hides the callable contract and enlarges exposure.
 - Outputs are stable values a caller needs for orchestration. Large files belong in artifacts, not string outputs.
 - Permissions are documented at the caller/callee boundary. A called workflow cannot be used as a reason to grant the caller broad workflow-wide authority.
-- Cross-repository calls use a verified full commit SHA. Same-repository calls use the supported local workflow path rather than a branch alias.
+- Cross-repository calls use a verified full commit SHA. Same-repository calls prefer the `$/` self-repository syntax (`uses: $/.github/workflows/ci.yml` or `uses: $/path/to/action`, runner `>= 2.336.0` on self-hosted), which resolves at the exact running commit without requiring `actions/checkout` (replacing workspace-relative `./`), rather than a branch alias.
 - Nested calls are traced. Permissions can only remain the same or become more restrictive through the call chain, and secrets must follow GitHub's explicit passing rules.
 - Every caller is migrated before removing a superseded workflow/action/script.
 
@@ -140,7 +140,7 @@ Do not create a duplicate no-op workflow with the same job/check name; ambiguous
 
 ## Hosted runners and reproducibility
 
-- Select a runner image from the repository's supported OS contract. `*-latest` is a moving image and may migrate; an explicit image label still receives image updates.
+- Select a runner image from the repository's supported OS contract. `*-latest` is a moving image and may migrate; an explicit image label still receives image updates. Note `ubuntu-22.04` / `ubuntu-22.04-arm` was deprecated 2026-09-17 (brownouts Mar–Apr 2027, retirement 2027-04-17); `ubuntu-26.04` / `ubuntu-26.04-arm64` manifests and `macos-26` / `macos-26-intel` are live.
 - Pin/setup application runtime and package-manager versions through the repository's existing mechanism and lock dependencies.
 - Inspect current runner image software manifests before assuming a preinstalled tool/version.
 - Treat runner disk, CPU, architecture, network, and virtualization limits as volatile plan/platform facts.
@@ -190,10 +190,10 @@ Moved from SKILL.md 2026-10-30; open the step the change touches.
 - A composite action owns repeated steps that must run inside the caller's existing job and filesystem.
 - Prefer a repository script when the logic must also run locally. Keep Actions YAML as orchestration, not an embedded application.
 - Make reusable workflow inputs, outputs, and secrets explicit. Avoid blanket secret inheritance unless the repository boundary and least-privilege review justify it.
-- Pin cross-repository reusable workflows to a verified full commit SHA. Same-repository reusable workflows should use the local workflow path supported by GitHub.
+- Pin cross-repository reusable workflows to a verified full commit SHA. Same-repository actions and reusable workflows prefer `$/` self-repository syntax (`uses: $/path/to/action`, `uses: $/.github/workflows/ci.yml`; runner `>= 2.336.0` on self-hosted) so GitHub resolves them at the exact running commit without `actions/checkout`.
 - Migrate every caller and delete superseded copies in one cutover; do not leave aliases or parallel templates.
 
-See `workflow-architecture.md` for reuse, concurrency, and data-flow rules.
+See "Choose the reuse primitive", "Concurrency design", and "Cache contract" / "Artifact contract" above for detailed checklists.
 
 ## 5. Bound concurrency and cancellation
 
@@ -208,15 +208,15 @@ See `workflow-architecture.md` for reuse, concurrency, and data-flow rules.
 - Never put secrets in caches or artifacts. Never let a privileged workflow restore a cache an untrusted workflow can influence.
 - Use artifacts for explicit handoff between jobs/runs. Set deliberate names and retention, validate expected contents, and treat artifacts from untrusted runs as untrusted input. `actions/download-artifact` v8+ fails on a digest mismatch by default; do not relax `digest-mismatch` to make a run pass.
 - Publish or deploy the exact verified artifact/digest rather than rebuilding different bytes after approval.
-- When provenance is required, use GitHub artifact attestations with job-scoped permissions and verify the attestation in the consumer/release process. Attestation does not make malicious source or a compromised build trustworthy.
+- When provenance is required, use GitHub artifact attestations via `actions/attest` (replacing `actions/attest-build-provenance` for new workflows) with job-scoped permissions and verify the attestation in the consumer/release process. Attestation does not make malicious source or a compromised build trustworthy.
 
 ## 7. Pin and review action dependencies
 
-- Pin every external action and cross-repository reusable workflow to a verified full-length commit SHA. A tag or branch is human-readable but mutable; keep the reviewed release tag/version in a comment.
+- Pin every external action and cross-repository reusable workflow to a verified full-length commit SHA (40-char SHA-1, or 64-char SHA-256 where Git SHA-256 is used). A tag or branch is human-readable but mutable; keep the reviewed release tag/version in a comment. Pair with a **Workflow Dependency Lockfile** (GA: `gh actions-lock` → `.github/workflows/actions.lock`) to pin both direct and transitive action dependencies.
 - Verify repository ownership, source, release notes, maintenance state, and the tag-to-SHA mapping from upstream. Review dependency updates; use Dependabot/Renovate only as an update proposal mechanism, never automatic trust.
 - Recheck current official action documentation and repository releases before changing versions or inputs. Do not invent action inputs from memory.
 - Local actions are still code from the checked-out ref. Their safety matches that ref's trust level.
-- Where the plan allows, enforce this centrally: the repository/organization allowed-actions policy can require full-SHA pinning and block specific actions or versions with a `!` entry. Inspect the setting before claiming enforcement.
+- Where the plan allows, enforce this centrally: the repository/organization policy can enforce **Require lockfile**, require full-SHA pinning, and block specific actions or versions with a `!` entry. Inspect the setting before claiming enforcement.
 - JavaScript actions now run on Node 24; GitHub removed Node 20 from hosted runners on 2026-09-23 with no opt-out. When a run fails on an old action, bump to a release whose `action.yml` declares `runs.using: node24` (verify upstream), and keep self-hosted runners at the minimum version that release states.
 
-Current majors observed 2026-10-02 (re-verify before pinning; see the ledger): `checkout` v7, `setup-node` v7, `cache` v6, `upload-artifact` v7, `download-artifact` v8. Major bumps changed behavior (fork-checkout refusal, digest enforcement, `setup-node` auto-caching limited to npm since v6), so read release notes across every skipped major.
+Current releases observed 2026-12-07 (re-verify before pinning; see the ledger): `checkout` `v7.0.1` (`allow-unsafe-pr-checkout` refusal backported to `v5.1.0`/`v6.1.0`), `setup-node` `v7.2.0`, `setup-python` `v7.1.0`, `cache` `v6.1.0`, `upload-artifact` `v7.0.2`, `download-artifact` `v8.0.2`, `attest` `v4.2.2`. Major bumps changed behavior (fork-checkout refusal, digest enforcement, `setup-node` auto-caching limited to npm since v6), so read release notes across every skipped major.

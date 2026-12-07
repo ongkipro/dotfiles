@@ -58,6 +58,8 @@ Before an agent proposes a commit, run the scanners the machine already has (do 
 - Secrets in staged changes: `gitleaks git --pre-commit --redact --staged --verbose` (the upstream pre-commit hook entry; `--redact` keeps values out of output).
 - Known-vulnerable dependencies: `osv-scanner scan source -r .`
 - Static patterns: Semgrep only when already installed, and always with `--metrics=off`.
+- Analyzer hygiene & exclusions: static analysis is not a sandbox — inspect analyzer configs, plugins, or hooks before running scanners on untrusted repositories; also inspect scanner exclusion lists, skipped languages, and parse errors, because excluded paths or partial runs are unmeasured risk (`not run` / `limited`), never `clean`.
+- Diff-review regression check: when reviewing a PR or remediation diff, audit **removed** validation/authorization guards and changed call paths with the same rigor as added code.
 
 A scanner pass is supporting evidence, not proof; a scanner that did not run is "not run", never "clean".
 
@@ -71,6 +73,8 @@ Use evidence-based labels:
 - **Informational:** useful observation without a security defect. Do not present as a vulnerability.
 
 Severity follows realistic preconditions, required privilege/user interaction, exposure, affected asset/tenant, blast radius, detectability, and confidentiality/integrity/availability/financial impact. Scanner severity is input, not the conclusion.
+
+**Optional CVSS v4.0 scoring:** keep the evidence-based labels above as the default; emit CVSS only when a standardized score is requested, and never CVSS-score non-exploitable hygiene, hardening, or code-quality issues. When scoring, use **CVSS v4.0** (explicitly flag any CVSS v3.1 terminology such as `Scope` or `UI:R` before translating), emit the canonical vector (`CVSS:4.0/AV:.../AC:.../AT:.../PR:.../UI:.../VC:.../VI:.../VA:.../SC:.../SI:.../SA:...`) alongside a prefilled FIRST.org calculator link (`https://www.first.org/cvss/calculator/4.0#<vector>`), and **never hand-calculate the numeric score** (CVSS v4.0 uses a lookup table; manual LLM estimates are guesses). Distinguish `AC` (evading security mechanisms such as ASLR or secrets) from `AT` (deployment/race prerequisites, new in v4.0); do not double-count components serving the vulnerable system (such as the application's own database) as `SC/SI/SA`; mark uncertain impact metrics `[ASSUMED]` and clarify uncertain exploitability metrics (`AV/AC/AT/PR/UI`) instead of silently guessing worst-case.
 
 ## Remediation completion gate
 

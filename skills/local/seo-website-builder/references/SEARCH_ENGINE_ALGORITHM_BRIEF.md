@@ -1,6 +1,6 @@
 # Search Engine Algorithm Brief
 
-Last reviewed: 2026-06-30 (CWV, FAQ rich-result, and AI-features facts re-checked 2026-10-02)
+Last reviewed: 2026-12-07 (Search Console AI Clicks/CTR, Nov–Dec 2026 core updates, and doc consolidations re-checked)
 Scope: Google, Bing, Yandex, Pinterest, plus cross-engine discovery surfaces.
 
 This document is a practical, evidence-first brief. It does **not** claim secret algorithm knowledge. It converts official guidance and trusted public signals into operational SEO rules.
@@ -88,11 +88,14 @@ Operational rules:
 - Include concise definitions, comparison tables, FAQs, and evidence where useful (visible FAQ content helps readers; Google no longer shows FAQ rich results).
 - Keep important content in HTML text.
 - Use image/video support for visual topics.
-- Overall reporting still includes generative-AI data, and Google now documents
-  dedicated Search/Discover generative-AI visibility views. Use documented
-  impressions and available dimensions; do not invent AI-only click, CTR,
-  conversion, or API breakdowns. An absent report is not proof of zero traffic.
-  See the current [source index](SEARCH_ENGINE_SOURCE_INDEX.md).
+- Overall reporting still includes generative-AI data, and as of **2026-12-01**
+  Search Console's dedicated Search/Discover generative-AI performance reports
+  expose **Clicks, Impressions, and Average CTR** globally (plus AI Query
+  Groups in Insights). UK Search/Discover AI clicks also carry `googsrc=ai-uk`
+  (UK-only, aggregates AIO + AI Mode + Discover AI, can bleed on shared URLs).
+  Use only metrics available for that property; do not invent AI-only
+  conversions or unsupported API breakdowns. An absent report is not proof of
+  zero traffic. See the current [source index](SEARCH_ENGINE_SOURCE_INDEX.md).
 
 ### Google spam/current risk notes
 

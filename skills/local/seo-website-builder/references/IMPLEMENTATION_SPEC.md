@@ -138,7 +138,7 @@ Google; see `INDEXNOW_PLAYBOOK.md`. `scripts/sitemap.mjs` builds and validates.
   scroll or click; infinite scroll needs paginated URLs. [javascript-seo-basics,
   lazy-loading]
 
-## 5. Framework traps found by building (Astro 7.4.4, Next.js 16.4.3)
+## 5. Framework traps found by building (Astro 7.4.4 / Next.js 16.4.3; re-checked 2026-12-07 against Astro 7.4.14, Next.js 16.5.1)
 
 | Stack | Trap | Rule |
 | --- | --- | --- |

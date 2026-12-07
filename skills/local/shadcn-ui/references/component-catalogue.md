@@ -24,7 +24,7 @@ list in `view` shifts with it too.
 
 Prefer the project's own binary when `shadcn` is in its `package.json`, so the
 version matches the repo; otherwise a global install (`command -v shadcn` —
-present on the Linux box at 4.16.2, verify per device).
+verify installed version per device).
 
 **Package manager:** detect it from the lockfile. Our projects are mixed — most
 are npm, some pnpm. Never hardcode `pnpm dlx` into a project that uses npm.
@@ -54,10 +54,10 @@ Below: only the things the docs won't warn you about.
   `style` before concluding either way.
 - **`date-picker` is not a registry item.** `add date-picker` hard-errors. It is
   a composition of Popover + Calendar; build it, don't install it.
-- **`toast` is Base UI only.** On a Radix-based project `add toast` refuses and
-  tells you to use `sonner`. So "toast was replaced by sonner" is true for our
-  Radix projects, but is not a universal statement any more — check the project's
-  `style` in `components.json` first.
+- **`toast` is Base UI / `ui-sdk` only.** On a Radix or Aria project `add toast`
+  refuses and tells you to use `sonner`. So "toast was replaced by sonner" is
+  true for Radix/Aria projects, but is not a universal statement any more —
+  check the project's `style` in `components.json` first.
 
 ## Dialog — width override needs a breakpoint prefix
 

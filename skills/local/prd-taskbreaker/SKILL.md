@@ -105,8 +105,9 @@ core journey → secondary journeys → quality → release; each phase ends wit
 ## 3. Review, then TASKS.md
 
 Open `references/review-and-tasks.md`: run the contract review gate and the
-consistency checklist across every present file, then write tasks with the
-template there. Good-task rules:
+consistency checklist across every present file, validate a standalone repo with
+`python3 ~/dotfiles/skills/local/development-spec-suite/scripts/check-traceability.py --standalone <repo>`,
+then write tasks with the template there. Good-task rules:
 
 1. **Traceable** — one accepted primary `REQ-NNN`; cross-cutting IDs as constraints.
 2. **Runnable DoD** — `Done when` names a procedure and the acceptance condition; never a claim it passed.

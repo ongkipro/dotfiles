@@ -2,7 +2,7 @@
 
 Purpose: define the minimum complete SEO package for an indexable page. Use this when auditing a page like a homepage, service page, product page, local business page, article, or landing page.
 
-Last updated: 2026-10-26 (scope, owner-convention, and evidence corrections).
+Last updated: 2026-12-07 (aligned separator, meta no-CTA, and robots defaults with SKILL.md & IMPLEMENTATION_SPEC.md).
 
 Use the full formula for a page audit or launch. A bounded repair checks its
 affected behavior and preserves accepted unrelated content. Report served HTML,
@@ -66,7 +66,7 @@ Minimum head fields for an indexable page:
 <title>{{TITLE}}</title>
 <meta name="description" content="{{DESCRIPTION}}">
 <link rel="canonical" href="{{ABSOLUTE_CANONICAL_URL}}">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="robots" content="max-image-preview:large">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta charset="UTF-8">
 ```
@@ -103,7 +103,7 @@ Ribath Al-Hadi - Girls Quran Memorisation Boarding School in Malang
 ```
 
 ```txt
-Emergency Plumbing in Newcastle | ABC Plumbing
+Emergency Plumbing in Newcastle - ABC Plumbing
 ```
 
 ```txt
@@ -123,7 +123,7 @@ Rules:
 A strong meta description usually contains:
 
 ```txt
-Entity + offer/service + audience/location + trust/unique value + soft CTA
+Entity + offer/service + audience/location + trust/unique value (ends with a full stop; no CTA)
 ```
 
 Example:
@@ -185,7 +185,7 @@ Indexable page:
 
 ```html
 <link rel="canonical" href="https://example.com/page/">
-<meta name="robots" content="index, follow, max-image-preview:large">
+<meta name="robots" content="max-image-preview:large">
 ```
 
 Noindex page:
@@ -378,7 +378,7 @@ Canonical:
 https://rtqalhadi.com/
 
 Robots:
-index, follow, max-image-preview:large
+max-image-preview:large
 
 OG image:
 https://rtqalhadi.com/papan-nama-alhadi.webp

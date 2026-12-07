@@ -4,7 +4,7 @@ Rank workspace solutions by ease of execution to recommend the lowest-risk, best
 
 ## Workflow and Scoring Rubric
 
-1. **Fetch the workspace overview**: run `stitch find solutions --json`, `stitch find insights --json`, and `stitch find priorities --json`. Extract each solution (`title`, `spec.summary`, `insights`), its linked insights (`state`, `priority`, `severity`, `priorities`), and workspace priorities (`objective`, `description`). Keep only solutions linked to active insights (`state="ACTIVE"`), skipping `RESOLVED` or `DISMISSED` insights.
+1. **Fetch the workspace overview**: run `stitch find solutions --json`, `stitch find insights --json`, and `stitch find loops --json`. Extract each solution (`title`, `spec.summary`, `insights`), its linked insights (`state`, `priority`, `severity`, `priorities`), and workspace loops (`objective`, `description`). Keep only solutions linked to active insights (`state="ACTIVE"`), skipping `RESOLVED` or `DISMISSED` insights.
 2. **Score each solution (`Fruit Score`, 1–10, higher = easier)**:
    - **Scope (40% weight)** from `spec.summary` footprint:
      - `8-10`: single file, single handler, config change, or additive-only (no existing code modified).

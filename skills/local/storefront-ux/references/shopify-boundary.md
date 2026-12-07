@@ -6,7 +6,7 @@ deadlines. Journey behavior, states, and recovery are in
 `journeys-and-states.md` and apply to Shopify unchanged — don't restate them
 here.
 
-> **Freshness:** limits and dates below verified 2026-08-17. Shopify moves
+> **Freshness:** limits and dates below verified 2026-12-07. Shopify moves
 > these. Re-check the linked primary docs and `shopify.dev/changelog` before
 > acting on a date, plan entitlement, target, or limit.
 
@@ -59,9 +59,14 @@ change can add, remove, move, unmount, or remount extensions during checkout.
 - **Plus:** `checkout.liquid` (a Plus-only layout), additional scripts, and
   script tags on Thank You / Order Status all **sunset 2025-08-28**.
 - **Non-Plus:** additional scripts and script tags on Thank You / Order Status
-  **sunset 2026-08-26**. If a non-Plus store still relies on one of those for
-  tracking, that tracking stops on that date — a pixel/attribution outage, not
-  a cosmetic one. Migrate to a Thank You / Order Status extension or Web Pixels.
+  **sunset 2026-08-26** (deadline has passed; additional scripts were view-only
+  from 2025-08-28). Treat any non-Plus tracking that still relied on them as
+  lost until rebuilt as a Thank You / Order Status extension or Web Pixels.
+- **Storefront-wide Script Tags hard sunset:** creation/update (`scriptTagCreate`,
+  `scriptTagUpdate`, REST `POST`/`PUT`) has been blocked across all API versions
+  since **2026-10-01**, and Shopify stops injecting Script Tags into storefronts
+  on **2027-03-01**. Use Theme App Embed Blocks for storefront UI and Web Pixels
+  for tracking.
 - **Shopify Scripts are dead:** editing ended 2026-04-15, execution ended
   2026-06-30, published scripts deactivated. The replacement is Functions;
   custom apps using Function APIs remain Plus-only.

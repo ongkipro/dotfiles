@@ -8,6 +8,7 @@ named by `base` in `shadcn info --json`:
 | `base` | `@base-ui/react` | `base-nova`, other `base-*` |
 | `radix` | `radix-ui` (unified) or legacy `@radix-ui/react-*` | `radix-nova`, `new-york` |
 | `aria` | `react-aria-components` | `aria-*` |
+| `ui-sdk` | `@ui-sdk/react` (beta) | `ui-sdk-*` |
 
 Two libraries in one admin bundle ship two focus, portal, positioning and
 dismissal implementations, two prop conventions (`asChild` vs `render`), and
@@ -16,8 +17,8 @@ last, and the split widens. It happens quietly: one component added from a
 blog, a hand-installed `@radix-ui/react-slot`, or an item viewed under the
 wrong style.
 
-Checked against shadcn CLI 4.23.0, the CLI docs, and `@base-ui/react` 1.9.0
-type definitions on 2026-11-12.
+Checked against shadcn CLI 4.24.1, the CLI docs, and `@base-ui/react` 1.9.0
+type definitions on 2026-12-07.
 
 ## 1. Detect
 
@@ -26,6 +27,7 @@ npx shadcn@latest info --json          # base, style, installed components
 rg -l --glob '*.{ts,tsx}' "from ['\"](radix-ui|@radix-ui/)" <ui-dir> <components-dir>
 rg -l --glob '*.{ts,tsx}' "from ['\"]@base-ui/react" <ui-dir> <components-dir>
 rg -l --glob '*.{ts,tsx}' "from ['\"]react-aria-components" <ui-dir> <components-dir>
+rg -l --glob '*.{ts,tsx}' "from ['\"]@ui-sdk/react" <ui-dir> <components-dir>
 ```
 
 Search both the `ui` alias directory and the feature components: feature code
@@ -36,10 +38,17 @@ primitive package is dead weight to remove.
 ## 2. New project
 
 - Choose `base` once, at `init --base`. Default to `base` (Base UI): it is
-  the shadcn default, every new component ships for it, and `toast` is
-  Base UI only. Pick `radix` only when the project must share code with an
-  existing Radix codebase; pick `aria` only for React Aria's accessibility
-  model on purpose.
+  the shadcn default, every new component ships for it, and `toast` ships for
+  Base UI and `ui-sdk` (beta). Pick `radix` only when the project must share
+  code with an existing Radix codebase; pick `aria` only for React Aria's
+  accessibility model on purpose.
+- **`ui-sdk` (beta, `@ui-sdk/react`):** global CSS must start with
+  `@layer ui-sdk;` above `@import "tailwindcss"` so runtime styles keep lowest
+  priority; uses `render` without `nativeButton`; omits `TooltipProvider`,
+  `DirectionProvider`, and `*Portal` parts (popups render in place); uses
+  `toast` (not `sonner`); empty-string boolean state attributes require
+  bracket syntax (`data-[selected]:`, not `data-selected:`). Installed docs
+  live at `node_modules/@ui-sdk/react/docs/llms.txt` and `components/<name>.md`.
 - `style` is immutable after init and carries the base, so the choice is a
   re-init, not an edit.
 - Record the choice where the project records decisions (ADR or design
@@ -52,8 +61,8 @@ primitive package is dead weight to remove.
   item, or blog.
 - Third-party registry items: inspect with `add <item> --dry-run` and
   `--view`; reject or rewrite an item whose files import the other library.
-- Do not hand-install `@radix-ui/*`, `radix-ui`, `@base-ui/react`, or
-  `react-aria-components` to make one item work.
+- Do not hand-install `@radix-ui/*`, `radix-ui`, `@base-ui/react`,
+  `react-aria-components`, or `@ui-sdk/react` to make one item work.
 
 ## 4. Mixed project: converge on the declared `base`
 
@@ -119,7 +128,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ALLOWED = /from ["']@base-ui\/react/; // base = "base"
-const FORBIDDEN = /from ["'](radix-ui|@radix-ui\/[^"']+|react-aria-components)["']/;
+const FORBIDDEN = /from ["'](radix-ui|@radix-ui\/[^"']+|react-aria-components|@ui-sdk\/react)["']/;
 
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {
@@ -140,7 +149,7 @@ test("package.json declares no second primitive library", () => {
   const pkg = JSON.parse(readFileSync("package.json", "utf8"));
   const deps = { ...pkg.dependencies, ...pkg.devDependencies };
   const extra = Object.keys(deps).filter((name) =>
-    /^(radix-ui|react-aria-components|@radix-ui\/.+)$/.test(name),
+    /^(radix-ui|react-aria-components|@radix-ui\/.+|@ui-sdk\/react)$/.test(name),
   );
   assert.deepEqual(extra, []);
 });

@@ -5,8 +5,8 @@ Verify a claimed workspace finding by reproducing the deviation between current 
 ## 1. Source workspace context
 
 Check existing workspace state to avoid duplicate work and align with active objectives:
-- Run `stitch find priorities --json` to inspect active workspace objectives.
-- Run `stitch find insights --json` (or read `.stitch/wiki/graph.json`) to locate existing findings. Insights are read-only from the CLI and can go stale—treat them as leads to verify rather than facts, and determine whether the finding is new, tied to an active priority, or already tracked.
+- Run `stitch find loops --json` to inspect active workspace objectives.
+- Run `stitch find insights --json` (or read `.stitch/wiki/graph.json`) to locate existing findings. Insights are read-only from the CLI and can go stale—treat them as leads to verify rather than facts, and determine whether the finding is new, tied to an active loop, or already tracked.
 
 ## 2. Isolate the trigger
 

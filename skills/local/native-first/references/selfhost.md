@@ -41,4 +41,4 @@ Plan of record: dev = Vultr SG (on credit) → prod = Hetzner SG. Migration is c
 
 `docker compose config` (does it even parse?) → `docker compose build` → up, then **check healthchecks are green** and the volumes actually persisted across a redeploy.
 
-**`vultr-cli instance delete`, resize, DNS repoint, and any prod redeploy are production actions** — explicit approval (see `AGENTS.md` → Approval gates).
+**`vultr-cli instance delete`, resize, DNS repoint, and any prod redeploy are production actions** — explicit approval (see `CORE.md` → Approval gates).

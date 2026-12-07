@@ -14,7 +14,7 @@ This is an engineering applicability aid, not legal, tax, privacy, or certificat
 | UK | [ICO international transfers](https://ico.org.uk/for-organisations/uk-gdpr-guidance-and-resources/international-transfers/) | Restricted-transfer test, adequacy, safeguards, exceptions, UK-specific assessment |
 | Singapore | [PDPC obligations](https://www.pdpc.gov.sg/data-protection-obligations) | Purpose, protection, retention, rights, breach, overseas transfer limitation |
 | Canada | [PIPEDA](https://laws-lois.justice.gc.ca/ENG/ACTS/P-8.6/index.html) | Federal/provincial/sector scope, safeguards, access, breach, accountability |
-| Brazil | [ANPD LGPD publication](https://www.gov.br/anpd/pt-br/centrais-de-conteudo/outros-documentos-e-publicacoes-institucionais/lgpd-en-lei-no-13-709-capa.pdf/@@display-file/file) | Territorial scope, bases, rights, incidents, transfers; Portuguese original controls |
+| Brazil | [ANPD official portal](https://www.gov.br/anpd/pt-br) | Territorial scope, bases, rights, incidents, transfers; Portuguese original controls |
 | Australia | [OAIC Privacy Act](https://www.oaic.gov.au/privacy/privacy-legislation/the-privacy-act) | APP scope, cross-border disclosure, breach, health/credit/state overlays |
 | Japan | [Japan PPC](https://www.ppc.go.jp/en/) | APPI scope, sensitive data, third-party provision, transfers, current reform status |
 

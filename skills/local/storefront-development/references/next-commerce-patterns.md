@@ -1,6 +1,6 @@
 # Next.js Commerce Patterns
 
-This document outlines advanced, production-ready implementation patterns for Next.js App Router storefronts, extracted from reference commerce architectures. It focuses on optimistic state, headless URL-driven UI, and type-safe data fetching.
+This document outlines advanced, production-ready implementation patterns for Next.js App Router storefronts, extracted from reference commerce architectures. It focuses on optimistic state, headless URL-driven UI, and type-safe data fetching. For Next.js + Shopify builds, also check `vercel/shop` and `@shopify/hydrogen` `2026.10` (`hydrogen-development`) alongside Server Action patterns.
 
 ## 1. Server Actions + Optimistic Cart State Machine
 
@@ -24,7 +24,7 @@ Variant selection avoids complex React state (`useState`) and relies entirely on
 - **Combination Mapping:** All available product variants and their selected options are mapped into a `combinations` array. This provides a fast local lookup for availability.
 - **State Preservation:** When updating an option, the component merges the new selection with the *existing* `searchParams`. This ensures that other URL state (like `utm` tags or referral codes) is not destroyed.
 - **Headless Routing:** Updates use `router.replace('?${params.toString()}', { scroll: false })`. This updates the URL and triggers a server component re-render to fetch the new variant's data without jumping the scroll position.
-- **Validation:** Options are visually disabled if their combination does not exist in the `combinations` map or if `availableForSale` is false, preventing invalid mutation attempts.
+- **Validation:** Distinguish sold-out variants from non-existent combinations: only disable options whose combination does not exist in the `combinations` map (`exists: false`). Keep sold-out combinations (`exists: true, availableForSale: false`) selectable/inspectable with `"Sold out"` styling so shoppers can read details or reach available sibling options, while disabling Add to Cart.
 
 ## 3. Headless Search & Filter URL State Preservation
 
@@ -33,7 +33,7 @@ Search filtering follows the same headless, URL-driven philosophy as variant sel
 ### Filter Component Architecture (`search/filter/index.tsx`)
 - **Component Separation:** The UI is split into a desktop list (`FilterItemList`) and a mobile dropdown (`FilterItemDropdown`), both reading from the same `searchParams`.
 - **Query Parameter Management:** The `SortFilterItem` constructs new URLs by appending its specific `sort` parameter while preserving existing `q` (search query) parameters.
-- **Prefetching:** Next.js `<Link>` components are used with conditional prefetching (`prefetch={!active ? false : undefined}`). This optimizes bandwidth by not prefetching the currently active state.
+- **Prefetching:** Next.js `<Link>` components use conditional prefetching (`prefetch={active ? false : undefined}`, or omit `prefetch` per Next.js 16 link defaults). This avoids redundantly prefetching the currently active filter state while still allowing inactive filter links to prefetch.
 - **Dropdown State:** The mobile dropdown uses a simple click-outside hook (`useEffect` with a `ref`) to manage its open state, while its active value is strictly derived from the current URL path or search parameters.
 
 ## 4. Type-safe GraphQL Mapping & SEO OpenGraph

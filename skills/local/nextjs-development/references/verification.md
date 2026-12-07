@@ -38,14 +38,15 @@ If there is no script for a needed framework command, inspect the project-pinned
 On Next.js 16+, `next dev` serves an MCP endpoint at `/_next/mcp` (replies are
 SSE; read the `data:` line; `next-devtools-mcp` is the official client):
 `get_routes` maps routes without a browser, `get_errors` reports
-build/runtime/type errors from browser sessions (navigate at least once),
+build/runtime/type errors from browser sessions (navigate at least once; MCP
+also reports config warnings without a connected browser on 16.5+),
 `get_logs` returns the dev log path, and — Turbopack only —
 `get_compilation_issues` (whole project) and `compile_route` (one route, no
 HTTP request) check compilation without a full build. A route with blocking
 errors **still returns HTTP 200** in dev — a status code is not evidence; read
 `get_errors` or the overlay. `next dev` records its PID/port/URL in
 `.next/dev/lock`; reuse that server instead of starting a second one. Sources
-(2026-10-02, docs v16.3.8): https://nextjs.org/docs/app/guides/mcp,
+(2026-12-07, docs v16.5.1): https://nextjs.org/docs/app/guides/mcp,
 https://nextjs.org/docs/app/guides/ai-agents.
 
 Use a supervised long-running process and stop only the process you started.
@@ -67,7 +68,7 @@ origin to any smoke script that otherwise has a production default.
 | Runtime/output/adapter | Repository build plus the target's supported local emulator/runtime smoke; report unsupported or unexercised capabilities |
 | Instrumentation | Start a fresh local server instance and observe bounded registration plus one traced/logged request without sensitive fields |
 | Partial Prefetching (16.3+) | Automatic prefetching runs only in production: `next build` + `next start` (with the app's real env); `next dev` shows only the Insights tab |
-| Bundle change | Version-matched existing analyzer/build output showing the affected client import moved/changed; hand page-speed claims to `web-perf` |
+| Bundle change | Version-matched existing analyzer (`next build --analyze` on 16.5+) or build output showing the affected client import moved/changed; hand page-speed claims to `web-perf` |
 
 ## Trust-boundary smoke matrix
 

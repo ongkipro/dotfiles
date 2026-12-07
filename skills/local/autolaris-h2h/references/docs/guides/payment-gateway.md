@@ -9,13 +9,14 @@ Dokumen ini membahas empat endpoint yang berkaitan dengan payment:
 | `POST /api/h2h/submit` | Order, pengiriman, dan payment terpadu |
 | `POST /api/h2h/advice` | Pemeriksaan status berdasarkan provider `transaction_id` |
 
-Snapshot koleksi Postman `latest` diperiksa pada 2026-09-03. Contoh implementasi lintas framework: [integration guide](./integration.md).
+Snapshot koleksi Postman `latest` diperiksa pada 2026-12-07. Contoh implementasi lintas framework: [integration guide](./integration.md).
 
 ## Profil payment-only yang direkomendasikan untuk integrasi ini
 
-ZvaraShop menggunakan **Create Order `/submit`** sebagai payment gateway
-non-fisik. Transaksi dicatat di AutoLaris sebagai produk digital, subscription,
-atau pembayaran non-produk-fisik; pengiriman barang tidak dibawa ke AutoLaris.
+Profil payment-only menggunakan **Create Order `/submit`** sebagai payment
+gateway non-fisik. Transaksi dicatat di AutoLaris sebagai produk digital,
+subscription, atau pembayaran non-produk-fisik; pengiriman barang tidak dibawa
+ke AutoLaris.
 
 - `courir_id: 1` adalah klasifikasi non-fisik yang disepakati pada akun;
 - field alamat dan dimensi hanya memenuhi schema `/submit`;

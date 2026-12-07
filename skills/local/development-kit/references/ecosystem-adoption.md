@@ -1,6 +1,6 @@
 # External Skill Ecosystem Adoption
 
-Verified: 2026-08-30. Recheck upstream before relying on CLI syntax or current
+Verified: 2026-12-07 (full 76-skill catalog pass below; earlier rows keep their own verification dates). Recheck upstream before relying on CLI syntax or current
 package contents. Adopt transferable contracts, not vendor identity or runtime
 configuration.
 
@@ -65,13 +65,13 @@ does not establish an improvement or certify application behavior.
 
 ## Optional navigation and concise communication
 
-Rechecked 2026-10-10 against upstream sources and the real Graphify CLI; Graphify row rechecked 2026-11-16 against `graphifyy` 0.9.111; REA row re-synced 2026-11-23 to rea-agents 6.10.1 (tag 8bb01b5): all 34 recipe commands and 57 flags resolve against the unpacked release, and the release advertises 263 MCP tools and 204 CLI commands.
+Rechecked 2026-12-07: Graphify re-pinned to `graphifyy==0.9.127` (verified via live `uvx` pilot); REA re-synced to `rea-agents@7.0.0` (tag `rea-agents-7.0.0`, commit `fc6867c5145d`, skill v63): all 34 recipe commands and 52 checked flags resolve against the unpacked release, and the release advertises 274 MCP tools.
 
 | Upstream | Local adoption | Deliberate non-adoption |
 |---|---|---|
 | [Ponytail](https://github.com/DietrichGebert/ponytail/blob/main/skills/ponytail/SKILL.md) | Existing `CORE.md`, `native-first`, and `lean-code-review` already cover the smallest complete change, caller tracing, reuse, and preservation of security/accessibility. | No duplicate skill or persistent lite/full/ultra toggle overriding explicit task depth. |
-| [Graphify](https://github.com/Graphify-Labs/graphify) | `codebase-navigation` adds optional repository-local AST extraction and upstream graph queries through isolated `pipx run`, pinned to `graphifyy==0.9.111` (re-pinned from 0.9.82 on 2026-11-16). A runnable synthetic Python pilot checks alias calls, directed path lookup, skipped Markdown, YAML extracted as code, exit 4 for a missing symbol, zero LLM tokens, and unchanged sources. | No global installer, config overwrite, automatic indexing, watcher, MCP registration, or document-to-LLM extraction. One fixture does not prove production coverage or performance. |
-| [REA — Reverse Engineer Anything](https://github.com/morluto/rea) (`rea-agents@6.10.1`, tag `rea-agents-6.10.1`, commit `8bb01b514ac7`, MIT) | `black-magic` adopts 100% of upstream `.agents/skills/reverse-engineer-anything/` as of that tag (`v63` `SKILL.md` body + all 8 `references/*.md` files, including `environments.md` for AgentEnv bundles and the new `desktop-build.md`) via deterministic `bin/rea-skill-sync` (`--upstream-dir`, `--remote --ref <tag>`, `--check`, `--json`; sync from a release tag, not from `main`), which now keeps the repo's own `.local-fork` notes and the hand-tuned description, while wrapping the `<240-char` `Not for` Codex boundary and `references/dotfiles-integration.md` for CLI-first execution and downstream handoffs (`openapi-spec`, `postgres-drizzle`, `design-taste`, `*-ads-signal-engine`, `application-security`, `full-stack-development`). | No unapproved global `rea setup` MCP registration (which injects 263 MCP tool schemas into idle context across CLIs, 6.10.1 catalog); owned source repositories stay with `codebase-navigation`. |
+| [Graphify](https://github.com/Graphify-Labs/graphify) | `codebase-navigation` adds optional repository-local AST extraction and upstream graph queries through isolated `pipx run` or `uvx`, pinned to `graphifyy==0.9.127` (re-pinned from `0.9.111` on 2026-12-07). A runnable synthetic Python pilot checks alias calls, directed path lookup, terse `def`/`callers`/`callees`/`chain` queries, `affected`, `--exclude`, `.env` skip, skipped Markdown, YAML extracted as code, exit 3/4, zero LLM tokens, and unchanged sources. | No global installer, config overwrite, automatic indexing, watcher, MCP registration, or document-to-LLM extraction. One fixture does not prove production coverage or performance. |
+| [REA — Reverse Engineer Anything](https://github.com/morluto/rea) (`rea-agents@7.0.0`, tag `rea-agents-7.0.0`, commit `fc6867c5145d`, MIT) | `black-magic` adopts 100% of upstream `.agents/skills/reverse-engineer-anything/` as of that tag (`v63` `SKILL.md` body + all 8 upstream `references/*.md` files) via deterministic `bin/rea-skill-sync` (`--upstream-dir`, `--remote --ref <tag>`, `--check`, `--json`; sync from a release tag, not from `main`), preserving `.local-fork` notes, the `<240-char` `Not for` Codex boundary, and `references/dotfiles-integration.md` for CLI-first execution and downstream handoffs. | No unapproved global `rea setup` MCP registration (which injects 274 MCP tool schemas into idle context across CLIs, 7.0.0 catalog); owned source repositories stay with `codebase-navigation`. |
 | [Caveman](https://github.com/JuliusBrussee/caveman) | `writer/references/terminal-dialogue.md` adopts concise natural replies while preserving technical payload, negation, uncertainty, user language, and status-vs-activation intent. | No duplicate skill, forced grammar/word quota, provider proxy, hidden output compression, or unmeasured token-saving claim. |
 
 ## Communication and agent-writing audit — 2026-11-15
@@ -168,6 +168,24 @@ adr-tools (already mapped by `adr-record`), OpenFastTrace/doorstop/sphinx-needs
 bind REQ to work), awesome-design-md (brand DESIGN.md gallery; conflicts with
 subject-derived direction), PlantUML/Structurizr/arc42 (Mermaid renders natively;
 use them only where a repository already does).
+
+## Whole-catalog skill audit — 2026-12-07
+
+All 76 owned skills in `skills/local/` (plus read-only review of the 3 companion
+skills in `ongkipro/dotads`) were audited against read-only shallow upstream
+clones and live npm/PyPI/GitHub/vendor docs backed up under
+`~/Documents/work/research/skill-audit-2026-12-07/` (not tracked). No upstream
+installer, hook, or MCP server was installed. Local wording was used for all
+non-vendored adaptations.
+
+| Source inspected | Gap and local adoption | Deliberate non-adoption |
+|---|---|---|
+| `cloudflare/skills` (`main` @ 2026-12-07) + live `developers.cloudflare.com` (`@cloudflare/sandbox@1.0.3`, Email Service SMTP) | Merged `cloudflare` proxied-error troubleshooting, D1 expensive query discovery, Hyperdrive regional DB placement, OTel export URL updates, Artifacts open beta, and `wrangler` `cf`-default wording; added Email Service authenticated SMTP (`smtp.mx.cloudflare.net:465`); updated `sandbox-{stable,next,migrate-to-next}` for GA `1.x` (`this.ctx.container` + `sandbox-shim`) vs legacy `0.x`. | `references/skill-feedback.md` and `## Skill feedback` pointers (outbound public GitHub issue path from auto-loaded skills); unvendored `../nextjs-on-cloudflare` / `../gateway-workers` relative links. |
+| `morluto/rea` tag `rea-agents-7.0.0` (`fc6867c5145d`, MIT) | Synced `black-magic` via `bin/rea-skill-sync --remote --ref rea-agents-7.0.0`; verified all 34 recipe commands, 52 flags, and offline synthetic HAR smoke tests against unpacked `rea-agents@7.0.0`. | Syncing from `main` ahead of npm releases; `rea setup` global MCP registration (274 tool schemas). |
+| `google-labs-code/{stitch-sdk,stitch-skills,design.md}` + `@google/stitch@0.13.0` | Replaced dead `google/stitch` `.upstream` watch; synced 19 drifted files for `priorities` → `loops` rename while keeping compact `<240`-char `Not` description. | Switching `stitch` from CLI-first to Stitch MCP server calls. |
+| `shadcn-ui/ui` PR #12942 (`shadcn@4.24.1`), `vercel/next.js` (`16.5.1`), `facebook/react` (`19.3.1`), `withastro/astro` (`7.4.14`), `Shopify/hydrogen` (`2026.10.4`), `Shopify/Shopify-AI-Toolkit` (`2.6.0`), `Shopify/cli` (`5.2.1`) | Added `ui-sdk` base & 7 documented MCP tools in `shadcn-ui`; corrected React 19.3 stable `<ViewTransition>` & Next `16.5.1` contracts; fixed Hydrogen `2026.10.4` root-loader `cartHandlers.get()` cache break, market auto-sync, UCP headers, `<ProductView>`/`<CollectionView>`, and `headless-shopify` `.app.<key>` TOML syntax. | Copying vendor skills wholesale or replacing repo-installed version checks with static assumptions. |
+| `better-auth/better-auth` (`1.7.30`), `postgresql` (`19.0` GA), `drizzle-orm` (`0.45.4` / `1.0.0-rc.6`), `supabase/cli` (`3.5.0`), `OAI/OpenAPI-Specification` (`3.2.1`), `trailofbits/skills` (CC BY-SA 4.0) | Raised `better-auth-security` patch floor to `>= 1.7.16` and rewrote `hardening-config.md` in original local wording; added PG 19/18 & Drizzle `rc.6` breaking notes; fixed Supabase `pg_net` `apikey` header bug & CLI v3 `--remote`/`config.jsonc`/Storage Versioning; noted `openapi-typescript` maintenance mode (2026-11-29); paraphrased optional CVSS v4.0 calculator & scanner-exclusion/removed-guard checks in `application-security`. | Verbatim reuse from unlicensed `better-auth/skills`; Trailmark-specific toolchain or Sentry `SECURITY_MODEL.md`. |
+| `Graphify-Labs/graphify` (`0.9.127`), `adr/madr` (`bbe2ae63`), `agentskills/agentskills` (AAIF/LF donation `2026-11-04`), `open-telemetry/opentelemetry-js` (`3.1.2`), `coollabsio/coolify` (`4.7.10`), `vultr/vultr-cli` (`3.12.0`), `vercel` (`68.7.0`), `zizmor` (`1.33.1`), Google Search Central (`2026-12-01..02`), `googleads/data-manager-python` (`ba46f7ea`), `api.webstatus.dev` | Re-pinned `codebase-navigation` to `graphifyy==0.9.127` with passing live `uvx` pilot; adopted MADR rejected-options line; fixed P0 operational bugs in `vercel`, `observability-engineering`, `vps-deploy`, `vultr`, `dottask`, `google-ads-signal-engine`, `meta-ads-signal-engine`, `seo-website-builder`, `ai-traffic-os`, `copywriting`, `cross-cli`, `native-first`, `development-spec-suite`, `autolaris-h2h`, and `mengantar-api`. | Global `graphify` installers/hooks; MADR optional `type`/`tags` frontmatter bloat; speculative unverified pre-release defaults. |
 
 ## PRD conclusion
 

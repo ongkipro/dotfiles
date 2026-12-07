@@ -1,6 +1,6 @@
 # Shopify Online Store 2.0 (Theme 2.0) Liquid Engineering Reference
 
-Last verified against `shopify.dev/docs/storefronts/themes`, `shopify.dev/docs/storefronts/themes/best-practices/performance`, and `Shopify/Shopify-AI-Toolkit` (`v1.17.1` `shopify-liquid`) on `2026-10-14`.
+Last verified against `shopify.dev/docs/storefronts/themes`, `shopify.dev/docs/storefronts/themes/best-practices/performance`, Theme Check `4.1.0` (`@shopify/cli@5.2.0+`), and `Shopify/Shopify-AI-Toolkit` (`v2.6.0` consolidated `shopify` skill / `references/liquid.md`) on `2026-12-07`.
 
 Use this reference when building, refactoring, or auditing **Shopify Online Store 2.0 Liquid themes** (`layout/`, `templates/*.json`, `sections/*.liquid`, `blocks/*.liquid`, `snippets/*.liquid`, `config/`, `locales/`) or **Theme App Extensions** (`extensions/<handle>/blocks/*.liquid`).
 

@@ -15,11 +15,11 @@ Screen IDs change whenever baselines are re-extracted or uploaded, so do not har
 
 1. **`codebase_architecture_ui`** (`routes[]`): maps each application route (such as `/chapters`, `/telemetry`, `/`) to its verified `referenceScreenId`.
 2. **`loop_cli_manifest`** (or `stitch_manifest`): holds the fallback project ID (`stitch.projectId`) and primary desktop reference screen (`stitch.referenceScreen.id`).
-3. **Priority objective fallback**: if contexts are absent, inspect the active priority objective via `stitch find priorities --workspace=<workspaceId> --json` for explicit screen references.
+3. **Loop objective fallback**: if contexts are absent, inspect the active loop objective via `stitch find loops --workspace=<workspaceId> --json` for explicit screen references.
 
 ## 3. Calibrate Guidelines or Upsert a Custom Skill
 
-See [skill-calibration.md](skill-calibration.md) to synchronize all three UI prototyping skills at once with `stitch create priority --template ui-prototyping --json`. For manual calibration:
+See [skill-calibration.md](skill-calibration.md) to synchronize all three UI prototyping skills at once with `stitch create loop --template ui-prototyping --json`. For manual calibration:
 
 - **Strategy A — Patch existing `insight-guidelines` (recommended)**: The backend copies `insight-guidelines` into `/tmp/skills/insight-guidelines.md` in every research agent's sandbox, so appending prompt synthesis rules there ensures insight discovery produces design prompts. Run `stitch edit skill insight-guidelines --workspace <workspaceId> --json '{"description":"Guidelines for insights with Stitch Canvas narrative design prompt synthesis.","content":"<FULL_AUGMENTED_GUIDELINES_CONTENT>"}'`.
 - **Strategy B — Upsert a dedicated custom skill**: Create or update a modular custom skill by running `stitch create skill --workspace <workspaceId> --json '{"id":"stitch-design-prompt","description":"Synthesizes narrative Stitch Canvas design prompts for UI prototype solutions with dynamic screen resolution.","content":"<STITCH_DESIGN_PROMPT_CONTENT>"}'`.

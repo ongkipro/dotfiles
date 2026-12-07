@@ -1,185 +1,109 @@
 ---
 name: sandbox-migrate-to-next
-description: Migrate Cloudflare Sandbox apps from stable @cloudflare/sandbox to @cloudflare/sandbox@next (SDK 1.0 preview). Use sandbox-next for apps already on the preview.
+description: >-
+  Migrate Cloudflare Sandbox apps from 0.x (`@cloudflare/sandbox@0.x`) to GA 1.x (Durable Object `this.ctx.container` + `sandbox-shim`). Not new 1.x apps (`sandbox-next`) or 0.x maintenance (`sandbox-stable`).
 ---
 
-# Migrate stable → Sandbox SDK 1.0 preview (`@next`)
+# Migrate Sandbox SDK `0.x` → `1.0` GA
 
 **Perform** the port. Follow the steps in order. Depth lives in docs—fetch the linked page when a step needs detail.
 
-Human guide: [Migrate](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) · [1.0 preview](https://developers.cloudflare.com/sandbox/index.md)
+Official guides (verified 2026-12-07): [Migrate from Sandbox SDK 0.x](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) · [Changes in Sandbox SDK 1.0](https://developers.cloudflare.com/sandbox/sdk/migrate/changes-in-1-0/index.md) · [0.x API map](https://developers.cloudflare.com/sandbox/sdk/migrate/api-map/index.md) · [`@cloudflare/sandbox` 1.x reference](https://developers.cloudflare.com/sandbox/reference/index.md)
 
-**New projects** should start on `@next` (**`sandbox-next`**), not this skill. **Day-to-day stable work** → **`sandbox-stable`**. Deprecated-API cleanup **without** moving to `@next` → [2026 deprecation guide](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) first if needed.
+**New projects** should start directly on `1.x` (**`sandbox-next`**), not this skill. **Day-to-day `0.x` maintenance** → **`sandbox-stable`**. Do **not** force production cutover without the user agreeing.
 
-Existing apps should migrate **when you can**, so you are ready when 1.0 becomes the stable release. Do **not** force production cutover without the user agreeing.
+**Prefer installed `@cloudflare/sandbox@1.x` types and the live migrate/API-map docs over memory.**
 
-**Prefer installed `@next` types and the migrate doc over memory.**
+> **GA 1.0 architecture note:** `@cloudflare/sandbox` `1.x` (`1.0.3` npm `latest`) graduated from the `@next` preview. Instead of extending or exporting `Sandbox` / `getSandbox()`, you now **write your own Durable Object class** calling `this.ctx.container` directly (`scheduling_policy: "durable_object"`, `nodejs_compat`), with your own container image copying `/usr/local/bin/sandbox-shim` from `docker.io/cloudflare/sandbox:<VERSION>` for helper classes (`Files`, `S3Mount`, `DirectoryBackup`).
 
 ## Workflow
 
-1. **Review** hard rules and the replacement map  
-2. **Audit** the codebase; list hits and target shapes  
-3. **Clarify** with the user (cutover, bridge, Python image, unclear sites)  
-4. **Upgrade** package, image, and code  
-5. **Validate**  
+1. **Review** hard rules and the official [API map](https://developers.cloudflare.com/sandbox/sdk/migrate/api-map/index.md)
+2. **Audit** the codebase for `0.x` `Sandbox` / `getSandbox` / session / transport / helper usage
+3. **Clarify** with the user (cutover timing, custom image tooling, DO storage state, unclear call sites)
+4. **Upgrade** package (`@cloudflare/sandbox@^1.0.0`), `Dockerfile` (`sandbox-shim` + required CLI tools), `wrangler.jsonc` (`scheduling_policy: "durable_object"`, `nodejs_compat`), and Durable Object code
+5. **Validate**
 
 Stop after any step that needs a user decision.
 
 ## Hard rules
 
-- Worker package and container image must be the **same** `@next` line.  
-- Production cutover uses **immediate** container rollout. Stable and `@next` control protocols are incompatible both ways; gradual rollout leaves a broken mixed window. In-flight container work can stop.  
-- After cutover, `await sandbox.exec(...)` means process **started**, not command **finished**.  
-- Argv is as-is (no implicit shell). Shell syntax needs an explicit shell binary.  
-- Process handles have **no stdin** → terminals for interactive input.  
-- Observation `timeout` / `AbortSignal` cancel the **wait only**, not the process.  
-- No single retry loop for every error.  
-- Do not invent APIs (`gitCheckout` on core, process stdin, string-exec completion helper).  
-- Self-deployed bridge stays on **stable** (not part of the preview line yet).  
+- Match `@cloudflare/sandbox` `1.x` in `package.json` with the exact `docker.io/cloudflare/sandbox:<VERSION>` tag supplying `/usr/local/bin/sandbox-shim` in `Dockerfile`.
+- Add `compatibility_flags: ["nodejs_compat"]` and `"scheduling_policy": "durable_object"` under `containers` in `wrangler.jsonc`.
+- Production cutover changes the container control architecture; coordinate rollout with the user (a deploy does not replace already-running containers—new images apply only to containers started after deploy; use `--containers-rollout=immediate` only with explicit agreement if immediate cutover is required).
+- `this.ctx.container.start({ enableInternet: false })` disables Internet by default; enable explicitly or register outbound handlers on your Durable Object for credential-isolated egress.
+- `this.ctx.container.exec(argv)` takes an `argv` array (no implicit shell; pass `["sh", "-c", ...]` explicitly) and resolves when the process starts—collect output via `await process.output()`.
+- No sessions carry `cwd` or `env` across `exec()` calls; pass them per call.
+- Your image must install every CLI tool your commands need (`cloudflare/debian-trixie` and `node:24-trixie-slim` do not bundle Python, Git, `curl`, `jq`, etc.).
+- `@cloudflare/sandbox` `1.x` writes nothing to Durable Object storage and adds no implicit retries or command timeouts (manage lifetime with inactivity timeouts and use GNU `timeout` when capping command duration).
+- Do not put live secrets in container env vars; keep credentials in the Worker and inject them in outbound handlers.
 
-## Replacement map
+## High-level replacement map
 
-| Stable | `@next` |
-| ------ | ------- |
-| `SANDBOX_TRANSPORT` / `transport` / `setTransport` | Remove — RPC only |
-| `await sandbox.exec("cmd")` → buffered result | `await sandbox.exec(argv)` → handle, then `output` / waits |
-| `execStream` / `startProcess` | Same handle: `logs`, `waitFor*`, `kill` |
-| Default / named sessions | Gone — `cwd`/`env` per launch, or one shell script |
-| `sandbox.terminal(request)` / session terminal | `createTerminal` + `terminal.connect(request)` |
-| xterm `sessionId` | `terminalId` |
-| Interpreter methods on `Sandbox` | `withInterpreter` → `sandbox.interpreter.*` |
-| `gitCheckout` | argv `git` via `exec` |
-| String kill signals | Numeric only |
-| Files, mounts, backups, ports, tunnels, `proxyToSandbox` | Mostly unchanged (ignore session/transport bits on stable pages) |
+Always confirm each API in the official [0.x API map](https://developers.cloudflare.com/sandbox/sdk/migrate/api-map/index.md):
 
-Depth: [Migrate](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) · after port, day-to-day → **`sandbox-next`**
+| `0.x` (`@cloudflare/sandbox@0.12`) | `1.0` GA (`@cloudflare/sandbox@^1.0.0` + `this.ctx.container`) |
+| --- | --- |
+| `getSandbox(env.Sandbox, id)` + `export { Sandbox }` | User-authored Durable Object class called via `getByName()`; calls `this.ctx.container` directly |
+| `wrangler` image / Internet / class props | `this.ctx.container.start({ image, entrypoint, enableInternet })` + DO outbound handlers |
+| `await sandbox.exec("cmd")` (buffered string) | `const p = await this.ctx.container.exec(argv, { cwd, env }); await p.output()` |
+| `SANDBOX_TRANSPORT` / `transport` / sessions | Removed — `this.ctx.container` direct calls; `cwd`/`env` per `exec()` |
+| `sandbox.readFile` / `writeFile` / mounts / backups | Helper classes `Files`, `S3Mount`, `DirectoryBackup` from `@cloudflare/sandbox` (require `sandbox-shim` in image) |
+| Lifetime, preview tokens, process records, tunnels | Managed in your Durable Object class & its own storage (existing 0.x keys stay readable in DO storage) |
+| Built-in command timeouts / retries | Explicit GNU `timeout` + application-level retry policy |
+| `gitCheckout` | `this.ctx.container.exec(["git", "clone", ...])` (with `git` installed in image) |
 
 ## Audit
 
 ```sh
-rg 'SANDBOX_TRANSPORT|transport:|setTransport|enableDefaultSession|createSession|getSession|deleteSession|execStream\(|startProcess\(|killProcess\(|sandbox\.terminal\(|sessionId|gitCheckout\(|SandboxTransport|ExecutionSession'
+rg 'getSandbox|from "@cloudflare/sandbox"|SANDBOX_TRANSPORT|transport:|setTransport|enableDefaultSession|createSession|getSession|deleteSession|execStream\(|startProcess\(|killProcess\(|sandbox\.terminal\(|gitCheckout\(|SandboxTransport|ExecutionSession'
 ```
 
-Also: string `exec(`, `cd` then a later `exec`, bare `createCodeContext` / `runCode` on `Sandbox`.
-
-## Clarify (ask when needed)
-
-- OK to cut production with `--containers-rollout=immediate` (live processes/terminals/streams may stop)?  
-- Self-deployed bridge? Leave on stable.  
-- Python interpreter → **`-python`** image variant?  
-- Call sites not covered by the map?  
+Also audit string `exec(...)`, `cd`/export assumptions across calls, Dockerfile base images (`cloudflare/sandbox`), and DO storage keys written by `0.x`.
 
 ## Upgrade
 
-### Package and image
+### Package, Dockerfile, and Wrangler config
 
 ```sh
-npm install @cloudflare/sandbox@next
+npm install @cloudflare/sandbox
 ```
 
 ```dockerfile
-FROM cloudflare/sandbox:next
-# Python: cloudflare/sandbox:next-python
+FROM node:24-trixie-slim
+COPY --from=docker.io/cloudflare/sandbox:<VERSION> /usr/local/bin/sandbox-shim /usr/local/bin/sandbox-shim
+# Install any required tools (git, python3, curl, jq, etc.)
+RUN mkdir -p /workspace
+CMD ["sleep", "infinity"]
 ```
 
-Same prerelease tag on Worker and image when not on floating `next`.
+In `wrangler.jsonc`, ensure `"compatibility_flags": ["nodejs_compat"]` and `"scheduling_policy": "durable_object"` under `containers`, matching your Durable Object class name.
 
-### Code by area
+### Code migration
 
-Apply replacements from the map. For each area, implement from the doc—not from stable habits:
-
-| Area | Doc |
-| ---- | --- |
-| Commands / handles / waits | [Processes](https://developers.cloudflare.com/sandbox/index.md) · [Processes API](https://developers.cloudflare.com/sandbox/index.md) |
-| `cwd` / `env` / secrets | [Environment](https://developers.cloudflare.com/sandbox/index.md) · [Outbound traffic](https://developers.cloudflare.com/sandbox/sdk/guides/outbound-traffic/index.md) |
-| Drop sessions | [Migrate](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) · [Lifecycle](https://developers.cloudflare.com/sandbox/index.md) |
-| Terminals | [Terminals](https://developers.cloudflare.com/sandbox/index.md) |
-| Interpreter | [Interpreter](https://developers.cloudflare.com/sandbox/index.md) |
-| Errors | [Errors](https://developers.cloudflare.com/sandbox/index.md) |
-| Durable job across requests | [Process execution — lifetime / durability](https://developers.cloudflare.com/sandbox/index.md) |
-
-**Commands (shape):**
-
-```ts
-// Before (stable)
-const result = await sandbox.exec("npm test");
-
-// After (@next)
-const process = await sandbox.exec(["/bin/bash", "-lc", "npm test"]);
-const result = await process.output({ encoding: "utf8" });
-```
-
-```ts
-const server = await sandbox.exec(["/bin/bash", "-lc", "npm run dev"], {
-  cwd: "/workspace/app",
-});
-await server.waitForPort(3000, { timeout: 60_000 });
-await server.kill(); // numeric; default 15
-```
-
-**Terminals (shape):**
-
-```ts
-const terminal = await sandbox.createTerminal({ command: ["bash"], cwd: "/workspace" });
-const t = await sandbox.getTerminal(terminal.id);
-if (!t) return new Response("terminal gone", { status: 410 });
-return t.connect(request, { cursor, cols, rows });
-```
-
-**Interpreter (shape):**
-
-```ts
-import { Sandbox as BaseSandbox } from "@cloudflare/sandbox";
-import { withInterpreter } from "@cloudflare/sandbox/interpreter";
-
-export class Sandbox extends BaseSandbox<Env> {
-  interpreter = withInterpreter(this);
-}
-```
-
-**Git (shape):**
-
-```ts
-const clone = await sandbox.exec(
-  ["git", "clone", "--depth", "1", "--", repoUrl, "/workspace/repo"],
-  { cwd: "/workspace" },
-);
-const result = await clone.output({ encoding: "utf8" });
-```
-
-Delete transport settings entirely. Remove session APIs. Isolate users with **separate sandbox IDs**.
-
-### Deploy cutover
-
-Staging/branch first. Production is **one** deploy of matching Worker + image:
-
-```sh
-npx wrangler deploy --containers-rollout=immediate
-```
-
-Leave `rollout_active_grace_period` at default `0` (or set `0` if raised). After cutover, pre-deploy process/terminal IDs are invalid. Details: [Migrate](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) · [Container rollouts](https://developers.cloudflare.com/containers/configuration/rollouts/index.md)
+Follow the task-specific migration guides before editing:
+- [Changes in Sandbox SDK 1.0](https://developers.cloudflare.com/sandbox/sdk/migrate/changes-in-1-0/index.md)
+- [0.x API map](https://developers.cloudflare.com/sandbox/sdk/migrate/api-map/index.md)
+- [Replace timeouts & commands](https://developers.cloudflare.com/sandbox/sdk/migrate/commands/index.md)
+- [Sandbox lifetime](https://developers.cloudflare.com/sandbox/concepts/lifetime/index.md) · [Sandbox security](https://developers.cloudflare.com/sandbox/concepts/security/index.md)
 
 ## Validate
 
-1. Lockfile + Dockerfile on the same `@next` line  
-2. Typecheck against `@next`  
-3. Smoke argv `exec` + `output({ encoding: "utf8" })`  
-4. Smoke long process / terminal / interpreter if used  
-5. Errors distinguished: unavailable / interrupted-RPC / stale / local wait  
-6. No live secrets in sandbox env  
-7. Grep again for removed APIs  
-8. Production used `--containers-rollout=immediate`  
+1. Lockfile `@cloudflare/sandbox` `1.x` version matches the `sandbox-shim` image tag in `Dockerfile`
+2. `nodejs_compat` and `scheduling_policy: "durable_object"` present in Wrangler config
+3. Typecheck against installed `1.x` and Workers types
+4. Smoke `container.start(...)` + `container.exec(argv)` + `process.output()` and any `Files`/`S3Mount`/`DirectoryBackup` paths
+5. Verify inactivity timeout is set after `start()` and in DO constructor reconnect path
+6. Verify `enableInternet` and outbound handlers; no live secrets in container env
+7. Grep again for removed `0.x` APIs (`getSandbox`, sessions, `SANDBOX_TRANSPORT`, string `exec`)
 
-Then day-to-day work uses **`sandbox-next`**.
+After migration, day-to-day work uses **`sandbox-next`**.
 
 ## Red flags — stop and fix
 
-- Mixing `@next` Worker with stable image (or reverse)  
-- Gradual container rollout for this cutover  
-- Treating `await exec` as command completion  
-- Assuming `cd` / exports persist across `exec` calls  
-- One retry wrapper for every error  
-- Inventing `gitCheckout`, process stdin, or undocumented APIs  
-- Keeping pre-cutover process/terminal IDs after deploy  
-- Forcing production cutover without user agreement  
-- Putting live secrets in `setEnvVars` / launch `env`  
+- Keeping `getSandbox()` / `export { Sandbox }` from `0.x` on `@cloudflare/sandbox@1.x`
+- Missing `/usr/local/bin/sandbox-shim` in image when using `Files`, `S3Mount`, or `DirectoryBackup`
+- Missing `nodejs_compat` or `scheduling_policy: "durable_object"`
+- Assuming `cloudflare/debian-trixie` or `node:24-trixie-slim` includes Git, Python, or `curl`
+- Treating `await exec` as command completion or assuming `cd`/exports persist across calls
+- Forcing production cutover without user agreement or putting live secrets in container env

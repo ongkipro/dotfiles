@@ -27,8 +27,9 @@ const onHost = (host, domain) => host === domain || host.endsWith('.' + domain);
 
 /**
  * { referrer, search } -> { source, confidence, via }. via: 'referrer' | 'utm' | 'none'.
- * A google.* referrer stays unclassified on purpose: AI Overviews and AI Mode are not separable from Search by referrer,
- * and Search Console's generative-AI report gives impressions, not clicks. Do not invent a "google_aio" source.
+ * A plain google.* referrer stays unclassified on purpose: AI Overviews and AI Mode are not separable from Search by referrer
+ * globally (use Search Console's Generative AI report for first-party Clicks/Impressions/CTR, live 2026-12-01). Google's
+ * googsrc=ai-uk param (2026-12-01) is UK-only, combines Search + Discover AI, and bleeds on shared URLs — track it separately.
  */
 export function classifyReferral({ referrer = '', search = '' } = {}) {
   const host = hostOf(referrer);

@@ -2,7 +2,7 @@
 
 Read when writing or updating `PRD.md`. Fill every required section; a section that does not apply keeps its heading with `Not applicable — <reason>`.
 
-Draft into `~/Documents/work/prd/<slug>/PRD.md` first; the final PRD → project root (see Output Files).
+If `~/Projects/<slug>/` does not exist yet, stage in `~/Documents/work/prd/<slug>/PRD.md`; for a feature in an existing repository, write `PRD.md` directly at the project root (see `Output location` in `SKILL.md`).
 
 ```markdown
 # PRD: [Feature/Project Name]
@@ -61,7 +61,7 @@ ADR-lite, one block per decision. For a costly-to-reverse decision that needs a 
   **Why:** storefront is read-heavy, edge-local, free on the Workers tier.
   **Consequence:** no `pg`-only features; migrations are manual via wrangler.
 
-## Diagrams  *(optional — only when a trigger is met, see "When to diagram")*
+## Diagrams  *(optional — only when a trigger is met, see "Diagrams" in SKILL.md)*
 Embed a ```mermaid``` block (delegate the how-to to the mermaid-diagram skill).
 
 ## Milestones

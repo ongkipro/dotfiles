@@ -36,9 +36,10 @@ must work without them. Decisions and craft rules: [motion-craft.md](motion-craf
 
 Framework notes: Astro's docs say `<ClientRouter />` "will increasingly
 become unnecessary" as browser APIs mature; it still adds a fallback,
-`transition:persist`, `navigate()`, and a reduced-motion switch. Next.js 16.4
-documents React `<ViewTransition>` in the App Router with `transitionTypes`
-on `<Link>` (morph 400ms, exit 150ms, enter 210ms in its examples).
+`transition:persist`, `navigate()`, and a reduced-motion switch. React 19.3+
+ships `<ViewTransition>` in stable, and Next.js 16.4/16.5 documents it in the
+App Router with `transitionTypes` on `<Link>` (morph 400ms, exit 150ms, enter
+210ms in its examples).
 
 ## Sources
 
@@ -51,7 +52,7 @@ studies, non-composited animations audit 2024-12-08); docs.astro.build view
 transitions guide; nextjs.org/docs/app/guides/view-transitions (v16.4.0,
 2026-09-10); motion.dev changelog, react-accessibility, performance tier list
 (2025-11-05); gsap.com/standard-license and blog/3-15; npm registry (motion
-14.0.0 MIT, gsap 3.15.0, vaul 1.1.2, @theatre/core 0.7.2); nngroup.com
+15.0.1 MIT, gsap 3.15.1 — checked 2026-12-07; vaul 1.1.2, @theatre/core 0.7.2); nngroup.com
 animation-duration (2020-02-09), liquid-glass (2025-10-10), skeleton-screens;
 emilkowal.ski; rauno.me/craft/interaction-design; W3C WCAG 2.2 Understanding
 2.2.2 and 2.3.3; HTTP Archive Web Almanac 2025 (accessibility, performance);

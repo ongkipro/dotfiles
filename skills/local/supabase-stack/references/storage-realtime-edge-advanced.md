@@ -30,6 +30,11 @@ await supabase.storage
 - **`upsert: true` requires `INSERT` + `SELECT` + `UPDATE` policies** on `storage.objects`. Granting only `INSERT` allows first upload but silently fails when replacing a file.
 - For private buckets, never use `getPublicUrl()`; generate short-lived read URLs with `createSignedUrl(path, 300)` (or transform on the fly via `{ transform: { width: 800, quality: 80 } }`).
 
+### Storage Object Versioning & Lifecycle Policies (Public Alpha, Dec 2026)
+- Opt in per bucket with `versioningStatus: 'ENABLED'` (`@supabase/supabase-js >= 2.116.0`; on self-hosted Storage, enable `STORAGE_VERSIONING_ENABLED=true`).
+- Overwrites retain previous object revisions as noncurrent versions, and deletes write a delete marker — each revision carries a `versionId` so accidentally overwritten or deleted objects can be recovered.
+- Pair versioning with bucket **lifecycle policies** to expire noncurrent versions after N days or cap the retained noncurrent version count so storage costs stay bounded.
+
 ---
 
 ## 2. Realtime at Scale: Broadcast vs `postgres_changes`
@@ -91,6 +96,8 @@ const channel = supabase
   .subscribe()
 ```
 
+**Realtime Broadcast Persistence (`@supabase/supabase-js >= 2.119.0`):** when clients need replay/persistence for missed broadcast messages rather than ephemeral fire-and-forget delivery, check the current Broadcast Persistence API in `@supabase/supabase-js >= 2.119.0` and keep `realtime.messages` RLS tight.
+
 ---
 
 ## 3. Edge Functions Production Patterns
@@ -100,13 +107,22 @@ const channel = supabase
 - Prefix all package imports with `npm:` or `jsr:` (e.g., `import { createClient } from 'npm:@supabase/supabase-js@2'`).
 - Use `EdgeRuntime.waitUntil(promise)` for non-blocking post-response tasks (telemetry, audit logging) so response latency stays low without dropping the promise on isolate shutdown.
 
-### Webhook Signature Verification (`verify_jwt = false`)
-External webhooks (Stripe, DOKU, AutoLaris, Shopify) do not send a Supabase user JWT. Set `verify_jwt = false` for the webhook function in `supabase/config.toml` and verify the raw body HMAC using Web Crypto `crypto.subtle.verify`:
+### Webhook Signature Verification & Service Auth (`verify_jwt = false`)
+External webhooks (Stripe, DOKU, AutoLaris, Shopify) and service-to-service `sb_secret_...` calls do not send a Supabase user JWT. Set `verify_jwt = false` for that function in `supabase/config.toml` or `supabase/config.jsonc` (default on CLI `>= 3.4.0`), then either validate `sb_secret_...` from the `apikey` header via `withSupabase({ auth: 'secret' }, ...)` (`npm:@supabase/server@1`) or verify the raw webhook body HMAC using Web Crypto `crypto.subtle.verify`:
 
 ```toml
 # supabase/config.toml
 [functions.payment-webhook]
 verify_jwt = false
+```
+
+```jsonc
+// supabase/config.jsonc (CLI >= 3.4.0 default for new projects)
+{
+  "functions": {
+    "payment-webhook": { "verify_jwt": false }
+  }
+}
 ```
 
 ```ts

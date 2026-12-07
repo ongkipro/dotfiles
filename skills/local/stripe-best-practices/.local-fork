@@ -1,6 +1,6 @@
 upstream: https://docs.stripe.com/.well-known/skills/stripe-best-practices
 index: https://docs.stripe.com/.well-known/skills/index.json
-verified: 2026-11-22
+verified: 2026-12-07
 scope: directory
 reason: official hosted files still emit broken or non-link targets (2026-11-22: 10 `<references/x.md>` autolinks in SKILL.md, one wrong same-document anchor in
   references/connect.md, one dead Treasury API URL in references/treasury.md)
@@ -50,3 +50,4 @@ recheck: 2026-11-22 — all 7 indexed files re-fetched; the index now lists 11 s
   Frontmatter description is still the 2026-10-30 efficiency-pass rewrite (<=250 chars); upstream's is 1,000+ characters. SKILL.md body is
   upstream's, so a refresh must keep the local description and re-apply the three rewrites above.
 description: 2026-10-30 skill-efficiency pass — frontmatter description rewritten to ≤250 chars (what + boundary front-loaded; Codex truncates at ~250). Body untouched by this pass. Re-apply after a byte-for-byte refresh; see docs/skill-efficiency-audit-2026-10-30.md.
+recheck-2026-12-07: re-fetched docs.stripe.com/.well-known/skills/stripe-best-practices (7 files); zero new upstream content since 2026-11-22 and all 3 local link fixes remain required (treasury /v2/core/vault/financial-accounts.md still HTTP 404 vs local /v2/money-management/financial-accounts.md HTTP 200).

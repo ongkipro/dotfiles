@@ -265,11 +265,11 @@ query AuditCmsMenusAndPolicies {
 | Ownership Model | Namespace / Type Syntax | When to Use | Key Trade-off |
 | --- | --- | --- | --- |
 | **Merchant-Owned** | `custom.<key>` (Metafields) or unprefixed `<type>` (e.g., `route`, `section_hero`) | Storefront-specific CMS sections, material care specs, size charts, FAQ blocks managed directly in Shopify Admin (`Content -> Metaobjects`). | Editable by store staff and `shopify store execute` without deploying a custom app. |
-| **App-Reserved** | `$app:<key>` / `$app:<type>` declared in `shopify.app.toml` | Companion custom Shopify apps or Checkout UI Extensions (`useAppMetafields()`). | Deploys atomically via `shopify app deploy`, protected from mutation by other apps, zero-latency reads in Checkout UI Extensions. |
+| **App-Reserved** | `$app:<key>` / `$app:<type>` declared via `[product.metafields.app.<key>]` / `[metaobjects.app.<type>]` in `shopify.app.toml` | Companion custom Shopify apps or Checkout UI Extensions (`useAppMetafields()`). | Deploys atomically via `shopify app deploy`, protected from mutation by other apps, zero-latency reads in Checkout UI Extensions. |
 
 ### The Two Silent Storefront API `null` Traps on Metaobjects
 
-When aHydrogen or Storefront API query (`metaobject(handle: ...)` or `metaobjects(type: ...)`) unexpectedly returns `null` even though entries exist in Admin:
+When a Hydrogen or Storefront API query (`metaobject(handle: ...)` or `metaobjects(type: ...)`) unexpectedly returns `null` even though entries exist in Admin:
 
 1. **Trap 1 — Missing `PUBLIC_READ` Storefront Access**:
    - By default, `metaobjectDefinitionCreate` and `metafieldDefinitionCreate` set `access.storefront = NONE`!
@@ -318,12 +318,13 @@ When aHydrogen or Storefront API query (`metaobject(handle: ...)` or `metaobject
 ### Atomic Custom Data Writes (`metafieldsSet` & `metaobjectUpsert`)
 
 - **`metafieldsSet`**: Writes up to **25 metafields atomically** across one or more `ownerId` resources (`Product`, `ProductVariant`, `Collection`, `Page`, `Shop`) with no prior metafield ID lookup required.
-- **`metaobjectUpsert`**: Upserts a Metaobject by unique `handle: { type, handle }` idempotently — safe for repeatable content seeding scripts.
+- **`metaobjectUpsert`**: Upserts a Metaobject by unique `handle: { type, handle }` idempotently — safe for repeatable content seeding scripts. As of Admin API `2026-10` (and `2027-01` RC), `metaobjectUpsert` also accepts a **`values` shorthand argument** (alongside `handle` and `metaobject`), and `Metaobject` queries can read `values` directly.
+- **Script Tags sunset (do not use for storefront UI or tracking)**: `scriptTagCreate` / `scriptTagUpdate` and REST ScriptTag `POST`/`PUT` have been blocked across all Admin API versions since **2026-10-01**, and Shopify stops injecting Script Tags into storefronts on **2027-03-01**. Use Theme App Embed Blocks for storefront UI and Web Pixels for tracking.
 
 
 ---
 
-## 8. Shipping Configuration: Unified Markets (`2026-10`) vs Legacy `DeliveryProfile`
+## 5. Shipping Configuration: Unified Markets (`2026-10`) vs Legacy `DeliveryProfile`
 
 New and migrated Shopify stores use **Unified Markets Shipping** (`Market.delivery.shipping` in Admin GraphQL `2026-10+`). On these stores, mutating legacy `DeliveryProfile` (`deliveryProfileUpdate` in `2026-04`) **does NOT change the shipping rates shown at Checkout** because Checkout evaluates `Market.delivery.shipping.optionDefinitions`.
 

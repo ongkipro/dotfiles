@@ -79,6 +79,13 @@ constraints for cache keys, closed-over values, request APIs, private/user data,
 and Route Handlers. Do not assume a directive can be placed in every function
 body or handler.
 
+- In Next.js 16.4+, Cache Components is the `create-next-app` default (with
+  `ensureStatic`); in 16.5+ Turbopack production builds, durable `'use cache'`
+  and `'use cache: remote'` entries persist across deployments while function
+  code, Next.js version, and read env vars stay unchanged (`buildId`/
+  `deploymentId` only enters the key in dev, webpack, or dynamic `process.env`
+  reads; prerender cache fill timeout is 54s / 90% of
+  `staticPageGenerationTimeout`).
 - A `cookies()`/`headers()`/session read anywhere inside a `"use cache"` call
   tree passes `next build` but throws at request time — verify under
   `next start`. Read request data outside and pass it in as an argument.
@@ -88,8 +95,8 @@ body or handler.
   Handler or webhook (where `updateTag` is unavailable) use
   `revalidateTag(tag, { expire: 0 })` when the next read must not see stale
   data. Neither runs in Proxy or Client Components. Revalidation happens on
-  the next request for the tagged data, not at the call. Source (2026-10-02,
-  v16.3.8): https://nextjs.org/docs/app/api-reference/functions/revalidateTag
+  the next request for the tagged data, not at the call. Source (2026-12-07,
+  v16.5.1): https://nextjs.org/docs/app/api-reference/functions/revalidateTag
 
 ### Cache Components not enabled
 
@@ -121,7 +128,10 @@ runtime; development mode is not cache evidence.
 Use `route.ts|js` when the caller needs an HTTP contract: external API, webhook,
 OAuth/provider callback, feed/file response, or explicit status/header/body
 control. For an internal Server Component read, call the underlying domain/data
-function directly instead of adding a loopback HTTP hop.
+function directly instead of adding a loopback HTTP hop. Link to Route Handlers
+and file downloads with a plain `<a href>` (with `download` for files), never
+`<Link>`, because `<Link>` prefetching and RSC navigation can execute the
+handler early or twice.
 
 Handler order:
 
@@ -166,7 +176,10 @@ price, owner, or tenant fields as authoritative.
 
 Prefer semantic `<form>` controls and progressive enhancement. Use the current
 React form/action state APIs for field/general errors and pending state only
-after checking the installed React version. Preserve input where the accepted
+after checking the installed React version. React resets uncontrolled inputs
+after a form action completes without throwing (even when returning validation
+errors), so return submitted values in `useActionState` state and bind
+`defaultValue`. Preserve input where the accepted
 flow requires it, prevent accidental repeat submission in the UI, and enforce
 idempotency server-side for consequential or retryable operations.
 
@@ -303,6 +316,9 @@ https://nextjs.org/docs/app/guides/internationalization (verified 2026-10-02).
 - Instrumentation hooks provide framework lifecycle integration; event names,
   telemetry schema, sampling, redaction, and SLOs belong to
   `observability-engineering`.
+- In v16, every named parallel-route slot (`@slot`) requires a `default.js`
+  (missing one fails the build; only implicit `children` falls back to 404), and
+  Route Handlers do not inherit `preferredRegion` from parent layouts.
 - Node/Docker, static export, and adapters have different feature envelopes.
   Verify Server Actions, Route Handlers, image optimization, cache persistence,
   revalidation, streaming, and filesystem assumptions against the target.

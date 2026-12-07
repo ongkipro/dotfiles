@@ -10,7 +10,7 @@ Headless requires a verified business outcome that Shopify's Online Store 2.0 th
 | --- | --- | --- |
 | **Online Store 2.0 Liquid Theme** (`sections/*.liquid`, `blocks/*.liquid`, `templates/*.json`) | Default for merchant-editable storefronts, standard catalog/PDP/cart flows, and maximum third-party app compatibility (`storefront-development`). | Shopify hosts routing, rendering, CDN, Theme Editor, App Blocks, and Checkout. |
 | **Storefront Web Components** (`https://shopify.dev/docs/api/storefront-web-components`, `<shopify-account>`, embedded buy surfaces) | Adding Shopify commerce or account widgets into an existing marketing/editorial site (Astro, WordPress, static docs) without rebuilding a full storefront. | Host site owns pages; Shopify web components + Storefront API handle embedded product/cart/account widgets and hand off to Shopify Checkout. |
-| **Hydrogen `2026.10+` Toolkit** (`@shopify/hydrogen@2026.10.3`) | Full custom storefront inside **React Router 7 on Oxygen**, **Next.js App Router on Vercel**, **Astro**, **Nuxt**, **SvelteKit**, or **SolidStart** (`hydrogen-development`). | Framework owns routing/rendering/UI; Hydrogen owns Storefront & Customer Account clients, pre-router `handleShopifyRoutes`, post-404 `handleShopifyRedirects`, observable stores, and Standard Actions (`window.Shopify.actions`). |
+| **Hydrogen `2026.10+` Toolkit** (`@shopify/hydrogen@2026.10.4`, see `official-sources.md`) | Full custom storefront inside **React Router 7 on Oxygen**, **Next.js App Router on Vercel**, **Astro**, **Nuxt**, **SvelteKit**, or **SolidStart** (`hydrogen-development`). | Framework owns routing/rendering/UI; Hydrogen owns Storefront & Customer Account clients, pre-router `handleShopifyRoutes`, post-404 `handleShopifyRedirects`, observable stores, and Standard Actions (`window.Shopify.actions`). |
 | **Bring Your Own Stack (Raw Storefront API `2026-10`)** | Native mobile apps (iOS/Android), game engines, POS/kiosks, or non-JS server stacks where `@shopify/hydrogen` cannot run. | Custom client/server owns all GraphQL queries, cart token persistence, buyer IP forwarding, rate-limit backoff, and `checkoutUrl` handoff. |
 
 ## 2. Architecture Decision Matrix
@@ -20,7 +20,7 @@ Capture these decisions before implementation:
 | Concern | Decision Required |
 | --- | --- |
 | **Rendering & Framework** | React Router 7 (Oxygen), Next.js App Router, Astro, Nuxt, or SvelteKit; SSR vs streaming vs static; progressive HTML form fallback before JS loads. |
-| **Runtime & Edge** | Oxygen Worker (`@shopify/mini-oxygen@4.2.2`), Vercel/Cloudflare/Node; `caches.open('hydrogen')` vs CDN cache; `waitUntil` background work. |
+| **Runtime & Edge** | Oxygen Worker (`@shopify/mini-oxygen@4.4.0`), Vercel/Cloudflare/Node; `caches.open('hydrogen')` vs CDN cache; `waitUntil` background work. |
 | **Commerce Authority** | Shopify is the sole authority for catalog, localized money, inventory, cart (`Cart`), discounts (`discountApplications`), checkout (`checkoutUrl`), and orders. |
 | **Dynamic Content & Theme 2.0 Parity** | Native **Shopify Metaobject Section CMS** (`Route -> Sections -> References`) vs external CMS; `$app:` reserved custom data in `shopify.app.toml` vs merchant-owned namespaces. |
 | **Identity & Sessions** | Guest vs Customer Account API (`2026-10`, OAuth 2.0 + PKCE), `WritableCustomerSessionManager` (`HttpOnly; Secure; SameSite=Lax`), automatic `cartBuyerIdentityUpdate` sync, `requestContext.applyResponseHeaders` privacy guard. |
@@ -45,7 +45,7 @@ Never leave a production headless storefront handing shoppers off to `<shop>.mys
 No client store or external CMS may become a second authority for price, inventory, discounts, or order state.
 
 - **App-Owned vs Merchant-Owned Custom Data (`custom-data`)**:
-  - When building a companion Shopify app or custom storefront integration, declare **app-reserved definitions** in `shopify.app.toml` (`[product.metafields.app-reserved.<key>]`, `[metaobjects.app-reserved.<type>]`) using the `$app:` prefix (`type = "$app:<type>"`). App-reserved schemas deploy atomically with `shopify app deploy`, cannot be mutated by other apps, survive app uninstallation, and are readable inside Checkout UI Extensions via `useAppMetafields()` with zero network latency.
+  - When building a companion Shopify app or custom storefront integration, declare **app-reserved definitions** in `shopify.app.toml` (`[product.metafields.app.<key>]`, `[metaobjects.app.<type>]`) which map to the `$app:` prefix (`type = "$app:<type>"`). App-reserved schemas deploy atomically with `shopify app deploy`, cannot be mutated by other apps, survive app uninstallation, and are readable inside Checkout UI Extensions via `useAppMetafields()` with zero network latency.
   - Use `metafieldsSet` (up to 25 metafields per atomic call; no `customer_id`/`product_id` query filter needed) and `metaobjectUpsert` for values.
 - **CMS / Search Mirror Discipline**:
   - If an external search or CMS indexes Shopify products, state the webhook sync trigger (`products/update`, `inventory_levels/update`), stale-data ceiling, and request-time Shopify verification before checkout.

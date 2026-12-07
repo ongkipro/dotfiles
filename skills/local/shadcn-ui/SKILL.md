@@ -44,14 +44,14 @@ shadcn info --json      # project.*, config.*, preset, components (installed)
 Use its fields, not folder names: `config.aliases` for import prefixes;
 `project.rsc` true ⇒ hooks/handlers/browser APIs need `"use client"`;
 `project.tailwindCss` is the only CSS file for tokens; `config.base`
-(`base` | `radix` | `aria`) decides component APIs; `config.iconLibrary`
+(`base` | `radix` | `aria` | `ui-sdk`) decides component APIs; `config.iconLibrary`
 decides icon imports (never assume lucide); the lockfile decides the
 package manager.
 
 **One primitive library per project.** `base` is the only headless library
 the UI may import (`base` ⇒ `@base-ui/react`, `radix` ⇒ `radix-ui`, `aria` ⇒
-`react-aria-components`). Never hand-install or paste a component from the
-other library; new projects start on `base`. Detection, mixed-project
+`react-aria-components`, `ui-sdk` ⇒ `@ui-sdk/react` beta). Never mix
+libraries; new projects start on `base`. Detection, mixed-project
 convergence (no CLI migration exists) and the guard test:
 [single-primitive-library.md](references/single-primitive-library.md).
 
@@ -93,7 +93,7 @@ variant; which items exist; immutable), `tailwind.config` (`""` = v4),
    in a scratch directory.
 
 `init` (alias `create`): `--template next|vite|start|react-router|astro|laravel`,
-`--base base|radix|aria`, `--preset <name|code|url>`, `--name`, `--monorepo`,
+`--base base|radix|aria|ui-sdk`, `--preset <name|code|url>`, `--name`, `--monorepo`,
 `--rtl`, `--pointer`, `--css-variables`, `--defaults` (= `--template=next
 --preset=base-nova`). It installs `cn`, writes a one-line `lib/utils.ts`
 (`export { cn } from "cn"`), and adds `@import "shadcn/tailwind.css"` to the
@@ -126,7 +126,7 @@ keeps `tailwind-merge` v2).
 | Select | inline items, `<SelectValue placeholder>`, `position="popper"` | `items` prop, placeholder `{ value: null }`, `alignItemWithTrigger`; supports `multiple`, object values |
 | ToggleGroup / Accordion | `type="single|multiple"`, string value | `multiple` boolean, array value |
 | Slider (one thumb) | `defaultValue={[50]}` | same; a plain number renders `[min, max]` |
-| Toast | `toast()` from `sonner` (also Aria) | `toast` component |
+| Toast | `toast()` from `sonner` (also Aria) | `toast` component (also `ui-sdk`) |
 
 Applies to every trigger/close part plus `NavigationMenuLink`,
 `BreadcrumbLink`, `SidebarMenuButton`, `Badge`, `Item`. Full pairs: vendor
@@ -186,14 +186,13 @@ of truth, and every added file is still reviewed.
   (`shadcn mcp init --client claude` writes it), never global config; adding it
   is a repo config change that needs approval. Other runtimes need their own
   config, so the CLI path stays the cross-runtime default.
-- **Pin the version** in `.mcp.json` args (e.g. `shadcn@4.23.0`, the version
-  checked below) instead of the documented `shadcn@latest`, which runs new code
-  on every start.
+- **Pin the version** in `.mcp.json` args (e.g. `shadcn@4.24.1`) instead of
+  `shadcn@latest`, which runs new code on every start.
 - **Registries explicit** in `components.json` `registries`; private-registry
   tokens only as `${ENV}` references resolved from `.env.local` — never
   committed, never printed.
 - The MCP does not change §5: identity lives in theme tokens, not per-component
-  `className`. Tool names are not documented; discover them in the session.
+  `className`. 7 MCP tools in vendor `mcp.md`; use CLI for `info`.
 
 ## References
 
@@ -210,6 +209,6 @@ of truth, and every added file is still reviewed.
   [components.json](https://ui.shadcn.com/docs/components-json),
   [Theming](https://ui.shadcn.com/docs/theming),
   [Changelog](https://ui.shadcn.com/docs/changelog),
-  [MCP](https://ui.shadcn.com/docs/mcp) (checked 2026-10-31), vendor skill
-  `shadcn-ui/ui` `skills/shadcn/` (MIT; `rules/*.md`, `cli.md`,
-  `design-system.md`). Checked 2026-10-29; commands and the pin re-checked 2026-11-22 on `shadcn@4.23.0`; §1/§4 re-checked 2026-12-05 on `4.24.0`.
+  [MCP](https://ui.shadcn.com/docs/mcp), vendor skill `shadcn-ui/ui`
+  `skills/shadcn/` (MIT; `rules/*.md`, `cli.md`, `design-system.md`).
+  Checked 2026-12-07 on `shadcn@4.24.1`.

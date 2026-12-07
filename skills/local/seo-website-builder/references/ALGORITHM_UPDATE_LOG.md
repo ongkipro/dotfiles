@@ -40,6 +40,28 @@ Validation:
 - ...
 ```
 
+## 2026-12-07 — Google Search Nov–Dec 2026 core updates, Search Console AI Clicks/CTR, and doc consolidations
+
+Source type: Official (Google Search Central updates changelog and docs, retrieved 2026-12-07).
+
+Sources:
+- https://developers.google.com/search/updates
+- https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
+- https://support.google.com/webmasters/answer/16984139
+
+Verified (official):
+- **2026-12-01 — Search Console Generative AI performance reports:** now include **Clicks, Impressions, and Average CTR** globally, plus **AI Query Groups** and impression share in Search Console Insights, generative AI reporting for platform properties, and property groups.
+- **2026-12-01 — UK AI referral parameter:** Google appends `googsrc=ai-uk` to clicks from UK generative AI features in Search and Discover (documented in Google's identifying Google Search traffic guide; UK-only, aggregates AIO + AI Mode + Discover AI, copy-shared URLs can bleed the parameter).
+- **2026-12-01 & 2026-12-04 — Favorites rename:** "Preferred sources" unified and renamed to **Favorites** (`google-favorites-btn`, `data-label`).
+- **2026-12-02 — `ai-features` retired:** `developers.google.com/search/docs/appearance/ai-features` removed and redirected into `developers.google.com/search/docs/fundamentals/ai-optimization-guide`.
+- **2026-11-10 to 2026-11-24 — November 2026 Core Update** rolled out; **2026-11-24 — December 2026 Core Update** pre-announced (targeting complex/longer questions and personalized results).
+- **2026-11-18 — Book Actions Data Feed validation tool turned down** (Book Actions itself remains restricted-provider).
+- **2026-11-23 / 2026-11-24 / 2026-11-27 / 2026-12-07:** Back-button hijacking FAQ added; new Ranking section & Generative AI controls/attribution docs added; sitemap clarifications ported (no nested sitemap index files, HTML sitemaps cannot be submitted in Search Console, W3C Datetime timezone requirements for `<lastmod>`, 404 guidance consolidated).
+
+Supersedes: the 2026-10-26 and 2026-10-31 statements below that Search Console generative-AI reports expose impressions only without Clicks/CTR, and the retired `appearance/ai-features` URL in the 2026-06-30 entry.
+
+Action: updated `SKILL.md`, `SEARCH_ENGINE_SOURCE_INDEX.md`, `SEARCH_ENGINE_ALGORITHM_BRIEF.md`, `ALGORITHM_UPDATE_LOG.md`, and sibling `ai-traffic-os`.
+
 ## 2026-10-31 — Google Search 2026 ranking, spam-policy and documentation refresh
 
 Source type: Official (Google Search Central docs, blog and changelog, retrieved
@@ -64,7 +86,7 @@ Verified (official):
 - FAQ rich results stopped appearing 2026-05-07; documentation removed 2026-06-15.
 - 2026-05-15 generative-AI guide: ignore llms.txt, chunking and inauthentic mentions;
   spam policies apply to generative-AI responses. 2026-06-03: generative-AI
-  performance reports (impressions, pages, countries, devices, dates).
+  performance reports (impressions, pages, countries, devices, dates; superseded 2026-12-01 — Clicks and Average CTR added globally, see 2026-12-07 entry).
 - 2026-06-05: third-party SEO tools and advice have no access to Google's internal
   ranking data and cannot guarantee results.
 - 2026-07-24: review snippets prohibit fake or undisclosed incentivized reviews;
@@ -113,7 +135,7 @@ Sources:
 Verified changes to the local guidance:
 - Dedicated generative-AI visibility reports coexist with overall reporting.
   Use documented impressions/dimensions; absent reports do not establish zero,
-  AI-only clicks/conversions, or available API breakdowns.
+  AI-only clicks/conversions, or available API breakdowns. (Superseded 2026-12-01 for Clicks/CTR — see 2026-12-07 entry.)
 - Google documents a property-scoped Search Console generative-AI participation
   setting with inheritance and URL-prefix overrides. Keep it separate from crawler/training/snippet controls and do not
   change an account setting without authorization.
@@ -169,7 +191,7 @@ Validation:
 ## 2026-06-30 — Multi-engine baseline refresh
 
 Source:
-- Google AI Features and Your Website: https://developers.google.com/search/docs/appearance/ai-features
+- Google AI Optimization Guide (replaced retired `appearance/ai-features` on 2026-12-02): https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
 - Google Search ranking systems guide: https://developers.google.com/search/docs/appearance/ranking-systems-guide
 - Bing sitemap guidance for AI-powered search: https://blogs.bing.com/webmaster/July-2025/Keeping-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search
 - Yandex ranking improvement guidance: https://yandex.com/support/webmaster/en/yandex-indexing/rank

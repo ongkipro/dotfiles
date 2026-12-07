@@ -6,10 +6,16 @@ Workflow reference for Supabase CLI schema management, TypeScript type generatio
 
 ## 1. Declarative Schemas vs Imperative Migrations
 
-Check whether `supabase/schemas/` exists or `supabase/config.toml` defines `schema_paths` before touching database DDL.
+Check whether `supabase/schemas/` exists or `supabase/config.toml` / `supabase/config.jsonc` (default on CLI `>= 3.4.0`) defines `schema_paths` before touching database DDL.
+
+**Supabase CLI v3 (`3.0.0`–`3.5.0`) local/remote rules:**
+- Database commands target the local stack by default; pass `--remote` for hosted projects (replacing deprecated `--linked`, `--project-ref`, `--db-url`) and `--yes` in CI/unattended runs.
+- `pg-delta` is the default schema diff engine; pre-v2.108.0 configs must rename removed `[inbucket]` to `[local_smtp]`.
+- Local stacks require PostgreSQL 15+ (`v3.5.0` dropped PG 14), and `supabase start` refuses local data volumes created by a different PG major.
+- Branch merging via Management API or MCP requires a scoped PAT with `Production Branches` read-write permission (breaking change, 2026-11-16).
 
 ### Workflow A: Declarative Schemas (`supabase/schemas/*.sql`)
-1. Edit the target entity files in `supabase/schemas/` (ordered lexicographically or via `schema_paths` in `supabase/config.toml` so parent tables precede foreign keys and views).
+1. Edit the target entity files in `supabase/schemas/` (ordered lexicographically or via `schema_paths` in `supabase/config.toml` / `supabase/config.jsonc` so parent tables precede foreign keys and views).
 2. Stop local stack / diff against shadow DB to generate the timestamped migration:
    ```bash
    supabase db diff -f <descriptive_change_name>
@@ -70,8 +76,8 @@ When reviewing slow queries, high CPU, lock waits, or schema changes on Supabase
 3. **Security & RLS (`CRITICAL`)**:
    - Wrap `(select auth.uid())`, use private `SECURITY DEFINER` helpers with `SET search_path = ''`, and set `security_invoker = true` on views.
 4. **Schema Design (`HIGH`)**:
-   - Use `bigint generated always as identity` or time-ordered UUIDv7 for high-write primary keys (random UUIDv4 fragments large B-tree indexes).
-   - Use unquoted ` lowercase_snake_case` identifiers everywhere; never create quoted `"camelCase"` tables or columns.
+   - Use `bigint generated always as identity` or time-ordered UUIDv7 (native `uuidv7()` on PostgreSQL 18+) for high-write primary keys (random UUIDv4 fragments large B-tree indexes).
+   - Use unquoted `lowercase_snake_case` identifiers everywhere; never create quoted `"camelCase"` tables or columns.
    - Use `timestamptz` (never `timestamp`), integer minor units (`bigint`) or bounded `numeric` for money (never `float`/`real`), and `text` (never `varchar(n)` unless a strict length check is required).
 5. **Concurrency & Locking (`MEDIUM-HIGH`)**:
    - Keep transactions short; never call external HTTP APIs inside `BEGIN ... COMMIT`.
@@ -87,6 +93,6 @@ When reviewing slow queries, high CPU, lock waits, or schema changes on Supabase
      select graphql.rebuild_schema(); -- when pg_graphql is enabled
      ```
    - **`pg_restore` & Dump Hygiene**: when restoring dumps into Supabase, exclude platform-managed schemas (`--exclude-schema=auth --exclude-schema=storage --exclude-schema=realtime --exclude-schema=supabase_migrations --no-owner --no-privileges`) so internal triggers and role ownership are not corrupted, then run `ANALYZE` immediately after import.
-   - **Logs Explorer (ClickHouse)**: when troubleshooting HTTP 4xx/5xx, Auth failures, Edge Function crashes, or Realtime drops, query the project logs (`edge_logs`, `postgres_logs`, `auth_logs`, `function_edge_logs`, `storage_logs`) by timestamp and status code before guessing.
+   - **Logs Explorer (ClickHouse) & CLI v3 Terminal Logs**: when troubleshooting HTTP 4xx/5xx, Auth failures, Edge Function crashes, or Realtime drops, query the project logs (`edge_logs`, `postgres_logs`, `auth_logs`, `function_edge_logs`, `storage_logs`) by timestamp and status code — or use the CLI v3 correlated terminal log explorer — before guessing.
 8. **Documentation & Debugging Retrieval**:
-   - Any Supabase docs page can be fetched as clean Markdown by appending `.md` to its URL (e.g., `https://supabase.com/docs/guides/monitoring-and-debugging.md`, `https://supabase.com/docs/guides/ai-tools/ai-skills.md`, or `https://supabase.com/changelog.md`). Always retrieve current docs before diagnosing unfamiliar PostgREST, Auth, Realtime, or Storage error codes.
+   - Any Supabase docs page can be fetched as clean Markdown by appending `.md` to its URL (e.g., `https://supabase.com/docs/guides/monitoring-and-debugging.md`, `https://supabase.com/docs/guides/ai-tools/ai-skills.md`, or `https://supabase.com/changelog.md`); CLI `v3.5.0+` also exposes `supabase skill display`. Always retrieve current docs before diagnosing unfamiliar PostgREST, Auth, Realtime, or Storage error codes.

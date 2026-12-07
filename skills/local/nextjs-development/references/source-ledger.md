@@ -1,8 +1,8 @@
 # Source ledger
 
-Primary sources retrieved 2026-08-17; AI-agents, MCP, revalidateTag, and i18n
-pages rechecked 2026-10-02, when the docs identified themselves as 16.3.8 (npm
-`next@latest` 16.3.8). That is an access
+Primary sources retrieved 2026-08-17; AI-agents, MCP, Cache Components,
+revalidateTag, forms, Route Handlers, and i18n pages rechecked 2026-12-07
+(npm `next@latest` 16.5.1, `react@latest` 19.3.1). That is an access
 snapshot, **not the skill's assumed project version**. Before using a function,
 directive, file convention, config key, CLI command, cache default, runtime, or
 adapter claim, recheck the installed `next`/`react` versions and the matching
@@ -25,11 +25,12 @@ current official documentation. Installed project types/source and scripts win.
   — bundled docs (16.2+), managed `AGENTS.md` block (16.3+), legacy
   `agents-md` codemod, and `/_next/mcp` runtime visibility.
 - [vercel/next.js `skills/`](https://github.com/vercel/next.js/tree/canary/skills)
-  — official `next-dev-loop`, `next-cache-components-adoption`,
-  `next-cache-components-optimizer`, and `next-partial-prefetching-adoption`
-  skills (retrieved 2026-09-29, names rechecked 2026-10-02): 200-with-errors,
-  `use cache` + cookies runtime throw, production-only prefetching. They are
-  workflows to borrow from, not installs this skill performs.
+  — 7 official skills (`next-bundle-optimizer`, `next-cache-components-adoption`,
+  `next-cache-components-optimizer`, `next-dev-loop`,
+  `next-partial-prefetching-adoption`, `next-partial-prefetching-optimizer`,
+  `next-performance`; names rechecked 2026-12-07): 200-with-errors, `use cache`
+  + cookies runtime throw, production-only prefetching. They are workflows to
+  borrow from, not installs this skill performs.
 - [Next.js MCP server](https://nextjs.org/docs/app/guides/mcp) — `/_next/mcp`
   tool list (`compile_route`/`get_compilation_issues` are Turbopack-only).
 - [vercel-labs react-best-practices rules](https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices/rules)
@@ -122,7 +123,11 @@ current official documentation. Installed project types/source and scripts win.
 - [Package bundling](https://nextjs.org/docs/app/guides/package-bundling) — current
   official analyzer paths and server/client bundle guidance. Analyzer commands
   and stability are volatile; verify installed CLI support first.
-- [Lazy loading](https://nextjs.org/docs/app/guides/lazy-loading) and
+- [Lazy loading](https://nextjs.org/docs/app/guides/lazy-loading),
+  [`next/dynamic`](https://nextjs.org/docs/app/api-reference/functions/next-dynamic)
+  (`.preload()` on 16.5+),
+  [Preventing flash before hydration](https://nextjs.org/docs/app/guides/preventing-flash-before-hydration)
+  (CSS-in-JS registries, `next/font` FOUT, inline pre-paint FOUC scripts), and
   [production checklist](https://nextjs.org/docs/app/guides/production-checklist)
   — framework performance implementation checks. Measurements belong to
   `web-perf`.

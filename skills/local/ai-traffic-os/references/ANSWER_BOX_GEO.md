@@ -10,7 +10,7 @@ An answer box is a local presentation pattern for making visible content clear t
 4. Use semantic HTML and descriptive headings for accessibility and normal document structure.
 5. Treat custom `data-*` attributes as application hooks only; no cited vendor source here recognizes them as ranking or citation signals.
 
-Source: [Google, AI features and your website](https://developers.google.com/search/docs/appearance/ai-features). Retrieve the current page before turning this editorial pattern into vendor-specific guidance.
+Source: [Google, AI optimization guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) (replaced retired `ai-features` on 2026-12-02). Retrieve the current page before turning this editorial pattern into vendor-specific guidance.
 
 ## Astro implementation: `AnswerBox.astro`
 
@@ -24,6 +24,7 @@ interface Source {
 }
 
 interface Props {
+  id?: string;
   question: string;
   answer: string;
   sources?: Source[];
@@ -31,18 +32,31 @@ interface Props {
 }
 
 const {
+  id,
   question,
   answer,
   sources = [],
   topicEntity
 } = Astro.props;
+
+// Deterministic unique heading ID so multiple AnswerBox instances never emit duplicate HTML IDs
+const slug = (id ?? question)
+  .toLowerCase()
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '') || 'answer';
+const headingId = `answer-box-${slug}`;
 ---
 
 <section
   class="answer-box my-6 rounded-xl border border-blue-200 bg-blue-50/60 p-6 dark:border-blue-900/50 dark:bg-blue-950/20"
-  aria-labelledby="direct-answer-heading"
+  aria-labelledby={headingId}
 >
-  <h2 id="direct-answer-heading" class="text-xl font-bold text-gray-900 dark:text-gray-100">
+  {topicEntity && (
+    <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-blue-700 dark:text-blue-300">
+      {topicEntity}
+    </p>
+  )}
+  <h2 id={headingId} class="text-xl font-bold text-gray-900 dark:text-gray-100">
     {question}
   </h2>
 

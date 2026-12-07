@@ -161,6 +161,8 @@ assert.ok(page('<meta charset=utf-8><meta data-name="description" content="wrong
 assert.ok(page('<meta data-charset="utf-8">').includes('missing charset'), 'data-charset is not charset');
 assert.ok(!page('<meta charset=utf-8>').includes('missing charset'), 'unquoted charset accepted');
 assert.ok(page('<meta charset=utf-8><script type="application/ld+json">null</script>').includes('non-object node'), 'null JSON-LD handled, not a crash');
+// check-page: entity-decoded alt length and case-insensitive HTTPS on og:image (2026-12-07)
+{ const f = join(tmp, 'alt.html'); writeFileSync(f, `<!doctype html><html lang=en><head><meta charset=utf-8><meta property="og:image" content="HTTPS://example.com/i.webp"><title>x</title></head><body><h1>a</h1><img src="/a.webp" alt="${'a'.repeat(120)}&amp;${'b'.repeat(4)}"></body></html>`); let out; try { out = execFileSync('node', [join(HERE, 'check-page.mjs'), f], { encoding: 'utf8' }); } catch (e) { out = e.stdout; } assert.ok(!out.includes('img-alt-length'), 'decoded 125-char alt with &amp; must not trigger length warning'); assert.ok(!out.includes('og:image-absolute'), 'HTTPS:// scheme is case-insensitive'); }
 
 
 // calendar validity, and validateSitemap must also police alternates/images (second review round)

@@ -200,6 +200,7 @@ Use `references/verification.md`. Minimum evidence is layered:
   another Next.js major.
 - Caching user/tenant data without identity in the key and an invalidation plan.
 - Fetching the app's own Route Handler from a Server Component.
+- Linking to Route Handlers or file downloads with `<Link>` instead of plain `<a href>` (prefetch/RSC navigation can invoke the handler early or twice).
 - Trusting a layout, Proxy/Middleware, or client visibility as authorization.
 - Returning validation errors as generic exceptions or swallowing redirects in
   `catch` blocks.

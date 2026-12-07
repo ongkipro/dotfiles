@@ -1,5 +1,5 @@
 upstream: https://raw.githubusercontent.com/greensock/gsap-skills/main/skills/gsap-plugins/SKILL.md
-verified: 2026-10-02
+verified: 2026-12-07
 scope: directory
 reason: local retains the formerly upstream MotionPath reference and corrects its export name
 note: The locally retained MotionPathHelper example now registers the documented
@@ -27,3 +27,4 @@ recheck: 2026-10-08 — further local corrections, each checked against gsap.com
   Plugins/MotionPathHelper (removed the undocumented helper.path/getProgress()).
   Upstream issues #19–#21 report overlapping defects; still open on 2026-10-08.
 description: 2026-10-30 skill-efficiency pass — frontmatter description rewritten to ≤250 chars (what + boundary front-loaded; Codex truncates at ~250). Body untouched by this pass. Re-apply after a byte-for-byte refresh; see docs/skill-efficiency-audit-2026-10-30.md.
+recheck-2026-12-07: diffed against greensock/gsap-skills main (0 new upstream commits; gsap@3.15.1 latest, 4.0.0-beta.5 prerelease); all local fixes stand.

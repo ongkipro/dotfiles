@@ -26,8 +26,14 @@ official transaction isolation documentation.
 
 ## Atomic write patterns
 
-- Insert-or-update: use the intended unique arbiter and atomic conflict action. Decide
-  whether “do nothing,” replace selected fields, accumulate, or reject is correct.
+- Insert-or-update / get-or-create: use the intended unique arbiter and atomic conflict
+  action. Decide whether “do nothing,” replace selected fields, accumulate, or reject is
+  correct. On **PostgreSQL 19+**, `INSERT ... ON CONFLICT DO SELECT` (with optional
+  `FOR UPDATE` / `FOR SHARE`) supports atomic get-or-create returning the conflicting row
+  without a dummy `DO UPDATE` write or extra round trip.
+- Before/after capture: on **PostgreSQL 18+**, `RETURNING OLD.*, NEW.*` on `INSERT`,
+  `UPDATE`, `DELETE`, or `MERGE` returns pre-change and post-change values atomically in
+  one statement.
 - State transition: guarded update with current state/version in the predicate; zero rows
   is a domain conflict, not success.
 - Counters/inventory: update relative to current value with a constraint/predicate and
@@ -36,6 +42,9 @@ official transaction isolation documentation.
   an intentionally inconsistent view and requires lease/retry/failure semantics.
 - Exactly-once claims: usually require a unique idempotency key plus transactional state,
   not faith in delivery behavior.
+- Read-your-writes on async standbys: on **PostgreSQL 19+**, `WAIT FOR LSN` waits on a
+  streaming standby until a specific write LSN is replayed without forcing synchronous
+  commit globally.
 
 Map expected PostgreSQL SQLSTATE/constraint names to stable domain errors at the data
 boundary. Do not expose raw SQL, parameters, or internal schema details to clients.

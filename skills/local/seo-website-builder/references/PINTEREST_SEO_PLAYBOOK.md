@@ -52,7 +52,7 @@ Requires Schema.org `Article` markup:
 - **Board Titles**: Use exact target search terms (e.g., *"Oil Palm Management"* or *"Office Productivity Tools"*), NOT artistic/vague names (e.g., *"My Favorite Stuff"*).
 - **Board Descriptions**: 2–3 sentences containing long-tail LSI keywords.
 - **Pin Title**: 100 characters max (front-load primary keyword).
-- **Pin Description**: 500 characters max. Include 2–3 natural sentences with primary & secondary keywords, ending with a clear CTA (*"Read the full guide on..."*).
+- **Pin Description**: Pinterest API v5 allows up to **800 characters** (treat **≤500 characters** as a display/readability target). Include 2–3 natural sentences with primary & secondary keywords, ending with a clear CTA (*"Read the full guide on..."*).
 - **Hashtags**: Use 2–5 highly specific hashtags at the end of the description.
 
 ---
@@ -60,7 +60,7 @@ Requires Schema.org `Article` markup:
 ## 5. Technical Validation Checklist
 
 - [ ] Domain is claimed in Pinterest Business Settings (`<meta name="p:domain_verify" content="..." />`).
-- [ ] Rich Pins Validator passes (validated via `https://developers.pinterest.com/tools/url-newsletter/`).
+- [ ] Valid OpenGraph (`og:*`) and Schema.org (`Product` / `Article`) markup is present on landing pages — Pinterest no longer requires a separate Rich Pins application or validator tool; Rich Pins auto-enable once valid metadata is crawled on a claimed domain.
 - [ ] OpenGraph tags (`og:title`, `og:image`, `og:description`) exist on all indexable landing pages.
 - [ ] Destination landing page loads in < 2.5 seconds (LCP) and is 100% mobile-responsive.
 - [ ] Pinterest Tag (`pintrk`) or Conversions API is installed for tracking conversions & outbound clicks.

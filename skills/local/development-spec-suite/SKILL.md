@@ -142,7 +142,6 @@ Only for suite maintenance or release-status claims, read [implementation-tasks.
 
 The canonical source is `~/dotfiles/skills/local/development-spec-suite/`.
 
-- Claude and Pi discover it through their established `skills/local` symlinks.
-- Codex and Agy use `skill-list`, then read the canonical `SKILL.md` directly; never wrap it in a second plugin or copy.
+- All 6 supported runtimes (`claude`, `codex`, `agy`, `omp`, `pi`, `devin`) discover this skill natively through `skill-update` (`~/.claude/skills/`, `~/.codex/skills/`, `~/.gemini/config/skills/`, `~/.omp/agent/skills/`, Pi, `~/.config/devin/skills/`); never wrap it in a second plugin or copy.
 - Linux and macOS run through Python 3, UTF-8 Markdown, and POSIX-safe paths; do not assume Homebrew, macOS apps, GNU-only flags, or a particular shell.
 - Validate active symlinks with `skill-list` and `ai-doctor` after integration; a Git commit alone does not prove every CLI has refreshed its view.

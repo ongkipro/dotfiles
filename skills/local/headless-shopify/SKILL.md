@@ -37,7 +37,7 @@ Use this skill when deciding whether a Shopify project should go headless, selec
    - Use `type: 'private_no_buyer_context'` only for module-scoped/build-time catalog reads with no buyer context.
    - Use `type: 'public'` with **no token** when testing against `mock.shop` (never pass `PUBLIC_STOREFRONT_API_TOKEN=""` as an empty string).
 2. **Response Privacy Enforcement**:
-   - Call `requestContext.applyResponseHeaders(response.headers)` on every framework response after committing session cookies. Any response setting cookies or touching the Customer Account client must carry `Cache-Control: private, no-store` with CDN cache headers stripped.
+   - Call `requestContext.applyResponseHeaders(response.headers, response.status)` on every framework response after committing session cookies. Any response setting cookies, touching Customer Account, or calling `cartHandlers.get()` (`2026.10.4+` unconditionally marks cart GET personalized) receives `Cache-Control: private, no-store` with `Oxygen-Cache-Control`/`*-Cache-Control` stripped; it also emits `Link: </.well-known/ucp>; rel="ucp"` and restores `429` `Retry-After` / `no-store` headers when `response.status` is passed.
 
 ### 3. `2026-10` Storefront & Customer Account Schema Invariants
 
@@ -54,7 +54,7 @@ Use this skill when deciding whether a Shopify project should go headless, selec
 1. **Metaobjects as Headless Theme 2.0 Section CMS**:
    - Model `Route` -> `Sections` (`section_hero`, `section_featured_products`, `section_featured_collections`, `section_rich_text`) in Shopify Admin Metaobjects and resolve them via single-round-trip inline fragments (`references/hydrogen-ui-ux-architecture.md`).
 2. **App-Reserved Custom Data (`$app:`)**:
-   - When pairing a headless storefront with a custom Shopify app, declare `[product.metafields.app-reserved.*]` and `[metaobjects.app-reserved.*]` in `shopify.app.toml` (`$app:` prefix) so definitions deploy atomically, survive uninstall, and can be read in Checkout UI Extensions via `useAppMetafields()` with zero network latency.
+   - When pairing a headless storefront with a custom Shopify app, declare `[product.metafields.app.<key>]` and `[metaobjects.app.<type>]` in `shopify.app.toml` (mapping to the `$app:` prefix in GraphQL/Liquid) so definitions deploy atomically, survive uninstall, and can be read in Checkout UI Extensions via `useAppMetafields()` with zero network latency.
 3. **Checkout & Customer Account UI Extensions (`2026-04+`)**:
    - Build extensions with `@shopify/ui-extensions/preact` and Polaris `<s-*>` web components (`<s-banner>`, `<s-stack>`, `<s-button>`, `<s-text>`). Always check `shopify.instructions.value.attributes.canUpdateAttributes` before calling `shopify.applyAttributeChange()`.
 
@@ -76,7 +76,7 @@ Use this skill when deciding whether a Shopify project should go headless, selec
 | Suitability gate, surface selection, `<brand>` vs `checkout.<brand>` domain architecture, `$app:` custom data, and reversible migration | [`references/architecture-decisions.md`](references/architecture-decisions.md) |
 | Token/client boundaries, `buyerIp`, `applyResponseHeaders` privacy guard, live CMS/menu/policy Storefront API parity audit, `2026-10` schema rules, and UI extension contracts | [`references/delivery-contract.md`](references/delivery-contract.md) |
 | Progressive HTML-first variant/collection/cart primitives and Online Store 2.0 Metaobject Section CMS architecture | [`references/hydrogen-ui-ux-architecture.md`](references/hydrogen-ui-ux-architecture.md) |
-| Verified `2026-11-22` package rows (`2026-10-14` API rows), `shopify.dev` URLs, and `@shopify/dev-mcp` retrieval workflow | [`references/official-sources.md`](references/official-sources.md) |
+| Verified `2026-12-07` package & API rows, `shopify.dev` URLs, and `@shopify/dev-mcp` retrieval workflow | [`references/official-sources.md`](references/official-sources.md) |
 
 ---
 

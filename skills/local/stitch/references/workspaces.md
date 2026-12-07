@@ -46,4 +46,4 @@ Each workspace record contains `id`, `displayName`, `description`, `organization
 ## Attaching a Repository or Borrowing a Workspace
 
 - Attach or detach a repo (`--add-repo` and `--remove-repo` accept a URL, `owner/repo` shorthand, or repo ID; pass `--dryRun` to preview): `stitch edit workspace <id> --add-repo https://github.com/<owner>/<repo> --json`
-- Borrowing a workspace created for another repo lands on `NEEDS_PRIORITY` or `NEEDS_MANIFEST` until you run `stitch create priority --template ui-prototyping --json` and `stitch loop link --project <project-id>`.
+- Borrowing a workspace created for another repo lands on `NEEDS_PRIORITY` or `NEEDS_MANIFEST` until you run `stitch create loop --template ui-prototyping --json` and `stitch loop link --project <project-id>`.

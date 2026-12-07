@@ -36,7 +36,7 @@ Google, via web.dev ([How agents view your site](https://web.dev/articles/ai-age
 - No transparent overlays over controls; stable layout (the same Add to cart position across product pages); targets large enough to survive visual filtering (web.dev: larger than 8 square pixels).
 - `cursor: pointer` on clickable non-links.
 
-Audit with Chrome DevTools' accessibility tree. This is accessibility work first; it needs no AI-specific markup. **WebMCP** (Chrome, origin trial) and Google's **Universal Commerce Protocol** are proposals "in active development and may change": evaluate them for a concrete task, do not add them to every site. OpenAI's own page tells commerce sites that a feed and a plugin are optional and complementary to the cloud browser.
+Audit with Chrome DevTools' accessibility tree (and optionally Chrome DevTools MCP's `lighthouse_audit` **Agentic Browsing** checks, which inspect the accessibility tree, optional `llms.txt`, and WebMCP exposure). This is accessibility work first; it needs no AI-specific markup. **WebMCP** (Chrome, origin trial) and Google's **Universal Commerce Protocol** are proposals "in active development and may change": evaluate them for a concrete task, do not add them to every site. OpenAI's own page tells commerce sites that a feed and a plugin are optional and complementary to the cloud browser.
 
 A page that works only with hover, drag or a canvas is broken for agents and for keyboard users alike; fix it as accessibility.
 

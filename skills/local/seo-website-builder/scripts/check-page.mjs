@@ -54,7 +54,7 @@ if (!/<html[^>]*\slang=/i.test(html)) add('WARN', 'lang', 'missing <html lang> (
 const og = Object.fromEntries(metas.filter((m) => /^og:/i.test(attr(m, 'property') ?? '')).map((m) => [attr(m, 'property').toLowerCase(), content(m)]));
 for (const k of ['og:title', 'og:type', 'og:image', 'og:url']) if (!og[k]) add('FAIL', k, `Open Graph requires ${k}`);
 for (const k of ['og:description', 'og:site_name']) if (!og[k]) add('WARN', k, `recommended ${k}`);
-if (og['og:image'] && !/^https:\/\//.test(og['og:image'])) add('FAIL', 'og:image-absolute', 'og:image must be absolute https');
+if (og['og:image'] && !/^https:\/\//i.test(og['og:image'])) add('FAIL', 'og:image-absolute', 'og:image must be absolute https');
 if (og['og:image'] && !og['og:image:alt']) add('WARN', 'og:image:alt', 'ogp.me: if og:image is set, set og:image:alt');
 if (og['og:url'] && canon.length === 1 && !same(og['og:url'], attr(canon[0], 'href'))) add('WARN', 'og:url-canonical', 'og:url should equal the canonical URL');
 if (!metaBy('name', 'twitter:card').length) add('INFO', 'twitter:card', 'no twitter:card (X falls back to OG, card type defaults to summary)');
@@ -74,7 +74,7 @@ if (h1.length === 0) add('FAIL', 'h1', 'no <h1>'); else if (h1.length > 1) add('
 if (h1[0] && titles[0] && !decode(titles[0][1]).toLowerCase().includes(h1[0].toLowerCase().slice(0, 25))) add('INFO', 'h1-title', 'H1 and <title> share little text; Google may rewrite the title link');
 // images
 const imgs = [...body.matchAll(/<img\b[^>]*>/gi)].map((m) => m[0]);
-for (const im of imgs) { const src = attr(im, 'src') ?? '(none)'; const alt = attr(im, 'alt'); if (alt === undefined) add('FAIL', 'img-alt', `missing alt: ${src}`); else if (alt.trim() === '' ) add('INFO', 'img-alt-empty', `empty alt (ok only for decorative): ${src}`); else if (alt.length > 125) add('WARN', 'img-alt-length', `alt ${alt.length} chars (> 125 owner limit): ${src}`); if (!/\.(webp|svg|avif)(\?|$)/i.test(src) && !/^data:/.test(src)) add('INFO', 'img-format', `owner rule: WebP (SVG icons): ${src}`); }
+for (const im of imgs) { const src = attr(im, 'src') ?? '(none)'; const rawAlt = attr(im, 'alt'); const alt = rawAlt === undefined ? undefined : decode(rawAlt); if (alt === undefined) add('FAIL', 'img-alt', `missing alt: ${src}`); else if (alt.trim() === '') add('INFO', 'img-alt-empty', `empty alt (ok only for decorative): ${src}`); else if (alt.length > 125) add('WARN', 'img-alt-length', `alt ${alt.length} chars (> 125 owner limit): ${src}`); if (!/\.(webp|svg|avif)(\?|$)/i.test(src) && !/^data:/.test(src)) add('INFO', 'img-format', `owner rule: WebP (SVG icons): ${src}`); }
 // links
 for (const m of body.matchAll(/<a\b[^>]*>/gi)) { const a = m[0]; const href = attr(a, 'href'); if (href === undefined) add('WARN', 'a-href', 'anchor without href is not crawlable'); else if (/^javascript:/i.test(href)) add('FAIL', 'a-js', `javascript: href not crawlable: ${href}`); else if (/^#\//.test(href)) add('FAIL', 'a-hash-route', `fragment route not crawlable: ${href}`); }
 

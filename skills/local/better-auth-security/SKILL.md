@@ -23,13 +23,17 @@ tenant isolation proofs stay with `application-security`.
 
 ## 1. Inspect first
 
-Installed `better-auth` version (`package.json`, lockfile) — option names
-changed between 1.6 and 1.7 (rate-limit storage `consume` vs `get/set`,
-`secrets` rotation). The existing `betterAuth({...})` config, where it is
-served (framework route, proxy/edge in front, serverless or long-lived),
-`baseURL`/`trustedOrigins`, secondary storage, enabled plugins, and the
-project's env-var names. Confirm against the installed version's docs before
-changing a surface; this skill is not a substitute for them.
+Installed `better-auth` version (`package.json`, lockfile) — verify the patch
+floor first: production `1.7.x` deployments must be `>= 1.7.16` (2026-11-03
+session-revocation, OAuth, passkey, and org-role security wave; `1.7.30`
+latest stable, and `>= 1.7.29`/`1.7.30` when using `secondaryStorage`, 2FA, or
+the JWT plugin). Option names also changed between 1.6 and 1.7 (rate-limit
+storage `consume` vs `get/set`, versioned `secrets` rotation). Inspect the
+existing `betterAuth({...})` config, where it is served (framework route,
+proxy/edge in front, serverless or long-lived), `baseURL`/`trustedOrigins`,
+secondary storage, enabled plugins, and the project's env-var names. Confirm
+against the installed version's docs before changing a surface; this skill is
+not a substitute for them.
 
 ## 2. Production checklist
 
@@ -42,20 +46,23 @@ Each row maps to a section in `hardening-config.md`.
       only where the host set is genuinely dynamic.
 - [ ] **Multi-domain hosts**: fail closed with `baseURL.allowedHosts`; never
       trust arbitrary forwarded hosts.
-- [ ] **Rate limiting**: enabled; `/reset-password` and `/forget-password`
-      configured explicitly (built-in special rules do not cover reset
-      beyond the global limiter); atomic storage in serverless.
-- [ ] **CSRF**: `disableCSRFCheck` stays false.
+- [ ] **Rate limiting**: enabled; `/request-password-reset` (and legacy
+      `/forget-password`) plus `/reset-password` configured explicitly
+      (built-in special rules do not tighten `POST /reset-password`); atomic
+      storage in serverless (`secondaryStorage.increment` or custom `consume`).
+- [ ] **CSRF and origin checks**: both `disableCSRFCheck` and
+      `disableOriginCheck` stay false.
 - [ ] **Sessions**: expiry/refresh chosen deliberately; cookie cache delay
-      accepted or authoritative reads for sensitive actions.
+      accepted (`cookieCache.version` ready for forced invalidation) or
+      authoritative reads for sensitive actions.
 - [ ] **Password reset**: `revokeSessionsOnPasswordReset: true`, short token
       expiry.
 - [ ] **Cookies**: cross-subdomain only when required; custom attributes
       reviewed.
-- [ ] **OAuth**: state stored server-side; `encryptOAuthTokens: true` when
-      tokens are persisted.
-- [ ] **IP boundary**: edge-owned IP header or explicit trusted proxy; raw
-      forwarded chains are not trusted.
+- [ ] **OAuth**: state stored server-side (`"database"` default with DB or
+      `secondaryStorage`); `encryptOAuthTokens: true` when tokens are persisted.
+- [ ] **IP boundary**: `ipAddressHeaders` (edge-owned header) or explicit
+      `trustedProxies` CIDRs; raw forwarded chains are not trusted.
 - [ ] **Credential lifecycle**: 2FA and session storage options match the
       threat model; `storeSessionInDatabase` when sessions must be auditable.
 - [ ] **Audit**: `databaseHooks`/`hooks` record security events without

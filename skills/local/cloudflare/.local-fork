@@ -1,5 +1,5 @@
 upstream: https://raw.githubusercontent.com/cloudflare/skills/main/skills/cloudflare
-verified: 2026-10-02
+verified: 2026-12-07
 scope: directory
 reason: Six deliberate local changes; everything else is byte-identical to upstream (last path commit 41e0d19).
   (3) and (4), added 2026-10-29 from a verified AdsBookCMS review: (3) a paragraph under
@@ -52,3 +52,4 @@ local-divergence 2026-11-22: (7) references/d1/configuration.md, one table row. 
 description: 2026-10-30 skill-efficiency pass — frontmatter description rewritten to ≤250 chars (what + boundary front-loaded; Codex truncates at ~250). Body untouched by this pass. Re-apply after a byte-for-byte refresh; see docs/skill-efficiency-audit-2026-10-30.md.
 cli-routing: 2026-12-06 partial comparison with https://github.com/cloudflare/skills/blob/47dfc2ce969bf62acf8bc231198ade4bb02712e0/skills/cloudflare/SKILL.md
   Adopted the new-project cf default, existing Wrangler exception and framework-specific routing, not the full upstream tree. Preserve local migration approval and mixed-config checks on refresh; the directory-wide verified date is unchanged.
+recheck-2026-12-07: merged cloudflare/skills updates since 2026-10-02 (Vite+ default, Artifacts open beta, Access service tokens & Workers placement rows, proxied error troubleshooting 502/504/cf-error-type/1xxx/520-526/403, D1 expensive query discovery, Hyperdrive regional DB placement, OTel export URL updates) while keeping all local divergences (TASK-226 CLI rules, APAC placement, cloudflare-for-saas, Workers Cache billing/bypass, Free D1 hard-fail, Drizzle D1 link fix, GitHub URLs for non-vendored siblings, no skill-feedback.md).

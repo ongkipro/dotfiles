@@ -8,12 +8,22 @@ When earlier decisions or lessons matter, query the affected repository:
 
 ```bash
 ai-recall "atomic deployment state" --repo <repo> --limit 5 --json
+ai-recall "custom domain O2O" --memory --any --limit 5 --json
 ```
 
 Repeat `--repo` only for repositories in scope. Add `--document docs/FILE.md`
-only for an explicitly selected additional document. Every query refreshes the
-selected sources and removes deleted or excluded records before searching local
-SQLite FTS5; this is literal-term retrieval, not semantic understanding.
+only for an explicitly selected additional document. Pass `--memory` to include
+curated shared and project memory (`config/ai/memory` + `project-memory`) in
+FTS5 recall (`--memory-root` overrides the curated memory root), and `--any` to
+match any query term (OR, BM25-ranked) instead of requiring all terms (AND).
+Every query refreshes the selected sources and removes deleted or excluded
+records before searching local SQLite FTS5; this is literal-term retrieval, not
+semantic understanding.
+
+MCP-capable runtimes can also call the read-only `ai-memory` MCP server
+(`config/ai/mcp-servers.json`), which exposes `memory_route` and `memory_recall`
+under the same scope and provenance boundaries as `ai-memory-access` and
+`ai-recall`.
 
 The default sources are repository contracts, structured verified `PASS` run
 metadata, and finalized learning signals. Results include source paths and
@@ -70,7 +80,7 @@ For a verified non-trivial fix outside a `.delivery` run, the shared core's path
 - Capture only when the lesson is reusable and not already encoded in a repository test or doc.
 - English only; no raw logs, secrets, customer data, changing project status, or unverified diagnosis.
 - `ai-learn import` (pasted `Title:`/`Symptom:`/`Root cause:`/`Invariant:`/`Fix:`/`Check:` block): `Scope:` must be `shared` or `project` (`methodology` only via `delivery-learning stage`); inside a field and outside a code fence, an unindented capitalised unknown label (≤ 3 words, no ASCII digits) such as `Owner:` stops the import by name (indent the line if it is content; a plain `- Owner:` bullet stays content unless the block's own labels are plain bullets).
-- The result is a device-local candidate. Review with `ai-learn list` / `ai-learn show`, then `ai-learn promote ... --yes` or `ai-learn reject CANDIDATE --reason ... --yes`.
+- The result is a device-local candidate. Review with `ai-learn list` / `ai-learn show`, then `ai-learn promote ... --yes` (add `--allow-external` for candidates captured with `--source external`) or `ai-learn reject CANDIDATE --reason ... --yes`.
 
 ## Automatic candidate harvest
 
@@ -99,11 +109,11 @@ Scores are review aids, not truth. Never auto-delete, auto-merge, auto-promote, 
    - project-specific stable reference -> project memory;
    - repeatable methodology -> owning skill/reference;
    - temporary or redundant information -> discard.
-7. Use `ai-learn promote ... --yes` only after review. Promotion never authorizes Git commit or push.
+7. Use `ai-learn promote ... --yes` (plus `--allow-external` if captured with `--source external`) only after review. Promotion never authorizes Git commit or push.
 
 ## Memory lifecycle
 
-Use `ai-memory-lifecycle` to review retention only after enough telemetry has accumulated.
+Use `ai-memory-lifecycle` to review retention only after enough telemetry has accumulated, or `ai-memory-lifecycle --routes` (optional `--min-prompts`, `--empty-threshold`) for the per-project empty-route report.
 
 - `ACTIVE`: retain.
 - `LOW_USE`: retain-review; low frequency alone is not deletion evidence.

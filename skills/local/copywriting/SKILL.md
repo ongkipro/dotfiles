@@ -182,7 +182,7 @@ House preference: keep external links out of the body and put the link in the fi
 .
 .
 .
-[hashtags: 5-10, niche mix, no banned tags]
+[hashtags: 3-5 targeted niche tags (Instagram enforces a hard max of 5 per post/Reel), no banned tags]
 ```
 
 ### Threads (short, conversational, ≤500 chars)
@@ -216,8 +216,9 @@ combination safety, policy risks).
 
 - **Tags**: 6-9 lowercase; mix category + 1-2 features + audience + gift modifier.
   No brand. Example: `["3d wooden puzzle","model building kit","diy puzzle","architecture model","gift for adults","stem toy"]`
-- **Category**: Google product taxonomy ID (resolve via Storefront API or
-  Shopify's taxonomy search). One category per product.
+- **Category**: Shopify Standard Product Taxonomy / Google product taxonomy ID
+  (resolve via Admin GraphQL API `taxonomy.categories` or Shopify's taxonomy
+  search — not Storefront API). One category per product.
 
 ## Voice registers (pick one per piece)
 

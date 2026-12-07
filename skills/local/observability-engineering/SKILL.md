@@ -79,10 +79,14 @@ vendor keys. **Metrics** for rates, distributions, saturation, queue age,
 SLI numerators/denominators with bounded labels. **Traces** for causal work
 across boundaries; low-cardinality span names, IDs in attributes. **Events**
 for discrete lifecycle/outcome facts with stable names and typed fields. One
-terminal outcome per logical attempt at its handling boundary. LLM calls:
-operation, provider/model, tokens, latency, finish reason, tool outcome as
-bounded attributes; prompt/completion content off by default. Every signal
-carries service/component and environment via the resource convention.
+terminal outcome per logical attempt at its handling boundary. LLM calls
+(GenAI SemConv `v0.1.0`): operation, provider/model, split input/output token
+histograms (`gen_ai.client.inference.operation.{input,output}_tokens`),
+latency, finish reason, tool outcome as bounded attributes; prompt/completion
+content and `gen_ai.tool.definitions` opt-in/off by default; never sum
+`gen_ai.usage.*` span attributes across span types (aggregate via metrics) or
+synthesize fallback `gen_ai.conversation.id`. Every signal carries
+service/component and environment via the resource convention.
 
 ## 4. Reliability before alerts
 

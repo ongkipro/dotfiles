@@ -1,6 +1,6 @@
 # Source ledger
 
-Reviewed 2026-08-17; release and policy facts rechecked 2026-10-02. Prefer these primary sources over remembered syntax or third-party tutorials. GitHub documentation routes, Actions syntax, action inputs/releases, runner images, plan limits, billing, and security features are volatile: recheck the installed tool/action version and current official documentation before implementation. A source's example is not automatically appropriate for a repository's trust model.
+Reviewed 2026-08-17; release and policy facts rechecked 2026-12-07. Prefer these primary sources over remembered syntax or third-party tutorials. GitHub documentation routes, Actions syntax, action inputs/releases, runner images, plan limits, billing, and security features are volatile: recheck the installed tool/action version and current official documentation before implementation. A source's example is not automatically appropriate for a repository's trust model.
 
 ## GitHub platform documentation
 
@@ -44,30 +44,35 @@ Always inspect the repository's current release and documentation before using a
 | [actions/cache](https://github.com/actions/cache) | Cache action releases, inputs, outputs, and backend migrations |
 | [actions/upload-artifact](https://github.com/actions/upload-artifact) | Artifact upload behavior, digest output, hidden files, release compatibility |
 | [actions/download-artifact](https://github.com/actions/download-artifact) | Download/extraction behavior and artifact selection |
-| [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance) | Build provenance attestation action and current permissions/inputs |
+| [actions/attest](https://github.com/actions/attest) (replaces [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance) for new workflows) | Build provenance and generic artifact attestation action (`actions/attest-build-provenance@v4.2.2` is now a wrapper) |
 | [actions/runner-images](https://github.com/actions/runner-images) | Hosted image software manifests and rollout notices |
 | [actions/runner](https://github.com/actions/runner) | Runner releases and issue evidence; platform docs remain the behavioral contract |
 
-### Release snapshot (accessed 2026-10-02 via `gh api repos/<repo>/releases/latest` and each `action.yml`)
+### Release snapshot (rechecked 2026-12-07 via `gh api repos/<repo>/releases/latest` and each `action.yml`)
 
-Point-in-time only. Resolve the tag to a SHA from upstream at pin time.
+Point-in-time only. Resolve the tag to a full commit SHA from upstream at pin time.
 
 | Action | Latest release | `runs.using` | Behavior change worth knowing |
 |---|---|---|---|
-| [actions/checkout](https://github.com/actions/checkout/releases) | v7.0.1 | node24 | v7: refuses fork-PR checkout under `pull_request_target`/`workflow_run` unless `allow-unsafe-pr-checkout: true`. v6: persisted credentials moved to a file under `$RUNNER_TEMP`. |
-| [actions/setup-node](https://github.com/actions/setup-node/releases) | v7.0.0 | node24 | v7: `cache-primary-key`/`cache-matched-key` outputs, cache-poisoning guidance in README. v6: automatic caching limited to npm. |
+| [actions/checkout](https://github.com/actions/checkout/releases) | v7.0.1 | node24 | `v7.0.0+` (and backported to `v5.1.0`/`v6.1.0` on 2026-07-20): refuses fork-PR checkout under `pull_request_target`/`workflow_run` unless `allow-unsafe-pr-checkout: true`. v6: persisted credentials moved to a file under `$RUNNER_TEMP`. |
+| [actions/setup-node](https://github.com/actions/setup-node/releases) | v7.2.0 | node24 | `v7.2.0` avoids GitHub API rate limits; `v7.1.0` added `mise.toml` support; `v7.0.0` added `cache-primary-key`/`cache-matched-key` outputs and cache-poisoning guidance. v6: automatic caching limited to npm. |
+| [actions/setup-python](https://github.com/actions/setup-python/releases) | v7.1.0 | node24 | `v7.1.0` added `mirror`/`mirror-token` inputs; `v7.0.0` ESM migration. |
 | [actions/cache](https://github.com/actions/cache/releases) | v6.1.0 | node24 | v6: ESM/package update; no input change noted in release notes. |
-| [actions/upload-artifact](https://github.com/actions/upload-artifact/releases) | v7.0.1 | node24 | v7: `archive: false` uploads one file unzipped. v6: Node 24, runner ≥ 2.327.1. |
-| [actions/download-artifact](https://github.com/actions/download-artifact/releases) | v8.0.1 | node24 | v8: digest mismatch errors by default (`digest-mismatch`), `skip-decompress`. |
-| [actions/attest-build-provenance](https://github.com/actions/attest-build-provenance/releases) | v4.2.2 | — | Recheck permissions/inputs at use. |
+| [actions/upload-artifact](https://github.com/actions/upload-artifact/releases) | v7.0.2 | node24 | `v7.0.2` adds HTTP 429 `retry-after` handling; `v7.0.0` `archive: false` uploads one file unzipped. v6: Node 24, runner ≥ 2.327.1. |
+| [actions/download-artifact](https://github.com/actions/download-artifact/releases) | v8.0.2 | node24 | `v8.0.2` adds HTTP 429 `retry-after` handling; `v8.0.0` digest mismatch errors by default (`digest-mismatch`), `skip-decompress`. |
+| [actions/attest](https://github.com/actions/attest/releases) | v4.2.2 | node24 | Preferred for new workflows (`actions/attest-build-provenance@v4.2.2` is now a wrapper); supports SHA-2 subject digests and `GITHUB_ARTIFACTS_LIST`. Recheck permissions/inputs at use. |
 
-## Platform changes (accessed 2026-10-02)
+## Platform changes (rechecked 2026-12-07)
 
 | Source | Fact |
 |---|---|
 | [Node 20 is no longer available in GitHub Actions (2026-09-23)](https://github.blog/changelog/2026-09-23-node-20-is-no-longer-available-in-github-actions/) | JavaScript actions run on Node 24; `ACTIONS_ALLOW_USE_UNSECURE_NODE_VERSION` opt-out removed; Node 24 unsupported on macOS ≤ 13.4 and ARM32 self-hosted runners. |
+| Workflow Dependency Lockfiles (GA; preview 2026-10-14) | `gh actions-lock` writes `.github/workflows/actions.lock` pinning **direct and transitive** action dependencies to commit SHAs; Dependabot updates lockfile entries; enterprise/org/repo policy can enforce **Require lockfile**, complementing inline full-SHA pinning and immutable GitHub Releases. |
+| Self-Repository Action Syntax (`$/`, 2026-07, runner `>= 2.336.0`) | `uses: $/path/to/action` and `uses: $/.github/workflows/ci.yml` resolve local actions and reusable workflows at the exact running commit without requiring `actions/checkout` (replaces workspace-relative `./`). |
+| Immutable OIDC `sub` Claims | Default OIDC `sub` claims now include immutable numeric owner/repo IDs (`repo:owner@123456/repo@456789:...`) to prevent renamed/squatted org/repo token forgery. |
+| Runner image lifecycle (`actions/runner-images`) | `ubuntu-22.04` / `ubuntu-22.04-arm` deprecated **2026-09-17** (brownouts Mar 23, Mar 30, Apr 6, Apr 13, 2027; full retirement **2027-04-17**). `ubuntu-26.04` / `ubuntu-26.04-arm64` manifests live; `macos-26` / `macos-26-intel` GA (`macos-13` retired Dec 2025). |
 | [Actions policy: blocking and SHA pinning (2025-08-15)](https://github.blog/changelog/2025-08-15-github-actions-policy-now-supports-blocking-and-sha-pinning-actions/) | Allowed-actions policy can require full-SHA pinning; `!` entries block an action/version and are evaluated last. |
-| [Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use) | Full-SHA pinning is "currently the only way to use an action as an immutable release"; set default `GITHUB_TOKEN` to read-only contents; `pull_request_target` shares the default-branch cache; CodeQL can scan workflows. |
+| [Secure use reference](https://docs.github.com/en/actions/reference/security/secure-use) | Full-SHA pinning and workflow dependency lockfiles establish immutable action resolution; set default `GITHUB_TOKEN` to read-only contents; `pull_request_target` shares the default-branch cache; CodeQL can scan workflows. |
 
 ## Official GitHub CLI documentation
 
@@ -85,8 +90,8 @@ The installed `gh ... --help` wins for flags supported by that local version.
 
 | Source | Use | Boundary |
 |---|---|---|
-| [rhysd/actionlint](https://github.com/rhysd/actionlint) | Actions-aware local/static workflow validation | Not GitHub-maintained and not hosted-behavior proof; use only if installed or accepted by project |
-| [zizmorcore/zizmor](https://github.com/zizmorcore/zizmor) (MIT, checked 2026-10-08) | Static security audit of workflows and actions | Not GitHub-maintained; findings need triage; use only if installed or accepted by project |
+| [rhysd/actionlint](https://github.com/rhysd/actionlint) (`v1.7.12`, checked 2026-12-07) | Actions-aware local/static workflow validation (`on.schedule[].timezone`, `environment.deployment`, `macos-26-intel`, YAML anchors, 25 `workflow_dispatch` inputs, `artifact-metadata`, `node24`) | Not GitHub-maintained and not hosted-behavior proof; use only if installed or accepted by project |
+| [zizmorcore/zizmor](https://github.com/zizmorcore/zizmor) (MIT, `v1.33.1`, checked 2026-12-07) | Static security audit of workflows and actions (`v1.30` `self-repository` `$/` audit; `v1.31` `cache-mode` in `cache-poisoning` + `issue_comment` in `dangerous-triggers`; `v1.32` workflow lockfile support + root-aware collection ignoring vendored workflows; `v1.33` `dangerous-checkout`, lockfile-aware `impostor-commit`/`ref-confusion`, semver `dependabot-cooldown`; `main` post-`1.33.1` adds Git SHA-2 / 64-char SHA-256 OID support) | Not GitHub-maintained; findings need triage; use only if installed or accepted by project |
 
 ## Local examples inspected
 

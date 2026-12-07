@@ -1,6 +1,6 @@
 # Source Ledger
 
-Accessed 2026-08-17. This skill makes orchestration and evidence-boundary claims,
+Accessed 2026-12-07. This skill makes orchestration and evidence-boundary claims,
 not framework API claims. Repository instructions, installed versions, project
 scripts, machine-readable contracts, and the activated specialist skill are the
 first authorities. Use the primary sources below only for a current claim that

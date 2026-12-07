@@ -1,15 +1,15 @@
 # Official Shopify Headless Sources & API Snapshot
 
-Last verified 2026-11-22 against `shopify.dev`, the published `@shopify/hydrogen@2026.10.3` package, and `Shopify/Shopify-AI-Toolkit` (plugin `v2.4.0`). The package row and the toolkit facts were rechecked on that date; the API-version rows (Storefront, Customer Account, UI extensions) were not re-run and date from `2026-10-14`. The detailed version table lives in `hydrogen-development/references/official-integrations.md`.
+Last verified 2026-12-07 against `shopify.dev`, the published `@shopify/hydrogen@2026.10.4` package, and `Shopify/Shopify-AI-Toolkit` (plugin `v2.6.0`). Both package rows and API-version rows (`2026-10` stable / `2027-01` RC) were verified on `2026-12-07`. The detailed version table lives in `hydrogen-development/references/official-integrations.md`.
 
-## 1. Current Release & API Version Matrix (package rows 2026-11-22, API rows 2026-10-14)
+## 1. Current Release & API Version Matrix (verified 2026-12-07)
 
 | Surface | Current Version | Key Architectural Facts |
 | --- | --- | --- |
-| `@shopify/hydrogen` | `2026.10.3` (`latest` on npm) / `2026.4.8` (Legacy Hydrogen, the `2026-04` dist-tag) | `2026.10+` is a framework-agnostic headless toolkit (`@shopify/hydrogen`, `./react`, `./vue`, `./customer-account`, `./vite`, `./ts-plugin`, `./skills/*`) that plugs into React Router 7, Next.js App Router, Astro, Nuxt, SvelteKit, or SolidStart. |
-| Storefront GraphQL API | `2026-10` | Adds `Cart.discountApplications`, `CartDeliveryGroup.discountAllocations`, `CartDiscountAllocation.sourceDiscountApplication`, and `lineLevelOnly` (default `true`) on cart line `discountAllocations` (replacing deprecated `Cart.discountAllocations`). |
-| Customer Account GraphQL API | `2026-10` | OAuth 2.0 + PKCE. Deprecates/omits `CustomerAddress.territoryCode` and `CustomerAddressInput.territoryCode` in favor of two-letter uppercase `countryCode: CountryCode`; removes `Order.shippingTitle` (use `Order.shippingLine.title`); removes `Customer.lastIncompleteCheckout` and `Checkout` types. |
-| Checkout & Customer Account UI Extensions | `2026-04+` (`@shopify/ui-extensions`) | Uses Preact (`@shopify/ui-extensions/preact`) and `<s-*>` Polaris web components (`<s-banner>`, `<s-stack>`, `<s-button>`, `<s-text>`). React and legacy `2025-07` components are deprecated. |
+| `@shopify/hydrogen` | `2026.10.4` (`latest` on npm) / `2026.4.9` (Legacy Hydrogen, the `2026-04` dist-tag) | `2026.10+` is a framework-agnostic headless toolkit (`@shopify/hydrogen`, `./react`, `./vue`, `./customer-account`, `./vite`, `./ts-plugin`, `./skills/*`) that plugs into React Router 7, Next.js App Router, Astro, Nuxt, SvelteKit, or SolidStart. |
+| Storefront GraphQL API | `2026-10` (`2027-01` RC) | Adds `Cart.discountApplications`, `CartDeliveryGroup.discountAllocations`, `CartDiscountAllocation.sourceDiscountApplication`, and `lineLevelOnly` (default `true`) on cart line `discountAllocations` (replacing deprecated `Cart.discountAllocations`). |
+| Customer Account GraphQL API | `2026-10` (`2027-01` RC) | OAuth 2.0 + PKCE. Deprecates/omits `CustomerAddress.territoryCode` and `CustomerAddressInput.territoryCode` in favor of two-letter uppercase `countryCode: CountryCode`; removes `Order.shippingTitle` (use `Order.shippingLine.title`); removes `Customer.lastIncompleteCheckout` and `Checkout` types. |
+| Checkout & Customer Account UI Extensions | `2026-04+` (`2026-10` stable; `2027-01` RC) (`@shopify/ui-extensions`) | Uses Preact (`@shopify/ui-extensions/preact`) and `<s-*>` Polaris web components (`<s-banner>`, `<s-stack>`, `<s-button>`, `<s-text>`). React and legacy `2025-07` components are deprecated; `2027-01` requires `owner_type` on all `[[extensions.metafields]]` / `[[extensions.targeting.metafields]]` declarations. |
 
 ## 2. Primary `shopify.dev` Documentation URLs
 
@@ -21,7 +21,7 @@ Last verified 2026-11-22 against `shopify.dev`, the published `@shopify/hydrogen
 - **Storefront Standard Events & Actions (`window.Shopify.actions`)**: `https://shopify.dev/docs/api/storefront-events-and-actions`
 - **Bring Your Own Stack (Storefront API Architecture)**: `https://shopify.dev/docs/storefronts/headless/bring-your-own-stack`
 - **Storefront Web Components (`<shopify-account>`, etc.)**: `https://shopify.dev/docs/api/storefront-web-components`
-- **Dynamic Content with Metaobjects (Online Store 2.0 Section CMS)**: `https://shopify.dev/docs/storefronts/headless/hydrogen/cookbook/metaobjects`
+- **Dynamic Content with Metaobjects (Online Store 2.0 Section CMS)**: `https://shopify.dev/docs/storefronts/headless/legacy/hydrogen/cookbook/metaobjects`
 - **Storefront GraphQL API Reference**: `https://shopify.dev/docs/api/storefront/latest`
 - **Customer Account GraphQL API Reference**: `https://shopify.dev/docs/api/customer/latest`
 - **Custom Data (Metafields & Metaobjects)**: `https://shopify.dev/docs/apps/build/custom-data`

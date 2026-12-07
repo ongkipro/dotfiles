@@ -53,9 +53,9 @@ export async function sendCapiEvents({
   testEventCode,
   events
 }: SendCapiParams): Promise<{ success: boolean; data?: any; error?: any }> {
-  // Prefer the body or an Authorization header over a query string: URLs land in
-  // access logs, proxies, and error trackers, and this one carries a live token.
-  const url = `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pixelId}/events?access_token=${accessToken}`;
+  // Send the live token via Authorization header, never a query string (URLs
+  // land in access logs, proxies, and error trackers).
+  const url = `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pixelId}/events`;
 
   const body = {
     data: events,
@@ -65,7 +65,10 @@ export async function sendCapiEvents({
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${accessToken}`
+      },
       body: JSON.stringify(body)
     });
 
@@ -151,7 +154,21 @@ export async function processOutboxQueue(db: any, pixelId: string, accessToken: 
 
   if (!pendingEvents.rows.length) return;
 
+  const SEVEN_DAYS_SECONDS = 7 * 24 * 60 * 60;
+  const nowSeconds = Math.floor(Date.now() / 1000);
+
   for (const row of pendingEvents.rows) {
+    // Enforce Rule 0: Meta rejects events whose event_time is >7 days old.
+    if (typeof row.payload?.event_time === 'number' && nowSeconds - row.payload.event_time > SEVEN_DAYS_SECONDS) {
+      await db.query(
+        `UPDATE capi_event_outbox
+         SET status = 'failed', last_error = $1, updated_at = NOW()
+         WHERE id = $2`,
+        ['Expired: event_time is older than 7 days', row.id]
+      );
+      continue;
+    }
+
     const res = await sendCapiEvents({ pixelId, accessToken, events: [row.payload] });
 
     if (res.success) {

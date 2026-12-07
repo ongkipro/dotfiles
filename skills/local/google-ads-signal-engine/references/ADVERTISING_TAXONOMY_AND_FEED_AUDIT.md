@@ -17,7 +17,7 @@
 | `custom_label_2` | PMax & Meta Ads | `Under-100k`, `100k-500k`, `High-Ticket-1M+`. | Price-tier dynamic bidding and budget allocation. |
 | `custom_label_3` | PMax & Meta Ads | `Evergreen`, `Promo-Gajian`, `Flash-Sale`. | Seasonal campaign control and promotional asset switching. |
 | `custom_label_4` | PMax & Meta Ads | `In-Stock-High`, `Low-Stock-Alert`. | Automatically pauses ads when inventory drops below threshold. |
-| `gtin` / `barcode` | Google Shopping, Meta, TikTok | Global Trade Item Number (EAN-13, UPC, ISBN). | **+20%–40% impressions** via global catalog price & star-rating matching. |
+| `gtin` / `barcode` | Google Shopping, Meta, TikTok | Global Trade Item Number (EAN-13, UPC, ISBN). | Enables global catalog matching, price comparison, and product review aggregation (exact impact varies by vertical). |
 
 ---
 
@@ -35,7 +35,8 @@ export interface ProductIdentifierPayload {
 }
 
 export function resolveProductIdentifiers(product: {
-  sku: string;
+  id: string | number;
+  sku?: string;
   brandName?: string;
   officialGtin?: string;
 }): ProductIdentifierPayload {
@@ -45,29 +46,32 @@ export function resolveProductIdentifiers(product: {
       identifier_exists: 'yes',
       gtin: product.officialGtin,
       brand: product.brandName || 'Brand',
-      mpn: product.sku
+      mpn: product.sku || `MPN-${product.id}`
     };
   }
 
   // 2. Automated Fallback for UMKM / Handmade / Custom Products (Safe & Approved)
+  // Keep MPN deterministic across feed rebuilds — never use Date.now() or random values.
   return {
     identifier_exists: 'no',
     brand: product.brandName || 'UMKM Brand',
-    mpn: product.sku || `SKU-${Date.now()}`
+    mpn: product.sku || `MPN-${product.id}`
   };
 }
 ```
 
 ### Internal Barcode Generation (EAN-13 Prefix 200–299 for Local POS Scanners)
-For internal store management and POS barcode printing, UMKMs can auto-generate internal EAN-13 numbers starting with prefix `200` to `299` (Restricted Distribution Prefix):
+For internal store management and POS barcode printing, UMKMs can auto-generate internal EAN-13 numbers starting with prefix `200` to `299` (GS1 Restricted Distribution Prefix).
+
+> **WARNING:** **NEVER submit `200–299` restricted-prefix internal barcodes in Google Merchant Center `gtin`** (or Meta/TikTok `gtin`). They are for local POS/warehouse scanning only; submitting them as global GTINs causes `invalid_gtin` disapprovals. Use `identifier_exists: "no"` in ad feeds when no official GS1 GTIN exists.
 
 ```ts
-// Auto-generate internal EAN-13 with valid Luhn checksum (for POS & Print)
+// Auto-generate internal EAN-13 with standard EAN-13 Modulo-10 check digit (weights 1, 3 — not Luhn)
 export function generateInternalEAN13(productId: number): string {
-  const prefix = '200'; // RDN Internal Prefix
+  const prefix = '200'; // GS1 Restricted Distribution Prefix (POS/local only — never GMC gtin)
   const payload = prefix + String(productId).padStart(9, '0'); // 12 digits
   
-  // Calculate Luhn checksum for 13th digit
+  // Standard EAN-13 Modulo-10 check digit (odd positions weight 1, even positions weight 3)
   let sum = 0;
   for (let i = 0; i < 12; i++) {
     const digit = parseInt(payload[i], 10);
@@ -122,12 +126,12 @@ Before launching any e-commerce storefront, landing page, or ad tracking integra
 - [ ] **1. Taxonomy Completeness**: Every product SKU has explicit `google_product_category` (Numeric ID or full path) mapped to the deepest subcategory.
 - [ ] **2. Custom Labels Configured**: Data feed contains `custom_label_0` (Margin) and `custom_label_1` (Velocity).
 - [ ] **3. GTIN / UMKM Fallback**: Valid 13-digit EAN/GTIN populated OR automated `identifier_exists: "no"` contract active.
-- [ ] **4. Title Formula Applied**: Product titles follow `[Brand] + [Target/Gender] + [Product Type] + [Key Attributes] + [Color/Size]`.
+- [ ] **4. Title Formula Applied**: Product titles follow `[Own Brand (omit for generic/unbranded stores; never add third-party brands — see copywriting)] + [Target/Gender] + [Product Type] + [Key Attributes] + [Color/Size]`.
 - [ ] **5. Dual-Signal CAPI Active**: Meta CAPI and TikTok Events API running alongside browser pixels, each pinned to a version verified against its changelog.
 - [ ] **6. `event_id` Match Verification**: Browser `event_id` and server `event_id` strings are 100% identical.
 - [ ] **7. Click ID Preservation**: `gclid`, `gbraid`, `wbraid`, `_fbp`, `_fbc`, `ttclid` persisted in HTTP cookies & Order DB rows.
-- [ ] **8. Customer Matching Hashing**: Emails trimmed & lowercased before SHA-256; phone numbers formatted to E.164 without `+` before SHA-256.
+- [ ] **8. Customer Matching Hashing**: Emails trimmed & lowercased before SHA-256 (Google also strips Gmail/Googlemail local-part dots and `+suffix`). Phone numbers follow **per-destination E.164 rules** before SHA-256: **`+E.164` WITH leading `+`** (`+62812...`) for **Google Ads Enhanced Conversions / Data Manager** and **TikTok Events API v2**; country-code digits **without `+`** (`62812...`) for **Meta CAPI only**.
 - [ ] **9. Transactional Outbox Pattern**: Server CAPI calls use a database outbox with exponential backoff retry queues.
 - [ ] **10. Server-Authoritative Purchase**: `Purchase` / `CompletePayment` fires ONLY upon payment backend confirmation (PAID/COLLECTED status), never page refresh.
 - [ ] **11. Schema.org JSON-LD Valid**: Product page passes Google Rich Results test with `Product`, `Offer`, `MerchantReturnPolicy`, and `OfferShippingDetails`.
-- [ ] **12. Page Speed & CWV**: LCP < 1.2s, CLS < 0.1, INP < 200ms across mobile and desktop.
+- [ ] **12. Page Speed & CWV**: Official Google CWV "Good" thresholds met across mobile and desktop — **LCP <= 2.5s** (house stretch target: `< 1.2s`), **CLS <= 0.1**, **INP <= 200ms**.

@@ -105,6 +105,10 @@ export function createAutoLarisClient(
       request<T>("/api/h2h/cancel", {
         body: { transaction_id: transactionId },
       }),
+    pickup: <T>(transactionId: string) =>
+      request<T>("/api/h2h/pickup", {
+        body: { transaction_id: transactionId },
+      }),
     createPayment: <T>(body: unknown) =>
       request<T>("/api/h2h/create_payment", { body }),
     listPayment: <T>() =>

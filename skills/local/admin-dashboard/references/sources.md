@@ -23,9 +23,9 @@ any version-specific claim.
 
 ## Libraries (volatile — read the lockfile first)
 
-- TanStack Table v9 (Aug 2026): `useTable`, opt-in `tableFeatures`, row models renamed; `@tanstack/react-table/legacy` is a bridge. The 9.2.4 tarball ships agent skills under `node_modules/@tanstack/react-table/skills/` (verified 2026-10-02).
+- TanStack Table v9 (Aug 2026): `useTable`, opt-in `tableFeatures`, row models renamed; `@tanstack/react-table/legacy` is a bridge. The v9 tarball (latest 9.3.1, re-verified 2026-12-07) ships agent skills under `node_modules/@tanstack/react-table/skills/`.
 - TanStack Query v5 with server-paginated tables: state in `queryKey`, `placeholderData: keepPreviousData`, server `rowCount`.
-- Recharts: client-only SVG; no `"use client"` of its own; wrap in a client leaf in App Router (verified 2026-08-10).
+- Recharts: client-only SVG; no `"use client"` of its own; wrap in a client leaf in App Router (latest 3.11.3, re-verified 2026-12-07; shadcn `chart` still pins `3.8.0`).
 - ECharts on Workers: `renderToSVGString()` is an instance method; `nodejs_compat` flag required; tree-shake via `echarts/core`.
 - `echarts-for-react`: unofficial; malicious publishes 3.0.7 / 3.1.7 / 3.2.7 on 2026-05-19 (compromised maintainer account); 3.0.7 still resolves and `size-sensor@1.0.4` is compromised. Pin ≤ 3.0.6 if already present; otherwise wrap `echarts.init` in a `useEffect`.
 - visx: pin `^4.0.0`; the `next` dist-tag points at an older alpha.

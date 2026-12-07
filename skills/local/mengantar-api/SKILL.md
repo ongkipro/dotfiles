@@ -16,11 +16,14 @@ payment accounting and courier UI belong to their own skills.
 Mengantar publishes its Public API reference; re-read it before coding, it changes
 often (new couriers, discontinued couriers, new headers):
 
-- Public API: `https://api-public.mengantar.com/docs/` (same text on
-  `app.mengantar.com/docs/` and `sandbox.mengantar.com/docs/`). Fetch with plain
-  `curl`; some fetchers get 403. Read the **sandbox host** too: its sandbox notes
-  are hidden (`display:none`) on the production hosts, so a text extractor that
-  drops hidden nodes misses them.
+- Public API (v2): `https://api-public.mengantar.com/docs/` (same text on
+  `sandbox.mengantar.com/docs/`). Every endpoint page is published as plain
+  Markdown at `/docs/en/<slug>.md` and `/docs/id/<slug>.md`, indexed by
+  `https://api-public.mengantar.com/docs/llms.txt` and `pages.json` (fetch with
+  plain `curl`; some fetchers get 403). `[!SANDBOX]` callouts now appear
+  verbatim in both production and sandbox Markdown (`en/get-started.md` is
+  byte-identical across hosts); `/docs/v1` holds the legacy single-page HTML
+  layout.
 - Companion repo (full docs, OpenAPI, typed client, error catalog):
   `~/Projects/mengantar-documentation`. Update check: `make docs-watch` there diffs the
   live Public API docs against `docs/official-snapshot/`; exit 1 means the docs changed,
@@ -46,7 +49,7 @@ often (new couriers, discontinued couriers, new headers):
   `~/.config/ai-local/mengantar/partner-discount-terms.md` only — rules in
   [references/partner-api.md](references/partner-api.md) § Partner discount split.
 
-This skill summarizes the docs as read on **2026-11-11**, re-synced with docs **2.0.7** on 2026-12-04. When the docs and this
+This skill summarizes the docs as read on **2026-11-11**, re-synced with docs **2.0.9** on 2026-12-07. When the docs and this
 file disagree, the docs win; fix this file. Endpoint detail:
 [references/public-api.md](references/public-api.md).
 
@@ -105,9 +108,12 @@ file disagree, the docs win; fix this file. Endpoint detail:
    level accepts only `courier`, `pickup`, `orders`, `draft`.
 5. Track: webhook plus `GET /order` (cursor pagination; `tracking_id`/`order_id`
    lookups return `history`). In sandbox drive statuses with `POST /order/simulation`.
-6. Labels: `POST /label-generation` (one order per request, 8 Print actions per
-   minute shared with Seller Web) → poll `GET /label-generation/{id}` until
-   `COMPLETED`; the download URL lasts 15 minutes per poll.
+6. Labels: `POST /label-generation` (one order per request; **8 Print actions per
+   60 s** fixed window from first Print action, shared with Seller Web per parent
+   account — a valid `POST` consumes 1 Print action **even when reusing an active
+   generation** for the same order and format) → poll `GET /label-generation/{id}`
+   until `COMPLETED` (`GET` does **not** consume the limit); the download URL
+   lasts 15 minutes per poll.
 
 ## Accounts, users and environments
 

@@ -1,4 +1,6 @@
-# `@next` examples index
+# `@next` examples index (Historical Pre-GA Reference)
+
+> **Historical pre-GA (`@next`) reference — do NOT follow for `@cloudflare/sandbox@1.x` GA.** For current `1.x` GA examples and configuration, use [Sandbox overview](https://developers.cloudflare.com/sandbox/index.md), [Get started](https://developers.cloudflare.com/sandbox/get-started/index.md), and [`@cloudflare/sandbox` reference](https://developers.cloudflare.com/sandbox/reference/index.md).
 
 Pointers only—not a full catalog. Prefer the repo tree and docs.
 

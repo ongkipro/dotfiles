@@ -1,8 +1,9 @@
 # Astro 6/7 Platform Facts (through 7.4)
 
-Verified 2026-11-12 against docs.astro.build, the package changelogs, npm and a
-run of astro 7.4.11 (`astro` latest 7.4.11, `@astrojs/cloudflare` latest 14.4.7;
-first verified 2026-10-02 on 7.3.5 / 14.3.3). Read the installed `astro` and adapter
+Verified 2026-12-07 against docs.astro.build, the package changelogs, and npm
+(`astro` latest 7.4.14, `@astrojs/cloudflare` latest 14.4.10, `@astrojs/vercel`
+12.0.0, `@astrojs/node` 11.1.15; first verified 2026-10-02 on 7.3.5 / 14.3.3).
+Read the installed `astro` and adapter
 majors from the lockfile first; a 5.x project does not get these APIs, and a
 6.x project does not get the 7.x ones.
 
@@ -21,7 +22,7 @@ majors from the lockfile first; a 5.x project does not get these APIs, and a
 | 7 | Stable: route caching, the logger, queued rendering. Agent-aware CLI: `astro dev`/`preview` background mode with a lock file and `status`/`logs`/`stop` (see SKILL.md). |
 | 7.4 | **Node `>=22.23.4`** since 7.4.2 (October 2026 Node security releases; 7.4.0 required 22.22.0). Read `engines` from the installed version before pinning Node in CI or Docker. |
 | 7.4 | `astro build --timings`; `image.service` accepts `{ build, runtime }` (build service for prerendered pages and dev, runtime for on-demand pages and `/_image`); `notFound()` from `astro/hono` / `astro/fetch` for custom `src/fetch.ts` entrypoints (put it before `pages()`); font providers may implement `getFontProperties()` (required in Astro 8). Experimental: `experimental.parallelPrerender` (`true` or `{ workers }`, more memory per worker; ignored when the adapter prerenders itself, which `@astrojs/cloudflare` does) and `experimental.redirectPage` (`src/pages/3xx.astro`). |
-| 7.4.x | Security behavior: malformed percent-encoded paths answer 400 (7.4.5, and in dev/preview since 7.4.11); `security.allowedDomains` validates `X-Forwarded-Proto`, `-Host` and `-Port` together and rejects non-HTTP(S) protocols (7.4.11); with `security.csp.scriptDirective.strictDynamic`, bundled script hashes and an integrity import map are emitted (7.4.9). |
+| 7.4.x | Security behavior: malformed percent-encoded paths answer 400 (7.4.5, and in dev/preview since 7.4.11); `security.allowedDomains` validates `X-Forwarded-Proto`, `-Host` and `-Port` together and rejects non-HTTP(S) protocols (7.4.11); with `security.csp.scriptDirective.strictDynamic`, bundled script hashes and an integrity import map are emitted (7.4.9); `image.domains`/`remotePatterns` without `protocol` allow only `http`/`https` (require `{ protocol: 'data' }` for data URIs, 7.4.14); double-encoded Action names are rejected so `getActionContext().action.name` matches execution (7.4.14); non-string values in template expressions/JSX/MDX are HTML-escaped (7.4.14). `@astrojs/vercel` 12.0 defaults to `nodejs26.x`, deprecates Node 20, and adds `isr.exposeErrBody`. |
 
 Sources: https://docs.astro.build/en/guides/upgrade-to/v6/,
 https://docs.astro.build/en/guides/upgrade-to/v7/,
@@ -85,10 +86,13 @@ https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md.
 - Wrangler config is optional for basic projects; when present, `main` is
   `@astrojs/cloudflare/entrypoints/server`. Deploys go through `wrangler`
   (load that skill) and keep their approval gate.
-- 14.4 (needs `astro@^7.4.0`): images on prerendered pages go through Astro's
-  built-in image pipeline like every other adapter; Cloudflare Images binding
-  results are cached between builds; `/_image` answers 404/400 for a missing or
-  non-image source (14.4.2) and `304` on revalidation (14.4.5). The adapter's
+- 14.4 (needs `astro@^7.4.0`): default `imageService: 'cloudflare-binding'`
+  transforms images at build time during `workerd` prerendering (writing output
+  to build and falling back to Sharp on failure) as well as at runtime for
+  on-demand routes; pass `imageService: { build: 'cloudflare-binding', runtime: 'passthrough' }`
+  to disable runtime transforms only. Cloudflare Images binding results are
+  cached between builds; `/_image` answers 404/400 for a missing or non-image
+  source (14.4.2) and `304` on revalidation (14.4.5). The adapter's
   `process.env` define applies to the server output only (14.4.3), so client
   islands must not rely on `process.env`.
 - 15.0 is in beta (`@astrojs/cloudflare@beta`); stay on 14.x unless a project

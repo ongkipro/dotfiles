@@ -72,7 +72,7 @@ Check the storefront lockfile and installed exports, not npm `latest`. If they d
 
 - **Prevent `oxygen-full-page-cache: uncacheable` on public GETs**:
   - Oxygen caches a page only with `Oxygen-Cache-Control: public, max-age>0`, a non-`*` `Vary`, and **no** `Set-Cookie` (incl. `_shopify_*` consent cookies); plain `Cache-Control` is not enough. Pair with `CacheShort()`/`CacheLong()`.
-  - Commit the session only when changed: Classic `if (context.session.isPending)`; `2026.10+` only when mutated, then `requestContext.applyResponseHeaders(response.headers)`.
+  - Commit the session only when changed: Classic `if (context.session.isPending)`; `2026.10+` only when mutated, then `requestContext.applyResponseHeaders(response.headers, response.status)`.
   - Resolve 404s, redirects, auth checks, and cookie mutations **before** `renderToReadableStream` flushes headers, and `await body.allReady` for `isbot`.
 - **Bundle, CPU & Vite 8 Hygiene**:
   - Keep `build.assetsInlineLimit: 0` (official template; strict CSP, no base64 in the worker). Set `envDir: false` when the CLI warns `envFile option is deprecated` (Classic + Vite 8); client exposure is still only `VITE_`-prefixed vars, so keep secrets unprefixed.
@@ -95,7 +95,7 @@ Check the storefront lockfile and installed exports, not npm `latest`. If they d
 | Online Store 2.0 Metaobject Section CMS (`RouteContent`, `Sections`, Rich Text AST) and dynamic page contracts | [`references/dynamic-pages-architecture.md`](references/dynamic-pages-architecture.md) |
 | Markets (`@inContext`), Customer Account `2026-10` schema, Online Store coexistence, Bundles, Combined Listings, Subscriptions, B2B | [`references/commerce-platform-boundaries.md`](references/commerce-platform-boundaries.md) |
 | SEO metadata, custom sitemaps, `Shopify/hydrogen-redirect-theme`, and Playwright E2E smoke-test gate | [`references/seo-environments-launch.md`](references/seo-environments-launch.md) |
-| Verified `2026-11-22` package snapshot, 21 packaged skills, `github.com/Shopify` repo map, and `@shopify/dev-mcp` workflow | [`references/official-integrations.md`](references/official-integrations.md) |
+| Verified `2026-12-07` package snapshot, 21 packaged skills, `github.com/Shopify` repo map, and `@shopify/dev-mcp` workflow | [`references/official-integrations.md`](references/official-integrations.md) |
 
 ---
 

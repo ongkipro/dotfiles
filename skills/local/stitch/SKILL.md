@@ -1,7 +1,7 @@
 ---
 name: stitch
 description: >-
-  Google Stitch CLI, Canvas, and Loop: onboard repos, capture/upload/generate/edit screens, DESIGN.md, design systems, workspaces, priorities, insights, connections, wiki. Not ui-audit/code edits. Triggers: /stitch.
+  Google Stitch CLI, Canvas, and Loop: onboard repos, capture/upload/generate/edit screens, DESIGN.md, design systems, workspaces, loops, insights, connections, wiki. Not ui-audit/code edits. Triggers: /stitch.
 ---
 
 # Stitch
@@ -23,8 +23,8 @@ This skill is the single entry point for Stitch Canvas design work and Stitch Lo
 - Review a running local app against `DESIGN.md` using a captured snapshot: [flows/review.md](flows/review.md)
 - Recover from a Loop onboarding state: [references/loop-states.md](references/loop-states.md)
 - Pick, pin, or resolve a workspace: [references/workspaces.md](references/workspaces.md)
-- Set up a workspace, write priorities, and act on insights (Orient, Focus, Understand, Act, Refine): [references/workflow.md](references/workflow.md)
-- Set priorities, autonomy levels, or triage insights: [references/priorities-and-insights.md](references/priorities-and-insights.md)
+- Set up a workspace, write loops, and act on insights (Orient, Focus, Understand, Act, Refine): [references/workflow.md](references/workflow.md)
+- Set loops, autonomy levels, or triage insights: [references/priorities-and-insights.md](references/priorities-and-insights.md)
 - Find the one root-cause solution that makes other work unnecessary: [references/biggest-impact.md](references/biggest-impact.md)
 - Find the quickest, lowest-risk solution to ship first: [references/low-hanging-fruit.md](references/low-hanging-fruit.md)
 - Prove or disprove a finding, bug, or insight with evidence: [references/prove-finding.md](references/prove-finding.md)
@@ -43,5 +43,5 @@ This skill is the single entry point for Stitch Canvas design work and Stitch Lo
 - **Keep the repository clean during capture**: Never edit files in `src/` to bypass login screens or write capture scripts into the repo. `stitch capture browser --url="http://localhost:PORT/ROUTE" -o .stitch/captured-dom.html --json` also writes `.stitch/verify-capture.png` and never uploads automatically. If an auth gate or modal blocks the view, drive the live tab with `chrome-devtools` (`take_snapshot`, `click`, `fill`, `navigate`) and re-run `stitch capture browser --page 1 -o .stitch/captured-dom.html --json` to capture without reloading.
 - **Pause before binding or batch uploads**: Confirm with the user before binding a project (`stitch config set project <project-id>`), binding a workspace (`stitch config set workspace <workspace-id>`), or uploading a batch of screens.
 - **Guard workspace queries against context bloat**: Raw workspace descriptions can exceed 2.5 MB. Run `stitch find workspaces --limit 10` for summaries, or pass `stitch find workspaces --fields id,displayName,repositories --limit 10 --json` when JSON is needed.
-- **Seed priorities from templates**: `stitch create priority --template <id>` (for example `--template ui-prototyping`) creates a standing order from the template registry and syncs its workspace skills (`design-synthesis`, `insight-guidelines`, `assessment-guidelines`).
-- **Resolve URLs via the CLI**: Print links with `stitch url project <project-id>` or `stitch url screen <screen-id> --project <project-id>` rather than constructing Canvas URLs by hand.
+- **Seed loops from templates**: `stitch create loop --template <id>` (for example `--template ui-prototyping`) creates a standing order from the template registry and syncs its workspace skills (`design-synthesis`, `insight-guidelines`, `assessment-guidelines`).
+- **Resolve and link Canvas URLs**: Resolve links with `stitch url project <project-id>` or `stitch url screen <screen-id> --project <project-id>` rather than constructing Canvas URLs by hand, and present them to the user as clickable Markdown links (for example `[Open in Stitch Canvas](https://<url>)`) instead of inline bare URLs wrapped mid-sentence.

@@ -1,4 +1,4 @@
 watch: microsoft/playwright
 watch: dequelabs/axe-core
-verified: 2026-10-25
+verified: 2026-12-07
 note: Browser automation and accessibility verification.

@@ -168,9 +168,9 @@ when its condition is true. Never import a heavy library at module top level
 for a path most users never take.
 
 ### `bundle-preload` (MEDIUM)
-Warm a heavy chunk on intent: call the dynamic `import()` (or the
-`next/dynamic` loader) on `pointerenter`/`focus` of the trigger so the chunk is
-ready by click. Keyboard focus must trigger it too.
+Warm a heavy chunk on intent: call the dynamic `import()` (or `next/dynamic`'s
+`.preload()` on Next 16.5+ — check installed version) on `pointerenter`/`focus`
+of the trigger so the chunk is ready by click. Keyboard focus must trigger it too.
 
 ### `bundle-defer-third-party`
 Never block initial page load or hydration with non-critical third-party SDKs (analytics, chat widgets, feedback tools). Load them using `next/script` with `strategy="afterInteractive"` or `strategy="lazyOnload"`.
@@ -316,10 +316,11 @@ a layout-effect cleanup.
 `{count > 0 ? <Badge /> : null}` or coerce to a boolean.
 
 ### `<ViewTransition>` (version-gated)
-`ViewTransition` is not in React stable as of React 19.2; it ships in React
-canary/experimental builds. The Next.js App Router bundles a React canary, so
-`import { ViewTransition } from 'react'` works there without installing
-`react@canary`; outside Next, check the installed channel. Gotchas:
+`<ViewTransition>` and `addTransitionType` became stable in React 19.3 (earlier
+stable 19.x builds require React canary). The Next.js App Router bundles a React
+canary internally, so `import { ViewTransition } from 'react'` works there
+without installing `react@canary`; outside Next, use stable `react` and
+`react-dom` 19.3+ (or check the installed channel). Gotchas:
 - Animations activate only for updates inside a Transition, `<Suspense>`
   reveal, or `useDeferredValue`; a plain `setState` does not animate. Next.js
   navigations are transitions. Never call `document.startViewTransition`
@@ -358,22 +359,26 @@ Avoid boolean prop proliferation (`<Card isHighlighted hasBorder withFooter noPa
 
 ## Source notes
 
-Verified 2026-10-02:
+Verified 2026-12-07:
 - Rule list and impact levels:
   https://github.com/vercel-labs/agent-skills/tree/main/skills/react-best-practices
 - `optimizePackageImports` default list (includes `lucide-react`; still
   experimental):
   https://nextjs.org/docs/app/api-reference/config/next-config-js/optimizePackageImports
-- `ssr: false` only in Client Components:
-  https://nextjs.org/docs/app/guides/lazy-loading
+- `ssr: false` only in Client Components and `next/dynamic` `.preload()`:
+  https://nextjs.org/docs/app/guides/lazy-loading,
+  https://nextjs.org/docs/app/api-reference/functions/next-dynamic
 - `unstable_cache` replaced by `use cache`; `revalidateTag` profile argument:
   https://nextjs.org/docs/app/api-reference/functions/unstable_cache,
   https://nextjs.org/docs/app/api-reference/functions/revalidateTag
-- Activity stable in React 19.2; ViewTransition not in 19.2 stable:
+- Activity stable in React 19.2; ViewTransition and `addTransitionType` stable
+  in React 19.3:
   https://react.dev/blog/2025/10/01/react-19-2,
+  https://react.dev/blog/2026/09/09/react-19-3,
   https://react.dev/reference/react/Activity
 - ViewTransition placement, `default="none"`, unique names, triggers:
-  https://react.dev/reference/react/ViewTransition
+  https://react.dev/reference/react/ViewTransition,
+  https://github.com/vercel-labs/agent-skills/tree/main/skills/react-view-transitions
 - Next.js view transitions (bundled canary, `transitionTypes`, page-not-layout,
   untyped browser back): https://nextjs.org/docs/app/guides/view-transitions;
   `transitionTypes` added in v16.2:

@@ -26,22 +26,42 @@ NEW CONTENT PUBLISHED
 interface PinMetadataInput {
   title: string;
   description: string;
+  altText?: string;
   targetUrl: string;
   imageUrl: string;
   boardId: string;
 }
 
-export function generatePinterestMetadata({ title, description, targetUrl, imageUrl, boardId }: PinMetadataInput) {
-  // lazy: limits below are local defaults, not verified against the Pinterest API v5
-  // reference (developer docs need login to read). Confirm current maxLength values
-  // in the POST /v5/pins schema before shipping.
-  const pinTitle = title.substring(0, 100);
-  const pinDesc = `${description.substring(0, 400)}... Read the complete guide at ${targetUrl}`;
+function truncateText(text: string, maxLen: number): string {
+  const clean = text.trim();
+  if (clean.length <= maxLen) return clean;
+  return `${clean.slice(0, Math.max(0, maxLen - 3)).trimEnd()}...`;
+}
+
+export function generatePinterestMetadata({
+  title,
+  description,
+  altText,
+  targetUrl,
+  imageUrl,
+  boardId
+}: PinMetadataInput) {
+  // Pinterest API v5 POST /v5/pins bounds: title <= 100, description <= 800
+  // (house readability target <= 500), alt_text <= 500, link <= 2,048.
+  // Carry targetUrl in `link` only — do not duplicate it inside `description`.
+  if (targetUrl.length > 2048) {
+    throw new Error("Pinterest link exceeds 2,048-character API v5 limit");
+  }
+
+  const pinTitle = truncateText(title, 100);
+  const pinDesc = truncateText(description, 500); // API v5 hard cap is 800
+  const pinAlt = altText ? truncateText(altText, 500) : undefined;
 
   return {
     board_id: boardId,
     title: pinTitle,
     description: pinDesc,
+    ...(pinAlt ? { alt_text: pinAlt } : {}),
     link: targetUrl,
     media_source: {
       source_type: "image_url",

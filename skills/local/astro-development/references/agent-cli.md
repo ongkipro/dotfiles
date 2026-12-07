@@ -1,11 +1,12 @@
 # Astro CLI under an AI agent
 
-Verified on astro 7.4.11 in a Pi session, 2026-11-12, plus the CLI reference
+Verified on astro 7.4.11 in a Pi session (2026-11-12) and re-checked against
+astro 7.4.14 docs and changelog on 2026-12-07, plus the CLI reference
 (https://docs.astro.build/en/reference/cli-reference/) and the AI guide
 (https://docs.astro.build/en/guides/build-with-ai/). Re-check after an Astro
 minor release.
 
-`astro check` (re-run on astro 7.4.11, 2026-11-12) needs `@astrojs/check` and
+`astro check` (re-checked for astro 7.4.14, 2026-12-07) needs `@astrojs/check` and
 `typescript` in the project; when they are missing it opens an install prompt
 that hangs a non-interactive agent, so add them as pinned dev dependencies or
 pass `--yes` only when that install is intended. With TypeScript 7 (verified on 7.0.2) it prints
@@ -19,7 +20,7 @@ in `tsconfig.json`, and `tsc --noEmit --runExternalCode`, which runs code from
 
 On Linux and macOS Astro detects an AI agent (`AI_AGENT` and similar variables;
 Pi sets `AI_AGENT=pi`) and runs `astro dev` and `astro preview` as a detached
-**background** process. Verified on astro 7.4.11 in a Pi session:
+**background** process. Verified on astro 7.4.11 in a Pi session (re-checked against 7.4.14 changelog, 2026-12-07):
 
 - The command returns at once and writes `.astro/dev.json` (or `preview.json`)
   with URL, port and PID. A second `astro dev` prints the running server
@@ -38,8 +39,10 @@ Pi sets `AI_AGENT=pi`) and runs `astro dev` and `astro preview` as a detached
   `astro dev --host <tailscale-ip> --port <free-port>`; background mode keeps it.
 - Opt out of agent detection with `ASTRO_DEV_BACKGROUND=0` /
   `ASTRO_PREVIEW_BACKGROUND=0` when a harness must own a foreground process
-  (for example Playwright `webServer`). The lock file is still written; a dead
-  PID in it is ignored (`astro dev status` reports no server), so it is safe.
+  (for example Playwright `webServer`); `astro@7.4.13+` fixed `status`/`logs`
+  mistakenly treating such a foreground server as a background server. The lock
+  file is still written; a dead PID in it is ignored (`astro dev status`
+  reports no server), so it is safe.
 - Find slow builds with `astro build --timings` (7.4+).
 
 Current docs for agents: the official Astro Docs MCP server (`search_astro_docs`,

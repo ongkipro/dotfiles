@@ -1,16 +1,16 @@
-# Workspace Priorities, Autonomy Levels, and Insight Triage
+# Workspace Loops, Autonomy Levels, and Insight Triage
 
-Define ongoing workspace priorities with appropriate autonomy levels and triage the resulting insights.
+Define ongoing workspace loops with appropriate autonomy levels and triage the resulting insights.
 
-## Workspace Priorities
+## Workspace Loops
 
-A priority pairs an ongoing **objective** with an **autonomy level** (defaulting to `CREATE_SUGGESTIONS` if omitted):
-- List workspace priorities: `stitch find priorities --json`
-- List starter templates: `stitch create priority --templates`
-- Create from a template: `stitch create priority --template ui-prototyping --json`
-- Create with a custom objective: `stitch create priority --template ui-prototyping --objective="Evaluate visual rhythm and interactive surfaces across application routes (/feed, /schedule) to transform passive readouts into tactile direct-manipulation surfaces. Ground solutions in the 1280px desktop grid and primary reference screen, enforcing the Assessment Triad with zero decorative clutter." --json`
+A loop pairs an ongoing **objective** with an **autonomy level** (defaulting to `CREATE_SUGGESTIONS` if omitted):
+- List workspace loops: `stitch find loops --json`
+- List starter templates: `stitch create loop --templates`
+- Create from a template: `stitch create loop --template ui-prototyping --json`
+- Create with a custom objective: `stitch create loop --template ui-prototyping --objective="Evaluate visual rhythm and interactive surfaces across application routes (/feed, /schedule) to transform passive readouts into tactile direct-manipulation surfaces. Ground solutions in the 1280px desktop grid and primary reference screen, enforcing the Assessment Triad with zero decorative clutter." --json`
 
-Use the `priority` or `priorities` resource name (`goal` is the wire name and fails with `VALIDATION_ERROR` on creation). Pass `--template <id>` or `--objective` (with optional `--description`) so creation runs non-interactively without waiting on stdin. Each registry template (such as `ui-prototyping` — *Scale Interactive Visual Prototyping*) declares its objective, autonomy level, and the remote workspace skills (`design-synthesis`, `insight-guidelines`, `assessment-guidelines`) that synchronize to the workspace when created.
+Use the `loop` or `loops` resource name (`goal` is the wire name and fails with `VALIDATION_ERROR` on creation). Pass `--template <id>` or `--objective` (with optional `--description`) so creation runs non-interactively without waiting on stdin. Each registry template (such as `ui-prototyping` — *Scale Interactive Visual Prototyping*) declares its objective, autonomy level, and the remote workspace skills (`design-synthesis`, `insight-guidelines`, `assessment-guidelines`) that synchronize to the workspace when created.
 
 ### Defining Effective Objectives
 

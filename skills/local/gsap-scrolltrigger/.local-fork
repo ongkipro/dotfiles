@@ -1,5 +1,5 @@
 upstream: https://raw.githubusercontent.com/greensock/gsap-skills/main/skills/gsap-scrolltrigger/SKILL.md
-verified: 2026-10-02
+verified: 2026-12-07
 scope: directory
 reason: upstream has a real bug — local fixes it
 note: Line 235 of upstream reads:
@@ -51,3 +51,4 @@ recheck: 2026-11-22 — third local correction: the two GSAP docs links (`Scroll
   parentheses: `.../static.batch()/` and `.../static.scrollerProxy()/` (HTTP 200). The trailing "in the GSAP docs" words were dropped from those two
   sentences so the file does not grow past its .size-debt ceiling (18664; now 18634). Upstream still has the 404 forms as of this date (not reported).
   Re-apply both after a re-sync.
+recheck-2026-12-07: diffed against greensock/gsap-skills main (0 new upstream commits; gsap@3.15.1 latest, 4.0.0-beta.5 prerelease); all local fixes stand.

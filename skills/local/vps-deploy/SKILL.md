@@ -23,9 +23,10 @@ host before acting; the inventory is memory, the server is disk.
 The `vultr` skill only provisions the machine. Do not improvise a second
 procedure from this file's summary below.
 
-Facts verified against official docs on **2026-10-02** (Coolify v4.3.x,
-Docker Compose, PostgreSQL 18 docs). Re-check version-specific behavior before
-relying on it.
+Facts verified against official docs and upstream releases on **2026-12-07**
+(Coolify `v4.7.10` + `v4.8.0-rc.1`, Docker Compose `v5.8.1`, PostgreSQL 17–19,
+Ubuntu 24.04 LTS verified / 26.04 LTS compatible). Re-check version-specific
+behavior before relying on it.
 
 ## 1. Choose the deploy shape
 
@@ -35,12 +36,15 @@ relying on it.
 | Multi-service stack, needs exact control | **Docker Compose** behind Caddy or Traefik | Coolify does not roll Compose apps; use blue-green |
 | Static or edge site | Not this skill — Cloudflare Pages/Workers (`cloudflare`, `wrangler`) | — |
 
-**Coolify rolling updates** start the new container, wait for health, then
-remove the old one — and the docs state this is not a zero-downtime guarantee.
-They are **blocked** when the app publishes a host port, uses "Consistent
-Container Names", a custom container name or IP, is a PR preview, or is a
-Docker Compose app. The app must shut down gracefully and tolerate old and new
-versions running side by side.
+**Coolify rolling updates & replicas** start the new container, wait for
+health, then remove the old one — and the docs state this is not a
+zero-downtime guarantee. They are **blocked** when the app publishes a host
+port, uses "Consistent Container Names", a custom container name or IP, is a PR
+preview, or is a Docker Compose app. The app must shut down gracefully and
+tolerate old and new versions running side by side. New Coolify proxies default
+to `traefik:v3.8` (`v4.7.9+`); `v4.8.0-rc.1` adds up to 20 replicas on one
+server (plus Compose `deploy.replicas`/`scale` and proxy LB strategies) subject
+to the same blockers.
 
 ## 2. Non-negotiables before the first deploy
 
@@ -57,11 +61,14 @@ versions running side by side.
   firewall** from the first boot (reach the dashboard through an SSH tunnel
   until its own domain works), with a `DOCKER-USER` guard behind it, because
   ufw cannot block Docker-published ports.
-- **Coolify install hygiene**: create the root user headless during or right
-  after install (never leave `/register` reachable; see the runbook §2); back up
-  `/data/coolify/source/.env`;
-  stay on the latest v4.x — 2026 advisories include a critical cross-team IDOR
-  and an authenticated RCE; set webhook secrets and rotate API tokens.
+- **Coolify install hygiene**: create the root user headless via stdin seeder
+  while port 8000 is closed (never leave `/register` reachable; if `install.sh`
+  received `ROOT_USER_PASSWORD`, scrub it from `/data/coolify/source/.env`
+  before backing `.env` up off-host — see runbook §2); stay on the latest
+  v4.x (`v4.7.6`–`v4.7.10` ship critical PHP/nginx/Node/Laravel CVE fixes,
+  loopback-bound PHP-FPM, scoped PR git creds, and public-PR prod-var leak
+  blocks; `v4.8.0-rc.1` gates fork PR previews behind admin approval by
+  default); set webhook secrets and rotate API tokens.
 - **Hardening**: follow the runbook §1. Key points: the drop-in is
   `/etc/ssh/sshd_config.d/10-hardening.conf` **and** cloud-init's
   `50-cloud-init.conf` is deleted — sshd keeps the first value it reads, so a
@@ -89,6 +96,9 @@ versions running side by side.
   `--globals-only`: it copies superuser password hashes into the backup.
 - **A backup is only proven by a restore** (Coolify's own docs: a successful
   backup only proves a file was created).
+- **Cross-major upgrades (e.g. PostgreSQL 17/18 → 19)**: logical upgrades
+  (`pg_dump`/`pg_restore`) must use the **target (newer) major version's**
+  client binaries; use `pg_upgrade --link` for large in-place major upgrades.
 - **PITR** (base backup + WAL archive via pgBackRest or WAL-G) when the
   acceptable data-loss window is shorter than the dump interval.
 
@@ -108,8 +118,12 @@ versions running side by side.
 1. Fresh off-host backup; confirm the previous image is still retained.
 2. Run the **expand** migration.
 3. Deploy:
-   - Coolify: trigger the rolling update; watch the deployment log.
-   - Compose: `docker compose up -d --wait --wait-timeout <s>` with
+   - Coolify: trigger the rolling update; watch the deployment log. Note
+     `v4.7.0+` auto-cancels older queued webhook deployments on new push by
+     default (`is_auto_cancel_queued_deployments_enabled`; `/api/v1/deploy`
+     accepts `cancel_previous: none|queued|building`).
+   - Compose: `docker compose up -d --wait --wait-timeout <s>` (`v5.7.2+`
+     streams service logs while waiting) with
      `depends_on: {db: {condition: service_healthy}}`; or stand up "green"
      beside "blue" and switch the proxy only when green is healthy (Caddy
      `health_uri` + `lb_try_duration`).
@@ -143,7 +157,10 @@ versions running side by side.
   and use Execute Now to test the command. Host crontab is not the default.
 - **Compose without Coolify**: a dedicated scheduler service (or host
   `systemd` timer calling `docker compose exec`) — one scheduler only, never one
-  per web replica.
+  per web replica. Compose `v5.8.0` adds top-level `jobs:` (manual jobs work on
+  any engine; scheduled jobs need Docker Engine `29.10+` with opt-in
+  `--extension-enable org.mobyproject.jobs.v0`), so keep a dedicated scheduler
+  or `systemd` timer as the stable default.
 - **Every job is idempotent**: schedules can be skipped, run twice (manual run
   plus schedule, overlap with a slow previous run), or retried. Use a DB lock or
   claimed-row pattern and idempotency keys (`postgres-drizzle` owns the outbox /
@@ -152,7 +169,7 @@ versions running side by side.
 - Count worker and cron connections in the Postgres connection budget, and
   alert when a scheduled task fails or a worker heartbeat goes stale.
 
-Sources (verified 2026-10-02):
+Sources (verified 2026-12-07):
 https://coolify.io/docs/core/automation/scheduled-tasks/overview and
 https://coolify.io/docs/knowledge-base/cron-syntax.
 
@@ -167,7 +184,7 @@ https://coolify.io/docs/knowledge-base/cron-syntax.
 | Service reachable on an unexpected port | Published port bypassing ufw — bind to 127.0.0.1 |
 | Cloudflare 526 right after Access login | SSL set to Full (strict) before the Origin CA cert was loaded; runbook §4–5 |
 | Every Coolify API call 401 | Token row gone from `personal_access_tokens` (deleted in the dashboard); check before the network |
-| Compose service gets a secret you blanked, or secret baked into the image | Coolify registers every compose `${VAR}` as build-time and injects app vars into every service; set via API `PATCH /api/v1/applications/<uuid>/envs` with `is_buildtime:false,is_runtime:true` (the CLI flag is rejected, 422) and make every service accept the shared vars |
+| Compose service gets a secret you blanked, or secret baked into the image | Coolify registers every compose `${VAR}` as build-time and injects app vars into every service; set via API `PATCH /api/v1/applications/<uuid>/envs` with `is_buildtime:false,is_runtime:true` (CLI flag rejected, 422); Coolify `v4.8.0-rc.1+` adds a per-container `Containers` selector (unselected still injects to all). Note `v4.8.0-rc.1` API breaking change: `GET /api/v1/audit-events`, `/vulnerabilities`, and backup execution lists return plain arrays with total in `X-Total-Count`. |
 
 ## 8. Evidence to leave behind
 

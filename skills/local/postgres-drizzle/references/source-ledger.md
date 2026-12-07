@@ -1,13 +1,20 @@
 # Primary-source ledger
 
-Last source check: 2026-10-02.
+Last source check: 2026-12-07.
 
 Use this ledger to retrieve facts, not as a frozen API snapshot. PostgreSQL `/current/`
-resolved to PostgreSQL 18 (18.6) on the check date; implementation must open the documentation
-for the project's actual server major version. Drizzle ORM/Kit APIs, config, SQL output,
-drivers, and commands are volatile: recheck the installed package versions, installed
-CLI help, current official docs, and relevant release notes before implementation.
-Project scripts and configuration win.
+resolved to PostgreSQL 19 (19.0 GA, released 2026-11-19; PostgreSQL 18 is at 18.7) on the
+check date; implementation must open the documentation for the project's actual server
+major version. Key recent release notes:
+[PostgreSQL 18 release notes](https://www.postgresql.org/docs/18/release-18.html)
+(native `uuidv7()`, `VIRTUAL` generated columns default, `NOT NULL NOT VALID`,
+`RETURNING OLD/NEW`, async I/O `io_method`) and
+[PostgreSQL 19 release notes](https://www.postgresql.org/docs/current/release-19.html)
+(`ON CONFLICT DO SELECT`, `REPACK (CONCURRENTLY)`, `WAIT FOR LSN`, online
+`wal_level = logical`, `autovacuum_max_parallel_workers`). Drizzle ORM/Kit APIs, config,
+SQL output, drivers, and commands are volatile: recheck the installed package versions,
+installed CLI help, current official docs, and relevant release notes before
+implementation. Project scripts and configuration win.
 
 ## PostgreSQL — data definition and types
 
@@ -96,20 +103,42 @@ Project scripts and configuration win.
   [releases](https://github.com/drizzle-team/drizzle-orm/releases) — changelog, current
   package compatibility, regressions, and source when documentation is ambiguous.
 
-### Drizzle release lines (checked 2026-10-02)
+### Drizzle release lines (checked 2026-12-07)
 
 - npm dist-tags ([drizzle-orm](https://registry.npmjs.org/drizzle-orm),
   [drizzle-kit](https://registry.npmjs.org/drizzle-kit)): `latest` = `drizzle-orm`
-  0.45.3 / `drizzle-kit` 0.31.11 (published 2026-09-21); `rc` = 1.0.0-rc.4; `beta` =
-  1.0.0-beta.22. 1.0 is not a stable release yet. Re-run `npm view drizzle-orm dist-tags`.
+  0.45.4 (published 2026-10-08; fixes `postgres-js` ignoring prepared queries on explicit
+  `.prepare(name)`) / `drizzle-kit` 0.31.11 (published 2026-09-21; warns about silent
+  migration skips); `rc` = **1.0.0-rc.6** (published 2026-11-20); `beta` = 1.0.0-beta.22.
+  1.0 is still pre-release; do not mix 0.x examples into a 1.0 project or upgrade lines as
+  a side effect (an upgrade is its own reviewed change). Re-run
+  `npm view drizzle-orm dist-tags`.
 - [Upgrade to v1](https://orm.drizzle.team/docs/upgrade-v1) — install with `@rc`; run
   `drizzle-kit up` to convert migrations to per-migration folders (journal file removed,
-  DDL snapshots, commutativity checks across branches); `drizzle-kit drop` removed.
+  incremental structured DDL snapshots, branch commutativity checks); `drizzle-kit drop`
+  removed.
+- Key `1.0.0-rc.1`–`rc.6` breaking changes to verify before migrating or writing 1.0 code:
+  - `rc.1`: Casing API (`d.snakeCase.table(...)` replaces `drizzle({ casing })`); RQBv1
+    `._query` removed for Postgres.
+  - `rc.5`: RQBv2 `where` throws on `undefined` — use `EmptyFilter`
+    (`import { EmptyFilter } from 'drizzle-orm/relations'`) for optional filters; empty
+    relation filter `{}` is skipped instead of emitting `EXISTS` (use `true`/`false`);
+    `View` moved to `drizzle-orm/view`; fixed `postgres-js` parser/serializer bugs (remove
+    manual `JSON.stringify` raw-SQL workarounds) and `node-postgres` pool client leaks on
+    failed `BEGIN`.
+  - `rc.6`: drivers no longer mutate client output-decoding configs (`db.execute(sql...)`
+    honors driver config; custom `setTypeParser`/`types` require `refineCodecs`);
+    `db.transaction(..., { isolationLevel: 'repeatable read', snapshot })` supports
+    snapshot sharing; bundled `drizzle-orm/postgres` driver + `drizzle-pulse` WAL CDC SDK;
+    `drizzle-kit` bumped PostgreSQL snapshot format to 10 after **removing `.concurrently()`
+    from PG index builders** (manage concurrent index builds outside migration
+    transactions); `drizzle-kit` is now **ESM-only** (CJS builds and `require` export
+    conditions removed; requires Node `^20.19.0 || >=22.12.0`).
 - [Relations v2](https://orm.drizzle.team/docs/relations-v2) and
   [v1 → v2 migration](https://orm.drizzle.team/docs/relations-v1-v2) — `defineRelations`
   passed as `drizzle(url, { relations })`; object filters (`where: { id: 1 }`, `AND`/`OR`/
-  `NOT`/`RAW`) and `orderBy: { id: "asc" }` replace callbacks; `.through()` for
-  many-to-many. RQB v2 exists only on the 1.0 line.
+  `NOT`/`RAW`, `EmptyFilter`) and `orderBy: { id: "asc" }` replace callbacks; `.through()`
+  for many-to-many. RQB v2 exists only on the 1.0 line.
 - [Drizzle Kit commands](https://orm.drizzle.team/docs/kit-overview): `generate`,
   `migrate`, `push`, `pull`, `export`, `check`, `up`, `studio`. Confirm with installed
   `npx drizzle-kit --help`. House policy: `push` never substitutes for a reviewed
@@ -128,13 +157,3 @@ These are primary for their own products, not generic PostgreSQL mandates:
 For another managed provider, proxy, or serverless driver, add its current official
 connection, migration, limits, TLS, failover, backup, and restore documentation to the
 implementation evidence. Do not extrapolate Neon or PgBouncer behavior to it.
-
-## Drizzle release lines (moved from SKILL.md 2026-10-30)
-
-7. Identify the Drizzle release line before touching queries or migrations. As of
-   2026-10-02, npm `latest` is still 0.x (`drizzle-orm` 0.45.x, `drizzle-kit` 0.31.x);
-   1.0 is a pre-release (`@rc`/`@beta` tags). The lines differ: 1.0 ships Relational
-   Queries v2 (`defineRelations`, object `where`/`orderBy`) and a new migration folder
-   layout without `meta/_journal.json` (converted by `drizzle-kit up`; `drop` removed).
-   Do not mix 0.x examples into a 1.0 project or upgrade lines as a side effect; an
-   upgrade is its own reviewed change. See the [source ledger](source-ledger.md).

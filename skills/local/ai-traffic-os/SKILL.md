@@ -35,7 +35,7 @@ Primary starting points:
 - [Bing: training and grounding preferences](https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/)
 - [Google: shared AI training control](https://developers.google.com/search/blog/2026/10/ai-training-control)
 
-## Four-layer architecture
+## Five-layer architecture
 
 1. **Discovery**
    - Crawlability, canonical URLs, sitemaps, internal links, CDN/WAF behavior, and purpose-specific robots controls.
@@ -67,25 +67,31 @@ Primary starting points:
 
 ## Google-specific boundary
 
-Google review: **2026-10-26**. Keep Googlebot Search crawling, Google-Extended
+Google review: **2026-12-07**. Keep Googlebot Search crawling, Google-Extended
 controls for certain Gemini/Vertex uses, snippet controls, and Search Console's
 property-scoped generative-AI participation setting (with parent/child inheritance
 and URL-prefix overrides) distinct. Do not block Googlebot
 while claiming crawl eligibility. Check the current
 [participation-setting documentation](https://support.google.com/webmasters/answer/16908024)
 before advising; changing an account setting requires explicit live authorization.
-No mandatory llms.txt, special schema, or content-chunk size is required by Google. Re-read on 2026-11-21 with no contradiction found: the AI features page, the optimization guide, the generative-AI performance report, the Search generative AI control page and the common-crawlers list.
-Google's preferred-sources badge (Top Stories, AI Mode, AI Overviews) works for domain or subdomain sites only and in AI features requires inclusion in the Search generative AI setting. Its 2026 guide names AI agents (agentic experiences) as an area to watch, with no markup requirement yet. Click-through studies (Ahrefs: 58% lower position-1 CTR with AI Overviews, December 2025; Seer: recovery to 2.4% by February 2026) are directional third-party samples.
+No mandatory `llms.txt`, special schema, or content-chunk size is required by Google (re-checked 2026-12-07; the old `ai-features` page was retired and redirected into `ai-optimization-guide` on 2026-12-02).
+Google's **Favorites** badge (unified and renamed from "preferred sources" on 2026-12-01/2026-12-04; `google-favorites-btn`, `data-label`; Top Stories, AI Mode, AI Overviews) works for domain or subdomain sites only and in AI features requires inclusion in the Search generative AI setting. Its 2026 guide names AI agents (agentic experiences) as an area to watch, with no markup requirement yet. Click-through studies (Ahrefs: 58% lower position-1 CTR with AI Overviews, December 2025; Seer: recovery to 2.4% by February 2026) are directional third-party samples.
 
-Dedicated Search/Discover generative-AI reports now provide documented
-impressions and dimensions, while data remains included in overall reporting.
-Use the property's actual available report and
+As of **2026-12-01**, Search Console's Generative AI performance reports expose
+**Clicks, Impressions, and Average CTR** globally (plus **AI Query Groups** and
+impression share in Search Console Insights, platform properties, and property
+groups), while data remains included in overall reporting. Use the property's
+actual available report and
 [metric definitions](https://support.google.com/webmasters/answer/16984139).
-Do not invent AI-only clicks, CTR, conversions, or API breakdowns; report absence
-can reflect insufficient impressions or participation state, not measured zero.
-These reports do not let a client-side google.* referrer identify an individual
-AI visit. No property access, activation, ranking, or conversion result is implied
-by reading the documentation. Other vendors retain their own evidence dates.
+Do not invent AI-only conversions or Search Console API breakdowns where a
+property does not expose them; report absence can reflect insufficient
+impressions or participation state, not measured zero. Globally, a plain
+`google.*` referrer still cannot separate Search from AI visits; since
+**2026-12-01** Google appends **`googsrc=ai-uk`** to clicks from UK generative
+AI features in Search and Discover (UK-only, aggregates AI Overviews + AI Mode +
+Discover AI, and copy-shared URLs can bleed the parameter). No property access,
+activation, ranking, or conversion result is implied by reading the
+documentation. Other vendors retain their own evidence dates.
 
 ## Other vendors' boundary
 

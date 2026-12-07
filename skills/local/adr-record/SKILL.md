@@ -28,7 +28,7 @@ Skip it for routine choices inside an established pattern, bug fixes, style alre
 2. **Allocate the next ID.** Scan `docs/adr/` and `adr/` (or the `~/Documents/work/prd/<project>/` staging directory before the repository exists) for existing canonical `ADR-[0-9]+-*.md` files and legacy `[0-9]+-*.md` files. Parse the numeric prefixes, take the highest ID, add one, and left-pad to four digits. Start at `0001` when no ADR exists. Never reuse an ID, including a rejected or superseded one.
 3. **Clarify the decision (design it twice).** Read related ADRs and the affected code first, then capture the problem, why now, decision drivers, at least two structurally distinct options (not minor variations of the first idea—contrast e.g. minimal deep-module surface vs extensible/adapter-based design on depth, locality, and test seam placement), the user's preferred option, non-goals, affected components, and how compliance will be confirmed. Ask one question at a time for gaps; never fill a section by guessing. Before drafting, show a short intent summary (title, drivers, options, chosen option, confirmation) and get it confirmed.
 4. **Write the ADR.** Use `ADR-NNNN-<slug>.md`, for example `ADR-0007-d1-drizzle-orm.md`, and the template below. Keep it `Proposed` until step 4a.
-4a. **Cold review, then accept.** For a decision that governs R2+ work, give the ADR, not the conversation, to a reviewer that has not seen it: `ai-ask <runtime> --cwd <repo-or-staging-dir> --attach <absolute path of the ADR file> -- "<prompt>"` (read-only, `cross-cli`, prefer another vendor; same rules as `prd-taskbreaker` review step 6; a staging directory outside Git needs `claude` or `agy`). Ask which driver is unstated, which option was dismissed without evidence, which consequence or confirmation cannot be checked, and which claim the code contradicts. Revise; a material revision gets one more review. Below R2, or when the owner waives the review, the owner's confirmation alone accepts it. Mark `Accepted` only after that confirmation; only then mark an ADR it replaces `Superseded` (step 6).
+4a. **Cold review, then accept.** For a decision that governs R2+ work, give the ADR, not the conversation, to a reviewer that has not seen it: `ai-ask <runtime> --cwd <repo-or-staging-dir> --attach <absolute path of the ADR file> -- "<prompt>"` (read-only, `cross-cli`, prefer another vendor; same rules as `prd-taskbreaker` review step 6; a staging directory outside Git needs `claude`, `pi`, or `agy`). Ask which driver is unstated, which option was dismissed without evidence, which consequence or confirmation cannot be checked, and which claim the code contradicts. Revise; a material revision gets one more review. Below R2, or when the owner waives the review, the owner's confirmation alone accepts it. Mark `Accepted` only after that confirmation; only then mark an ADR it replaces `Superseded` (step 6).
 5. **Index it.** Add or update the `DECISIONS.md` row (ID = linked `ADR-NNNN`, current status). In a suite pack, add the matching Technical Design `ADR-NNNN` row.
 6. **Update supersession links.** When replacing an accepted decision, mark the old ADR `Superseded by ADR-NNNN` and link the new ADR back to it. Preserve both files. Use `Deprecated` when a decision no longer applies and nothing replaces it.
 
@@ -59,10 +59,12 @@ Explain the technical problem or business need and why it must be decided now.
 - **Option B — [name]:** Good, because …; Bad, because …
 
 ## 3. Decision
-Chosen option: "[name]", because [the drivers it satisfies that the others do not].
+We chose option "[name]", because [the drivers it satisfies that the others do not].
+- Optional (repeat per rejected alternative): We rejected option "[name]", because [concrete driver/evidence].
 - Which components or modules are affected?
 
 ## 4. Consequences
+*(Apply to the entire decision outcome — both chosen and rejected options.)*
 - **Positive:** Benefits and enabled capabilities.
 - **Negative:** Trade-offs, risks, technical debt, or new dependencies.
 - **Neutral:** Operational facts that remain important.
@@ -81,9 +83,9 @@ The headings map to MADR 4.0.0 (Context and Problem Statement, Decision Drivers,
 - Default: the repository's existing ADR directory, otherwise `docs/adr/`.
 - Canonical staging contract: `~/.config/ai/policies/planning-artifacts.md`. Before `~/Projects/<project>/` exists: `~/Documents/work/prd/<project>/ADR-NNNN-<slug>.md` is the mandatory staging location for an early planning artifact — never treat it as authoritative on its own. Once development is explicitly authorized, `project-init --from-docs ~/Documents/work/prd/<project>/` copies it into `docs/adr/ADR-NNNN-<slug>.md` in the repository, without changing its ID, without deleting the staged copy, and without overwriting a divergent existing file. The repository copy is canonical from that point; the Documents copy remains a non-authoritative snapshot.
 
-## Sources (accessed 2026-10-02)
+## Sources (accessed 2026-12-07)
 
-- MADR 4.0.0 (latest release, 2024-09-17) template: <https://github.com/adr/madr/blob/4.0.0/template/adr-template.md>
+- MADR 4.0.0 (latest release, 2024-09-17) + `main` commit `bbe2ae63` (rejected-options rationale) template: <https://github.com/adr/madr/blob/4.0.0/template/adr-template.md>
 - ADR definitions (AD, ASR, ADR): <https://adr.github.io/>
-- ADR immutability and good-ADR traits ("Don't alter existing information in an ADR"): <https://github.com/joelparkerhenderson/architecture-decision-record>
+- ADR immutability and good-ADR traits ("Don't alter existing information in an ADR"): <https://github.com/architecture-decision-record/architecture-decision-record>
 - When-to-write triggers and intent-summary gate, paraphrased: vercel/ai `skills/adr-skill/SKILL.md` <https://github.com/vercel/ai/blob/main/skills/adr-skill/SKILL.md>; match-existing-convention rule: addyosmani/agent-skills `documentation-and-adrs` <https://github.com/addyosmani/agent-skills/blob/main/skills/documentation-and-adrs/SKILL.md>

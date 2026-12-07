@@ -47,7 +47,7 @@ Adding it anyway is a legitimate call — but say in one line what you skipped a
 Before writing a library API you cannot confirm in the repo, stop at the first source that answers:
 
 1. **Installed code:** the lockfile version, then `node_modules/<pkg>` types and README. This is ground truth for what actually runs.
-2. **Official MCP or owned skill:** `astro-docs`, Cloudflare docs, `claude-api`, the stack's skill.
+2. **Official MCP or owned skill:** `astro-docs`, Cloudflare skills/docs, the stack's owned skill.
 3. **`context7` MCP** for fast-moving libraries without an official source (Drizzle, Better Auth, Hydrogen, shadcn, GSAP, Three.js, Supabase SDK):
    `resolve-library-id`, then pick the official repo or a "High" reputation entry; call `query-docs` with `version` from the lockfile, one concept per query.
 4. **Official docs or changelog via web** when Context7 lacks the version, entries conflict, or the API is surprising.
@@ -63,7 +63,7 @@ Never claim "it works" without running one of these. Prefer the project's own
 |---|---|
 | Next.js | project lint script/configured linter → `tsc --noEmit` → `next build` |
 | Astro | `astro check` → `astro build` |
-| Node/TS | `tsc --noEmit` → `node --test` |
+| Node/TS | `tsc --noEmit` → `node --test` (runs erasable `.ts` natively on Node 22.18+/24/26) |
 | Cloudflare Workers | `wrangler types` → `wrangler dev` (hit the route) → `wrangler deploy --dry-run` |
 | Drizzle | `drizzle-kit generate` (inspect the SQL — never blind-apply) → `drizzle-kit migrate` against a **local/disposable DB only** |
 | Shopify theme | project theme-check script → `npx --no-install shopify theme check` → `npx --no-install shopify theme dev` |

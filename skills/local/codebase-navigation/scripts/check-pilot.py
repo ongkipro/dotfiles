@@ -30,9 +30,17 @@ def require(condition, message):
         raise RuntimeError(message)
 
 
+def resolve_cli():
+    if shutil.which("pipx"):
+        return ("pipx", "run", "--spec", "graphifyy==0.9.127", "graphify")
+    if shutil.which("uvx"):
+        return ("uvx", "--from", "graphifyy==0.9.127", "--python", ">=3.11.5,<3.15", "graphify")
+    raise RuntimeError("Missing pipx or uvx; no system install attempted")
+
+
 def main():
-    for command in ("pipx", "rg"):
-        require(shutil.which(command), f"Missing {command}; no system install attempted")
+    require(shutil.which("rg"), "Missing rg; no system install attempted")
+    cli = resolve_cli()
     with tempfile.TemporaryDirectory(prefix="graphify-pilot-") as directory:
         root = Path(directory)
         source = root / "source"
@@ -53,7 +61,6 @@ def main():
             (source / name).parent.mkdir(parents=True, exist_ok=True)
             (source / name).write_text(content)
         before = snapshot(source)
-        cli = ("pipx", "run", "--spec", "graphifyy==0.9.111", "graphify")
         run(*cli, "extract", str(source), "--code-only", "--no-cluster",
             "--exclude", "vendor/", "--out", str(root / "output"))
         graph_path = root / "output" / "graphify-out" / "graph.json"
@@ -78,17 +85,33 @@ def main():
                 "Directed CLI path did not report the call chain")
         affected = run(*cli, "affected", "persist()", "--depth", "2", "--graph", str(graph_path))
         require("place_order" in affected, "affected did not report the caller of persist()")
-        for symbol, code in (("zzz_missing()", 4), ("dup()", 3)):
-            result = subprocess.run([*cli, "explain", symbol, "--graph", str(graph_path)],
+        def_out = run(*cli, "def", "persist", "--graph", str(graph_path))
+        require("storage.py:1" in def_out and "def persist" in def_out,
+                f"def persist output unexpected: {def_out!r}")
+        callers_out = run(*cli, "callers", "persist", "--graph", str(graph_path))
+        require("service.py:4" in callers_out and "place_order" in callers_out,
+                f"callers persist output unexpected: {callers_out!r}")
+        callees_out = run(*cli, "callees", "submit", "--graph", str(graph_path))
+        require("place_order" in callees_out, f"callees submit output unexpected: {callees_out!r}")
+        chain_out = run(*cli, "chain", "submit", "persist", "--graph", str(graph_path))
+        require("submit" in chain_out and "place_order" in chain_out and "persist" in chain_out,
+                f"chain submit persist output unexpected: {chain_out!r}")
+        for cmd, symbol, code in (
+            ("explain", "zzz_missing()", 4),
+            ("explain", "dup()", 3),
+            ("def", "zzz_missing", 4),
+            ("callers", "dup", 3),
+        ):
+            result = subprocess.run([*cli, cmd, symbol, "--graph", str(graph_path)],
                                     capture_output=True, text=True, timeout=300, env=ENV)
             require(result.returncode == code,
-                    f"explain {symbol} exited {result.returncode}, expected {code}; update SKILL.md")
+                    f"{cmd} {symbol} exited {result.returncode}, expected {code}; update SKILL.md")
         hits = run("rg", "-n", "persist", str(source))
         require("noise.py" in hits and "service.py" in hits and "storage.py" in hits,
                 "Unexpected text-search comparison")
         require(snapshot(source) == before, "Extractor changed source files")
-        print(f"PASS: {len(nodes)} nodes, {len(graph['edges'])} edges; alias chain and directed path")
-        print("PASS: affected reports callers; --exclude and .env filter hold")
+        print(f"PASS: {len(nodes)} nodes, {len(graph['edges'])} edges; alias chain and directed path ({cli[0]})")
+        print("PASS: terse def/callers/callees/chain and affected report callers; --exclude and .env filter hold")
         print("PASS: Markdown skipped, YAML extracted as code, missing exits 4, ambiguous exits 3, 0 LLM tokens, sources unchanged")
         print("Comparison: rg includes comment/string hits; graph resolves this static alias chain.")
         print("Scope: synthetic Python only; no speed, token-saving, or application coverage claim.")

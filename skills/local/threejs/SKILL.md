@@ -51,7 +51,7 @@ Read the specific deep-dive reference matching the active task:
 Every heavy effect ships a fallback (static poster or CSS version) for
 low-power devices, `prefers-reduced-motion`, and WebGL failure. Look up the
 installed `three` version before using version-sensitive names. Verified
-2026-10-02 against npm (`three` 0.186.x, R3F 9 + drei 10 on React 19) and the
+2026-12-07 against npm (`three` 0.187.x, R3F 9.8 + drei 10.7 on React 19; R3F 10 beta is WebGPU-first) and the
 official migration guide:
 
 | Since | Change |
@@ -61,6 +61,7 @@ official migration guide:
 | r180 | `RGBELoader` renamed `HDRLoader` |
 | r183 | `Clock` deprecated (runtime warning) -> `Timer`; WebGPU `PostProcessing` renamed `RenderPipeline` |
 | r186 | `Object3D.dispose()` exists; custom subclasses call `super.dispose()` |
+| r187 | PMREM uses cube render targets; `CubeUVReflectionMapping` removed; TSL math auto-coerces types |
 
 Addon imports use `three/addons/...` (alias of `three/examples/jsm/...`).
 

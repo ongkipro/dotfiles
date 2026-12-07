@@ -1,4 +1,5 @@
 watch: open-telemetry/semantic-conventions
 watch: open-telemetry/semantic-conventions-genai
-verified: 2026-10-02
-note: OpenTelemetry semantic conventions including GenAI telemetry.
+watch: open-telemetry/opentelemetry-js
+verified: 2026-12-07
+note: OpenTelemetry semantic conventions (incl. GenAI) and JS SDK.

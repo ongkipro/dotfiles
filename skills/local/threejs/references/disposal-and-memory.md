@@ -1,6 +1,6 @@
 # Three.js Disposal & Memory Discipline
 
-WebGL does not participate in JavaScript garbage collection. Leaving meshes, materials, geometries, or textures unreferenced in JavaScript will **not** free their GPU video memory (VRAM). Repeatedly creating and destroying scenes, navigating routes, or hot-reloading without explicit disposal causes memory leaks, GPU context loss, and mobile browser crashes.
+WebGL does not participate in JavaScript garbage collection. Leaving meshes, materials, geometries, or textures unreferenced in JavaScript will **not** free their GPU video memory (VRAM). Repeatedly creating and destroying scenes, navigating routes, or hot-reloading without explicit disposal causes memory leaks, GPU context loss, and mobile browser crashes. Three.js r187's internal `WeakRef`/`FinalizationRegistry` fixes dispose-listener leaks in renderers, but it does **not** replace explicit `.dispose()` for deterministic VRAM cleanup on unmount.
 
 ---
 

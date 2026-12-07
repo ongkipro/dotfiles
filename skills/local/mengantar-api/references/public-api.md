@@ -1,7 +1,10 @@
 # Mengantar Public API — endpoint notes
 
 Read from `https://api-public.mengantar.com/docs/` and the sandbox host on
-2026-11-11, re-synced with docs 2.0.7 on 2026-12-04 (sandbox notes are hidden on the production hosts). Re-read the docs
+2026-11-11, re-synced with docs **2.0.9** on 2026-12-07 (v2 Markdown at
+`/docs/en/<slug>.md` and `/docs/id/<slug>.md` via `/docs/llms.txt` includes
+`[!SANDBOX]` callouts on both production and sandbox; `/docs/v1` holds legacy
+HTML). Re-read the docs
 before coding; they win over this file. All paths are under
 `{BASE_URL}/api/public/{API_KEY}` unless marked otherwise.
 
@@ -36,7 +39,13 @@ Courier rules in the docs:
   Order DG table lists only SiCepat (`HALU`) and iDexpress. Only those two are
   consistent. Do not offer DG with SAP or JT until a sandbox `POST /order` succeeds:
   the estimate flag alone can pass and the order then fail with "Dangerous goods
-  service is not supported by courier …". DG cannot combine with cargo.
+  service is not supported by courier …". DG cannot combine with cargo. **2.0.9
+  SiCepat DG destination split**: `POST /order` returns HTTP `400` (`Dangerous
+  goods service is not available for destination of orders[{index}]`) when the
+  courier does not serve the destination at all; when the courier serves the
+  route generally but not for DG (or not for DG + COD), the request passes
+  validation and the order is NOT created — it returns in
+  `ordersClosedDestination`.
 - **SPX** (`spx`): ≤ 50 kg, COD ≤ Rp5,000,000, non-COD goods value ≤ Rp10,000,000.
 - **Pos Indonesia** (`pos`) COD: delivered rate ≥ 82%, computed over orders of **all
   couriers** in the rolling 21–60 day window. Order creation answers 403 for
@@ -54,6 +63,11 @@ SPX Drop Off is enabled for the account), `orders[]` with
 `customerAddress`, `customerName`, `customerPhone` (10–15 digits), `weight` (kg),
 `quantity`, `parcelContent`, optional `customProducts[]` (JNE, SiCepat, Sap, JNT; totals
 must match weight and quantity), `cargo`, `isDangerousGoods` (JSON boolean),
+`eco` (boolean, `courier: "JT"` only — `true` books J&T ECO with
+`SERVICE_CODE: "ECO"`, omitted/`false`/`null` books `REG`; cannot combine with
+`cargo` or `isDangerousGoods`; corresponds to `JTEco` in estimates, though
+`JTEco` is **not** a valid `courier` value; unsupported routes land in
+`ordersClosedDestination` and are never silently downgraded to `REG`),
 `dropShipper {id,name,phone}` (saved master, exact match; whole batch rejected on
 mismatch), `assignee` (user `_id` from `GET /my-users`, per order; any other value → 400; a
 top-level `assignee` is ignored). Since 2.0.7 the top level accepts only `courier`,
@@ -62,6 +76,11 @@ number); any other top-level field → `400 Unknown fields in request`. `weight`
 `quantity`, `COD`, `goodsValue` must be numbers (or digit-only text), not negative,
 `quantity` ≥ 1; `cargo` must be `false`/absent outside JNE/SiCepat/Sap/iDexpress;
 `pickup.time_id` must be the account's own (`400 pickup.time_id is invalid`).
+**2.0.8 Java Island pickup + separate return address validation**: when
+`pickup.address_id` references a saved address with a different return address,
+**both pickup and return locations must be on Java Island**; otherwise `POST /order`
+rejects the whole request with HTTP `400` before batch creation for **every courier**
+(no order, resi, or balance deduction).
 
 **No order created → HTTP 400** (`success:false`, no `batch`/`batch_id`, every
 `ordersClosedDestination[]` entry carries a `message`), e.g. `No order was created: the
@@ -78,7 +97,7 @@ Deleting a batch does not release the key: resend with a new key.
 | Endpoint | Notes |
 |---|---|
 | `POST /order/pay-unpaid` | `courier`, `batch_id`; returns count and `cnote_no[]`. |
-| `GET /order` | `keyword` is plain text (not a regex) since 2.0.7. `dateRange` counts whole WIB days; send plain dates (`2026-11-12`): a `Z` datetime is read on the WIB calendar (`…T23:59:59.999Z` = next day). `size` ≤ 100, `page` ≤ 100, then `cursor` (`nextCursor`). page × size ≤ 1,500 without `courier`, and also with `courier` when `dateRange` reaches archived orders (> ~6 months); `cursor` has no ceiling. `tracking_id` / `order_id` returns one order with `history[]` (`DD-MM-YYYY HH:mm`, Asia/Jakarta) and searches the archive. Default window ≈ last 6 months unless `dateRange`. |
+| `GET /order` | `keyword` is plain text (not a regex) since 2.0.7. `dateRange` counts whole WIB days; send plain dates (`2026-11-12`): a `Z` datetime is read on the WIB calendar (`…T23:59:59.999Z` = next day). `size` ≤ 100, `page` ≤ 100, then `cursor` (`nextCursor`). page × size ≤ 1,500 without `courier`, and also with `courier` when `dateRange` reaches archived orders (> ~6 months); `cursor` has no ceiling. `tracking_id` / `order_id` returns one order with `history[]` (`DD-MM-YYYY HH:mm`, Asia/Jakarta), `SERVICE_CODE` (`REG`/`ECO`/etc.), and `lastStatusChange` (ISO 8601 UTC timestamp of last status change, refined in 2.0.9), and searches the archive. **2.0.8 J&T (`JT`) `Manifes` (code `101`) rule**: a booking `Manifes` scan maps to `PENDING PICKUP`, whereas the same scan after a pickup or transit scan maps to `OUTGOING` (applies to both `GET /order` and webhooks). Default window ≈ last 6 months unless `dateRange`. |
 | `DELETE /order` | Only while `active`, `error`, `PENDING PICKUP`, `PICKUP FAILED`, `PICKUP_FAILED_API`, plus `CANCELED`/`CANCELLED` orders the courier canceled before pickup (deleted on Mengantar's side, refunded once; same rule for `DELETE /batch`). AnterAja only after 5 minutes. Other couriers forward to the courier, which may refuse. |
 | `GET /batch`, `DELETE /batch` | Batch list (`orderData[]`): `page` ≤ 100, `size` ≤ 100, no cursor; without `courier` the size is split across couriers. Delete reports `deletedCount`/`unDeletedCount`. |
 | `POST /order/simulation` (sandbox only) | Set one own order to `ON DELIVERY`, `DELIVERED` or `RTS` (`orderId` or `trackingId`; `statusCategory` or `status`). Fires one webhook. 404 in production; 409 deleted order; 422 with `supportedValues` for a bad target. `ON DELIVERY` is stored per courier (e.g. SiCepat category `DELIVERY COURIER`). Ninja unsupported. |
@@ -93,14 +112,23 @@ Deleting a batch does not release the key: resend with a new key.
 `PROCESSING`, `COMPLETED` (signed URL, 15 min per poll), `FAILED` (`errorMessage`).
 `FAILED` still answers HTTP 200. Formats `normal-1/2/4/6`, `thermal-10x10/10x15/8x6`;
 `thermal-new-10x10` and `thermal-new-10x15` only for J&T or SPX. No longer beta or whitelisted
-(2.0.7): an active key from an allowed IP is enough. 8 Print actions per minute per parent
-account, shared with Seller Web.
+(2.0.7): an active key from an allowed IP is enough. **2.0.9 rate-limit counting**:
+**8 Print actions per 60 seconds** (fixed 60 s window starting at the first Print
+action, shared between Seller Web and Public API per parent account). A valid
+`POST /label-generation` consumes 1 Print action **even when it reuses an
+already-active generation** for the same order and format; `GET /label-generation/{id}`
+does **not** consume the limit.
 
 ## Webhook
 
 Set in Pengaturan → Integrasi, **Webhook** tab (HTTPS, public host, ≤ 512 chars).
 Production webhooks are enabled per account during the staged rollout; sandbox has
-them for everyone. Body: `cnote_no`, `order_id`, `courier`, `status_category`.
+them for everyone. Body: `cnote_no`, `order_id`, `courier`, `service_code`
+(`REG`/`ECO`/etc., or `null`), `status_category` (real webhook bodies always
+include `service_code`, and the HMAC signature covers the full raw body including
+`service_code`; docs walkthrough examples omit `service_code` only for brevity).
+For J&T (`JT`), a booking `Manifes` scan (code `101`) maps to `PENDING PICKUP`,
+while the same scan after pickup/transit maps to `OUTGOING` (2.0.8).
 Headers `x-timestamp` (ms), `x-signature`, and `x-environment: sandbox` on sandbox only
 (not signed). Respond 2xx within 5 s; no redirects. Docs test vector: secret
 `testsecret`, timestamp `1787548800000`, body

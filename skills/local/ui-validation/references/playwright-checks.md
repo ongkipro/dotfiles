@@ -1,7 +1,8 @@
 # Playwright check recipes
 
-Detail behind SKILL.md §3–§5. Verified against playwright.dev on 2026-10-02
-(`@playwright/test` 1.63); re-check APIs against the installed version.
+Detail behind SKILL.md §3–§5. Verified against playwright.dev on 2026-12-07
+(`@playwright/test` 1.65.2, `@axe-core/playwright` 4.14.1); re-check APIs
+against the installed version.
 
 ## Overflow assertion
 
@@ -63,7 +64,13 @@ new AxeBuilder({ page }).include('#orders')
 ```
 
 Reuse a project axe fixture; justify every `exclude()`/`disableRules()` in the
-report. A scan does not prove keyboard behavior or meaningful labels.
+report. A scan does not prove keyboard behavior or meaningful labels. On
+`axe-core` 4.14+, `label-content-name-mismatch` is enabled by default,
+`meta-viewport-scale` flags invalid `user-scalable`/`maximum-scale` values, and
+`fixed`/`absolute` elements are placed accurately in axe's stacking grid (so
+upgrades can shift contrast/target-size/label counts; custom axe checks
+targeting `develop`/4.15+ should move from `utils.querySelectorAll` to
+`dom.queryDom`).
 
 ## Snapshots (built-in, no extra dependency)
 

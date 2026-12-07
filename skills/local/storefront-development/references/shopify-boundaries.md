@@ -1,6 +1,6 @@
 # Shopify Implementation Boundaries
 
-> Verified 2026-08-17. Re-check the linked official sources before using a
+> Verified 2026-12-07. Re-check the linked official sources before using a
 > plan entitlement, target, API field, limit, version, or migration date.
 
 ## Identify the architecture first
@@ -71,7 +71,9 @@ They do not grant arbitrary DOM, CSS, checkout field, authentication, or
 payment-method control. Advanced or Plus stores can use market overrides;
 extensions can be added, removed, moved, unmounted, and remounted when resolved
 market context changes. Persist required state across activations with the
-platform-supported mechanism.
+platform-supported mechanism. Starting with API version `2027-01`, `owner_type`
+is mandatory (deploy-blocking) on every `[[extensions.metafields]]` and
+`[[extensions.targeting.metafields]]` declaration in `shopify.extension.toml`.
 
 On Thank You (`purchase.thank-you`), order creation may not yet be complete,
 although an order ID is available. On Order Status
@@ -101,6 +103,11 @@ same data lifecycle for both targets.
   https://help.shopify.com/en/manual/checkout-settings/checkout-extensibility/checkout-upgrade).
 - Shopify Scripts execution ended 2026-06-30. Use Shopify Functions where the
   required API and plan support the use case.
+- **Storefront-wide Script Tags hard sunset:** `scriptTagCreate` /
+  `scriptTagUpdate` and REST ScriptTag `POST`/`PUT` have been blocked across all
+  API versions since **2026-10-01**, and Shopify stops injecting Script Tags
+  into storefronts on **2027-03-01**. Migrate storefront UI to Theme App Embed
+  Blocks and tracking to Web Pixels.
 
 ## Customer accounts
 

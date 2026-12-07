@@ -43,6 +43,10 @@ function Model({ url }: { url: string }) {
 useGLTF.preload('/models/scene.glb');
 ```
 
+### Version note (R3F 9.8 vs 10 beta)
+- **R3F 9.8.x (stable):** passing `dpr` on `<Canvas>` overwrites imperative `setDpr()` calls whenever `<Canvas>` rerenders — omit the `dpr` prop if managing DPR imperatively via `setDpr`.
+- **R3F 10 beta (`@react-three/fiber@beta`):** WebGPU-first breaking shift — `<Canvas>` from `@react-three/fiber` defaults to `WebGPURenderer` (with WebGL2 fallback); custom GLSL or legacy `WebGLRenderer` apps import `Canvas` from `@react-three/fiber/legacy`. The temporary `@react-three/fiber/webgpu` entrypoint was removed in `10.0.0-beta.1`.
+
 ---
 
 ## 2. Invariant: Never Mutate React State Inside `useFrame`

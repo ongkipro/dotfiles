@@ -10,9 +10,9 @@ Generate technical diagrams as Mermaid blocks — they render directly in GitHub
 
 ## Syntax Provenance
 
-The examples were reviewed on 2026-10-02 against `mermaid@12.0.0` (npm `latest`, published 2026-09-10) and its diagram detectors, and all 11 code blocks were re-parsed with `mermaid.parse()` on 2026-11-22 against `mermaid@12.3.0` (npm `latest`, 2026-11-03). They also parse on v11.x except where marked (checked on 11.12.0). The 2026-11-22 run caught one real error that the earlier review missed: the C4 example used `SystemExt(...)`, which is not a C4 keyword and fails on 11.12, 12.0 and 12.3 alike; the keyword is `System_Ext(...)`. This is a baseline, not an evergreen version claim: the target repository's installed Mermaid package or host renderer (GitHub, GitLab, Notion, Obsidian, VS Code preview) wins, and hosts often lag the npm release. Check that renderer before using a recently added diagram type, and do not silently rewrite a project's established syntax for a different major version.
+The examples were reviewed against `mermaid@12.0.0`, re-parsed with `mermaid.parse()` on 2026-11-22 against `mermaid@12.3.0`, and re-audited against `mermaid@12.4.1` (npm `latest`, published 2026-12-01) diagram detectors on 2026-12-07. They also parse on v11.x except where marked (checked on 11.12.0). Note `mermaid@13.0.0-beta.5` is in preview (splitting diagrams into modular `@mermaid-js/core` + `@mermaid-js/diagram-*` packages including `@mermaid-js/diagram-json`) — not yet stable. The 2026-11-22 run caught one real error that the earlier review missed: the C4 example used `SystemExt(...)`, which is not a C4 keyword and fails on 11.12 and 12.x alike; the keyword is `System_Ext(...)`. This is a baseline, not an evergreen version claim: the target repository's installed Mermaid package or host renderer (GitHub, GitLab, Notion, Obsidian, VS Code preview) wins, and hosts often lag the npm release. Tip: rendering a `mermaid` block containing just `info` prints the host renderer's exact Mermaid version before you reach for `12.x` beta types or layouts. Do not silently rewrite a project's established syntax for a different major version.
 
-Mermaid 12 notes that change output, not syntax: ELK is now bundled and is the default layout (diagrams without an explicit `layout` may re-render differently than on v11), the `defaultRenderer` config option was removed in favor of top-level `layout`, and the default look is `redux-color` + `neo`. Source: [mermaid 12.0.0 release](https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.0.0).
+Mermaid 12 (`12.0`–`12.4.1`) layout and rendering notes: ELK is bundled as the default layout (`redux-color` + `neo`, `defaultRenderer` removed in favor of top-level `layout`; `layout: dagre` + `theme: default` + `look: classic` restores v11 output; runtime floor ES2024 / Safari 17.4+ / Node 22.12+). Additional layouts and options: `layout: tidy-tree` (hierarchical mindmaps), `layout: layered` (beta in `12.4.0` for flowchart/class/state/ER/requirement/mindmap; supports `layered.edgeRouting`: `rounded|curved|stepped|straight` and `layered.lineHops`: `arc|gap|false`), `layout: grid` (`12.4.0`, row/column placement and recursive subgraphs), `elk.orientFeedbackEdges` (default `true` since `12.1.0`, changing ELK feedback-edge routing), BPMN flowchart shapes + animated step edges (`e1@{ step: 1 }`, `flowchart.stepDuration`, respects `prefers-reduced-motion`, `12.3.0`), and `12.4.1` hang fixes for self-nested containers and namespace-named classes. Source: [mermaid releases](https://github.com/mermaid-js/mermaid/releases).
 
 ## Ownership Boundary
 
@@ -152,7 +152,7 @@ architecture-beta
     service server(server)[Server] in api
     db:R --> L:server
 ```
-Built-in icons: `cloud`, `database`, `disk`, `internet`, `server`; anything else needs a registered icon pack.
+Built-in icons: `cloud`, `database`, `disk`, `internet`, `server`; anything else needs a registered icon pack. The Langium parser still requires the literal `architecture-beta` keyword in `12.4.1`; `align row|column {ids...}` aligns sibling nodes (`11.16.0+`).
 
 ### 12. Newer types — keyword reference
 
@@ -174,8 +174,15 @@ Declare these with the exact keyword below and copy the syntax from the linked o
 | Use cases | `usecase-beta` | v12, beta |
 | Overlap of sets | `venn-beta` | beta |
 | Cause and effect | `ishikawa` (`ishikawa-beta` accepted) | new |
+| AI agent workflows | `agentflow` (`agentflow-beta` accepted) | v12.4 |
+| Swimlane process | `swimlane-beta` | v12, beta |
+| File / directory tree | `treeView-beta` (supports box-drawing input) | beta |
+| Event modeling | `eventmodeling` | new |
+| Cynefin complexity domains | `cynefin-beta` | beta |
+| Wardley maps | `wardley-beta` | beta |
+| Syntax / grammar railroad | `railroad-beta` (`ebnf`/`abnf`/`peg`) | beta |
 
-Official syntax pages: <https://mermaid.js.org/intro/syntax-reference.html>. Types newer than the host renderer render as a parse error, so for GitHub/GitLab/Notion output fall back to a flowchart unless the user confirms support.
+Official syntax pages: <https://mermaid.js.org/intro/syntax-reference.html>. Types newer than the host renderer render as a parse error (probe the host version with a bare `info` mermaid block first), so for GitHub/GitLab/Notion output fall back to a flowchart unless the user confirms support.
 
 ## Workflow
 
@@ -230,9 +237,9 @@ npx --no-install mmdc -i diagram.mmd -o diagram.svg
 
 Without mmdc, the Mermaid text output is enough to render on GitHub/Claude.
 
-## Sources (accessed 2026-10-02)
+## Sources (verified 2026-12-07)
 
-- mermaid 12.0.0 release notes: <https://github.com/mermaid-js/mermaid/releases/tag/mermaid%4012.0.0>
-- npm `mermaid` dist-tags and diagram detector keywords in the published 12.0.0 bundle: <https://registry.npmjs.org/mermaid>
+- mermaid 12.0.0–12.4.1 release notes and detectors: <https://github.com/mermaid-js/mermaid/releases>
+- npm `mermaid` dist-tags (`12.4.1` latest, `13.0.0-beta.5` preview): <https://registry.npmjs.org/mermaid>
 - Syntax reference and diagram list: <https://mermaid.js.org/intro/syntax-reference.html>
 - Architecture syntax: <https://mermaid.js.org/syntax/architecture.html>; C4 experimental notice: <https://mermaid.js.org/syntax/c4.html>; XY chart: <https://mermaid.js.org/syntax/xyChart.html>

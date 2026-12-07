@@ -23,9 +23,9 @@ resolves, so an entry here is a mention, not a gated reference.
 | [`cloudflare-email-service`](cloudflare-email-service/SKILL.md) | F | Cloudflare Email Sending (Beta) and Email Routing: send_email binding, REST API, inbound email() handlers, wrangler email setup, SPF/DKIM/DMARC, Agents SDK email. | — |
 | [`cloudflare-one`](cloudflare-one/SKILL.md) | F | Design, configure, troubleshoot, or review Cloudflare One Zero Trust and SASE deployments. | — |
 | [`cloudflare-one-migrations`](cloudflare-one-migrations/SKILL.md) | F | Assess and plan migrations from existing VPN, SWG, or SASE platforms to Cloudflare One, including policy mapping, parity gaps, and rollout. | — |
-| [`sandbox-next`](sandbox-next/SKILL.md) | F | Build or maintain Cloudflare Sandbox apps on @cloudflare/sandbox@next (SDK 1.0 preview). | `sandbox-migrate-to-next`, `sandbox-stable` |
-| [`sandbox-stable`](sandbox-stable/SKILL.md) | F | Build or maintain Cloudflare Sandbox apps on the stable @cloudflare/sandbox package. | `sandbox-migrate-to-next`, `sandbox-next` |
-| [`sandbox-migrate-to-next`](sandbox-migrate-to-next/SKILL.md) | F | Migrate Cloudflare Sandbox apps from stable @cloudflare/sandbox to @cloudflare/sandbox@next (SDK 1.0 preview). | `sandbox-next`, `sandbox-stable` |
+| [`sandbox-next`](sandbox-next/SKILL.md) | F | Build or maintain Cloudflare Sandbox 1.x GA apps (`@cloudflare/sandbox` 1.x + Durable Object `this.ctx.container` + `sandbox-shim`). | `sandbox-migrate-to-next`, `sandbox-stable` |
+| [`sandbox-stable`](sandbox-stable/SKILL.md) | F | Build or maintain legacy Cloudflare Sandbox 0.x apps (`@cloudflare/sandbox@0.x`, `Sandbox` class). | `sandbox-migrate-to-next`, `sandbox-next` |
+| [`sandbox-migrate-to-next`](sandbox-migrate-to-next/SKILL.md) | F | Migrate Cloudflare Sandbox apps from 0.x (`@cloudflare/sandbox@0.x`) to GA 1.x (Durable Object `this.ctx.container` + `sandbox-shim`). | `sandbox-next`, `sandbox-stable`, `wrangler` |
 
 ## Web frameworks and interface
 
@@ -40,7 +40,7 @@ resolves, so an entry here is a mention, not a gated reference.
 | [`ui-validation`](ui-validation/SKILL.md) |  | Real-browser QA after UI edits (Playwright/browser tool): narrow/wide viewports, keyboard, states, hydration, themes. | `admin-dashboard`, `design-taste`, `web-perf` |
 | [`web-perf`](web-perf/SKILL.md) | F | Page load/interaction perf: Core Web Vitals, Lighthouse, traces, network, bundles (Chrome DevTools MCP first, else static). | `admin-dashboard`, `content`, `design-taste`, `storefront-ux`, `ui-validation` |
 | [`threejs`](threejs/SKILL.md) |  | Architect, build, and optimize 3D WebGL scenes with Three.js in vanilla JS, Vite, Astro, or React Three Fiber: shaders, GLTF, cameras, lighting, materials, canvas animation. | `gsap-core`, `gsap-scrolltrigger` |
-| [`stitch`](stitch/SKILL.md) |  | Google Stitch CLI, Canvas, and Loop: onboard repos, capture/upload/generate/edit screens, DESIGN.md, design systems, workspaces, priorities, insights, connections, wiki. | — |
+| [`stitch`](stitch/SKILL.md) |  | Google Stitch CLI, Canvas, and Loop: onboard repos, capture/upload/generate/edit screens, DESIGN.md, design systems, workspaces, loops, insights, connections, wiki. | — |
 
 ## Animation (GSAP)
 
@@ -136,7 +136,7 @@ resolves, so an entry here is a mention, not a gated reference.
 
 | Skill | | What it owns | Routes to |
 |---|---|---|---|
-| [`vercel`](vercel/SKILL.md) |  | Vercel projects via CLI/git: linking, preview/prod deploys, env vars, domains, logs, edge config, crons. | `cloudflare`, `github-actions`, `native-first`, `nextjs-development`, `ui-validation`, `vps-deploy` |
+| [`vercel`](vercel/SKILL.md) |  | Vercel projects via CLI/git: linking, preview/prod deploys, env vars, domains, logs, global config, crons. | `cloudflare`, `github-actions`, `native-first`, `nextjs-development`, `ui-validation`, `vps-deploy` |
 | [`vultr`](vultr/SKILL.md) |  | Provision and manage Vultr instances with vultr-cli (create, plan/region, firewall groups, reserved IPs). | `vps-deploy` |
 | [`vps-deploy`](vps-deploy/SKILL.md) |  | Deploy Node/Next.js/Astro SSR + PostgreSQL on Ubuntu VPS (Coolify v4 or Docker Compose): health checks, zero-downtime, workers/cron, backup drills. | `cloudflare`, `postgres-drizzle`, `vultr`, `wrangler` |
 

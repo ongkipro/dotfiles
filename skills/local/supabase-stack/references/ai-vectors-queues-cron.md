@@ -129,6 +129,12 @@ create extension if not exists pg_net with schema extensions;
 -- 1. Store project URL and secret key in Vault (run once per environment, never hardcode in git):
 -- select vault.create_secret('https://xxx.supabase.co', 'project_url');
 -- select vault.create_secret('sb_secret_...', 'edge_cron_secret');
+--
+-- IMPORTANT: `sb_secret_...` is NOT a JWT. Never send it in `Authorization: Bearer`.
+-- For service-to-service Edge Function calls:
+--   1. Set `verify_jwt = false` for `process-outbox` in `supabase/config.toml` or `supabase/config.jsonc`.
+--   2. Pass the secret key via the `apikey` header below.
+--   3. Validate it inside the Edge Function with `withSupabase({ auth: 'secret' }, ...)` from `npm:@supabase/server@1`.
 
 -- 2. Schedule an Edge Function call every 5 minutes:
 select cron.schedule(
@@ -140,7 +146,7 @@ select cron.schedule(
            || '/functions/v1/process-outbox',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'edge_cron_secret')
+      'apikey', (select decrypted_secret from vault.decrypted_secrets where name = 'edge_cron_secret')
     ),
     body := jsonb_build_object('triggered_at', now())
   ) as request_id;

@@ -8,7 +8,7 @@
 | swr / react-query *for server data* | Server Component `await`. Reach for a client cache only for genuinely client-owned, refetching state. |
 | moment, date-fns, dayjs | `Intl.DateTimeFormat` / `Intl.RelativeTimeFormat`. Timezone-correct and zero bytes. |
 | lodash | `Object.groupBy`, `structuredClone`, `Array.prototype.at/flat/toSorted`, spread |
-| classnames / clsx *(if absent)* | template literal; but if `clsx`/`cn` already exists in the repo, use it — rung 2 beats rung 6 |
+| classnames / clsx *(if absent)* | template literal; but if `clsx`/`cn` already exists in the repo, use it — rung 2 beats rung 4 |
 | uuid | `crypto.randomUUID()` |
 | dotenv | Next loads `.env*` itself |
 | react-helmet, next-seo | `generateMetadata()` |
@@ -47,7 +47,7 @@ Common build-time trap (hit before on TokoΦ): code that throws at import time (
 
 ## Source notes
 
-Verified 2026-10-02 against Next.js docs v16.3: Proxy rename and "verify auth
+Verified 2026-12-07 against Next.js docs (16.5 current; 16.x APIs unchanged): Proxy rename and "verify auth
 inside each Server Function"
 (https://nextjs.org/docs/app/api-reference/file-conventions/proxy),
 `unstable_cache` replaced by `use cache`

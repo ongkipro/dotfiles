@@ -16,7 +16,7 @@ Hydrogen `2026.10+` is designed so every commerce action works before JavaScript
   - Render `<form {...register('form')} method="get" action={pathname}>` using Liquid-compatible URL params (`filter.v.price.gte`, `filter.v.price.lte`, `filter.v.availability`, `sort_by`).
   - Keep filter controls mounted and enabled while loading (`isPending`), and debounce price range inputs by `350ms` (`priceDebounceMs: 350`) with an `aria-hidden="true"` narrow currency symbol prefix (`formatMoney(..., { locale }).currencyNarrowSymbol`).
 - **Cart Drawer (`<dialog>`) & `/cart` Route**:
-  - Always maintain a dedicated `/cart` route alongside the `<dialog closedby="any">` cart drawer.
+  - Always maintain a dedicated `/cart` route alongside the `<dialog closedby="any">` cart drawer (include a backdrop-click handler fallback `if (event.target === dialog) dialog.close()` for Safari, which does not yet support `closedby="any"`).
   - Render the header cart trigger as `<a href="/cart">` until client hydration completes, then upgrade to `<button type="button">` opening `.showModal()`.
   - Lock background scroll via pure CSS (`html:has(dialog[open]) { overflow: hidden; }`), auto-open on `useCart((s) => s.pending.lines.size > 0)`, and wire `window.Shopify.actions.openCart.configure()` so apps and agents can open the drawer.
   - Only disable cart line controls when `line.id.startsWith('optimistic:')`.
@@ -27,7 +27,7 @@ When merchants need Theme-Editor-like modular page building in Hydrogen without 
 
 1. **Model `Route` and `Section*` Metaobjects**:
    - Define a container `route` metaobject (`title`, `sections: list.metaobject_reference`) and modular section definitions (`section_hero`, `section_featured_products`, `section_featured_collections`, `section_rich_text`, `section_faq`).
-   - For app-distributed storefronts, declare these as `$app:` reserved definitions (`[metaobjects.app-reserved.<type>]`) in `shopify.app.toml`.
+   - For app-distributed storefronts, declare these as `$app:` reserved definitions (`[metaobjects.app.<type>]`) in `shopify.app.toml`.
 2. **Query via Single-Round-Trip Inline Fragments**:
    - Resolve `route: metaobject(handle: { type: "route", handle: $handle })` and expand `sections.references(first: 10)` using inline fragments (`... on Metaobject { id type ...SectionHero ... }`).
 3. **Render with a `<Sections>` Switch Dispatcher & Admin Deep-Link**:

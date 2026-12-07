@@ -27,4 +27,4 @@ Live here: `volumecms` (+ tenant `tholabie` → pesantrentholabie.com), `report-
 
 `next build` locally first (it catches what the dashboard will catch, faster) → push a branch → **check the Preview URL**, not just the build log.
 
-Promoting to production is a **production action** — explicit approval (see `AGENTS.md` → Approval gates).
+Promoting to production is a **production action** — explicit approval (see `CORE.md` → Approval gates).

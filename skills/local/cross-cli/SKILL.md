@@ -29,7 +29,7 @@ these lanes in its session. Dotfiles never installs OMP routing or agents.
 ## `ai-ask`
 
 ```bash
-ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--dry-run] -- PROMPT
+ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--json] [--dry-run] -- PROMPT
 ```
 
 | Runtime | Read-only mode used | Can run tools headless? |
@@ -37,18 +37,24 @@ ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--dry-r
 | claude | `claude -p --permission-mode plan` | yes (read-only) |
 | codex | `codex exec -s read-only -C DIR` | yes (read-only sandbox) |
 | agy | `agy --sandbox --mode plan --print-timeout Ns -p=…` | **no** — tools needing approval are soft-denied (exit 0, notice on stderr), so a clean exit does not prove it read anything; attach files |
-| pi | `pi -p --no-tools` | no — attach files |
+| pi | `pi -p --tools read,grep,find,ls --no-extensions --no-mcp --no-approve` (+ `context/pi.md`) | yes (read-only: `read`, `grep`, `find`, `ls`; no bash/edit/write/extensions/MCP) |
 | omp | `omp -p --no-tools` | no — attach files |
 
-- `--attach` inlines files (60 KB total) so tool-less runtimes can review them.
+- `--attach` inlines files (60 KB total) so tool-less runtimes (`agy`, `omp`) can review them.
   Attach the diff: `git diff > /tmp/d.patch; ai-ask agy --attach /tmp/d.patch -- "review"`.
 - `--write` is allowed only for claude and codex, and only inside a **linked git
   worktree** (`git worktree add`); the main checkout is refused.
+- `--json` emits machine-readable output for cost/usage telemetry — supported
+  only for `claude` (`--output-format json`) and `codex` (`--json`).
 - Default timeout 600 s; a timeout exits 124. stdin is closed, so nothing can
   prompt.
 - Check wiring without calling a model: `ai-ask codex --dry-run -- test`.
 - `codex exec` refuses to run outside a git repository, so point `--cwd` at a
-  repository (or attach files to another runtime).
+  repository (or use `claude`/`pi`, or attach files to `agy`/`omp`).
+- **6th dotfiles runtime (`devin`):** dotfiles wires `devin` adapters, hooks,
+  and skills, but `bin/ai-ask` does not wrap it yet. When needed as a read-only
+  lane, invoke it directly with `devin -p --permission-mode auto -- "<prompt>"`
+  (add `--respect-workspace-trust false` outside trusted workspaces).
 
 ## Rules
 
@@ -95,13 +101,14 @@ ai-ask codex --timeout 60 -- "Reply with the single word OK."
 Fix login problems in that CLI itself (`codex login`, provider settings); this
 skill does not manage credentials.
 
-## Source notes (2026-10-02)
+## Source notes (2026-12-07)
 
-The read-only flags above are what `~/dotfiles/bin/ai-ask` passes; the
-installed CLIs' `--help` confirmed them (codex-cli 0.159.3, agy 1.2.14, pi
-0.99.2, omp 18.4.9). Vendor docs: `codex exec` defaults to a read-only sandbox,
-`--sandbox workspace-write` allows edits, and a git repository is required
-unless `--skip-git-repo-check`
+The read-only flags, `pi` read-only tools + `context/pi.md` wiring, and `--json`
+flags above match `~/dotfiles/bin/ai-ask`; installed CLIs' `--help` confirmed
+them (including `devin 3000.15.14` `-p/--print`, `--permission-mode auto`,
+`--respect-workspace-trust false`). Vendor docs: `codex exec` defaults to a
+read-only sandbox, `--sandbox workspace-write` allows edits, and a git
+repository is required unless `--skip-git-repo-check`
 (https://learn.chatgpt.com/docs/non-interactive-mode); Antigravity headless
 mode soft-denies unapproved tools and exits 0
 (https://antigravity.google/docs/cli/headless/). If a runtime's flags change,

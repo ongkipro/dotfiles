@@ -19,7 +19,7 @@ version and the official docs before writing code.
   leaks.
 - **Rate limits:** keep the built-in sign-in/sign-up/reset limits and add
   explicit rules for reset completion, verification resend, magic-link request,
-  and invite send (see `SKILL.md` Rate Limiting). Show a neutral "Too many
+  and invite send (see Rate Limiting in [hardening-config.md](hardening-config.md)). Show a neutral "Too many
   attempts, try again in N minutes" with the retry time, not a raw 429.
 - **Links:** single-use, short-lived, built only from the configured `baseURL`
   (never from the request `Host`), and redirect targets validated against
@@ -55,7 +55,10 @@ version and the official docs before writing code.
   use `sendOnSignIn` to resend automatically, but keep the response identical
   to a wrong-password response if that would reveal the account.
 - Email change: verify the **new** address before switching, notify the **old**
-  address, and audit the change (see Database Hooks in `SKILL.md`).
+  address, and audit the change (see Database hooks in
+  [hardening-config.md](hardening-config.md)). Stay on `better-auth >= 1.7.16`
+  so email-verification and email-change links are invalidated if the target
+  address changes hands (`GHSA-hwq2-v29r-p69r`).
 
 ## Password reset
 
@@ -67,6 +70,8 @@ version and the official docs before writing code.
    token errors (expired/used) offer "send a new link".
 4. Set `revokeSessionsOnPasswordReset: true` so a reset logs out other
    sessions; use `onPasswordReset` to notify the user and write an audit event.
+   (Upcoming `1.8.0-beta` adds `revokeGrantsOnPasswordReset` for OAuth/OIDC
+   provider grants — verify installed version before enabling.)
 5. After success, sign the user in or send them to sign-in with a success
    banner; never reveal the email address on the reset page.
 
@@ -86,12 +91,12 @@ version and the official docs before writing code.
 
 ## Organization RBAC
 
-Checked against the [organization plugin docs](https://www.better-auth.com/docs/plugins/organization) on 2026-10-08; re-check on the installed version.
+Checked against the [organization plugin docs](https://www.better-auth.com/docs/plugins/organization) on 2026-12-07; re-check on the installed version.
 
-- **Authorize mutations on the server.** `authClient.organization.checkRolePermission` runs synchronously on the client and does not see dynamic roles — use it only to show/hide UI. Every server mutation calls `auth.api.hasPermission({ headers, body: { permissions: { project: ["create"] } } })` (or an equivalent server-side check) and fails closed.
-- **Protect the last owner.** Built-in member routes refuse to let the only owner leave or be removed (`YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER`, `routes/crud-members.ts`, checked 2026-10-08); keep that invariant on any custom path (direct DB writes, admin tools, role updates) — transfer ownership first.
+- **Authorize mutations on the server.** `authClient.organization.checkRolePermission` runs synchronously on the client and does not see dynamic roles — use it only to show/hide UI. Every server mutation calls `auth.api.hasPermission({ headers, body: { permissions: { project: ["create"] } } })` (or an equivalent server-side check) and fails closed. Stay on `better-auth >= 1.7.16` so whitespace-padded role names cannot bypass owner-invitation guards (`GHSA-c85h-5mrr-mgx4`).
+- **Protect the last owner.** Built-in member routes refuse to let the only owner leave or be removed (`YOU_CANNOT_LEAVE_THE_ORGANIZATION_AS_THE_ONLY_OWNER`, `routes/crud-members.ts`); keep that invariant on any custom path (direct DB writes, admin tools, role updates) — transfer ownership first.
 - **Guard organization deletion.** Deletion removes all members, invitations, and org data. Set `disableOrganizationDeletion: true`, or gate/soft-delete in `organizationHooks.beforeDeleteOrganization`.
-- **`activeOrganizationId` is a pointer, not proof.** Before using the session's active organization in a custom route or query, confirm current membership server-side (e.g. `auth.api.getActiveMember`), and scope every query by that verified org — a member may have been removed since the session was set, and cookie cache can lag (see Session Caching in SKILL.md).
+- **`activeOrganizationId` is a pointer, not proof.** Before using the session's active organization in a custom route or query, confirm current membership server-side (e.g. `auth.api.getActiveMember`), and scope every query by that verified org — a member may have been removed since the session was set, and cookie cache can lag (see Session Caching in [hardening-config.md](hardening-config.md)).
 
 ## OAuth and magic link
 
@@ -150,28 +155,32 @@ Checked against the [organization plugin docs](https://www.better-auth.com/docs/
 
 ## Source notes
 
-Verified 2026-10-02 against official docs:
+Verified 2026-12-07 against official docs and `better-auth@1.7.30`:
 - Email/password (`requireEmailVerification`, `sendResetPassword`,
   `revokeSessionsOnPasswordReset` default false, `onPasswordReset`, client
   `requestPasswordReset`/`resetPassword`, 8–128 default length, "avoid awaiting
   the email sending"): https://www.better-auth.com/docs/authentication/email-password
 - Email verification (`sendOnSignUp`, `sendOnSignIn`,
-  `autoSignInAfterVerification`, `afterEmailVerification`):
+  `autoSignInAfterVerification`, `afterEmailVerification`, `1.7.16`
+  `GHSA-hwq2-v29r-p69r` email-change link binding fix):
   https://www.better-auth.com/docs/concepts/email
 - Account linking (enabled by default, `trustedProviders`,
   `allowDifferentEmails`, `disableImplicitLinking`, `allowUnlinkingAll`):
   https://www.better-auth.com/docs/concepts/users-accounts
 - Magic link (`expiresIn` 300 s default, `disableSignUp`, `storeToken`,
   single-use consumption): https://www.better-auth.com/docs/plugins/magic-link
-- Organization invitations (`invitationExpiresIn` 48 h, `invitationLimit` 100,
-  matching-email acceptance): https://www.better-auth.com/docs/plugins/organization
+- Organization invitations and RBAC (`invitationExpiresIn` 48 h,
+  `invitationLimit` 100, matching-email acceptance, `1.7.16`
+  `GHSA-c85h-5mrr-mgx4` whitespace role-padding fix):
+  https://www.better-auth.com/docs/plugins/organization
 
 - Session freshness (`session.freshAge`, default 1 day, `0` disables) and
   `onExistingUserSignUp` (configured on `emailAndPassword`, requires
   `requireEmailVerification`):
   https://www.better-auth.com/docs/concepts/session-management and the
-  email/password page above. Current release on npm: `better-auth` 1.7.7
-  (1.6.x still maintained as `release-1.6`).
+  email/password page above. Current releases on npm (2026-12-07):
+  `better-auth@1.7.30` (`latest`), `1.8.0-beta.12` (`beta`, adds upcoming
+  `revokeGrantsOnPasswordReset`), and `1.6.35` (`release-1.6`).
 
 Not stated in the docs today: the default verification-token `expiresIn`;
 read it from the installed package before promising a link lifetime.

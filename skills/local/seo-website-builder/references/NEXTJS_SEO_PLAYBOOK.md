@@ -2,7 +2,7 @@
 
 Purpose: SEO implementation and audit rules for Next.js frontend projects using App Router or Pages Router.
 
-Last updated: 2026-10-26 (SEO examples and Google safeguards; match framework APIs to the installed version).
+Last updated: 2026-12-07 (XSS-safe JSON-LD, Next.js 16 Image preload, robots/noindex separation; match framework APIs to the installed version).
 
 ## Core principle
 
@@ -23,7 +23,7 @@ Public SEO pages should be static or server-rendered with complete metadata and 
 | Blog/article | SSG or ISR | Use ISR if content updates periodically. |
 | Product/category | SSG/ISR or SSR | ISR for catalog freshness; SSR if pricing/availability must be request-time. |
 | Search/internal filters | noindex, often client/SSR | Usually not indexable unless curated and unique. |
-| Dashboard/account/cart/checkout | noindex/private | Exclude from sitemap. |
+| Dashboard/account/cart/checkout | Auth-protected private (or public `noindex` if unauthenticated) | Exclude from sitemap. Auth-gated private routes may also use `robots.ts` `disallow`; public routes relying on `noindex` must remain crawlable (never `disallow` a `noindex` URL you want de-indexed). |
 
 Rules:
 
@@ -129,7 +129,8 @@ export default function Page() {
         <title>Home Appliance Repair in Springfield - North Pine Repairs</title>
         <meta name="description" content="Explore North Pine Repairs home appliance services in Springfield, with clear service information and contact details for local households." />
         <link rel="canonical" href="https://example.com/service/" />
-        <meta name="robots" content="index, follow, max-image-preview:large" />
+        {/* Defaults are index, follow — omit them and emit only additional directives */}
+        <meta name="robots" content="max-image-preview:large" />
         <meta property="og:type" content="website" />
         <meta property="og:title" content="Home Appliance Repair in Springfield - North Pine Repairs" />
         <meta property="og:description" content="Explore North Pine Repairs home appliance services in Springfield, with clear service information and contact details for local households." />
@@ -187,7 +188,10 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: '*',
       allow: '/',
-      disallow: ['/dashboard/', '/checkout/', '/account/'],
+      // Disallow only auth-protected private routes or crawl-waste parameter paths.
+      // Do NOT disallow public pages that rely on `noindex` to stay out of the index,
+      // because a robots block prevents crawlers from seeing the `noindex` directive.
+      disallow: ['/dashboard/', '/account/'],
     },
     sitemap: 'https://example.com/sitemap.xml',
   }
@@ -219,10 +223,12 @@ Use JSON-LD script in server-rendered output:
 
 ```tsx
 export function JsonLd({ data }: { data: object }) {
+  // Escape `<` to `\u003c` to prevent `</script>` XSS breakouts (matches scripts/jsonld.mjs)
+  const json = JSON.stringify(data).replace(/</g, '\\u003c')
   return (
     <script
       type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(data) }}
+      dangerouslySetInnerHTML={{ __html: json }}
     />
   )
 }
@@ -242,7 +248,7 @@ Rules:
 
 - Every meaningful image needs `alt`.
 - Decorative images can use `alt=""`.
-- LCP/hero image should use priority/preload where appropriate.
+- LCP/hero image should use `preload` (Next.js 16+; replaces deprecated `priority`), optionally paired with `fetchPriority="high"`.
 - Do not lazy-load LCP image.
 - Set stable dimensions to avoid CLS.
 - Use descriptive filenames where practical.
@@ -257,7 +263,8 @@ import Image from 'next/image'
   alt="Team providing professional service in Newcastle"
   width={1200}
   height={630}
-  priority
+  preload
+  fetchPriority="high"
 />
 ```
 

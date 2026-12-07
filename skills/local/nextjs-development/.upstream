@@ -1,5 +1,5 @@
 watch: vercel/next.js docs
 watch: vercel-labs/agent-skills skills
 watch: facebook/react
-verified: 2026-10-08
+verified: 2026-12-07
 note: Next.js App Router docs, official Vercel agent skills, and React Server/Client semantics.
