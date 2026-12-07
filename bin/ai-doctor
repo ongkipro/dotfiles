@@ -735,8 +735,15 @@ hdr "7. AI CLI di device ini"
 for c in claude codex pi agy omp devin; do
   if command -v "$c" >/dev/null 2>&1; then
     case "$c" in
-      codex) [ -f "$HOME/.codex/auth.json" ] && ok "codex: terpasang + login" \
-               || wrn "codex: terpasang tapi BELUM LOGIN → jalankan: codex login" ;;
+      # Owner rule 2026-12-07 (temporary, TASK-232): on owner devices Codex runs through
+      # 9Router, so readiness is the provider in config.toml, not a ChatGPT login.
+      # Only the top-level model_provider key is read; no other value is printed.
+      codex)
+        cx_provider="$(python3 -c 'import os,sys,tomllib
+try: print(tomllib.load(open(os.path.expanduser("~/.codex/config.toml"),"rb")).get("model_provider",""))
+except Exception: print("")' 2>/dev/null)"
+        if [ "$cx_provider" = 9router ]; then ok "codex: terpasang, lewat 9Router"
+        else wrn "codex: belum lewat 9Router (model_provider=${cx_provider:-tidak ada}) → set dari halaman CLI Tools 9Router"; fi ;;
       claude)
         # `claude --version` OK sekarang tidak berarti aman ke depan: npm 12+ memblokir
         # postinstall-nya (allowScripts) kecuali di-allowlist, dan blokir itu kena LAGI

@@ -8,6 +8,10 @@
   Antigravity use their own native logins.** Codex's 9Router wiring is
   device-local (`~/.codex/config.toml`, written by 9Router's CLI Tools page). Shared dotfiles synchronization
   never copies accounts, tokens or auth stores between runtimes.
+- Owner rule 2026-12-07 (temporary): on every owner device Codex runs through
+  9Router (`model_provider = "9router"` in `~/.codex/config.toml`), not its own
+  login; `ai-doctor` warns otherwise. A stale Codex login only produces
+  harmless token-refresh errors.
 - Canonical configuration boundaries: [shared AI context](../README.md),
   [Pi configuration](../../pi/README.md), and [OMP reference](../../omp/README.md).
   Verify actual versions, endpoints and readiness on the current device.

@@ -152,5 +152,15 @@ OUT_DEVIN="$(doctor_at "$H_DEVIN")"
 grep -q '✓.*Devin hooks: git-guard' <<<"$OUT_DEVIN" && grep -q '✓.*Devin: read_config_from.claude = false' <<<"$OUT_DEVIN" \
   && ok "a wired Devin config is reported healthy" || bad "a wired Devin config was not reported healthy"
 
+# Codex goes through the shared gateway on owner devices (TASK-232).
+H_CX="$(profile codex '{"permissions":{"deny":["Read(.env*)"]}}')"
+printf '#!/usr/bin/env bash\nexit 0\n' > "$H_CX/.local/bin/codex"; chmod +x "$H_CX/.local/bin/codex"
+mkdir -p "$H_CX/.codex"; printf '{"tokens":"x"}' > "$H_CX/.codex/auth.json"
+printf 'model_provider = "openai"\n' > "$H_CX/.codex/config.toml"
+grep -q '!.*codex: .*9Router' <<<"$(doctor_at "$H_CX")" && ok "Codex on its own login is reported" || bad "Codex on its own login reported healthy"
+printf 'model = "x"\nmodel_provider = "9router"\n[model_providers.9router]\nenv_key = "K"\n' > "$H_CX/.codex/config.toml"
+OUT_CX="$(doctor_at "$H_CX")"
+grep -q '✓.*codex: .*9Router' <<<"$OUT_CX" && ok "Codex through the gateway is reported healthy" || bad "Codex through the gateway not reported healthy"
+
 [ "$f" -eq 0 ] && { echo "ai-doctor-test: PASS"; exit 0; }
 echo "ai-doctor-test: $f case(s) failed" >&2; exit 1

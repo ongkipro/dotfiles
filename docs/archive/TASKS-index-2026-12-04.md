@@ -286,3 +286,15 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Escalation Conditions:** recovery would need the private key to live on this disk permanently.
 - **Accepted open gap (owner decision 2026-12-07):** a key directory inside a bare Git repository is not detected by `init`.
 - **Outcome (2026-12-07):** `505e0dd5`; a real backup of this device was created and verified. Independent review did not approve in 2 rounds; its findings were fixed except the gap above, which the owner accepted.
+
+## TASK-232: Codex runs through the shared gateway on owner devices
+- **Requirement:** REQ-RUNTIME-ROUTING (owner 2026-12-07: for now every owner device routes Codex through the shared gateway, not its own login).
+- **Risk Level:** R1.
+- **Allowed Paths:** `bin/ai-doctor`, `bin/ai-doctor-test`, `config/ai/memory/environment-ai-runtimes.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** `ai-doctor` (runtime report); shared runtime memory.
+- **Accepted Invariants:** `ai-doctor` reports Codex as healthy only when `~/.codex/config.toml` names the shared gateway as its top-level `model_provider`, and otherwise warns how to fix it; it never reads or prints keys from that file; a stale Codex login no longer counts as readiness; dotfiles still never writes the Codex config.
+- **Regression Checks:** `ai-doctor-test`, `ai-policy-lint`, `ai-memory-route-test`.
+- **Reopen Conditions:** a device with Codex on its own login reports healthy.
+- **Non-Scope:** writing `~/.codex/config.toml`; other runtimes.
+- **Escalation Conditions:** the owner lifts the temporary rule.
+- **Outcome (2026-12-07):** `ai-doctor` reports Codex readiness from its configured provider; the rule is recorded in shared runtime memory. Verified on this device (healthy) and by fixtures for both cases.

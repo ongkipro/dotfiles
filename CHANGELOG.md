@@ -4,6 +4,10 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-07 — Codex goes through the shared gateway on owner devices (TASK-232)
+
+- Temporary owner rule: every owner device routes Codex through the shared gateway. `ai-doctor` now reports Codex as ready from its configured provider rather than from a ChatGPT login file, and warns with the fix when it is not routed through the gateway. Dotfiles still never writes the Codex config.
+
 ## 2026-12-07 — Backup also carries SSH keys and project env files (TASK-231, review open)
 
 - `ai-local-backup create` now adds `~/.ssh` and every `.env`, `.env.*` and `.dev.vars` under `~/Projects` (skipping `node_modules`, `.git` and example/sample/template files) to the same encrypted archive, under their path relative to `$HOME`. CLI login stores are deliberately not copied. A symlink to a single key or env file inside those folders is not followed (marked lazy).
