@@ -4,10 +4,10 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
-## 2026-12-07 — Encrypted backup of the device-local store (TASK-230, review open)
+## 2026-12-07 — Encrypted backup of the device-local store (TASK-230)
 
 - New `ai-local-backup`: `init` creates an `age` key pair (private key written once, outside the store and outside any Git checkout, never printed); `create` streams `~/.config/ai-local` through `tar` into `age` so no plaintext touches disk, leaving out rebuildable caches; `verify` lists an archive without extracting; `restore` authenticates the whole archive first and only writes into an empty directory. No network or cloud call; copy the `.tar.age` file anywhere.
-- Checks pass; the independent review has not approved (remaining finding: a key directory inside a bare Git repository is not detected), so the ledger run is BLOCKED.
+- Checks pass; the one remaining review finding (a key directory inside a bare Git repository is not detected) was accepted by the owner.
 
 ## 2026-12-07 — macOS mutation sweep on demand (TASK-229); task closures
 

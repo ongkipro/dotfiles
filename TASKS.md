@@ -4,21 +4,9 @@ Updated: 2026-12-06
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-216 to TASK-228).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-230, TASK-216 to TASK-228).
 
 ## In progress
-
-### TASK-230: Encrypted off-device backup of `~/.config/ai-local`
-- **Requirement:** REQ-DEVICE-LOCAL-RECOVERY (owner 2026-12-07: the device-local store holds secrets and access notes with no copy off this disk).
-- **Risk Level:** R2 — handles secrets.
-- **Allowed Paths:** `bin/ai-local-backup`, `bin/ai-local-backup-test`, `config/ai/runtime-commands.txt`, `docs/DOTFILES_SITEMAP.md`, `config/ai/README.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
-- **Canonical Contract Owners:** `bin/ai-local-backup`.
-- **Accepted Invariants:** the archive is `age`-encrypted to a public key, so creating one needs no password and nothing secret on the command line; plaintext never touches disk; rebuildable caches (`recall`, `memory-usage`, `venvs`, `backups`) are excluded; archive and key files are mode 0600; `verify` decrypts and lists the archive without extracting; the private key is written once, outside `ai-local` and never into a repository; no network or cloud call.
-- **Regression Checks:** `ai-local-backup-test`, `ai-policy-lint`, `system-map-check`.
-- **Reopen Conditions:** an archive holds plaintext, an excluded cache, or a file readable by others.
-- **Non-Scope:** automatic upload, scheduling, cloud storage.
-- **Escalation Conditions:** recovery would need the private key to live on this disk permanently.
-- **State (2026-12-07):** implemented and used on this device; all checks pass. Run BLOCKED: review still finds a key directory inside a bare Git repository undetected. Owner acceptance needed.
 
 ### TASK-148: Scope remaining owner priorities
 

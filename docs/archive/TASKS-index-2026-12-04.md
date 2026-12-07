@@ -273,3 +273,16 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** running sweeps on Linux CI; raising the mutation cap.
 - **Escalation Conditions:** the sweep needs secrets or write access.
 - **Outcome (2026-12-07):** `89a1914c`; dispatch runs `47744425970` (found 4 survivors, bash 3.2.57 confirmed) and `47744786154` (subject fully covered); push and schedule jobs unchanged (the dispatch skipped them).
+
+## TASK-230: Encrypted off-device backup of `~/.config/ai-local`
+- **Requirement:** REQ-DEVICE-LOCAL-RECOVERY (owner 2026-12-07: the device-local store holds secrets and access notes with no copy off this disk).
+- **Risk Level:** R2 — handles secrets.
+- **Allowed Paths:** `bin/ai-local-backup`, `bin/ai-local-backup-test`, `config/ai/runtime-commands.txt`, `docs/DOTFILES_SITEMAP.md`, `config/ai/README.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** `bin/ai-local-backup`.
+- **Accepted Invariants:** the archive is `age`-encrypted to a public key, so creating one needs no password and nothing secret on the command line; plaintext never touches disk; rebuildable caches (`recall`, `memory-usage`, `venvs`, `backups`) are excluded; archive and key files are mode 0600; `verify` decrypts and lists the archive without extracting; the private key is written once, outside `ai-local` and never into a repository; no network or cloud call.
+- **Regression Checks:** `ai-local-backup-test`, `ai-policy-lint`, `system-map-check`.
+- **Reopen Conditions:** an archive holds plaintext, an excluded cache, or a file readable by others.
+- **Non-Scope:** automatic upload, scheduling, cloud storage.
+- **Escalation Conditions:** recovery would need the private key to live on this disk permanently.
+- **Accepted open gap (owner decision 2026-12-07):** a key directory inside a bare Git repository is not detected by `init`.
+- **Outcome (2026-12-07):** `505e0dd5`; a real backup of this device was created and verified. Independent review did not approve in 2 rounds; its findings were fixed except the gap above, which the owner accepted.
