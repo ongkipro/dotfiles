@@ -234,3 +234,16 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Escalation Conditions:** schema/authority change.
 - **Accepted open gaps (owner decision 2026-12-07):** arithmetic detection is a word list, so an unlisted arithmetic phrasing still gets path-only selection (capped at one file and 40% of the budget); punctuation between a project name and a following negation is not recognised as negation. Both marked `# lazy:` / tested where fixed.
 - **Outcome (2026-12-07):** fixes in `a554bcc2` (arithmetic path-only selection, negation after a project name). Implementation runs ended BLOCKED because the independent review kept listing heuristic gaps; the owner accepted them. Closing run `RUN-20261207T033910Z-8dff902b` PASS records the owner's acceptance, not reviewer approval.
+
+## TASK-158: Writer and two-way language
+- **Requirement:** REQ-TWO-WAY-LANGUAGE.
+- **Risk Level:** R2.
+- **Allowed Paths:** run-bound writer migration/references, communication memory/router, CORE/context/evals/maps/docs; [contract](../research/memory-focus-architecture-2026-10-29.md#accepted-delivery-contracts).
+- **Canonical Contract Owners:** writer; communication memory.
+- **Accepted Invariants:** preserve meaning/locale/history and parallel edits; no universal fluency claims.
+- **Regression Checks:** metadata/map/links/workflow/context/hygiene, routing, dialogue review.
+- **Runtime Evidence:** five-runtime discovery; semantic cases.
+- **Reopen Conditions:** intent/register regression.
+- **Non-Scope:** auto-promotion, commit/push.
+- **Escalation Conditions:** new CORE methodology.
+- **Outcome (2026-12-07):** rename, consumers, communication memory and routing verified on `main`; review-driven writer fixes in `2f775c1c`; the remaining finding (CORE stated Indonesian without saying it is a default) resolved on the owner's instruction by making Indonesian the default that an explicit reply-language request overrides, with contexts re-rendered. Closing run `RUN-20261207T034017Z-06888766`; the CORE change is the owner's decision, not reviewer approval.

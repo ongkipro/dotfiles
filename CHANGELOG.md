@@ -4,6 +4,13 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-07 — Memory routing precision and reply-language default (TASK-156, TASK-158)
+
+- Changed paths alone no longer select memory for an arithmetic question, and a negation after a project name ("tokophi jangan dipakai") no longer opens that project's notes. Residual word-list gaps accepted by the owner.
+- `CORE.md`: casual Indonesian is the default reply language; an explicit request for another language (e.g. English to forward to a vendor) wins. Writer references now report what the user confirmed instead of claiming they understand, and treat the Malay-leak list as a prompt to check context.
+- Memory hygiene back to zero findings; the DOKU/senangPay note re-verified against primary sources.
+- TASK-089 stays open: `omp-effective-routing-test` skips its validation without an OMP model registry, so its CI pass is not evidence.
+
 ## 2026-12-06 — ai-deliver on macOS (TASK-228); macOS CI evidence for TASK-096
 
 - `ai-deliver` crashed while stopping a worker on macOS: `os.killpg(pgid, 0)` answered `EPERM` for a group left with only zombies. The group is always the supervisor's own, so `EPERM` now counts as gone.

@@ -4,22 +4,9 @@ Updated: 2026-12-06
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-156, TASK-175, TASK-216 to TASK-228).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-156, TASK-158, TASK-175, TASK-216 to TASK-228).
 
 ## In progress
-
-### TASK-158: Writer and two-way language
-- **Requirement:** REQ-TWO-WAY-LANGUAGE.
-- **Risk Level:** R2.
-- **Allowed Paths:** run-bound writer migration/references, communication memory/router, CORE/context/evals/maps/docs; [contract](docs/research/memory-focus-architecture-2026-10-29.md#accepted-delivery-contracts).
-- **Canonical Contract Owners:** writer; communication memory.
-- **Accepted Invariants:** preserve meaning/locale/history and parallel edits; no universal fluency claims.
-- **Regression Checks:** metadata/map/links/workflow/context/hygiene, routing, dialogue review.
-- **Runtime Evidence:** five-runtime discovery; semantic cases.
-- **Reopen Conditions:** intent/register regression.
-- **Non-Scope:** auto-promotion, commit/push.
-- **Escalation Conditions:** new CORE methodology.
-- **State (2026-12-07):** rename, consumers, communication memory and routing verified on `main`; review-driven fixes to writer references applied (no claim that the user understands; an explicit reply-language request wins; the Malay list prompts a context check). Open: CORE.md line 9 states Indonesian without saying it is the default, so an explicit request for English can read as overridden. Changing CORE is an escalation condition; owner decision needed.
 
 ### TASK-148: Scope remaining owner priorities
 
