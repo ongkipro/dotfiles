@@ -14,7 +14,12 @@ mkdir -p "$SRC/credentials" "$SRC/recall" "$SRC/memory-usage" "$SRC/venvs/x" "$S
 printf 'TOKEN=canary-secret-value\n' > "$SRC/secrets.env"; chmod 600 "$SRC/secrets.env"
 printf 'host notes\n' > "$SRC/fleet-inventory.md"; printf 'k\n' > "$SRC/credentials/a.pem"
 for d in recall memory-usage venvs/x backups; do printf 'cache\n' > "$SRC/$d/blob"; done
-run(){ env AI_LOCAL_DIR="$SRC" AI_LOCAL_BACKUP_DIR="$OUT" AI_LOCAL_BACKUP_KEY_DIR="$KEYDIR" "$CMD" "$@"; }
+H="$TMP/home"; mkdir -p "$TMP/real-ssh" "$H"; ln -s "$TMP/real-ssh" "$H/.ssh"; mkdir -p "$H/.ssh" "$H/Projects/app/node_modules/x" "$H/Projects/app/.git" "$H/Projects/svc"
+printf 'ssh-key\n' > "$H/.ssh/id_test"; chmod 600 "$H/.ssh/id_test"
+printf 'A=1\n' > "$H/Projects/app/.env"; printf 'B=1\n' > "$H/Projects/app/.env.production"; printf 'C=1\n' > "$H/Projects/svc/.dev.vars"
+mkdir -p "$H/Projects/ai-local/recall"; printf 'D=1\n' > "$H/Projects/ai-local/recall/.env"
+printf 'X=1\n' > "$H/Projects/app/.env.example"; printf 'X=1\n' > "$H/Projects/app/node_modules/x/.env"; printf 'X=1\n' > "$H/Projects/app/.git/.env"
+run(){ env HOME="$H" AI_LOCAL_DIR="$SRC" AI_LOCAL_BACKUP_DIR="$OUT" AI_LOCAL_BACKUP_KEY_DIR="$KEYDIR" "$CMD" "$@"; }
 
 run create >/dev/null 2>&1 && bad "create ran before init" || ok "create refuses without a key"
 run init > "$TMP/init.out" 2>&1 || bad "init failed: $(cat "$TMP/init.out")"
@@ -31,8 +36,12 @@ grep -aq 'canary-secret-value' "$arc" && bad "archive contains plaintext" || ok 
 [ -z "$(find "$OUT" -type f ! -name '*.tar.age')" ] && ok "no plaintext file left beside the archive" || bad "stray file in output: $(find "$OUT" -type f ! -name '*.tar.age')"
 
 run verify "$arc" --identity "$key" > "$TMP/list" 2>&1 || bad "verify failed: $(cat "$TMP/list")"
-grep -q 'secrets.env' "$TMP/list" && grep -q 'credentials/a.pem' "$TMP/list" && ok "verify lists the secrets and credentials" || bad "verify listing incomplete"
-grep -Eq '(^|/)(recall|memory-usage|venvs|backups)/' "$TMP/list" && bad "an excluded cache is in the archive" || ok "rebuildable caches are excluded"
+grep -q 'ai-local/secrets.env' "$TMP/list" && grep -q 'ai-local/credentials/a.pem' "$TMP/list" && ok "verify lists the secrets and credentials" || bad "verify listing incomplete"
+grep -Eq '^(\./)?ai-local/(recall|memory-usage|venvs|backups)/' "$TMP/list" && bad "an excluded cache is in the archive" || ok "rebuildable caches are excluded"
+for want in .ssh/id_test Projects/ai-local/recall/.env Projects/app/.env Projects/app/.env.production Projects/svc/.dev.vars; do
+  grep -qx "$want" "$TMP/list" && ok "carries $want" || bad "missing $want"
+done
+grep -Eq 'env\.example|node_modules|\.git/' "$TMP/list" && bad "an example, node_modules or .git env file is in the archive" || ok "example, node_modules and .git env files are left out"
 [ ! -e "$SRC.restored" ] && ok "verify extracted nothing" || bad "verify wrote files"
 
 printf 'tampered' >> "$arc"; run verify "$arc" --identity "$key" >/dev/null 2>&1 && bad "a tampered archive verified" || ok "a tampered archive fails verify"
@@ -40,7 +49,7 @@ printf 'tampered' >> "$arc"; run verify "$arc" --identity "$key" >/dev/null 2>&1
 dest="$TMP/restore"
 run create >/dev/null 2>&1; arc2="$(ls -t "$OUT"/*.tar.age | head -1)"
 run restore "$arc2" --identity "$key" --to "$dest" >/dev/null 2>&1 || bad "restore failed"
-cmp -s "$SRC/secrets.env" "$dest/ai-local/secrets.env" && [ "$(mode "$dest/ai-local/secrets.env")" = 600 ] \
+cmp -s "$SRC/secrets.env" "$dest/ai-local/secrets.env" && [ "$(mode "$dest/ai-local/secrets.env")" = 600 ] && cmp -s "$H/.ssh/id_test" "$dest/.ssh/id_test" \
   && ok "restore returns the file byte-identical with its mode" || bad "restored secret differs or lost its mode"
 run restore "$arc2" --identity "$key" --to "$dest" >/dev/null 2>&1 && bad "restore overwrote an existing tree" || ok "restore refuses to overwrite"
 run restore "$arc" --identity "$key" --to "$TMP/r2" >/dev/null 2>&1 && bad "a tampered archive restored" || ok "a tampered archive restores nothing"

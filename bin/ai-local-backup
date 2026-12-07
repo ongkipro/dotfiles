@@ -12,7 +12,8 @@
 #   ai-local-backup verify FILE --identity KEY  decrypt and list, extract nothing
 #   ai-local-backup restore FILE --identity KEY --to DIR
 #
-# Rebuildable caches (recall, memory-usage, venvs, backups) are left out.
+# Also carried: ~/.ssh and project env files under ~/Projects (.env, .env.*,
+# .dev.vars). Rebuildable caches (recall, memory-usage, venvs, backups) are left out.
 # lazy: excludes are tar patterns, so a store directory whose name holds glob
 # characters would not match them; the default name has none.
 # Plaintext never touches disk: tar streams straight into age.
@@ -54,10 +55,23 @@ case "$cmd" in
     base="$OUT/ai-local-$(hostname -s)-$(date -u +%Y%m%dT%H%M%SZ)"; file="$base.tar.age"; n=1
     while [ -e "$file" ]; do n=$((n + 1)); file="$base-$n.tar.age"; done
     tmp="$file.partial"
+    # Secrets that live outside the store (TASK-231): SSH keys and project env
+    # files, stored under their path relative to $HOME. CLI logins are not
+    # copied; they are re-created by logging in again.
+    list="$(mktemp)"; trap 'rm -f "$list"' EXIT
+    ( cd "$HOME"
+      # -H follows a symlinked ~/.ssh or ~/Projects itself, keeping the $HOME-relative path.
+      # lazy: a symlink to a single key or env file inside them is not followed;
+      # keep real files there, or move the target into the store.
+      [ ! -d .ssh ] || find -H .ssh -type f -print0
+      [ ! -d Projects ] || find -H Projects \( -name node_modules -o -name .git \) -prune -o -type f \
+        \( -name .env -o -name '.env.*' -o -name .dev.vars \) \
+        ! -iname '*example*' ! -iname '*sample*' ! -iname '*template*' -print0
+    ) > "$list"
     tar -C "$(dirname "$SRC")" \
-      --exclude="$(basename "$SRC")/recall" --exclude="$(basename "$SRC")/memory-usage" \
-      --exclude="$(basename "$SRC")/venvs" --exclude="$(basename "$SRC")/backups" \
-      -cf - "$(basename "$SRC")" | age -R "$PUB" -o "$tmp" || { rm -f "$tmp"; die "backup failed; nothing written"; }
+      --exclude="./$(basename "$SRC")/recall" --exclude="./$(basename "$SRC")/memory-usage" \
+      --exclude="./$(basename "$SRC")/venvs" --exclude="./$(basename "$SRC")/backups" \
+      -cf - "./$(basename "$SRC")" -C "$HOME" --null -T "$list" | age -R "$PUB" -o "$tmp" || { rm -f "$tmp"; die "backup failed; nothing written"; }
     chmod 600 "$tmp"; mv "$tmp" "$file"
     echo "Backup: $file ($(du -h "$file" | cut -f1))"
     echo "Copy it anywhere (cloud drive, USB, another machine); it is encrypted." ;;
