@@ -264,6 +264,10 @@ manifest={'projects':{},'lessons':[], 'shared':[
     {'path':'small.md','paths':['**/*.css'],'priority':98},
     {'path':'shared.md','paths':['**/*.css'],'priority':97}]}
 assert names(route('fix this'))==['small.md']
+# Changed paths alone never give an arithmetic question project history (TASK-156).
+for q in ('hitung 2 tambah 2', 'what is 12 * 7?', '15 + 27 = ?', 'hitung 25% dari 200'):
+    assert not route(q)['files'], q
+assert names(route('修复第 2 个容器'))==['small.md']
 # A path-only candidate that does not fit the remaining budget cannot consume
 # the one-file allowance and suppress a later smaller candidate.
 manifest['shared'].insert(0,{'path':'large.md','triggers':['explicit'],'priority':100})
@@ -288,6 +292,7 @@ def names(q,repo=home,refs=()): return [Path(f['path']).name for f in m['select'
 assert names('deploy alpha')==['alpha.md'],names('deploy alpha')
 assert names('deploy alpha.com')==['alpha.md']
 assert names('deploy alpha', repo=None)==['alpha.md']
+assert names('alpha jangan dipakai')==[]
 assert names('jangan sentuh alpha, cek server')==[]
 for q in ('do not touch alpha','without alpha please','tidak usah ubah alpha','jangan pernah mengubah konfigurasi alpha'):
     assert names(q)==[],q

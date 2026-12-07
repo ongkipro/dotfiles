@@ -140,6 +140,19 @@ def project_owned_paths(root: Path, manifest: dict) -> dict[str, set[str]]:
 # budget on "bikin halaman produk dan cart" (leak test, 2026-10-29). One
 # file, and never more than this share of the budget, on glob evidence alone.
 PATH_ONLY_BUDGET_SHARE = 0.4
+# Words an arithmetic question is made of. A query of only these plus numbers
+# and operators asks for no project history, so changed paths alone must not
+# select memory for it (TASK-156).
+ARITHMETIC_WORDS = {"hitung", "berapa", "tambah", "kurang", "kali", "bagi", "dibagi", "sama", "dengan",
+                    "hasil", "dari", "persen", "what", "is", "calculate", "plus", "minus", "times", "divided",
+                    "by", "equals", "of", "percent", "dikali", "ditambah", "dikurangi", "x"}
+# lazy: a word list, so an arithmetic phrasing it lacks still gets path-only
+# selection (one file, 40% budget at most); upgrade path is a classifier.
+
+
+def is_arithmetic(query: str) -> bool:
+    words = re.findall(r"[^\W\d_]+", query.lower())  # any script, so non-Latin words count
+    return bool(re.search(r"\d", query)) and all(w in ARITHMETIC_WORDS for w in words)
 
 
 def path_score(item: dict, paths: list[str]) -> int:
@@ -158,7 +171,7 @@ def path_score(item: dict, paths: list[str]) -> int:
 def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None, project: str | None, max_files: int, max_bytes: int, references=()) -> dict:
     candidates: list[dict] = []
     reasons = []
-    touched = changed_paths(repo) if scope in {"auto", "shared", "lesson"} else []
+    touched = changed_paths(repo) if scope in {"auto", "shared", "lesson"} and not is_arithmetic(query) else []
 
     if scope in {"auto", "execution"} and repo:
         exec_keywords = ("current", "status", "resume", "continue", "task", "next", "blocker", "release", "deploy", "verify", "implementation")
@@ -193,7 +206,7 @@ def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None
             + rf"{re.escape(k)}(?![a-z0-9_-])", project_query)}
         negation = r"(?:jangan|bukan|tanpa|selain|kecuali|tidak|tak|gak|nggak|ga|abaikan|lewati|not|no|don'?t|without|except|never|skip|ignore)"
         hits = {k for k in hits if not re.search(
-            rf"\b{negation}\b[^.?!,;]{{0,48}}{re.escape(k)}", project_query)}
+            rf"\b{negation}\b[^.?!,;]{{0,48}}{re.escape(k)}|{re.escape(k)}[^.?!,;]{{0,24}}\b{negation}\b", project_query)}
         # "tokophi" and "tokophi.com" style aliases of one project count once.
         roots = {k.split(".")[0] for k in hits}
         if len(roots) == 1:

@@ -19,6 +19,7 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 - **Reopen Conditions:** isolation regression.
 - **Non-Scope:** deletion, commit/push.
 - **Escalation Conditions:** schema/authority change.
+- **State (2026-12-07):** foreign-project admission inside a known project verified closed; path-only selection no longer answers arithmetic questions and a negation after a project name closes the TASK-207 opening (tests added). Run BLOCKED: review still lists heuristic gaps (unlisted arithmetic phrasings, punctuation between name and negation), marked `# lazy:`. Owner acceptance needed.
 
 ### TASK-158: Writer and two-way language
 - **Requirement:** REQ-TWO-WAY-LANGUAGE.
