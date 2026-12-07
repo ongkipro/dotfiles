@@ -150,3 +150,5 @@ ai-schedule-test
 design-tools-test
 dottask
 dottask-test
+ai-local-backup
+ai-local-backup-test

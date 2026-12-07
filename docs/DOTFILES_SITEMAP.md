@@ -118,8 +118,8 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Project memory | [`config/ai/project-memory/`](../config/ai/project-memory/) | 86 | [`MEMORY.md`](../config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](../config/ai/project-memory-kelola/) | 17 | [`MEMORY.md`](../config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](../skills/local/) | 76 | linked from this page |
-| Commands | [`bin/`](../bin/) | 68 | linked from this page |
-| Command tests | [`bin/`](../bin/) | 82 | linked from this page |
+| Commands | [`bin/`](../bin/) | 69 | linked from this page |
+| Command tests | [`bin/`](../bin/) | 83 | linked from this page |
 | Device profiles | [`devices/`](../devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](../config/templates/) | 10 | linked from this page |
 | Top-level docs | [`docs/`](../docs/) | 21 | linked from this page |
@@ -457,6 +457,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`device-register`](../bin/device-register) (+ [`test`](../bin/device-register-test)): Registers current machine specs into `devices/`.
 - [`device-verify`](../bin/device-verify) (+ [`test`](../bin/device-verify-test)): Runs every repository gate on this device and writes a report other devices can read.
 - [`dev-ready`](../bin/dev-ready) (+ [`test`](../bin/dev-ready-test)): Read-only readiness summary for runtime wiring, available checks, and ledger state. Reports unknown provider health and existing dirty paths; `delivery-ledger` enforces task-surface overlap.
+- [`ai-local-backup`](../bin/ai-local-backup) (+ [`test`](../bin/ai-local-backup-test)): Writes an `age`-encrypted off-device backup of `~/.config/ai-local`, and verifies or restores one.
 - [`secrets-env`](../bin/secrets-env) (+ [`test`](../bin/secrets-env-test)): Safely inspects and injects credentials from `~/.config/ai-local/secrets.env`.
 - [`security-check`](../bin/security-check) (+ [`test`](../bin/security-check-test)): Audits repositories for staged credentials and secret leaks.
 

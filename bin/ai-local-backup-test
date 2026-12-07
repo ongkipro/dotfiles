@@ -1,0 +1,55 @@
+#!/usr/bin/env bash
+# ai-local-backup-test (TASK-230): a fixture ai-local store is backed up, checked
+# for encryption, exclusions and file modes, verified, and restored.
+set -uo pipefail
+ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+CMD="$ROOT/bin/ai-local-backup"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+f=0; ok(){ printf '  ✓ %s\n' "$1"; }; bad(){ echo "  FAIL $1" >&2; f=$((f+1)); }
+command -v age >/dev/null 2>&1 && command -v age-keygen >/dev/null 2>&1 || { echo "ai-local-backup-test: SKIP (age not installed)"; exit 0; }
+mode(){ stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
+
+SRC="$TMP/ai-local"; OUT="$TMP/out"; KEYDIR="$TMP/keys"
+mkdir -p "$SRC/credentials" "$SRC/recall" "$SRC/memory-usage" "$SRC/venvs/x" "$SRC/backups"
+printf 'TOKEN=canary-secret-value\n' > "$SRC/secrets.env"; chmod 600 "$SRC/secrets.env"
+printf 'host notes\n' > "$SRC/fleet-inventory.md"; printf 'k\n' > "$SRC/credentials/a.pem"
+for d in recall memory-usage venvs/x backups; do printf 'cache\n' > "$SRC/$d/blob"; done
+run(){ env AI_LOCAL_DIR="$SRC" AI_LOCAL_BACKUP_DIR="$OUT" AI_LOCAL_BACKUP_KEY_DIR="$KEYDIR" "$CMD" "$@"; }
+
+run create >/dev/null 2>&1 && bad "create ran before init" || ok "create refuses without a key"
+run init > "$TMP/init.out" 2>&1 || bad "init failed: $(cat "$TMP/init.out")"
+key="$(ls "$KEYDIR"/*.key 2>/dev/null | head -1)"
+[ -n "$key" ] && [ "$(mode "$key")" = 600 ] && ok "private key written once, mode 600" || bad "private key missing or readable by others"
+grep -q 'AGE-SECRET-KEY' "$TMP/init.out" && bad "init printed the private key" || ok "init does not print the private key"
+run init >/dev/null 2>&1 && bad "a second init overwrote the key setup" || ok "init refuses to replace an existing key"
+case "$key" in "$SRC"/*) bad "private key stored inside ai-local" ;; *) ok "private key lives outside ai-local" ;; esac
+
+run create > "$TMP/create.out" 2>&1 || bad "create failed: $(cat "$TMP/create.out")"
+arc="$(ls "$OUT"/*.tar.age 2>/dev/null | head -1)"
+[ -n "$arc" ] && [ "$(mode "$arc")" = 600 ] && ok "archive created, mode 600" || bad "archive missing or readable by others"
+grep -aq 'canary-secret-value' "$arc" && bad "archive contains plaintext" || ok "archive does not contain the plaintext secret"
+[ -z "$(find "$OUT" -type f ! -name '*.tar.age')" ] && ok "no plaintext file left beside the archive" || bad "stray file in output: $(find "$OUT" -type f ! -name '*.tar.age')"
+
+run verify "$arc" --identity "$key" > "$TMP/list" 2>&1 || bad "verify failed: $(cat "$TMP/list")"
+grep -q 'secrets.env' "$TMP/list" && grep -q 'credentials/a.pem' "$TMP/list" && ok "verify lists the secrets and credentials" || bad "verify listing incomplete"
+grep -Eq '(^|/)(recall|memory-usage|venvs|backups)/' "$TMP/list" && bad "an excluded cache is in the archive" || ok "rebuildable caches are excluded"
+[ ! -e "$SRC.restored" ] && ok "verify extracted nothing" || bad "verify wrote files"
+
+printf 'tampered' >> "$arc"; run verify "$arc" --identity "$key" >/dev/null 2>&1 && bad "a tampered archive verified" || ok "a tampered archive fails verify"
+
+dest="$TMP/restore"
+run create >/dev/null 2>&1; arc2="$(ls -t "$OUT"/*.tar.age | head -1)"
+run restore "$arc2" --identity "$key" --to "$dest" >/dev/null 2>&1 || bad "restore failed"
+cmp -s "$SRC/secrets.env" "$dest/ai-local/secrets.env" && [ "$(mode "$dest/ai-local/secrets.env")" = 600 ] \
+  && ok "restore returns the file byte-identical with its mode" || bad "restored secret differs or lost its mode"
+run restore "$arc2" --identity "$key" --to "$dest" >/dev/null 2>&1 && bad "restore overwrote an existing tree" || ok "restore refuses to overwrite"
+run restore "$arc" --identity "$key" --to "$TMP/r2" >/dev/null 2>&1 && bad "a tampered archive restored" || ok "a tampered archive restores nothing"
+[ ! -e "$TMP/r2" ] || [ -z "$(ls -A "$TMP/r2")" ] && ok "and leaves no partial tree" || bad "partial restore left files"
+mkdir -p "$TMP/repo" "$TMP/other-store"; git -C "$TMP/repo" init -q
+env AI_LOCAL_DIR="$TMP/other-store" AI_LOCAL_BACKUP_KEY_DIR="$TMP/repo/keys" "$CMD" init >/dev/null 2>&1 \
+  && bad "init wrote a private key inside a Git checkout" || ok "init refuses a key directory inside a Git checkout"
+env AI_LOCAL_DIR="$TMP/other-store" AI_LOCAL_BACKUP_KEY_DIR="$TMP/other-store/keys" "$CMD" init >/dev/null 2>&1 \
+  && bad "init wrote the private key inside the store" || ok "init refuses a key directory inside the store"
+
+[ "$f" -eq 0 ] && { echo "ai-local-backup-test: PASS"; exit 0; }
+echo "ai-local-backup-test: $f case(s) failed" >&2; exit 1

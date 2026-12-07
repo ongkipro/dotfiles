@@ -8,6 +8,18 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 
 ## In progress
 
+### TASK-230: Encrypted off-device backup of `~/.config/ai-local`
+- **Requirement:** REQ-DEVICE-LOCAL-RECOVERY (owner 2026-12-07: the device-local store holds secrets and access notes with no copy off this disk).
+- **Risk Level:** R2 — handles secrets.
+- **Allowed Paths:** `bin/ai-local-backup`, `bin/ai-local-backup-test`, `config/ai/runtime-commands.txt`, `docs/DOTFILES_SITEMAP.md`, `config/ai/README.md`, `CHANGELOG.md`, `TASKS.md`, `docs/archive/TASKS-index-2026-12-04.md`.
+- **Canonical Contract Owners:** `bin/ai-local-backup`.
+- **Accepted Invariants:** the archive is `age`-encrypted to a public key, so creating one needs no password and nothing secret on the command line; plaintext never touches disk; rebuildable caches (`recall`, `memory-usage`, `venvs`, `backups`) are excluded; archive and key files are mode 0600; `verify` decrypts and lists the archive without extracting; the private key is written once, outside `ai-local` and never into a repository; no network or cloud call.
+- **Regression Checks:** `ai-local-backup-test`, `ai-policy-lint`, `system-map-check`.
+- **Reopen Conditions:** an archive holds plaintext, an excluded cache, or a file readable by others.
+- **Non-Scope:** automatic upload, scheduling, cloud storage.
+- **Escalation Conditions:** recovery would need the private key to live on this disk permanently.
+- **State (2026-12-07):** implemented and used on this device; all checks pass. Run BLOCKED: review still finds a key directory inside a bare Git repository undetected. Owner acceptance needed.
+
 ### TASK-148: Scope remaining owner priorities
 
 - **Requirement:** REQ-RUNTIME-EVIDENCE-FOLLOWUP (2026-10-26 audit).

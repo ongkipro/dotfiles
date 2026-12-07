@@ -1,0 +1,79 @@
+#!/usr/bin/env bash
+# ai-local-backup — encrypted off-device copy of ~/.config/ai-local (TASK-230).
+#
+# ai-local holds what must never enter a repository (secrets.env, credentials,
+# access notes), so it has no copy anywhere but this disk. This writes one
+# age-encrypted tar to a public key: creating a backup needs no password, and
+# the archive is safe to keep anywhere. Only the private key can open it, and
+# that key belongs off this device (password manager, paper, USB).
+#
+#   ai-local-backup init                        create the key pair once
+#   ai-local-backup create                      write <dir>/ai-local-<host>-<utc>.tar.age
+#   ai-local-backup verify FILE --identity KEY  decrypt and list, extract nothing
+#   ai-local-backup restore FILE --identity KEY --to DIR
+#
+# Rebuildable caches (recall, memory-usage, venvs, backups) are left out.
+# lazy: excludes are tar patterns, so a store directory whose name holds glob
+# characters would not match them; the default name has none.
+# Plaintext never touches disk: tar streams straight into age.
+set -euo pipefail
+umask 077
+SRC="${AI_LOCAL_DIR:-$HOME/.config/ai-local}"
+# A symlinked store is archived as its target, not as the link.
+[ ! -d "$SRC" ] || SRC="$(cd "$SRC" && pwd -P)"
+OUT="${AI_LOCAL_BACKUP_DIR:-$HOME/Documents/backups}"
+KEYDIR="${AI_LOCAL_BACKUP_KEY_DIR:-$HOME/Documents/backups/key-move-me-offline}"
+PUB="$SRC/backup.age.pub"
+die(){ echo "ai-local-backup: $*" >&2; exit 1; }
+for t in age age-keygen tar; do command -v "$t" >/dev/null 2>&1 || die "$t not found (age comes from mise)"; done
+
+identity(){ # identity FILE --identity KEY -> KEY
+  [ "${2:-}" = --identity ] && [ -n "${3:-}" ] && [ -f "$3" ] || die "usage: $0 $cmd FILE --identity KEY"
+  printf '%s' "$3"
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  init)
+    [ ! -e "$PUB" ] || die "a key is already set up ($PUB); refusing to replace it"
+    [ -d "$SRC" ] || die "no ai-local directory at $SRC"
+    mkdir -p "$KEYDIR"
+    ! git -C "$KEYDIR" rev-parse --show-toplevel >/dev/null 2>&1 || die "$KEYDIR is inside a Git checkout; choose another key directory"
+    case "$(cd "$KEYDIR" && pwd -P)/" in "$SRC"/*) die "$KEYDIR is inside the store it backs up; choose another key directory" ;; esac
+    key="$KEYDIR/ai-local-backup-$(hostname -s).key"
+    [ ! -e "$key" ] || die "$key exists; refusing to overwrite"
+    age-keygen -o "$key" 2>/dev/null; chmod 600 "$key"
+    age-keygen -y "$key" > "$PUB"
+    echo "Public key: $PUB"
+    echo "Private key: $key"
+    echo "Move the private key OFF this device (password manager, USB, paper), then delete it here."
+    echo "Without it no backup can be opened; with it anyone can." ;;
+  create)
+    [ -f "$PUB" ] || die "no public key; run: $0 init"
+    mkdir -p "$OUT"
+    base="$OUT/ai-local-$(hostname -s)-$(date -u +%Y%m%dT%H%M%SZ)"; file="$base.tar.age"; n=1
+    while [ -e "$file" ]; do n=$((n + 1)); file="$base-$n.tar.age"; done
+    tmp="$file.partial"
+    tar -C "$(dirname "$SRC")" \
+      --exclude="$(basename "$SRC")/recall" --exclude="$(basename "$SRC")/memory-usage" \
+      --exclude="$(basename "$SRC")/venvs" --exclude="$(basename "$SRC")/backups" \
+      -cf - "$(basename "$SRC")" | age -R "$PUB" -o "$tmp" || { rm -f "$tmp"; die "backup failed; nothing written"; }
+    chmod 600 "$tmp"; mv "$tmp" "$file"
+    echo "Backup: $file ($(du -h "$file" | cut -f1))"
+    echo "Copy it anywhere (cloud drive, USB, another machine); it is encrypted." ;;
+  verify)
+    file="${1:-}"; [ -f "$file" ] || die "usage: $0 verify FILE --identity KEY"
+    key="$(identity "$@")"
+    age -d -i "$key" "$file" | tar -tf - ;;
+  restore)
+    file="${1:-}"; [ -f "$file" ] || die "usage: $0 restore FILE --identity KEY --to DIR"
+    key="$(identity "$1" "${2:-}" "${3:-}")"; [ "${4:-}" = --to ] && [ -n "${5:-}" ] || die "usage: $0 restore FILE --identity KEY --to DIR"
+    dest="$5"
+    if [ -e "$dest" ]; then listing="$(ls -A "$dest")" || die "cannot read $dest"; [ -z "$listing" ] || die "$dest is not empty; refusing to overwrite"; fi
+    # Authenticate the whole archive before anything is written.
+    age -d -i "$key" "$file" > /dev/null || die "archive failed authentication; nothing restored"
+    mkdir -p "$dest"
+    age -d -i "$key" "$file" | tar -xpf - -C "$dest"
+    echo "Restored into $dest. Review it, then move it into place." ;;
+  *) sed -n '2,15p' "$0" | sed 's/^# \{0,1\}//'; [ -z "$cmd" ] || exit 1 ;;
+esac
