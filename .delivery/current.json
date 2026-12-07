@@ -1,14 +1,14 @@
 {
   "activeRun": null,
   "lastRun": {
-    "finishedAt": "2026-12-06T09:35:15Z",
-    "result": "PASS",
-    "runId": "RUN-20261206T093212Z-6195c937"
+    "finishedAt": "2026-12-07T02:42:50Z",
+    "result": "BLOCKED",
+    "runId": "RUN-20261207T023754Z-5c49b2f7"
   },
-  "observedHead": "f2619e5cc80c3b86e3df2f40a2f23252e9198a73",
+  "observedHead": "93c469b35fc7265cd81cd748757578c26d6ef471",
   "observedState": "READY",
   "project": "dotfiles",
   "schemaVersion": 1,
   "statusAuthority": "STATUS.md",
-  "updatedAt": "2026-12-06T09:35:15Z"
+  "updatedAt": "2026-12-07T02:42:50Z"
 }

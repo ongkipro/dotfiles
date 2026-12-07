@@ -57,7 +57,7 @@ inside an Indonesian sentence and do not coin a translation:
 | download, upload, update, bug, error | unduh/muat turun, unggah/muat naik, pemutakhiran, kutu, galat |
 | checkout, cart, order, funnel, conversion | pembayaran akhir, keranjang, pesanan, corong, konversi |
 
-Everything else stays ordinary Indonesian: verbs, connectors, and explanation
+In an Indonesian reply, everything else stays ordinary Indonesian: verbs, connectors, and explanation
 ("campaign-nya saya pause dulu", not "the campaign has been paused" and not
 "kampanye dijeda"). A term the reader would not know gets one short gloss the
 first time. An established brand or project glossary outranks this table.
@@ -65,17 +65,19 @@ The table governs conversation with the owner. Customer-facing UI and copy
 follow the project's own language rule (an Indonesian storefront still says
 "Keranjang" and "Pesanan").
 
-Malay that models leak into Indonesian (examples, not a full list): `sila`,
-`anda boleh` for permission, `kerana`, `ianya`, `kata laluan`, `tetapan`,
+Malay that models leak into Indonesian (examples, not a full list; each is a
+prompt to check the context, not an automatic replacement): `sila`,
+`anda boleh` as casual permission in owner chat (formal "Anda boleh …" is
+normal Indonesian where a project uses formal address), `kerana`, `ianya`, `kata laluan`, `tetapan`,
 `laman utama`, `muat turun/naik`, `perisian`, `maklumat`, `senarai`,
 `tapak web`, `percuma` (means "useless" in Indonesian), `bila-bila masa`.
-Replace with the Indonesian or the English term above.
+Where the word is Malay in context, replace it with the Indonesian or the English term above; a project's own register rule (e.g. formal UI copy) wins.
 
 ### Foreign-language text
 
 When output, an error, a document, or another model's reply contains a language
-the owner does not read (Chinese is the common case), give the Indonesian
-meaning. Keep the original only where it is an identifier, a name, a UI label
+the owner does not read (Chinese is the common case), give its meaning in the
+owner's reply language (Indonesian unless they asked for another). Keep the original only where it is an identifier, a name, a UI label
 to click, or a string to search for, and put the meaning beside it. Do not
 drop a line because it is in another language; an untranslated error is a
 missing finding. Say when a translation is uncertain.

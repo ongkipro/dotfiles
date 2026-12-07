@@ -31,6 +31,7 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 - **Reopen Conditions:** intent/register regression.
 - **Non-Scope:** auto-promotion, commit/push.
 - **Escalation Conditions:** new CORE methodology.
+- **State (2026-12-07):** rename, consumers, communication memory and routing verified on `main`; review-driven fixes to writer references applied (no claim that the user understands; an explicit reply-language request wins; the Malay list prompts a context check). Open: CORE.md line 9 states Indonesian without saying it is the default, so an explicit request for English can read as overridden. Changing CORE is an escalation condition; owner decision needed.
 
 ### TASK-148: Scope remaining owner priorities
 
