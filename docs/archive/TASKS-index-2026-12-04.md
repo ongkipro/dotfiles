@@ -220,3 +220,17 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** `bin/dotpush`, `bin/dotsync`.
 - **Escalation Conditions:** isolation needs a subject change.
 - **Outcome (2026-12-06):** closed on the hosted macOS evidence above.
+
+## TASK-156: Memory precision
+- **Requirement:** REQ-MEMORY-PRECISION.
+- **Risk Level:** R2.
+- **Allowed Paths:** run-bound router/access/lifecycle, tests, manifest, lesson/docs paths; [contract](../research/memory-focus-architecture-2026-10-29.md#accepted-delivery-contracts).
+- **Canonical Contract Owners:** memory.routing/access/lifecycle.
+- **Accepted Invariants:** execution first; explicit foreign references; path-only ≤1 file/40%; no inferred usage.
+- **Regression Checks:** route/access/lifecycle/hook tests; policy lint.
+- **Runtime Evidence:** slug/negative-reference probes.
+- **Reopen Conditions:** isolation regression.
+- **Non-Scope:** deletion, commit/push.
+- **Escalation Conditions:** schema/authority change.
+- **Accepted open gaps (owner decision 2026-12-07):** arithmetic detection is a word list, so an unlisted arithmetic phrasing still gets path-only selection (capped at one file and 40% of the budget); punctuation between a project name and a following negation is not recognised as negation. Both marked `# lazy:` / tested where fixed.
+- **Outcome (2026-12-07):** fixes in `a554bcc2` (arithmetic path-only selection, negation after a project name). Implementation runs ended BLOCKED because the independent review kept listing heuristic gaps; the owner accepted them. Closing run `RUN-20261207T033910Z-8dff902b` PASS records the owner's acceptance, not reviewer approval.

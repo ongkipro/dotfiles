@@ -4,22 +4,9 @@ Updated: 2026-12-06
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-175, TASK-216 to TASK-228).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-156, TASK-175, TASK-216 to TASK-228).
 
 ## In progress
-
-### TASK-156: Memory precision
-- **Requirement:** REQ-MEMORY-PRECISION.
-- **Risk Level:** R2.
-- **Allowed Paths:** run-bound router/access/lifecycle, tests, manifest, lesson/docs paths; [contract](docs/research/memory-focus-architecture-2026-10-29.md#accepted-delivery-contracts).
-- **Canonical Contract Owners:** memory.routing/access/lifecycle.
-- **Accepted Invariants:** execution first; explicit foreign references; path-only ≤1 file/40%; no inferred usage.
-- **Regression Checks:** route/access/lifecycle/hook tests; policy lint.
-- **Runtime Evidence:** slug/negative-reference probes.
-- **Reopen Conditions:** isolation regression.
-- **Non-Scope:** deletion, commit/push.
-- **Escalation Conditions:** schema/authority change.
-- **State (2026-12-07):** foreign-project admission inside a known project verified closed; path-only selection no longer answers arithmetic questions and a negation after a project name closes the TASK-207 opening (tests added). Run BLOCKED: review still lists heuristic gaps (unlisted arithmetic phrasings, punctuation between name and negation), marked `# lazy:`. Owner acceptance needed.
 
 ### TASK-158: Writer and two-way language
 - **Requirement:** REQ-TWO-WAY-LANGUAGE.
