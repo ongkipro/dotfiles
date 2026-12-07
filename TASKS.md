@@ -40,6 +40,7 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 - **Risk Level:** R0 planning.
 - **Allowed Paths:** `TASKS.md`, `docs/research/development-kit-audit-2026-10-25.md`.
 - **Verification:** select device/project targets and bind required checks before implementation; preserve deferred tasks.
+- **State (2026-12-07):** of the audit's pending verification row, TASK-096 is closed on hosted macOS evidence; TASK-089 needs a device with a populated OMP registry, TASK-097 a macOS mutation sweep, TASK-143 an owner close/keep decision. TASK-140/142 stay deferred.
 
 ### Deferred: TASK-140 (from 2026-10-31), TASK-142
 - Full records: [docs/archive/TASKS-140-142-deferred.md](docs/archive/TASKS-140-142-deferred.md). Both stay open; copy a record back into Pending before starting its run.
@@ -56,6 +57,7 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 - **Non-Scope:** other macOS checks; CI workflow changes unless the cause lives there; commit/push.
 - **Reopen Conditions:** the test fails again on macOS after the fix.
 - **Escalation Conditions:** the failure cannot be reproduced after repeated macOS runs.
+- **State (2026-12-07):** escalation condition reached: `ai-memory-harvest-test` passed on hosted macOS in all three runs of 2026-12-06 (`47626380153`, `47628993494`, `47631569108`). Recommend closing as not reproduced unless the weekly scheduled macOS run fails it again.
 
 ### TASK-097: Mutation gaps left after TASK-080
 
@@ -71,6 +73,7 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 - **Non-Scope:** raising the cap; changing subjects.
 - **Verification:** each claimed subject reports zero survivors and no CAPPED row.
 - **Escalation Conditions:** a gap needs a subject change or a live side effect.
+- **State (2026-12-07):** still open. `vps-pgdump:45` needs a sweep under bash < 4.4 (macOS `/bin/bash`); no macOS device is in the fleet and the hosted workflow runs no mutation sweep. Options: run `mutation-sweep --subject vps-pgdump` on a Mac, or add a manual macOS sweep job (CI workflow change, owner decision).
 
 ### TASK-089: Control-plane integrity and adaptive routing
 
