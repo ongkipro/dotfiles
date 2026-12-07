@@ -58,7 +58,7 @@
 - **An install clone goes stale without warning, and `git status` will not say
   so.** Other sessions and devices push to these repos. `git status -sb` reports
   a branch as in sync until you `git fetch`, so read the state only after
-  fetching. Deploying a stale tree on 2026-09-05 removed a live landing page
+  fetching. Deploying a stale tree once removed a live landing page
   from an install (since decommissioned), and rolling the Worker back did not fix it: once a store's
   `d1_migrations` ledger has advanced, an older bundle fails closed with
   `SCHEMA_UPGRADE_DATABASE_AHEAD`. The only way out of a bad install deploy is

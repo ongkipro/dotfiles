@@ -1,6 +1,6 @@
 # Status — dotfiles
 
-Updated: 2026-10-29
+Updated: 2026-12-06
 Status: Active configuration repository
 State: READY
 

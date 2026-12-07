@@ -1,6 +1,6 @@
 # PunyaSitus
 
-Memory gives orientation only; repository specs, decisions, task state, and executable evidence are authoritative.
+Orientation only: when this note and the PunyaSitus repository disagree, the repository wins.
 
 ## What it is
 
