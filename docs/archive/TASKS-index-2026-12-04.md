@@ -247,3 +247,17 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Non-Scope:** auto-promotion, commit/push.
 - **Escalation Conditions:** new CORE methodology.
 - **Outcome (2026-12-07):** rename, consumers, communication memory and routing verified on `main`; review-driven writer fixes in `2f775c1c`; the remaining finding (CORE stated Indonesian without saying it is a default) resolved on the owner's instruction by making Indonesian the default that an explicit reply-language request overrides, with contexts re-rendered. Closing run `RUN-20261207T034017Z-06888766`; the CORE change is the owner's decision, not reviewer approval.
+
+## TASK-143: `ai-memory-harvest-test` intermittent macOS failure
+
+- **Requirement:** REQ-PORTABLE-CHECKS (owner 2026-10-25: investigate the intermittent macOS failure).
+- **Risk Level:** R1.
+- **Allowed Paths:** `bin/ai-memory-harvest-test`, `bin/ai-memory-harvest`, `TASKS.md`.
+- **Canonical Contract Owners:** memory.harvest -> `ai-memory-harvest`.
+- **Accepted Invariants:** investigation first; record the reproduced cause before any fix; Linux behavior unchanged.
+- **Regression Checks:** `ai-memory-harvest-test` on Linux and on the hosted macOS runner.
+- **Runtime Evidence:** a failing macOS run log and the passing rerun after the fix.
+- **Non-Scope:** other macOS checks; CI workflow changes unless the cause lives there; commit/push.
+- **Reopen Conditions:** the test fails again on macOS after the fix.
+- **Escalation Conditions:** the failure cannot be reproduced after repeated macOS runs.
+- **Outcome (2026-12-07):** closed as not reproduced (owner decision): `ai-memory-harvest-test` passed on hosted macOS in runs `47626380153`, `47628993494` and `47631569108` and on Linux; no fix was made. Reopen if a scheduled macOS run fails it.

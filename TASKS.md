@@ -4,7 +4,7 @@ Updated: 2026-12-06
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-156, TASK-158, TASK-175, TASK-216 to TASK-228).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-216 to TASK-228).
 
 ## In progress
 
@@ -18,20 +18,6 @@ Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194
 
 ### Deferred: TASK-140 (from 2026-10-31), TASK-142
 - Full records: [docs/archive/TASKS-140-142-deferred.md](docs/archive/TASKS-140-142-deferred.md). Both stay open; copy a record back into Pending before starting its run.
-
-### TASK-143: `ai-memory-harvest-test` intermittent macOS failure
-
-- **Requirement:** REQ-PORTABLE-CHECKS (owner 2026-10-25: investigate the intermittent macOS failure).
-- **Risk Level:** R1.
-- **Allowed Paths:** `bin/ai-memory-harvest-test`, `bin/ai-memory-harvest`, `TASKS.md`.
-- **Canonical Contract Owners:** memory.harvest -> `ai-memory-harvest`.
-- **Accepted Invariants:** investigation first; record the reproduced cause before any fix; Linux behavior unchanged.
-- **Regression Checks:** `ai-memory-harvest-test` on Linux and on the hosted macOS runner.
-- **Runtime Evidence:** a failing macOS run log and the passing rerun after the fix.
-- **Non-Scope:** other macOS checks; CI workflow changes unless the cause lives there; commit/push.
-- **Reopen Conditions:** the test fails again on macOS after the fix.
-- **Escalation Conditions:** the failure cannot be reproduced after repeated macOS runs.
-- **State (2026-12-07):** escalation condition reached: `ai-memory-harvest-test` passed on hosted macOS in all three runs of 2026-12-06 (`47626380153`, `47628993494`, `47631569108`). Recommend closing as not reproduced unless the weekly scheduled macOS run fails it again.
 
 ### TASK-097: Mutation gaps left after TASK-080
 
