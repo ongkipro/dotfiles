@@ -4,6 +4,65 @@
 # Usage: dotfiles-a1-vultr <vultr-cli args...>   e.g. dotfiles-a1-vultr account info
 set -euo pipefail
 
+# vultr-cli <= v3.11.0 had a silent billing bug where `reserved-ip delete`
+# (aliases: `rip`, `destroy`) called detach() instead of Delete() (PR #603).
+# Refuse that subcommand if the resolved binary is older than 3.12.0.
+is_reserved_ip_delete() {
+  local pos1="" pos2="" skip_next=0 arg
+  for arg in "$@"; do
+    if [ "$skip_next" -eq 1 ]; then
+      skip_next=0
+      continue
+    fi
+    case "$arg" in
+      -o|--output|--config)
+        skip_next=1
+        continue
+        ;;
+      -o=*|--output=*|--config=*)
+        continue
+        ;;
+      --)
+        break
+        ;;
+      -*)
+        continue
+        ;;
+    esac
+    if [ -z "$pos1" ]; then
+      pos1="$arg"
+    elif [ -z "$pos2" ]; then
+      pos2="$arg"
+      break
+    fi
+  done
+  case "$pos1:$pos2" in
+    reserved-ip:delete|reserved-ip:destroy|rip:delete|rip:destroy) return 0 ;;
+    *) return 1 ;;
+  esac
+}
+
+require_vultr_cli_3_12() {
+  local raw ver major minor
+  raw="$(vultr-cli version 2>&1 || true)"
+  ver="$(printf '%s\n' "$raw" | sed -nE 's/^[^0-9]*([0-9]+\.[0-9]+(\.[0-9]+)?).*/\1/p' | head -n 1)"
+  if [ -z "$ver" ]; then
+    echo "dotfiles-a1-vultr: refusing reserved-ip delete — cannot parse vultr-cli version (got: ${raw:-empty}); upgrade to vultr-cli >= 3.12.0 (PR #603)" >&2
+    exit 1
+  fi
+  major="${ver%%.*}"
+  minor="${ver#*.}"
+  minor="${minor%%.*}"
+  if [ "$major" -lt 3 ] || { [ "$major" -eq 3 ] && [ "$minor" -lt 12 ]; }; then
+    echo "dotfiles-a1-vultr: refusing reserved-ip delete on vultr-cli v$ver — <= 3.11.0 only detaches and leaves the IP billable; upgrade to >= 3.12.0 (mise install or brew upgrade vultr-cli)" >&2
+    exit 1
+  fi
+}
+
+if is_reserved_ip_delete "$@"; then
+  require_vultr_cli_3_12
+fi
+
 key=$(secrets-env get VULTR_DOTFILES_A1_API_KEY 2>/dev/null || true)
 if [ -z "$key" ]; then
   echo "dotfiles-a1-vultr: VULTR_DOTFILES_A1_API_KEY is empty in ~/.config/ai-local/secrets.env" >&2

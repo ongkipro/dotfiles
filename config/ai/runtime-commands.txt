@@ -74,6 +74,7 @@ ui-audit
 ui-audit-test
 dotfiles-a1-coolify
 dotfiles-a1-vultr
+dotfiles-a1-vultr-test
 migration-risk
 migration-risk-test
 mutation-sweep

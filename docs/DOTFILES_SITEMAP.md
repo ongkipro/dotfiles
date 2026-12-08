@@ -119,7 +119,7 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Kelola memory | [`config/ai/project-memory-kelola/`](../config/ai/project-memory-kelola/) | 17 | [`MEMORY.md`](../config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](../skills/local/) | 76 | linked from this page |
 | Commands | [`bin/`](../bin/) | 69 | linked from this page |
-| Command tests | [`bin/`](../bin/) | 83 | linked from this page |
+| Command tests | [`bin/`](../bin/) | 84 | linked from this page |
 | Device profiles | [`devices/`](../devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](../config/templates/) | 10 | linked from this page |
 | Top-level docs | [`docs/`](../docs/) | 21 | linked from this page |
@@ -471,7 +471,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`tmux-clip`](../bin/tmux-clip) (+ [`test`](../bin/tmux-clip-test)): The clipboard seam every tmux copy path goes through (pbcopy, wl-copy, xclip or xsel, or WSL clip.exe).
 - [`tmux-battery`](../bin/tmux-battery) (+ [`test`](../bin/tmux-battery-test)): Battery segment for the tmux status bar; silent and exit 0 on machines without a battery.
 - [`vps-pgdump`](../bin/vps-pgdump) (+ [`test`](../bin/vps-pgdump-test)): Pulls a Postgres backup and the stack config off a VPS over SSH, because provider snapshots failed silently.
-- [`dotfiles-a1-vultr`](../bin/dotfiles-a1-vultr): `vultr-cli` for the `dotfiles-a1` account (99ribu-prod); injects `VULTR_DOTFILES_A1_API_KEY` from `secrets-env` into that one process.
+- [`dotfiles-a1-vultr`](../bin/dotfiles-a1-vultr) (+ [`test`](../bin/dotfiles-a1-vultr-test)): `vultr-cli` for the `dotfiles-a1` account (99ribu-prod); injects `VULTR_DOTFILES_A1_API_KEY` from `secrets-env` into that one process and blocks `reserved-ip delete` on `vultr-cli < 3.12.0`.
 - [`dotfiles-a1-coolify`](../bin/dotfiles-a1-coolify): `coolify` CLI for the `99ribu-prod` instance (host recorded device-locally); the CLI context holds only the URL and the token comes from `secrets-env` (`COOLIFY_99RIBU_PROD_TOKEN`) per call.
 - [`shopify-content-helper`](../bin/shopify-content-helper) (+ [`test`](../bin/shopify-content-helper-test)): Shopify SEO and content utilities: SEO audit and limits, sitemap entries, meta and brief templates, RSS and JSON-LD skeletons.
 - [`ui-audit`](../bin/ui-audit) (+ [`test`](../bin/ui-audit-test)): Consolidated zero-dependency UI/UX workflow & gate checker on `_ui-cdp.mjs`: `init` scaffolds `design/brief.md` and `DESIGN.md`, `teardown` captures live references at 360/768/1440, `check` runs floor (fail) and slop-signal (warn, `allow:`-able) gates with optional `--contract`, `geometry` runs numeric admin size/surface contracts, `compare` writes reference-vs-build sheets and an independent-review prompt, `validate` checks project files.

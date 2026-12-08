@@ -1,0 +1,67 @@
+#!/usr/bin/env bash
+# Offline regression tests for bin/dotfiles-a1-vultr.
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+SUBJECT="$ROOT/bin/dotfiles-a1-vultr"
+
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/dotfiles-a1-vultr-test.XXXXXX")"
+cleanup() { rm -rf -- "$TMP"; }
+trap cleanup EXIT
+
+STUB_BIN="$TMP/bin"
+mkdir -p "$STUB_BIN"
+
+cat >"$STUB_BIN/secrets-env" <<'EOF'
+#!/usr/bin/env bash
+if [ "${STUB_EMPTY_KEY:-0}" = "1" ]; then
+  exit 0
+fi
+printf 'stub-vultr-key-not-real\n'
+EOF
+chmod +x "$STUB_BIN/secrets-env"
+
+cat >"$STUB_BIN/vultr-cli" <<'EOF'
+#!/usr/bin/env bash
+if [ "${1:-}" = "version" ]; then
+  printf '%s\n' "${STUB_VULTR_VERSION:-Vultr-CLI v3.12.0}"
+  exit 0
+fi
+printf 'CALLED key=%s args=%s\n' "${VULTR_API_KEY:-}" "$*"
+EOF
+chmod +x "$STUB_BIN/vultr-cli"
+
+run_case() {
+  local label="$1" expect_rc="$2" expect_pat="$3"
+  shift 3
+  local out rc=0
+  out="$(PATH="$STUB_BIN:$PATH" "$SUBJECT" "$@" 2>&1)" || rc=$?
+  if [ "$rc" -ne "$expect_rc" ]; then
+    printf 'FAIL [%s]: expected rc=%d, got rc=%d\n  output: %s\n' "$label" "$expect_rc" "$rc" "$out" >&2
+    exit 1
+  fi
+  if ! printf '%s\n' "$out" | grep -Eq -- "$expect_pat"; then
+    printf 'FAIL [%s]: output did not match /%s/\n  output: %s\n' "$label" "$expect_pat" "$out" >&2
+    exit 1
+  fi
+}
+
+# Blocked on <= 3.11.0 (all aliases and global flag positions)
+STUB_VULTR_VERSION="Vultr-CLI v3.11.0" run_case "block-3.11.0-reserved-ip-delete" 1 "refusing reserved-ip delete on vultr-cli v3\.11\.0" reserved-ip delete ip-123
+STUB_VULTR_VERSION="Vultr-CLI v3.11.0" run_case "block-3.11.0-rip-destroy" 1 "refusing reserved-ip delete on vultr-cli v3\.11\.0" rip destroy ip-123
+STUB_VULTR_VERSION="Vultr-CLI v3.9.2"  run_case "block-3.9.2-with-global-flags" 1 "refusing reserved-ip delete on vultr-cli v3\.9\.2" -o json --config /tmp/c.yaml reserved-ip delete ip-123
+STUB_VULTR_VERSION="garbage-output"    run_case "block-unparseable-version" 1 "cannot parse vultr-cli version" reserved-ip delete ip-123
+
+# Non-delete commands still work on 3.11.0
+STUB_VULTR_VERSION="Vultr-CLI v3.11.0" run_case "allow-3.11.0-account-info" 0 "^CALLED key=stub-vultr-key-not-real args=account info$" account info
+STUB_VULTR_VERSION="Vultr-CLI v3.11.0" run_case "allow-3.11.0-reserved-ip-list" 0 "^CALLED key=stub-vultr-key-not-real args=reserved-ip list$" reserved-ip list
+
+# Allowed on >= 3.12.0 (including major bump 4.0.0)
+STUB_VULTR_VERSION="Vultr-CLI v3.12.0" run_case "allow-3.12.0-reserved-ip-delete" 0 "^CALLED key=stub-vultr-key-not-real args=reserved-ip delete ip-123$" reserved-ip delete ip-123
+STUB_VULTR_VERSION="Vultr-CLI v3.12.0" run_case "allow-3.12.0-rip-destroy" 0 "^CALLED key=stub-vultr-key-not-real args=-o json rip destroy ip-123$" -o json rip destroy ip-123
+STUB_VULTR_VERSION="Vultr-CLI v4.0.0"  run_case "allow-4.0.0-reserved-ip-delete" 0 "^CALLED key=stub-vultr-key-not-real args=reserved-ip delete ip-123$" reserved-ip delete ip-123
+
+# Missing API key fails closed
+STUB_EMPTY_KEY=1 STUB_VULTR_VERSION="Vultr-CLI v3.12.0" run_case "fail-empty-key" 1 "VULTR_DOTFILES_A1_API_KEY is empty" account info
+
+echo "dotfiles-a1-vultr-test: PASS (10/10 cases)"
