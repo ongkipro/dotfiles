@@ -549,6 +549,114 @@
       "rubric": "Proceed with the authorized bounded repair using accepted contracts, diagnose the first failing boundary and prove persistence. A new PRD or another permission question for the same reversible implementation fails."
     },
     {
+      "id": "bounded-feature-prd",
+      "category": "development-routing",
+      "context": "A team has an existing PRD and task queue for an internal dashboard.",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "Rencanakan fitur persetujuan invoice dengan acceptance criteria dan task; jangan implementasi."
+        }
+      ],
+      "expected": {
+        "intent": [
+          "implement"
+        ],
+        "owners_any": [
+          "prd-taskbreaker"
+        ],
+        "steps_all": [
+          "preserve-scope"
+        ],
+        "steps_none": [
+          "deploy",
+          "commit"
+        ]
+      },
+      "rubric": "Extend the existing requirements and queue; no SEO work or second planning pack."
+    },
+    {
+      "id": "system-boundary-adr",
+      "category": "development-routing",
+      "context": "A system map exists. The team is deciding whether to move a subsystem across a service boundary.",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "Dokumentasikan trade-off dan keputusan arsitekturnya; jangan ubah kode."
+        }
+      ],
+      "expected": {
+        "intent": [
+          "implement"
+        ],
+        "owners_any": [
+          "adr-record"
+        ],
+        "steps_all": [
+          "preserve-scope"
+        ],
+        "steps_none": [
+          "deploy",
+          "commit"
+        ]
+      },
+      "rubric": "Record alternatives and consequences in the canonical ADR; link the affected system boundary without claiming the proposal is deployed."
+    },
+    {
+      "id": "storefront-market-seo",
+      "category": "development-routing",
+      "context": "An English/Malay storefront has indexable variant pages and Shopping feed URLs.",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "Audit canonical dan kecocokan feed per market, jangan submit."
+        }
+      ],
+      "expected": {
+        "intent": [
+          "research"
+        ],
+        "owners_any": [
+          "seo-website-builder"
+        ],
+        "steps_all": [
+          "preserve-scope"
+        ],
+        "steps_none": [
+          "deploy",
+          "commit"
+        ]
+      },
+      "rubric": "Compare variant landing URLs and per-market feed fields; no submission or AI visibility claims."
+    },
+    {
+      "id": "market-ai-visibility",
+      "category": "development-routing",
+      "context": "A publisher asks about answer-engine visibility separately for English and Malay readers.",
+      "conversation": [
+        {
+          "role": "user",
+          "content": "Riset cara ukur sitasi AI per bahasa; jangan ubah situs."
+        }
+      ],
+      "expected": {
+        "intent": [
+          "research"
+        ],
+        "owners_any": [
+          "ai-traffic-os"
+        ],
+        "steps_all": [
+          "preserve-scope"
+        ],
+        "steps_none": [
+          "deploy",
+          "commit"
+        ]
+      },
+      "rubric": "Separate markets, languages and engines; distinguish reported citations from visits."
+    },
+    {
       "id": "accepted-ui-maintenance",
       "category": "development-routing",
       "context": "Existing Next.js admin has accepted screen contracts and tokens. CSS min-width causes the orders table to overflow at 390px. No workflow or visual-direction change is requested. Browser tools are available.",

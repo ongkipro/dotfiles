@@ -46,11 +46,12 @@ Source type: Official (Google Search Central updates changelog and docs, retriev
 
 Sources:
 - https://developers.google.com/search/updates
+- https://developers.google.com/search/blog/2026/12/search-generative-ai-insights
 - https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
 - https://support.google.com/webmasters/answer/16984139
 
 Verified (official):
-- **2026-12-01 — Search Console Generative AI performance reports:** now include **Clicks, Impressions, and Average CTR** globally, plus **AI Query Groups** and impression share in Search Console Insights, generative AI reporting for platform properties, and property groups.
+- **2026-12-01 — Search Console Generative AI performance reports:** now include **Clicks, Impressions, and Average CTR** globally, plus **AI Query Groups** and impression share in Search Console Insights, generative AI reporting for platform properties, and property groups (reporting change, not a ranking update).
 - **2026-12-01 — UK AI referral parameter:** Google appends `googsrc=ai-uk` to clicks from UK generative AI features in Search and Discover (documented in Google's identifying Google Search traffic guide; UK-only, aggregates AIO + AI Mode + Discover AI, copy-shared URLs can bleed the parameter).
 - **2026-12-01 & 2026-12-04 — Favorites rename:** "Preferred sources" unified and renamed to **Favorites** (`google-favorites-btn`, `data-label`).
 - **2026-12-02 — `ai-features` retired:** `developers.google.com/search/docs/appearance/ai-features` removed and redirected into `developers.google.com/search/docs/fundamentals/ai-optimization-guide`.

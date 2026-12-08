@@ -55,6 +55,8 @@ an action outside it. Research, review, and planning alone do not authorize code
 - **Unsettled behavior or requested planning:** choose one lane below, then
   hand accepted work to delivery within the user's existing authorization.
 
+For public indexing, canonicals and Shopping feed parity, route to `seo-website-builder`; for answer-engine citations, crawler purposes or AI referrals, use `ai-traffic-os`. Activate both only for mixed scope; an internal admin feature needs neither by default.
+
 Planning lanes:
 
 - Unresolved market, pricing, audience, or product direction:

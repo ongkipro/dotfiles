@@ -15,21 +15,18 @@ IndexNow, sitemap and robots rules, and the executable checks in `scripts/`.
 ## Choose the smallest complete task
 
 - **Bounded repair:** reuse the accepted URL purpose, business context, and
-  project conventions. Trace the affected rule, make the scoped repair, and
-  rerun its check. A canonical-only fix does not need a new keyword strategy,
-  complete audit, or analytics connection. Ask only when a missing decision
-  changes the intended public/private state or the authorized change.
+  project conventions. Trace the rule, make the scoped repair, and rerun its
+  check. A canonical fix needs no keyword strategy, full audit, or analytics.
+  Ask only if a missing decision changes public/private state or authorization.
 - **Audit or launch:** establish site/property, environment, business goal,
-  audience/market, page families, stack, and material constraints. Sample the
-  important templates and exceptions; disclose coverage rather than calling a
-  small sample a complete crawl. Read PLAYBOOK for this broader workflow.
+  audience, language, market, currency, page families, stack, and constraints.
+  Sample key templates and exceptions; disclose coverage (not a full crawl).
+  Read PLAYBOOK for this broader workflow.
 - **Performance diagnosis:** establish the exact Search Console property,
-  host/path, search type, date windows, and available exports before comparing
-  data. Missing access or data is unknown, not zero traffic or a failed site.
-  Continue useful public/code checks without inventing analytics findings.
+  host/path, search type, date windows, and exports first. Missing data is
+  unknown, not zero traffic. Continue public/code checks without inventing data.
 - **Changing engine/platform fact:** retrieve the relevant current primary
-  documentation before making that recommendation; use the evidence policy
-  below. A snapshot date is not a fresh verification.
+  docs before advising (see Evidence below); a snapshot date is not fresh proof.
 
 ## Load only what the task needs
 
@@ -131,26 +128,25 @@ recheck task-relevant changing facts rather than treating this as an auto-update
   can render JavaScript; a framework label alone is not evidence of failure.
   Use the installed framework's version-matched documentation before API edits.
 - A `noindex` URL must stay crawlable, stay out of the sitemap, and not be
-  `Disallow`ed. Set `rel=canonical` in the initial HTML and never rewrite it by
-  script; never set a canonical in a shared layout.
+  `Disallow`ed. Prefer a stable canonical in initial HTML. A shared layout may emit a
+  route-specific URL; test two distinct pages to catch a hard-coded default.
+  If source HTML cannot supply the canonical, [Google allows JS injection](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls): leave it absent in source and verify one correct link in the rendered head.
 - Sitemap entries should match intended canonical/indexable URLs; do not invent
   lastmod changes. Use appropriate server-side 301 **or 308** for permanent
   moves; preserve the project's routing and redirect intent.
 - Structured data must match visible, real content and current feature-specific
   eligibility. Check both the current guide and search gallery: absence of a
-  standalone gallery row does not prove retirement. Book Actions remains a
-  restricted-provider feature (Data Feed validation tool turned down 2026-11-18);
-  FAQ rich results are retired. Recheck before
-  recommending either rather than relying on this dated summary.
+  gallery row does not prove retirement. Book Actions is restricted-provider
+  (Data Feed validation tool turned down 2026-11-18); FAQ rich results are
+  retired. Recheck before recommending either.
 - Back-button hijacking is an explicit spam-policy violation (enforced since
   2026-06-15) and often comes from a library or ad script: audit third-party code.
   A `LocalBusiness`/`Organization` that controls its own reviews is ineligible for
   review stars; fake or undisclosed incentivized reviews are prohibited.
 - Google ships unannounced smaller core updates, so content improvements can lift
-  without waiting for a named one. For core-update diagnosis, confirm rollout completion and Google's documented
-  assessment interval before comparing appropriate periods. Segment page/query
-  families and alternative causes; small fluctuations do not justify rewriting
-  an already-performing site.
+  without waiting for a named one. For core-update diagnosis, confirm rollout
+  completion and Google's assessment window before comparing periods. Segment
+  page/query families and other causes; ignore small noise on performing sites.
 - Since 2026-12-01, Search Console's Generative AI reports expose **Clicks,
   Impressions, and Average CTR** globally (plus AI Query Groups in Insights)
   alongside overall reporting; UK Search/Discover AI clicks carry `googsrc=ai-uk`
@@ -159,6 +155,8 @@ recheck task-relevant changing facts rather than treating this as an auto-update
   "Preferred sources" became **Favorites** (`google-favorites-btn`); `ai-features`
   moved into `ai-optimization-guide`. The AI owner (`ai-traffic-os`) covers
   participation controls, other vendors' crawlers, and `ai-bots.mjs`.
+
+For a two-route canonical and AI crawler policy check, see [Apply to a local build](references/IMPLEMENTATION_SPEC.md#apply-to-a-local-build).
 
 ## Deliverable and authority
 

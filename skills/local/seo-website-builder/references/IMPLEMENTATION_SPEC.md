@@ -1,5 +1,18 @@
 # Implementation Spec: page structure, crawl control, code
 
+## Apply to a local build
+
+From the project root, point the existing checks at the generated artifacts (not source templates). Example for two indexable routes; substitute the actual build paths, canonical targets and approved crawler policy:
+
+```bash
+skills="$HOME/dotfiles/skills/local"
+node "$skills/seo-website-builder/scripts/check-page.mjs" dist/index.html https://example.com/
+node "$skills/seo-website-builder/scripts/check-page.mjs" dist/guides/index.html https://example.com/guides/
+node "$skills/ai-traffic-os/scripts/ai-bots.mjs" dist/robots.txt --path / --path /guides/ --policy policy.json
+```
+
+For `policy.json`, use only owner-decided purposes (e.g. `{"search":"allow"}`); omit `--policy policy.json` for observation only. An HTML failure on a JS-only canonical needs rendered-head inspection, not an automatic duplicate tag. Passing these local checks does not verify live headers, WAF access, indexing or AI citations.
+
 Load this when building or auditing the **markup and files** of a site. It is the
 developer-facing companion to `PLAYBOOK.md`. Facts are Google's unless labelled;
 every limit is checked against the page named in brackets, retrieved 2026-10-31.

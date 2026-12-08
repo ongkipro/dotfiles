@@ -35,8 +35,34 @@ assert.throws(() => product({ name: 'P', url: '/p', images: ['/p.jpg'] }), /offe
 const p = product({ name: 'P', url: '/p', images: ['/p.jpg'], price: 125000, currency: 'IDR', rating: { value: 4.6, count: 12 } });
 assert.equal(p.offers.priceCurrency, 'IDR');
 assert.equal(typeof p.offers.price, 'string');
+assert.ok(!('availability' in p.offers), 'unknown stock must not become InStock');
+
+// Independent sample surfaces: selected landing variant, feed row and emitted Offer.
+const pageVariants = [
+  { sku: 'cup-red', amount: 125000, currency: 'IDR', stock: 'In stock' },
+  { sku: 'cup-blue', amount: 135000, currency: 'IDR', stock: 'Sold out' },
+];
+const feedRows = [
+  ['cup-blue', '135000 IDR', 'out_of_stock'], ['cup-red', '125000 IDR', 'in_stock'],
+];
+for (const page of pageVariants) {
+  const url = `/cup?variant=${page.sku}`;
+  const node = product({ name: 'Cup', url, images: ['/cup.jpg'], sku: page.sku,
+    price: page.amount, currency: page.currency, availability: { 'In stock': 'InStock', 'Sold out': 'OutOfStock' }[page.stock] });
+  const [, price, availability] = feedRows.find(([id]) => id === node.sku);
+  assert.equal(node.offers.url, `https://example.com${url}`);
+  assert.equal(`${node.offers.price} ${node.offers.priceCurrency}`, price);
+  assert.equal(node.offers.availability, `https://schema.org/${{ in_stock: 'InStock', out_of_stock: 'OutOfStock' }[availability]}`);
+}
 
 
+
+// Same market, different languages; same language, different markets.
+for (const [locale, currency, price] of [['en-MY', 'MYR', '19.90'], ['ms-MY', 'MYR', '19.90'], ['en-GB', 'GBP', '12.50'], ['id-ID', 'IDR', '125000']]) {
+  const url = `https://example.com/${locale}/cup`;
+  const { offers } = product({ name: 'Cup', url, images: ['/cup.jpg'], price, currency, availability: 'OutOfStock' });
+  assert.deepEqual([offers.url, offers.price, offers.priceCurrency, offers.availability], [url, price, currency, 'https://schema.org/OutOfStock']);
+}
 
 // ---------- sitemap + robots ----------
 const xml = buildSitemap([

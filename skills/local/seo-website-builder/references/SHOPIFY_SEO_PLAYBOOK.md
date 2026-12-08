@@ -160,6 +160,12 @@ Check theme templates:
 
 ## Merchant / feed hygiene
 
+**International markets.** Take language, sales country, currency and URL from the store's actual market configuration, not from each other. English and Malay pages in Malaysia may sell in MYR; English pages elsewhere may use other currencies. Localize visible copy, titles, descriptions and stock labels; generate machine-readable prices, currency and availability from catalog fields, never by parsing translated labels. Check each feed link in its intended locale and market. For equivalent localized URLs, verify reciprocal, self-inclusive hreflang and avoid canonicalizing translations to the default language.
+
+**Variant parity check.** Select two variants of the same product with different stock states. Open each exact feed link in the target market; confirm it selects that variant. For each feed ID, record the visible selection, price/currency and purchase availability, then compare the selected SKU's JSON-LD `Offer` and the corresponding feed row. Inspect checkout availability separately without placing an order. Do not compare a variant with its parent's lowest price or default stock state.
+
+Unknown stock is neither `InStock` nor `OutOfStock`: omit the unsupported claim from snippet markup and flag the Shopping row as incomplete rather than submitting it. [Merchant Center availability specification](https://support.google.com/merchants/answer/6324448) (checked 2026-12-07) requires availability in the feed; preorder/backorder also require an availability date. A passing local comparison does not establish listing approval.
+
 Clean and verify:
 
 - product title

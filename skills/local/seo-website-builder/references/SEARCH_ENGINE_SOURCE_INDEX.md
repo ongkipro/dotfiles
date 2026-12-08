@@ -49,6 +49,8 @@ is installed by this skill.
   https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
 - Generative-AI performance report announcement (June 3; global rollout August 31, 2026; Clicks + Average CTR + AI Query Groups added 2026-12-01)
   https://developers.google.com/search/blog/2026/06/gen-ai-performance-reports
+- Search Console Generative AI reporting update (2026-12-01)
+  https://developers.google.com/search/blog/2026/12/search-generative-ai-insights
 - Documented report metrics, dimensions, and absence conditions
   https://support.google.com/webmasters/answer/16984139
 - Content-sharing controls and Search Console participation setting (updated with Nov 24 ranking/AI-attribution docs)
@@ -65,8 +67,8 @@ Key notes:
 - As of **2026-12-01**, dedicated generative-AI reports expose **Clicks,
   Impressions, and Average CTR** globally (plus **AI Query Groups** and
   impression share in Search Console Insights, platform properties, and property
-  groups); data remains in overall reporting. Do not invent AI-only conversions
-  or unsupported API breakdowns, or infer zero when a report is absent.
+  groups); data remains in overall reporting. Do not invent AI-only conversions,
+  individual queries, or unsupported API breakdowns, or infer zero when a report is absent.
 - Since **2026-12-01**, Google appends `googsrc=ai-uk` to clicks from UK
   generative AI features in Search & Discover (UK-only, aggregates AIO + AI
   Mode + Discover AI, copy-shared URLs can bleed the parameter).

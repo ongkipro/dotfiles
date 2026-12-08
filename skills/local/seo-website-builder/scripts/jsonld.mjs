@@ -57,13 +57,13 @@ export function article({ type = 'BlogPosting', headline, url, images, published
 }
 
 /** Product snippet: name + at least one of review | aggregateRating | offers. Price/availability must match the visible page. */
-export function product({ name, url, images, description, sku, brand, price, currency, availability = 'InStock', rating }) {
+export function product({ name, url, images, description, sku, brand, price, currency, availability, rating }) {
   const node = {
     '@context': 'https://schema.org', '@type': 'Product', name, url: abs(url),
     image: images.map(abs), ...(description && { description }), ...(sku && { sku }),
     ...(brand && { brand: { '@type': 'Brand', name: brand } }),
   };
-  if (price != null) node.offers = { '@type': 'Offer', url: abs(url), price: String(price), priceCurrency: currency, availability: `https://schema.org/${availability}` };
+  if (price != null) node.offers = { '@type': 'Offer', url: abs(url), price: String(price), priceCurrency: currency, ...(availability && { availability: `https://schema.org/${availability}` }) };
   if (rating && (!(rating.value >= 0) || !(rating.count > 0))) throw new Error('rating needs a numeric value and a positive count');
   if (rating) node.aggregateRating = { '@type': 'AggregateRating', ratingValue: rating.value, reviewCount: rating.count };
   if (!node.offers && !node.aggregateRating) throw new Error('Product needs offers, aggregateRating or review');

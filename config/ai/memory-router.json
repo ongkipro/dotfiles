@@ -1119,6 +1119,9 @@
           "cloudflare"
         ]
       }
+    ],
+    "geraicuan": [
+      "config/ai/project-memory/geraicuan-repo-layout.md"
     ]
   },
   "lessons": [

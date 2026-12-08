@@ -53,6 +53,8 @@ Primary starting points:
    - Agents that act for a user are mostly outside robots.txt. Identify, allow by verified identity, keep step-up checks on irreversible actions, and make the page usable by the accessibility tree.
    - See [Agent Access](references/AGENT_ACCESS.md).
 
+For international AEO/GEO, sample native-language questions per target market (not just translations of English prompts). Record language, country, engine, date and sample size; compare like with like. Unavailable features or missing regional data are unknown, not zero visibility.
+
 ## Operating sequence
 
 ```text
@@ -77,14 +79,14 @@ before advising; changing an account setting requires explicit live authorizatio
 No mandatory `llms.txt`, special schema, or content-chunk size is required by Google (re-checked 2026-12-07; the old `ai-features` page was retired and redirected into `ai-optimization-guide` on 2026-12-02).
 Google's **Favorites** badge (unified and renamed from "preferred sources" on 2026-12-01/2026-12-04; `google-favorites-btn`, `data-label`; Top Stories, AI Mode, AI Overviews) works for domain or subdomain sites only and in AI features requires inclusion in the Search generative AI setting. Its 2026 guide names AI agents (agentic experiences) as an area to watch, with no markup requirement yet. Click-through studies (Ahrefs: 58% lower position-1 CTR with AI Overviews, December 2025; Seer: recovery to 2.4% by February 2026) are directional third-party samples.
 
-As of **2026-12-01**, Search Console's Generative AI performance reports expose
+As of the [December 1 Search Console update](https://developers.google.com/search/blog/2026/12/search-generative-ai-insights), Search Console's Generative AI performance reports expose
 **Clicks, Impressions, and Average CTR** globally (plus **AI Query Groups** and
 impression share in Search Console Insights, platform properties, and property
-groups), while data remains included in overall reporting. Use the property's
-actual available report and
-[metric definitions](https://support.google.com/webmasters/answer/16984139).
-Do not invent AI-only conversions or Search Console API breakdowns where a
-property does not expose them; report absence can reflect insufficient
+groups), while data remains included in overall reporting (do not add these to
+overall reporting: the populations overlap). Use the property's actual available
+report and [metric definitions](https://support.google.com/webmasters/answer/16984139).
+Do not infer individual prompts, AI-only conversions, or Search Console API
+breakdowns where a property does not expose them; report absence can reflect insufficient
 impressions or participation state, not measured zero. Globally, a plain
 `google.*` referrer still cannot separate Search from AI visits; since
 **2026-12-01** Google appends **`googsrc=ai-uk`** to clicks from UK generative

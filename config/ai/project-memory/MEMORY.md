@@ -95,3 +95,4 @@
 - [Customer messaging decision (pending)](customer-messaging-pending.md) — email ESP + WhatsApp WABA for 99ribu/bukalaris is UNDECIDED (geraiexpress-cfv2 decided: Cloudflare Email Sending + click-to-chat WA per DEC-227); discussion note in `~/Documents/work/notes/`
 - [GeraiExpress v2 architecture & domains](geraiexpress-cfv2-architecture.md) — `~/Projects/geraiexpress-cfv2` on Cloudflare Serverless (`geraiexpress.com` + `*.geraimitra.com` SaaS zone, `DEC-234`); dedicated Vultr VPS retired (`DEC-235`, `partner-relay` co-hosts on `99ribu-prod`)
 - [Bukalaris docs phase](bukalaris-docs-phase.md) — development resumed 2026-11-16 via PRs; resume point in repo `STATUS.md`
+- [GeraiCuan repo layout](geraicuan-repo-layout.md) — `~/Projects/geraicuan` consolidated 2026-12-07 on `main` (parked); unfinished work archived on GitHub as `wip/*` branches.
