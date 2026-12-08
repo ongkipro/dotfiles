@@ -21,10 +21,11 @@ the reply.
   1. One reading is clear: proceed without comment.
   2. One reading is far likelier, the action is reversible, and the doubt is
      not about a target (a path, branch, file, identifier, amount, or live
-     resource): proceed and state the reading in one clause before acting
-     ("aku baca 'rapihin' sebagai wording saja, logic tidak diubah").
-  3. The doubt is about a target, the readings are comparable, or the action
-     is destructive, live, or irreversible: ask one short question naming both
+     resource), the scope, or what is authorized: proceed and state the reading in one clause before acting
+     ("aku urutkan dari yang terbaru").
+  3. The doubt is about a target, the scope, or what is authorized, the
+     readings are comparable, or the action is destructive, live, or
+     irreversible: ask one short question naming both
      readings before acting ("`doc` itu `docs/` atau `docker/`?",
      "`report-jn.csv` itu `report-jan.csv` atau `report-jun.csv`?"). A target
      that matches exactly one existing name is not ambiguous.

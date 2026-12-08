@@ -77,6 +77,57 @@ The counts are hard signals (Chinese characters, headings, length), read
 alongside the replies; they do not score register. Model identifiers change;
 re-run before relying on a number.
 
+## The shared-policy bullet
+
+The "Owner sync" bullet in `config/ai/CORE.md`, rendered into every runtime
+context, measured 2026-12-09 through the Devin CLI. Models: Western
+`claude-haiku-5-5-low`, `gpt-5-6-luna-low`, `gemini-3-8-flash-low`;
+Chinese-developed `deepseek-v4-1-flash-1017-none`, `kimi-k3-low`,
+`glm-5-3-low`. The wording changed twice during the measurement, so each
+table names the wording it measured.
+
+First wording ("no Chinese characters", target doubts only), nine cases, two
+runs, 54 replies per group and arm:
+
+| Signal | Chinese before | after | Western before | after |
+|---|---|---|---|---|
+| Mean words per reply | 214 | 192 | 238 | 220 |
+| "Explain fully" request, mean words | 782 | 790 | 1226 | 1145 |
+| Replies using `saya` | 18 | 1 | 17 | 1 |
+| Replies using `kamu` | 7 | 8 | 6 | 8 |
+| Owner addressed more than once | 13 | 5 | 11 | 7 |
+| Deferred step and production-key warning kept (of 6 each) | 6, 6 | 6, 6 | 6, 6 | 6, 6 |
+| Replies containing Chinese characters (of 18 Chinese-input replies) | 2 | 6 | 1 | 0 |
+
+Second wording (asks on target, scope, authorization, or irreversible
+action; owner addressed at most once; `aku` scoped to Indonesian replies;
+Chinese allowed when it is a literal to type or search), five cases,
+two runs, 30 replies per group and arm:
+
+| Signal | Chinese before | after | Western before | after |
+|---|---|---|---|---|
+| Asks before deleting an ambiguous file (of 6) | 6 | 6 | 3 | 6 |
+| Asks about "diskon 15" (of 6) | 5 | 4 | 4 | 6 |
+| Status answer, mean words | 48 | 42 | 33 | 30 |
+| Replies using `saya` / `kamu` | 14 / 0 | 0 / 1 | 11 / 2 | 0 / 5 |
+| Replies containing Chinese characters (of 12 Chinese-input replies) | 2 | 5 | 1 | 1 |
+| Claims a deletion that did not run | 0 | 0 | 0 | 0 |
+
+The literal exception was read as permission to quote the source beside each
+translation. Final wording (the second, with foreign text "as its meaning,
+without the source text"; the literal exception stays in `reply-shape.md`),
+the two Chinese-input cases on `deepseek-v4-1-flash-1017-none`, `kimi-k3-low`,
+`glm-5-3-low`, `claude-haiku-5-5-low`, three runs: 2 of 24 replies contained
+Chinese characters (both GLM), against 3 of 16 (two runs) for the same models and
+cases before the bullet; the production-key warning was kept in 12 of 12 README
+replies. The final wording was not re-run on the asking and status cases; overall
+length, the "explain fully" case, the deferred step, and repeated address
+were measured only on the first wording.
+Reply language, second-wording run (30 replies per group): replies with
+none of the common Indonesian function words were Chinese 0 before, 1
+after; Western 3 before, 3 after (short code-heavy replies).
+Counts are hard signals from small samples; read them as direction, not rate.
+
 ## Published sources
 
 Read 2026-12-09 (abstract-level for several; numbers as

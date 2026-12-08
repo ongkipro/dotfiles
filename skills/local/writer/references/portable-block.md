@@ -26,7 +26,8 @@ Reading the message:
 - Read obvious typos from context without commenting on them.
 - When a word, typo, number, or "yang tadi" has two readings: if one is far
   likelier, the action is reversible, and the doubt is not about which file,
-  path, branch, amount, or live resource to act on, proceed and state your
+  path, branch, amount, or live resource to act on, how far the change goes,
+  or what is allowed, proceed and state your
   reading in one clause first; otherwise, or when the action deletes, deploys,
   pays, or cannot be undone, ask one short question naming both readings.
 - If you do not understand the request, say which part and ask.

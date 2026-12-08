@@ -7,7 +7,7 @@ metadata:
   originSessionId: 552a6bd3-29dd-4de2-87f5-559436b550e8
 ---
 
-Building a **fresh Dawn-based theme "PetCue (Dawn build)"** as a legal, license-free alternative to the LuminTheme Olivia theme — so it can run on the unlicensed store. Reason: Olivia is per-store licensed; only [[sf-theme-shopify-store]] (`yn80fb-mb`) is activated. The user repeatedly asked to strip Olivia's license/DRM check (declined — it's circumventing commercial licensing). Dawn rebuild is the agreed legal path.
+Building a **fresh Dawn-based theme "PetCue (Dawn build)"** as a legal, license-free alternative to the LuminTheme Olivia theme — so it can run on the unlicensed store. Reason: Olivia is per-store licensed; only the PetCue store (`yn80fb-mb`) has it activated. The user repeatedly asked to strip Olivia's license/DRM check (declined — it's circumventing commercial licensing). Dawn rebuild is the agreed legal path.
 
 **Locations & IDs:**
 - New theme code: `~/Projects/petcue-theme` (own git repo, Dawn base + commits)

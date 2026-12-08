@@ -24,7 +24,6 @@
 - [Pemilihan model Claude Code](claude-code-model-selection.md) — the `/model` picker is server-curated per account, not the availability list; unlisted models stay callable by full ID; read `settings.json` and confirm the resolved model with a `-p` call.
 - [Antigravity CLI = `agy`](antigravity-cli-agy.md) — binary `agy`, NOT `gemini`; subcommand `plugin` not `extensions`. Gemini CLI is deliberately not installed. Also: the "⚠ Eligibility Check / profile picture TLS timeout" is cosmetic — restart, don't re-login.
 - [worktrunk (`wt`)](worktrunk-worktree-tooling.md) — Mac only: worktrunk (`wt`) worktree tooling; the agy plugin needs the Homebrew binary first.
-- [SF-Theme Shopify store](sf-theme-shopify-store.md) — store `yn80fb-mb`, theme `olivia-16-6-0a` (#186432061760, unpublished); permanent handle for all CLIs.
 - [PetCue Dawn rebuild](petcue-dawn-rebuild.md) — legal Dawn-based theme (a licensed Olivia alternative) for store `2mpt3p-xv`, paused mid-build.
 - [Beauty clinic SaaS](beauty-clinic-saas.md) — pointer to `~/Projects/clinic-dashboard` and its sibling docs repository `clinic-dashboard-docs` (spec pack, `spec/DECISION-REGISTER.md`, research); status lives there.
 - [Beautyinu Skincare](beautyinu.md) — `beautyinu.co` Gen-Z & Millennial bodycare brand; Shopify Hydrogen storefront (React Router/Oxygen/Tailwind v4); design tokens, asset inventory, conventions.

@@ -150,9 +150,10 @@ unverified for a locale until that happens.
   runs each, three free 9Router rows; inconclusive), and the 2026-12-09 run
   recorded in `sync-evidence.md` (five Kimi, GLM, and DeepSeek rows with the
   shared policy loaded: no reply in the wrong language; Chinese characters
-  appeared only where a model echoed the source while translating). Long
-  sessions, Claude, GPT, and Gemini are unmeasured, so the drift rules above
-  remain precautions.
+  appeared only where a model echoed the source while translating). The same file records Claude Haiku, GPT Luna, and Gemini
+  Flash runs with the shared-policy bullet. Long sessions with heavy tool
+  output, other model tiers, and surfaces without the shared policy are
+  unmeasured, so the drift rules above remain precautions.
 - Humanizer, `blader/humanizer`, inspected at commit
   `0ef9fe5bc3572734fd3ae6c448fe00a30cd5dcf0` (MIT):
   <https://github.com/blader/humanizer/blob/0ef9fe5bc3572734fd3ae6c448fe00a30cd5dcf0/SKILL.md>.
