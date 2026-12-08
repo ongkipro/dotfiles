@@ -162,5 +162,46 @@ printf 'model = "x"\nmodel_provider = "9router"\n[model_providers.9router]\nenv_
 OUT_CX="$(doctor_at "$H_CX")"
 grep -q '✓.*codex: .*9Router' <<<"$OUT_CX" && ok "Codex through the gateway is reported healthy" || bad "Codex through the gateway not reported healthy"
 
+
+# A repo-local identity silently wins over the global one (TASK-236). The
+# doctor reports it and never changes it.
+id_home() { mkdir -p "$1/.local/bin"; cp "$HOME/.local/bin/claude" "$1/.local/bin/"
+  printf '[user]\n\temail = owner@example.invalid\n\tname = owner\n' > "$1/.gitconfig"; }
+id_run() { env -u XDG_CONFIG_HOME -u GIT_CONFIG_GLOBAL HOME="$1" PATH="$1/.local/bin:$PATH" DOTFILES_DIR="$ROOT" bash "$CMD" 2>&1; }
+H_ID="$TMP/home-id"; id_home "$H_ID"
+mkdir -p "$H_ID/Projects/same" "$H_ID/Projects/diff" "$H_ID/Projects/name only" "$H_ID/Projects/wt-main"
+git -C "$H_ID/Projects/same" init -q; git -C "$H_ID/Projects/same" config user.email owner@example.invalid
+git -C "$H_ID/Projects/diff" init -q; git -C "$H_ID/Projects/diff" config user.email other@example.invalid
+git -C "$H_ID/Projects/name only" init -q; git -C "$H_ID/Projects/name only" config user.name someone
+git -C "$H_ID/Projects/wt-main" init -q; git -C "$H_ID/Projects/wt-main" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+git -C "$H_ID/Projects/wt-main" config extensions.worktreeConfig true
+git -C "$H_ID/Projects/wt-main" worktree add -q "$H_ID/Projects/wt-linked"
+git -C "$H_ID/Projects/wt-linked" config --worktree user.email wt@example.invalid
+OUT_ID="$(id_run "$H_ID")"
+grep -q '!.*identitas Git lokal di .*/same sama dengan global' <<<"$OUT_ID" && ok "a redundant local identity is reported" || bad "a redundant local identity was not reported"
+grep -q '!.*identitas Git lokal di .*/diff BERBEDA.*tanyakan pemilik' <<<"$OUT_ID" && ok "a differing local identity is sent to the owner" || bad "a differing local identity was not sent to the owner"
+grep -q '!.*identitas Git lokal di .*/name only BERBEDA' <<<"$OUT_ID" && ok "a name-only override in a path with a space is reported" || bad "a name-only override in a path with a space was missed"
+grep -q '!.*identitas Git lokal di .*/wt-linked BERBEDA' <<<"$OUT_ID" && ok "a worktree-scoped identity in a linked worktree is reported" || bad "a worktree-scoped identity was missed"
+git -C "$H_ID/Projects/wt-linked" config --worktree user.email owner@example.invalid
+git -C "$H_ID/Projects/wt-main" config user.name owner
+OUT_WT="$(id_run "$H_ID")"
+WT_LINE="$(grep 'wt-linked sama dengan global' <<<"$OUT_WT")"
+grep -q 'config --worktree --unset-all user.email' <<<"$WT_LINE" && grep -q 'config --local --unset-all user.name' <<<"$WT_LINE" \
+  && ok "an equal override split across worktree and local scope gets both unset hints" || bad "a split-scope override got an incomplete unset hint"
+git -C "$H_ID/Projects/wt-main" config user.email owner@example.invalid
+WT_LINE="$(grep 'wt-linked' <<<"$(id_run "$H_ID")")"
+grep -q 'sama dengan global' <<<"$WT_LINE" && grep -q 'config --local --unset-all user.email' <<<"$WT_LINE" && grep -q 'config --worktree --unset-all user.email' <<<"$WT_LINE" \
+  && ok "the same equal key in local and worktree scope is reported as redundant in both" || bad "the same equal key in two scopes was misreported"
+[ "$(git -C "$H_ID/Projects/same" config --local --get user.email)" = owner@example.invalid ] \
+  && [ "$(git -C "$H_ID/Projects/diff" config --local --get user.email)" = other@example.invalid ] \
+  && ok "the doctor leaves local identity unchanged" || bad "the doctor changed a local identity"
+H_ID0="$TMP/home-id0"; id_home "$H_ID0"; mkdir -p "$H_ID0/Projects/clean"; git -C "$H_ID0/Projects/clean" init -q
+OUT_ID0="$(id_run "$H_ID0")"
+grep -q 'identitas Git lokal di .*/clean' <<<"$OUT_ID0" && bad "a repo without a local identity was reported" || ok "a repo without a local identity is not reported"
+H_ID1="$TMP/home-id1"; mkdir -p "$H_ID1/.local/bin"; cp "$HOME/.local/bin/claude" "$H_ID1/.local/bin/"
+OUT_ID1="$(id_run "$H_ID1")"
+grep -q '!.*identitas Git global belum lengkap' <<<"$OUT_ID1" && ok "a missing global identity is reported" || bad "a missing global identity was not reported"
+grep -q '✓.*identitas Git' <<<"$OUT_ID1" && bad "a missing global identity was also reported healthy" || ok "a missing global identity is not reported healthy"
+
 [ "$f" -eq 0 ] && { echo "ai-doctor-test: PASS"; exit 0; }
 echo "ai-doctor-test: $f case(s) failed" >&2; exit 1

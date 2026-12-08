@@ -1,6 +1,6 @@
 # TASKS index — archived 2026-12-09
 
-Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier archives stay as they were. Run `RUN-20261208T193245Z-0bfc8ad5` finished PASS.
+Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier archives stay as they were. TASK-234 run `RUN-20261208T193245Z-0bfc8ad5` and TASK-235 run `RUN-20261208T202530Z-718e3589` finished PASS.
 
 ## TASK-234: Owner–AI sync in the shared policy
 
@@ -16,3 +16,17 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Verification:** the regression checks pass; the same cases on the same models before and after the render are recorded in `sync-evidence.md`.
 - **Escalation Conditions:** the bullet does not fit the byte budget without removing another rule.
 - **Also in this change (owner, 2026-12-09):** retire the SF-Theme project memory note (store handle and theme IDs in a public repository; project no longer on disk).
+
+## TASK-235: Agents never change global Git configuration
+
+- **Requirement:** REQ-GIT-CONFIG-GATE (owner request 2026-12-09): changing global Git configuration or identity needs the owner's approval; repositories follow the single global identity without local overrides.
+- **Risk Level:** R1. **Job:** policy. **Execution Class:** precision.
+- **Allowed Paths:** `TASKS.md`, `config/ai/CORE.md`, `config/ai/context/*.md`, `config/ai/memory/environment-devices-git.md`.
+- **Protected Paths:** `config/ai/locked-rules.json`.
+- **Canonical Contract Owners:** `policy.core` (approval gates), `memory.environment`.
+- **Accepted Invariants:** `CORE.md` within 8,192 bytes; locked rule intact; the global identity in `home/gitconfig` is unchanged.
+- **Regression Checks:** `ai-rule-lock check`, `ai-memory-link --check`, `ai-policy-lint`, `ai-memory-check`.
+- **Non-Scope:** repository content of other projects (only their local `user.name`/`user.email` overrides, which equal the global identity, are removed).
+- **Reopen Conditions:** a local identity override reappears and its source is found to be a dotfiles tool.
+- **Verification:** the regression checks pass; `git config --local --get-regexp '^user\.(name|email)$'` is empty in every audited repository on `rich`.
+- **Escalation Conditions:** the clause does not fit the CORE byte budget.

@@ -4,23 +4,22 @@ Updated: 2026-12-09
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-230, TASK-231, TASK-232, TASK-216 to TASK-228) and [TASKS-index-2026-12-09](docs/archive/TASKS-index-2026-12-09.md) (TASK-234).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-230, TASK-231, TASK-232, TASK-216 to TASK-228) and [TASKS-index-2026-12-09](docs/archive/TASKS-index-2026-12-09.md) (TASK-234, TASK-235).
 
 ## In progress
 
-### TASK-235: Agents never change global Git configuration
+### TASK-236: ai-doctor reports local Git identity overrides
 
-- **Requirement:** REQ-GIT-CONFIG-GATE (owner request 2026-12-09): changing global Git configuration or identity needs the owner's approval; repositories follow the single global identity without local overrides.
-- **Risk Level:** R1. **Job:** policy. **Execution Class:** precision.
-- **Allowed Paths:** `TASKS.md`, `config/ai/CORE.md`, `config/ai/context/*.md`, `config/ai/memory/environment-devices-git.md`.
-- **Protected Paths:** `config/ai/locked-rules.json`.
-- **Canonical Contract Owners:** `policy.core` (approval gates), `memory.environment`.
-- **Accepted Invariants:** `CORE.md` within 8,192 bytes; locked rule intact; the global identity in `home/gitconfig` is unchanged.
-- **Regression Checks:** `ai-rule-lock check`, `ai-memory-link --check`, `ai-policy-lint`, `ai-memory-check`.
-- **Non-Scope:** repository content of other projects (only their local `user.name`/`user.email` overrides, which equal the global identity, are removed).
-- **Reopen Conditions:** a local identity override reappears and its source is found to be a dotfiles tool.
-- **Verification:** the regression checks pass; `git config --local --get-regexp '^user\.(name|email)$'` is empty in every audited repository on `rich`.
-- **Escalation Conditions:** the clause does not fit the CORE byte budget.
+- **Requirement:** REQ-GIT-IDENTITY-DOCTOR (owner request 2026-12-09): a device check shows any repo-local `user.name`/`user.email` in `~/dotfiles` and `~/Projects`, so an override never goes unnoticed.
+- **Risk Level:** R1. **Job:** tooling. **Execution Class:** precision.
+- **Allowed Paths:** `TASKS.md`, `bin/ai-doctor`, `bin/ai-doctor-test`, `config/ai/memory/environment-devices-git.md`.
+- **Canonical Contract Owners:** `tooling.doctor`.
+- **Accepted Invariants:** the doctor reads only and never changes Git configuration; an override equal to the global identity and one that differs are reported separately, the second with "ask the owner".
+- **Regression Checks:** `ai-doctor-test`, `ai-policy-lint`, `ai-memory-check`.
+- **Reopen Conditions:** an override is reported for a repo without one, or one is missed.
+- **Non-Scope:** unsetting overrides automatically; other directories than `~/dotfiles` and `~/Projects/*`.
+- **Verification:** `ai-doctor-test` covers equal, differing, and absent overrides and that nothing is changed.
+- **Escalation Conditions:** the check needs to write Git configuration.
 
 ### TASK-233: Memory staleness audit and refresh
 

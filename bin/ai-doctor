@@ -248,6 +248,40 @@ else
   bad "$DOT bukan git repo. Clone: git clone git@github.com:ongkipro/dotfiles.git ~/dotfiles"
 fi
 
+# One global identity (home/gitconfig); a repo-level user.name/user.email in
+# local or worktree scope silently wins over it (TASK-236). Report only: changing
+# identity needs the owner's approval. No arrays: bash 3.2 (macOS) + set -u.
+g_email=$(git config --global --get user.email 2>/dev/null || true)
+g_name=$(git config --global --get user.name 2>/dev/null || true)
+if [ -z "$g_email" ] || [ -z "$g_name" ]; then
+  wrn "identitas Git global belum lengkap (user.name/user.email) — cek ~/.gitconfig dari dotfiles home/gitconfig"
+fi
+id_found=0
+for repo in "$DOT" "$HOME"/Projects/*/; do
+  repo="${repo%/}"
+  [ -e "$repo/.git" ] || continue
+  scoped=$(git -C "$repo" config --show-scope --get-regexp '^user\.(name|email)$' 2>/dev/null | awk '$1=="local"||$1=="worktree"' || true)
+  [ -n "$scoped" ] || continue
+  id_found=1
+  same=1
+  unset_hint=""
+  while read -r scope key value; do
+    case " $unset_hint " in *" --$scope:$key "*) ;; *) unset_hint="$unset_hint --$scope:$key" ;; esac
+    case "$key" in
+      user.email) [ -n "$g_email" ] && [ "$value" = "$g_email" ] || same=0 ;;
+      user.name)  [ -n "$g_name" ] && [ "$value" = "$g_name" ] || same=0 ;;
+    esac
+  done <<<"$scoped"
+  if [ "$same" -eq 1 ]; then
+    cmds=""
+    for h in $unset_hint; do cmds="${cmds:+$cmds; }git -C \"$repo\" config ${h%%:*} --unset-all ${h#*:}"; done
+    wrn "identitas Git lokal di $repo sama dengan global (tidak perlu) — hapus: $cmds"
+  else
+    wrn "identitas Git lokal di $repo BERBEDA dari global — tanyakan pemilik sebelum mengubah: git -C \"$repo\" config --show-scope --get-regexp '^user\\.'"
+  fi
+done
+[ "$id_found" -eq 1 ] || [ -z "$g_email" ] || [ -z "$g_name" ] || ok "identitas Git: semua repo mengikuti global ($g_email)"
+
 # ── 2. Layer 1: rules reach every installed CLI ───────────────────────────────
 hdr "2. Aturan (CORE.md + adapter) — tiap CLI terpasang dapat context-nya sendiri"
 SRC="$AI/CORE.md"
