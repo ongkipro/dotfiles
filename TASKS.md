@@ -4,24 +4,23 @@ Updated: 2026-12-09
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-230, TASK-231, TASK-232, TASK-216 to TASK-228).
+Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-230, TASK-231, TASK-232, TASK-216 to TASK-228) and [TASKS-index-2026-12-09](docs/archive/TASKS-index-2026-12-09.md) (TASK-234).
 
 ## In progress
 
-### TASK-234: Owner–AI sync in the shared policy
+### TASK-235: Agents never change global Git configuration
 
-- **Requirement:** REQ-OWNER-AI-SYNC (owner request 2026-12-09): the working brief and reply shape from the `writer` skill apply in every runtime before any skill loads, measured on Chinese-developed and Western models.
-- **Risk Level:** R2. **Job:** policy. **Execution Class:** precision.
-- **Allowed Paths:** `TASKS.md`, `config/ai/CORE.md`, `config/ai/context/*.md`, `skills/local/writer/**`, `config/ai/project-memory/**`, `config/ai/memory-router.json`, `docs/DOTFILES_SITEMAP.md`.
+- **Requirement:** REQ-GIT-CONFIG-GATE (owner request 2026-12-09): changing global Git configuration or identity needs the owner's approval; repositories follow the single global identity without local overrides.
+- **Risk Level:** R1. **Job:** policy. **Execution Class:** precision.
+- **Allowed Paths:** `TASKS.md`, `config/ai/CORE.md`, `config/ai/context/*.md`, `config/ai/memory/environment-devices-git.md`.
 - **Protected Paths:** `config/ai/locked-rules.json`.
-- **Canonical Contract Owners:** `policy.core`, `skills.writer`.
-- **Accepted Invariants:** the locked address rule stays byte-for-byte; `CORE.md` stays within 8,192 bytes and every rendered context within 10,240; the bullet points to `writer` for detail instead of copying it; measured claims in `writer/references/sync-evidence.md` match the recorded runs.
-- **Regression Checks:** `ai-rule-lock check`, `ai-memory-link --check`, `ai-policy-lint`, `skill-check`, `ai-memory-check`, `system-map --check`.
-- **Reopen Conditions:** a model run shows the bullet causing a regression (dropped warnings, guessed targets, a different reply language).
-- **Non-Scope:** adapters, hooks, other skills.
-- **Verification:** the regression checks pass; the same cases on the same models before and after the render are recorded in `sync-evidence.md`.
-- **Escalation Conditions:** the bullet does not fit the byte budget without removing another rule.
-- **Also in this change (owner, 2026-12-09):** retire the SF-Theme project memory note (store handle and theme IDs in a public repository; project no longer on disk).
+- **Canonical Contract Owners:** `policy.core` (approval gates), `memory.environment`.
+- **Accepted Invariants:** `CORE.md` within 8,192 bytes; locked rule intact; the global identity in `home/gitconfig` is unchanged.
+- **Regression Checks:** `ai-rule-lock check`, `ai-memory-link --check`, `ai-policy-lint`, `ai-memory-check`.
+- **Non-Scope:** repository content of other projects (only their local `user.name`/`user.email` overrides, which equal the global identity, are removed).
+- **Reopen Conditions:** a local identity override reappears and its source is found to be a dotfiles tool.
+- **Verification:** the regression checks pass; `git config --local --get-regexp '^user\.(name|email)$'` is empty in every audited repository on `rich`.
+- **Escalation Conditions:** the clause does not fit the CORE byte budget.
 
 ### TASK-233: Memory staleness audit and refresh
 
