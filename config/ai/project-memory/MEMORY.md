@@ -55,7 +55,7 @@
 - [Local skills registry](local-skills-registry.md) — Canonical owned-skill discovery, update boundaries, and executable verification pointers
 - [Toko online builder](toko-online-builder.md) — store-template service plan (Astro + Next.js + Supabase, one deploy per client); spec repo `toko-online-builder`, code repo `toko-online-builder-app`; build state lives in those repos.
 - [Folder convention (dev)](folder-convention-dev.md) — `~/Projects/<slug>` holds code and repo contracts; `~/Documents/work/{prd,research,content,notes}` holds drafts; the repo copy wins after promotion.
-- [RTQ Al-Hadi compro](rtqalhadi-project.md) — Astro multi-page tahfidz-putri site (~/projects/rtqalhadi); 7 halaman, data di src/data/, foto asli; LIVE di rtqalhadi.com (Vercel auto-deploy tiap push main; www→apex); research in docs/research-online.md
+- [RTQ Al-Hadi compro](rtqalhadi-project.md) — Astro multi-page tahfidz-putri site (`~/Projects/rtqalhadi`); 7 pages, data in src/data/, original photos; domain rtqalhadi.com on Vercel (auto-deploy on push to main; www→apex); research in docs/research-online.md
 - [ongki.pro site](ongki-pro-site.md) — ongki.pro portfolio: Astro + GSAP ScrollTrigger scroll-story with a time-of-day (WIB) phase palette; deployed on Vercel from `main`.
 - [TokoΦ dev gotchas](tokophi-dev-gotchas.md) — TokoΦ dev and deploy gotchas the repo does not record: worktree `node_modules` traps, deploy-verification signals, local tenant preview, Coolify env hotfix paths, Base UI and tooling quirks.
 - [KiriminAja integration (TokoΦ)](kiriminaja-integration.md) — KiriminAja in TokoΦ is retired runtime (TokoΦ ships through Mengantar); kept: where the history lives and the API quirks worth knowing if KiriminAja is integrated again

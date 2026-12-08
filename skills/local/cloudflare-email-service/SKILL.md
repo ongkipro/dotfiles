@@ -59,6 +59,7 @@ Prefer the binding for Workers; use REST for external apps or when explicitly re
 | Missing `text` field (HTML only) | Some email clients only show plain text; also helps spam scores | Always include both `html` and `text` versions |
 | Using email for marketing/bulk sends | Email Service is for transactional email only | Use a dedicated marketing email platform for newsletters and campaigns |
 | Forwarding to unverified destinations | `message.forward()` only works with verified addresses | Run `wrangler email routing addresses create user@gmail.com` or add in Dashboard |
+| Treating a sent confirmation email as proof of mailbox ownership | A send or delivery result only shows the message was accepted, not who controls the inbox | Mark an address verified only after the recipient completes the link or code from that message |
 | Testing with fake addresses | Bounces from non-existent addresses hurt sender reputation | Use real addresses you control during development |
 | Hardcoding API tokens in source code | Tokens in code get committed and leaked | Use environment variables or Cloudflare secrets |
 | Ignoring the `from` domain requirement | The `from` address must use a domain onboarded to Email Service | Verify the domain first, then send from `anything@that-domain.com` |

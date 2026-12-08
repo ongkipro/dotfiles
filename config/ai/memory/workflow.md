@@ -31,8 +31,8 @@
 
 ## Skills and runtime discovery
 
-[Shared AI context](../README.md) owns runtime wiring;
-[skills.md](skills.md) provides the narrow reference.
+[Runtime wiring](../README.md#runtime-wiring) and `../adapters/<runtime>.md` own
+runtime links.
 The generated [skill map](../../../skills/local/README.md) owns the inventory and
 capability routing. Use `skill-update` after source additions/removals and
 `ai-doctor` to check links. Do not recreate deleted router layers or duplicate

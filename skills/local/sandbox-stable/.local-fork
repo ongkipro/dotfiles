@@ -1,8 +1,0 @@
-upstream: https://raw.githubusercontent.com/cloudflare/skills/main/skills/sandbox-stable
-verified: 2026-12-07
-scope: directory
-reason: frontmatter description and SKILL.md body both diverge from upstream (cloudflare/skills still treats 0.x as npm default and 1.0 as @next preview, while @cloudflare/sandbox@1.0.3 is now npm latest GA using user-authored Durable Objects + this.ctx.container; local keeps sandbox-stable scoped strictly to legacy pinned 0.x apps and rejects upstream skill-feedback.md).
-description: 2026-12-07 GA 1.x pass — frontmatter description rewritten to ≤245 chars with front-loaded Not boundary scoping sandbox-stable to legacy 0.x apps.
-would_lose_if_wired: a byte-for-byte refresh would restore the obsolete "stable is npm default" / "@next preview" body and long description, and re-add skill-feedback.md.
-refresh_guard: _refresh-vendored.sh skips this directory when .local-fork is present; re-diff upstream manually and preserve the GA 1.x vs legacy 0.x framing until cloudflare/skills catches up.
-recheck-2026-12-07: @cloudflare/sandbox@1.0.3 is now npm latest (GA) and replaced Sandbox class with user-authored DO + this.ctx.container; updated gate/description so sandbox-stable clearly covers legacy pinned 0.x apps only. Rejected skill-feedback.md.

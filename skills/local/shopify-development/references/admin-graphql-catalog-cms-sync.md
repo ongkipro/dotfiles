@@ -252,6 +252,7 @@ query AuditCmsMenusAndPolicies {
 ### Creating / Updating Institutional Pages & Legal Policies
 
 - **Pages**: Use `pageCreate` / `pageUpdate` (`read_online_store_pages`, `write_online_store_pages`) with `isPublished: true`, clean semantic HTML in `body`, and descriptive non-CTA SEO metadata (`shopify-content-helper` rules).
+- **SEO for pages, blogs and articles**: `Page`, `Blog` and `Article` have no `seo` field (`SEO`/`SEOInput` cover only `Product` and `Collection`). Their search listing is stored in the `global.title_tag` and `global.description_tag` metafields (`single_line_text_field`); set them through the resource's `metafields` input or `metafieldsSet` ([Optimize storefront SEO](https://shopify.dev/docs/apps/marketing/seo)).
 - **Menus**: Use `menuCreate` / `menuUpdate` (`write_online_store_navigation`) for `main-menu` and `footer`, linking to real `COLLECTION`, `PAGE`, `BLOG`, `HTTP`, or `SHOP_POLICY` resources so Liquid and Hydrogen read the exact same navigation tree.
 - **Policies**: Use `shopPolicyUpdate` (`write_legal_policies` when supported by app scopes, or guide merchant in `Settings -> Policies`) for `PRIVACY_POLICY`, `REFUND_POLICY`, `SHIPPING_POLICY`, `TERMS_OF_SERVICE`, and `CONTACT_INFORMATION`.
 - **URL Redirects**: Before migrating a store or changing handles, bulk-verify `urlRedirects(first: 100)` and create missing 301s with `urlRedirectCreate({ urlRedirect: { path, target } })`.

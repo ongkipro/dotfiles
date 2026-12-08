@@ -1,21 +1,21 @@
 ---
 name: storefront-development
 description: >-
-  HTML-first ecommerce storefront code (Liquid, Astro, Next.js, Hydrogen): PLP, search, PDP, variants, cart, checkout handoff, account. Not journeys (storefront-ux) or visuals (design-taste).
+  HTML-first ecommerce storefront code (Astro, Next.js, Hydrogen): PLP, search, PDP, variants, cart, checkout handoff, account. Not journeys (storefront-ux) or visuals (design-taste).
 ---
 
 # Storefront Development
 
 Implement a storefront that remains understandable before decoration and usable
-before enhancement. Treat Dawn as a durable design/engineering reference, not a
-visual template to clone blindly.
+before enhancement.
 
 ## First inspect
 
 Read repository instructions, package/lock files, routes, data contracts,
 existing design tokens, page composition, cart ownership, checkout provider,
-analytics, and tests. For Shopify, determine hosted Liquid theme versus
-headless Storefront API before writing cart code. Never mix their APIs. For a
+analytics, and tests. Shopify work here is headless (Hydrogen/Storefront API);
+if a repository turns out to be a hosted Liquid theme, stop and confirm scope
+with the owner instead of mixing theme and Storefront APIs. For a
 Hydrogen migration or API/token/domain/cache/account boundary, load
 `hydrogen-development` first (analytics: `hydrogen-headless-tracking`); this
 skill then owns the page and UI implementation within that accepted contract.
@@ -37,8 +37,8 @@ generic trust-badge rows, and motion without task value. Ship only the
 sections the purchase path needs; one header nav by collection, a cart entry,
 and search; no marketing copy between the product and its add-to-cart.
 
-Read [Dawn-inspired baseline](references/dawn-inspired-baseline.md) for durable
-HTML/progressive-enhancement patterns.
+Read the storefront baseline in [Product, cart, and checkout](references/product-cart-checkout.md)
+for durable HTML/progressive-enhancement patterns.
 
 ### 2. Render the useful document first
 
@@ -65,11 +65,11 @@ and hydration boundaries. Read only the relevant stack section in
 For advanced Next.js App Router implementations covering Server Actions, optimistic state, and headless URL logic, read [Next.js Commerce Patterns](references/next-commerce-patterns.md).
 
 For Shopify, also read [Shopify boundaries](references/shopify-boundaries.md).
-For a hosted Online Store 2.0 theme (Liquid, `sections/*.liquid`, Theme Blocks `blocks/*.liquid` + `{% content_for 'blocks' %}`, `{% doc %}` LiquidDoc headers, `{% stylesheet %}` subsetting, the 7 essential theme performance rules, and Shopify CLI), read [Liquid themes](references/liquid-themes.md). For Hydrogen `2026.10+` or Classic Hydrogen storefronts (including Metaobject-driven Theme 2.0 dynamic sections), route to `hydrogen-development`.
+For Hydrogen `2026.10+` or Classic Hydrogen storefronts (including Metaobject-driven Theme 2.0 dynamic sections), route to `hydrogen-development`.
 
 Use `shadcn-ui` only when the selected React stack already supports it and its
 primitives fit the accepted component map. Do not introduce React hydration so
-static Shopify Liquid or Astro merchandising can look like shadcn. Shopify
+static Astro merchandising can look like shadcn. Shopify
 checkout UI extensions use Polaris web components (`@shopify/ui-extensions/preact` `<s-*>`), not storefront shadcn
 components.
 
@@ -112,7 +112,7 @@ cart mutations, empty/populated cart, and checkout handoff. Read
 ## Visual baseline versus brand layer
 
 Implement the accepted `design-taste` Storefront/Commerce direction; do not
-derive a brand from Dawn or this skill. The fallback baseline is light, calm,
+derive a brand from this skill. The fallback baseline is light, calm,
 and product-led. Dark is optional: ship it only when brand tokens and product
 media are designed for both themes. Define complete semantic token pairs and
 validate photography, logos, price, badges, focus, disabled, error, cart, and
@@ -132,7 +132,7 @@ repository planning-document convention; source code belongs in the project.
 
 - `storefront-ux`: buyer journey, state requirements, and conversion correctness
 - `storefront-development`: implementation, composition, and commerce-state wiring
-- `shopify-development`: Shopify store diagnostics, CLI 5.x (`store info/list/auth/execute/bulk`), HTTP 402 triage, Admin GraphQL catalog/CMS sync, and `shopify theme` CLI lifecycle
+- `shopify-development`: Shopify store diagnostics, CLI 5.x (`store info/list/auth/execute/bulk`), HTTP 402 triage, and Admin GraphQL catalog/CMS sync
 - `hydrogen-development`: Hydrogen app code, domain/token/data boundaries, Oxygen runtime/caching, and Oxygen CI/CD
 - `hydrogen-headless-tracking`: Hydrogen analytics, consent, and event bus
 - `design-taste`: Storefront/Commerce hierarchy, art direction, and visual judgment

@@ -112,7 +112,7 @@ For webhooks:
 - retain provider delivery identifiers only under the approved data/cardinality policy;
 - attribute retry ownership correctly: sender retry, platform retry, and application retry are not the same.
 
-Platform implementation belongs to `cloudflare`, `workers-best-practices`, `agents-sdk`, `nextjs-development`, or `astro-development` as applicable. This contract remains the acceptance boundary.
+Platform implementation belongs to `cloudflare`, `workers-best-practices`, `nextjs-development`, or `astro-development` as applicable. This contract remains the acceptance boundary.
 
 ## 7. Metrics and cardinality
 

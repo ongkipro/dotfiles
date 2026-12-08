@@ -117,7 +117,7 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Durable memory | [`config/ai/memory/`](../config/ai/memory/) | 29 | linked from this page |
 | Project memory | [`config/ai/project-memory/`](../config/ai/project-memory/) | 61 | [`MEMORY.md`](../config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](../config/ai/project-memory-kelola/) | 16 | [`MEMORY.md`](../config/ai/project-memory-kelola/MEMORY.md) |
-| Owned skills | [`skills/local/`](../skills/local/) | 75 | linked from this page |
+| Owned skills | [`skills/local/`](../skills/local/) | 68 | linked from this page |
 | Commands | [`bin/`](../bin/) | 69 | linked from this page |
 | Command tests | [`bin/`](../bin/) | 84 | linked from this page |
 | Device profiles | [`devices/`](../devices/) | 10 | linked from this page |
@@ -286,7 +286,7 @@ Project-specific references and platform gotchas; [`MEMORY.md`](../config/ai/pro
 Comprehensive project memory for the production deployment of `kelolatim.com`:
 - [`MEMORY.md`](../config/ai/project-memory-kelola/MEMORY.md): Index of Kelola operational files.
 - [`reference_deploy.md`](../config/ai/project-memory-kelola/reference_deploy.md): Production PM2, Nginx, build pipeline.
-- [`feedback_deploy_collision.md`](../config/ai/project-memory-kelola/feedback_deploy_collision.md), [`feedback_deploy_nginx_patch.md`](../config/ai/project-memory-kelola/feedback_deploy_nginx_patch.md), [`reference_tatacuan_api.md`](../config/ai/project-memory-kelola/reference_tatacuan_api.md), [`reference_telegram_bot_pool.md`](../config/ai/project-memory-kelola/reference_telegram_bot_pool.md): deploy collision, nginx patch and npm sandbox lessons, plus Tatacuan API and Telegram bot pool references.
+- [`feedback_deploy_collision.md`](../config/ai/project-memory-kelola/feedback_deploy_collision.md), [`feedback_deploy_nginx_patch.md`](../config/ai/project-memory-kelola/feedback_deploy_nginx_patch.md), [`reference_tatacuan_api.md`](../config/ai/project-memory-kelola/reference_tatacuan_api.md), [`reference_telegram_bot_pool.md`](../config/ai/project-memory-kelola/reference_telegram_bot_pool.md): deploy collision and nginx patch lessons, plus Tatacuan API and Telegram bot pool references.
 
 ---
 
@@ -300,13 +300,9 @@ Owned capabilities are grouped by domain; `skills/local/README.md` is auto-rende
 - [`workers-best-practices`](../skills/local/workers-best-practices/SKILL.md): Production Worker code patterns and anti-patterns.
 - [`wrangler`](../skills/local/wrangler/SKILL.md): Cloudflare CLI configuration and bindings.
 - [`durable-objects`](../skills/local/durable-objects/SKILL.md): Stateful DO coordination, RPC, SQLite storage, alarms.
-- [`agents-sdk`](../skills/local/agents-sdk/SKILL.md): Stateful AI agents and durable workflows on Cloudflare Workers.
 - [`cloudflare-email-service`](../skills/local/cloudflare-email-service/SKILL.md): Transactional email sending and routing.
 - [`cloudflare-one`](../skills/local/cloudflare-one/SKILL.md): Zero Trust, Tunnels, Access, and Gateway policies.
-- [`cloudflare-one-migrations`](../skills/local/cloudflare-one-migrations/SKILL.md): VPN/SWG/SASE migration planning to Cloudflare One.
-- [`sandbox-next`](../skills/local/sandbox-next/SKILL.md): Code execution sandbox on `@cloudflare/sandbox@next`.
-- [`sandbox-stable`](../skills/local/sandbox-stable/SKILL.md): Stable `@cloudflare/sandbox` execution.
-- [`sandbox-migrate-to-next`](../skills/local/sandbox-migrate-to-next/SKILL.md): Migration from `@cloudflare/sandbox` stable to `@next`.
+- [`sandbox-next`](../skills/local/sandbox-next/SKILL.md): Code execution sandbox on `@cloudflare/sandbox` 1.x GA (0.x apps and migrations: official docs).
 
 ### 6.2 Web Frameworks & Interface
 - [`astro-development`](../skills/local/astro-development/SKILL.md): Content-focused Astro architecture and hybrid rendering.
@@ -318,7 +314,6 @@ Owned capabilities are grouped by domain; `skills/local/README.md` is auto-rende
 - [`ui-validation`](../skills/local/ui-validation/SKILL.md): Browser-based verification (`ui-audit check`/`geometry`/`compare`, Playwright, responsive, dark/light).
 - [`web-perf`](../skills/local/web-perf/SKILL.md): Core Web Vitals profiling, Lighthouse optimization.
 - [`threejs`](../skills/local/threejs/SKILL.md): 3D WebGL scenes across vanilla JS, Vite, Astro, and React Three Fiber (R3F).
-- [`stitch`](../skills/local/stitch/SKILL.md): Google Stitch CLI, Canvas, and Loop agent workflows with DESIGN.md support.
 
 ### 6.3 Animation (GSAP)
 - [`gsap-core`](../skills/local/gsap-core/SKILL.md): Core tweening, easing, matchMedia.
@@ -326,21 +321,19 @@ Owned capabilities are grouped by domain; `skills/local/README.md` is auto-rende
 - [`gsap-scrolltrigger`](../skills/local/gsap-scrolltrigger/SKILL.md): Scroll-linked animation and pinning.
 - [`gsap-plugins`](../skills/local/gsap-plugins/SKILL.md): Plugin integration (Flip, SplitText, Draggable, ScrollTo).
 - [`gsap-react`](../skills/local/gsap-react/SKILL.md): `useGSAP` hook, cleanup, refs management.
-- [`gsap-frameworks`](../skills/local/gsap-frameworks/SKILL.md): Vue, Svelte, and non-React animation lifecycles.
 - [`gsap-utils`](../skills/local/gsap-utils/SKILL.md): Utility helpers (`clamp`, `mapRange`, `pipe`, `snap`).
 - [`gsap-performance`](../skills/local/gsap-performance/SKILL.md): 60fps optimization, avoiding layout thrashing.
 
 ### 6.4 Commerce & Shopify
-- [`storefront-development`](../skills/local/storefront-development/SKILL.md): Dawn-aligned progressive enhancement storefronts.
+- [`storefront-development`](../skills/local/storefront-development/SKILL.md): HTML-first progressive enhancement storefronts (Astro, Next.js, Hydrogen).
 - [`storefront-ux`](../skills/local/storefront-ux/SKILL.md): Commerce journeys, variant selection, direct COD funnels, post-purchase RTS-reduction, WhatsApp conversational handoff, and AI shopping advisor states.
 - [`hydrogen-development`](../skills/local/hydrogen-development/SKILL.md): Shopify Hydrogen framework, Oxygen runtime/caching, live Storefront API sync, and GitHub CI/CD.
 - [`hydrogen-headless-tracking`](../skills/local/hydrogen-headless-tracking/SKILL.md): Consent-aware analytics and Web Pixels.
-- [`shopify-development`](../skills/local/shopify-development/SKILL.md): Shopify platform and CLI 5.x operations — store diagnostics, HTTP 402 triage, Admin GraphQL/bulk sync, catalog/CMS/policies, metaobjects, and Liquid theme workflows.
+- [`shopify-development`](../skills/local/shopify-development/SKILL.md): Shopify platform and CLI 5.x operations — store diagnostics, HTTP 402 triage, Admin GraphQL/bulk sync, catalog/CMS/policies, and metaobjects (no Liquid theme workflow).
 
 ### 6.5 Payments, Logistics & Anti-Abuse
 - [`autolaris-h2h`](../skills/local/autolaris-h2h/SKILL.md): Indonesian shipping, payment channels, `/submit` orders.
 - [`mengantar-api`](../skills/local/mengantar-api/SKILL.md): Indonesian 3PL courier aggregator (JNE, SiCepat, COD).
-- [`stripe-best-practices`](../skills/local/stripe-best-practices/SKILL.md): Stripe Checkout, Elements, Subscriptions, Webhooks.
 - [`turnstile-spin`](../skills/local/turnstile-spin/SKILL.md): Cloudflare Turnstile bot verification implementation.
 
 ### 6.6 Data, Auth & API

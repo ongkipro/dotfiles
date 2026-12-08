@@ -1,6 +1,6 @@
 ---
 name: durable-objects
-description: Build, debug, or review Cloudflare Durable Objects code for persistent state and coordination. Not for general Worker code (workers-best-practices), Wrangler CLI usage (wrangler), or Agents SDK apps (agents-sdk).
+description: Build, debug, or review Cloudflare Durable Objects code for persistent state and coordination. Not for general Worker code (workers-best-practices), or Wrangler CLI usage (wrangler).
 ---
 
 # Durable Objects

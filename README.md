@@ -31,7 +31,7 @@
 
 - **Thin policy core, native adapters** — one [`CORE.md`](config/ai/CORE.md) (`≤ 8 KB`) renders with six runtime-specific adapters into native contexts (`≤ 10 KB`), keeping every CLI's auth, models, and workflow independent.
 - **Scoped memory & local FTS5 recall** — prompt/path routing stays within a strict `3 files / 12 KB` budget via [`memory-router.json`](config/ai/memory-router.json), backed by cited offline recall (`ai-recall`).
-- **78 single-source skills & 5 global MCP servers** — authored once in [`skills/local/`](skills/local) and [`mcp-servers.json`](config/ai/mcp-servers.json), reconciled across all installed CLIs via `skill-update` and `ai-mcp-sync`.
+- **68 single-source skills & 5 global MCP servers** — authored once in [`skills/local/`](skills/local) and [`mcp-servers.json`](config/ai/mcp-servers.json), reconciled across all installed CLIs via `skill-update` and `ai-mcp-sync`.
 - **Fail-closed safety & cryptographic rule locks** — Git safety hooks (`git-guard.sh`), isolated `0600` credentials (`secrets-env`), and Ed25519-signed owner rules (`ai-rule-lock`).
 - **Zero-sudo portable terminal stack** — one tracked [`config/mise-config.toml`](config/mise-config.toml) pins Node `24.22.3`, Helix, `tmux` (DECSET 2026 sync), Starship, Lazygit, Ripgrep, and 67 custom CLIs (`82` self-test suites).
 
@@ -169,7 +169,7 @@ ai-doctor                       # read-only check of symlinks, contexts, hooks, 
 dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|pi|omp|devin
 
 # Discovery, learning & recall
-system-map --find <terms>       # search sitemap, project memory, and 78 skills (--json for agents)
+system-map --find <terms>       # search sitemap, project memory, and 68 skills (--json for agents)
 ai-learn capture ...            # stage a verified lesson into mode-0600 local inbox
 ai-learn promote FILE --yes     # review & promote into canonical memory (never auto-commits)
 ai-recall query "<terms>"       # cited local SQLite FTS5 search over contracts & ledger history
@@ -199,20 +199,20 @@ ai-doctor --self-test           # full offline regression suite (matches GitHub 
 ## Reference and Troubleshooting
 
 <details>
-<summary><strong>75 Owned Skills (12 Domains) & 5 Global MCP Servers</strong></summary>
+<summary><strong>68 Owned Skills (12 Domains) & 5 Global MCP Servers</strong></summary>
 
 | Domain | Count | Representative Skills |
 |---|---:|---|
-| **Cloudflare Platform** | 12 | `cloudflare`, `cloudflare-for-saas`, `workers-best-practices`, `wrangler`, `durable-objects`, `agents-sdk`, `cloudflare-one`, `sandbox-*` |
-| **Web Frameworks & Interface** | 10 | `astro-development`, `nextjs-development`, `shadcn-ui`, `design-taste`, `admin-dashboard`, `admin-product-ux`, `ui-validation`, `web-perf`, `threejs`, `stitch` |
+| **Cloudflare Platform** | 8 | `cloudflare`, `cloudflare-for-saas`, `workers-best-practices`, `wrangler`, `durable-objects`, `cloudflare-email-service`, `cloudflare-one`, `sandbox-next` |
+| **Web Frameworks & Interface** | 9 | `astro-development`, `nextjs-development`, `shadcn-ui`, `design-taste`, `admin-dashboard`, `admin-product-ux`, `ui-validation`, `web-perf`, `threejs` |
 | **Delivery Practice** | 10 | `full-stack-development`, `testing-engineering`, `observability-engineering`, `github-actions`, `lean-code-review`, `native-first`, `continuous-learning`, `cross-cli`, `codebase-navigation`, `black-magic` |
-| **Animation (GSAP)** | 8 | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-react`, `gsap-frameworks`, `gsap-utils`, `gsap-performance` |
+| **Animation (GSAP)** | 7 | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-react`, `gsap-utils`, `gsap-performance` |
 | **SEO, Content & Traffic** | 7 | `seo-website-builder`, `ai-traffic-os`, `automated-traffic-pipeline`, `content`, `copywriting`, `writer`, `cms-content` |
 | **Planning & Specification** | 7 | `prd-taskbreaker`, `development-spec-suite`, `development-kit`, `adr-record`, `mermaid-diagram`, `product-intelligence`, `chain-of-thought` |
 | **Commerce & Shopify** | 5 | `storefront-development`, `storefront-ux`, `shopify-development`, `hydrogen-development`, `hydrogen-headless-tracking` |
 | **Data, Auth & API** | 5 | `postgres-drizzle`, `supabase-stack`, `better-auth-security`, `openapi-spec`, `application-security` |
 | **Advertising Signals** | 3 | `meta-ads-signal-engine`, `google-ads-signal-engine`, `tiktok-ads-signal-engine` *(ads ops CLIs & skills live in companion repo `dotads`)* |
-| **Payments, Logistics & Anti-Abuse** | 4 | `autolaris-h2h`, `mengantar-api`, `stripe-best-practices`, `turnstile-spin` |
+| **Payments, Logistics & Anti-Abuse** | 3 | `autolaris-h2h`, `mengantar-api`, `turnstile-spin` |
 | **Infrastructure & Runtime** | 3 | `vercel`, `vultr`, `vps-deploy` |
 | **Operations & Team** | 1 | `dottask` |
 

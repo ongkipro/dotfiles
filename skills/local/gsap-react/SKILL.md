@@ -1,7 +1,7 @@
 ---
 name: gsap-react
 description: >-
-  GSAP in React/Next.js: useGSAP hook, refs, gsap.context(), unmount cleanup. Not Vue/Svelte/other frameworks (gsap-frameworks).
+  GSAP in React/Next.js: useGSAP hook, refs, gsap.context(), unmount cleanup. Not Vue/Svelte/other frameworks (no owned skill).
 license: MIT
 ---
 
@@ -16,7 +16,7 @@ Apply when writing or reviewing GSAP code in React (or React-based frameworks li
 > only for timelines, pinning, scrub, SVG morph, or text splitting, or when the
 > project already uses it. This overrides every "recommend GSAP" line here.
 
-**Related skills:** For tweens and timelines use **gsap-core** and **gsap-timeline**; for scroll-based animation use **gsap-scrolltrigger**; for Vue/Svelte or other frameworks use **gsap-frameworks**.
+**Related skills:** For tweens and timelines use **gsap-core** and **gsap-timeline**; for scroll-based animation use **gsap-scrolltrigger**; Vue/Svelte or other frameworks have no owned skill (use the official GSAP docs).
 
 ## Installation
 

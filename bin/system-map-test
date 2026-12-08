@@ -241,7 +241,7 @@ planning artifacts	config/ai/policies/planning-artifacts.md
 rendered context claude	config/ai/context/claude.md
 kelola project memory	config/ai/project-memory-kelola/MEMORY.md
 coolify vps	config/ai/project-memory/coolify-vps-dev.md
-stripe payments	skills/local/stripe-best-practices/SKILL.md
+autolaris payment channels	skills/local/autolaris-h2h/SKILL.md
 cloudflare workers	skills/local/workers-best-practices/SKILL.md
 mutation test	bin/mutation-sweep
 backup postgres vps	bin/vps-pgdump

@@ -1,7 +1,7 @@
 ---
 name: cloudflare
 description: >-
-  Cloudflare product choice/usage: Pages, KV, D1, R2, Workers AI, Vectorize, AI Gateway, Queues, Tunnel, WAF, Terraform. Not Worker code, wrangler, durable-objects, agents-sdk, sandbox-*, email, ZTNA.
+  Cloudflare product choice/usage: Pages, KV, D1, R2, Workers AI, Vectorize, AI Gateway, Queues, Tunnel, WAF, Terraform. Not Worker code, wrangler, durable-objects, sandbox-next, email, ZTNA.
 ---
 
 # Discover and build with Cloudflare
@@ -50,8 +50,8 @@ Find the row closest to the user's task. Products can appear in multiple rows, a
 | Connect a Worker to storage or another service | Bindings | Give the Worker access to configured resources through its environment | [Bindings](references/bindings/README.md) |
 | Run containerized services or Linux software | Containers | The workload needs a container image or software outside the Workers runtime | [Containers](references/containers/README.md) |
 | Execute generated or untrusted code, build Code Mode tools, or create on-demand previews | Dynamic Workers | Load code at runtime in isolated Workers; check bindings, egress controls, and resource limits. Choose Sandbox when execution needs Linux or shell tools | [Dynamic Workers docs](https://developers.cloudflare.com/dynamic-workers/index.md) |
-| Give an agent a shell, filesystem, or interactive development environment | Sandbox SDK | Code execution needs a Linux environment or container tools; inspect the package line first (`@cloudflare/sandbox@1.x` is now npm `latest`, `0.x` is legacy) | `sandbox-next` for new or `1.x` Durable Object container apps; `sandbox-stable` for existing `0.x` apps; [Sandbox docs](https://developers.cloudflare.com/sandbox/index.md) |
-| Upgrade a `0.x` Sandbox app to `1.0` | Sandbox SDK | The user wants the `0.x`-to-`1.0` migration | `sandbox-migrate-to-next` skill; [migration guide](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) |
+| Give an agent a shell, filesystem, or interactive development environment | Sandbox SDK | Code execution needs a Linux environment or container tools; inspect the package line first (`@cloudflare/sandbox@1.x` is now npm `latest`, `0.x` is legacy) | `sandbox-next` for new or `1.x` Durable Object container apps; legacy `0.x` apps have no owned skill (use the official docs via Context7); [Sandbox docs](https://developers.cloudflare.com/sandbox/index.md) |
+| Upgrade a `0.x` Sandbox app to `1.0` | Sandbox SDK | The user wants the `0.x`-to-`1.0` migration | No owned skill; use the official docs via Context7; [migration guide](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) |
 | Coordinate chat rooms, games, collaborative documents, or bookings | Durable Objects | Operations need shared state and coordination per room, document, or entity | `durable-objects` skill; [Durable Objects docs](https://developers.cloudflare.com/durable-objects/index.md) |
 | Store and recover state inside a Durable Object | Durable Object storage | Choose storage APIs, transactions, and recovery for coordinated per-entity data | [DO storage](references/do-storage/README.md) |
 | Store application records and query them with SQL | D1 | Use a managed relational database; use Durable Objects when per-entity coordination is central | [D1](references/d1/README.md) |
@@ -73,9 +73,9 @@ Find the row closest to the user's task. Products can appear in multiple rows, a
 | Add managed search or answers over your content | AI Search | Use a managed retrieval-augmented generation pipeline | [AI Search](references/ai-search/README.md) |
 | Build custom semantic search or retrieval | Vectorize + Workers AI | Control embeddings, indexing, and retrieval rather than using a managed pipeline | [Vectorize](references/vectorize/README.md); [Workers AI](references/workers-ai/README.md) |
 | Observe and control requests to AI providers | AI Gateway | Add inference analytics, caching, and request controls | [AI Gateway](references/ai-gateway/README.md) |
-| Build stateful agents with tools, scheduling, or chat | Agents SDK | Implement agent behavior on Cloudflare; add Dynamic Workers or Sandbox for the required execution runtime | `agents-sdk` skill; [Agents docs](https://developers.cloudflare.com/agents/index.md) |
+| Build stateful agents with tools, scheduling, or chat | Agents SDK | Implement agent behavior on Cloudflare; add Dynamic Workers or Sandbox for the required execution runtime | No owned skill; use the official docs via Context7; [Agents docs](https://developers.cloudflare.com/agents/index.md) |
 | Build durable agents with TypeScript hooks | Flue | Use an open agent framework with Cloudflare and Node.js targets | [Flue](https://flueframework.com/); [getting started](https://flueframework.com/docs/guide/getting-started/); [Cloudflare target](https://flueframework.com/docs/guide/cloudflare-target/) |
-| Expose tools through a remote MCP server | Workers + Agents SDK | Publish tools for MCP clients, with authentication appropriate to the service | `agents-sdk` skill, its `references/mcp.md`; [MCP docs](https://developers.cloudflare.com/agents/model-context-protocol/index.md) |
+| Expose tools through a remote MCP server | Workers + Agents SDK | Publish tools for MCP clients, with authentication appropriate to the service | No owned skill; use the official docs via Context7; [MCP docs](https://developers.cloudflare.com/agents/model-context-protocol/index.md) |
 | Automate browsers, take screenshots, or extract rendered pages | Browser Run | The task requires a browser rather than a plain HTTP request | [Browser Run](references/browser-rendering/README.md) |
 | Connect a domain, configure DNS records, or troubleshoot resolution | DNS | Manage authoritative records and choose whether traffic is proxied through Cloudflare | [DNS docs](https://developers.cloudflare.com/dns/index.md) |
 | Configure HTTPS and certificates | SSL/TLS | Secure connections from visitors to Cloudflare and from Cloudflare to the origin | [SSL/TLS docs](https://developers.cloudflare.com/ssl/index.md) |
@@ -86,7 +86,7 @@ Find the row closest to the user's task. Products can appear in multiple rows, a
 | Require employee login before accessing an internal app | Access | Put identity-based access policies in front of an internal application | `cloudflare-one` skill; [Access docs](https://developers.cloudflare.com/cloudflare-one/access-controls/index.md) |
 | Protect access to internal applications and networks | Cloudflare One | Apply identity and network access policies | `cloudflare-one` skill; [Cloudflare One docs](https://developers.cloudflare.com/cloudflare-one/index.md) |
 | Transform permitted Gateway HTTP traffic with a Worker | Gateway Forward + Workers | Apply custom request or response logic to traffic passing through Gateway | [gateway-workers skill](https://github.com/cloudflare/skills/tree/main/skills/gateway-workers) |
-| Migrate existing access and network security configurations | Cloudflare One | The task is a supported migration to Cloudflare One | `cloudflare-one-migrations` skill; [Cloudflare One docs](https://developers.cloudflare.com/cloudflare-one/index.md) |
+| Migrate existing access and network security configurations | Cloudflare One | The task is a supported migration to Cloudflare One | No owned migration skill; `cloudflare-one` skill for the target configuration; [Cloudflare One docs](https://developers.cloudflare.com/cloudflare-one/index.md) |
 | Proxy a TCP or UDP application | Spectrum | Protect and accelerate non-HTTP application traffic | [Spectrum](references/spectrum/README.md) |
 | Connect a network directly to Cloudflare | Network Interconnect | Dedicated network connectivity is required | [Network Interconnect](references/network-interconnect/README.md) |
 | Improve routing across the network | Argo Smart Routing | Optimize traffic paths to the origin | [Argo Smart Routing](references/argo-smart-routing/README.md) |

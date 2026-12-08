@@ -30,4 +30,4 @@ Gotchas:
 - Imported junk "Accessories" variants produced absurd low prices; delete the
   variant and its option, not just the price.
 - `Article` has no `seo` field: SEO goes through the `global.title_tag` /
-  `global.description_tag` metafields (also in the `shopify-development` skill).
+  `global.description_tag` metafields (see `shopify-development` → `references/admin-graphql-catalog-cms-sync.md`).

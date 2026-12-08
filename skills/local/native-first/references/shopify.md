@@ -2,7 +2,7 @@
 
 Highest-frequency stack in this workspace. Two very different modes — don't mix them up:
 
-- **Store ops / Admin GraphQL / Liquid theme CLI** → `shopify-development` (Shopify CLI 5.x, catalog/metaobjects/menus/policies, theme CLI); Hydrogen/Oxygen code and domain/token boundaries → `hydrogen-development`; Hydrogen tracking → `hydrogen-headless-tracking`.
+- **Store ops / Admin GraphQL** → `shopify-development` (Shopify CLI 5.x, catalog/metaobjects/menus/policies; no owned Liquid theme workflow); Hydrogen/Oxygen code and domain/token boundaries → `hydrogen-development`; Hydrogen tracking → `hydrogen-headless-tracking`.
 - **Theme / app / extension code** → this file + repo map `~/dotfiles/docs/shopify-ai-development-repos.md`.
 
 ## Don't build it; Shopify already has it

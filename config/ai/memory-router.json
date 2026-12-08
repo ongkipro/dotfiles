@@ -523,7 +523,10 @@
           "deploy",
           "coolify",
           "release",
-          "merge to main"
+          "merge to main",
+          "worktree",
+          "gotcha",
+          "deploy gotcha"
         ]
       }
     ],

@@ -1,7 +1,7 @@
 ---
 name: sandbox-next
 description: >-
-  Build or maintain Cloudflare Sandbox 1.x GA apps (`@cloudflare/sandbox` 1.x + Durable Object `this.ctx.container` + `sandbox-shim`). Not 0.x legacy apps (`sandbox-stable`) or migrations (`sandbox-migrate-to-next`).
+  Build or maintain Cloudflare Sandbox 1.x GA apps (`@cloudflare/sandbox` 1.x + Durable Object `this.ctx.container` + `sandbox-shim`). Not 0.x legacy apps or 0.x-to-1.0 migrations (no owned skill; official docs).
 ---
 
 # Sandbox SDK — `1.x` GA (Durable Object Container API)
@@ -10,7 +10,7 @@ Isolated Linux environments on [Cloudflare Containers](https://developers.cloudf
 
 **Prefer current Sandbox 1.x docs and installed types over memory.** This skill is a gate, a contract, and a retrieval map—not a full manual.
 
-> **GA 1.0 architecture (verified 2026-12-07):** `@cloudflare/sandbox` `1.x` (`1.0.3` npm `latest`) graduated from the `@next` preview and replaced the `Sandbox` class (`getSandbox()`) with a **Durable Object class that calls `this.ctx.container` directly** (`scheduling_policy: "durable_object"`). `@cloudflare/sandbox` now provides helper classes (`Files`, `S3Mount`, `DirectoryBackup`) backed by `/usr/local/bin/sandbox-shim` inside your container image. Apps still pinned to `@cloudflare/sandbox@0.x` use **`sandbox-stable`**; port `0.x` → `1.0` via **`sandbox-migrate-to-next`**. (Note: `references/api-quick-ref.md` and `references/examples.md` retain historical pre-GA `@next` notes; verify every signature against [Sandbox 1.x reference](https://developers.cloudflare.com/sandbox/reference/index.md) and [Durable Object container API](https://developers.cloudflare.com/containers/api/durable-object-container/index.md).)
+> **GA 1.0 architecture (verified 2026-12-07):** `@cloudflare/sandbox` `1.x` (`1.0.3` npm `latest`) graduated from the `@next` preview and replaced the `Sandbox` class (`getSandbox()`) with a **Durable Object class that calls `this.ctx.container` directly** (`scheduling_policy: "durable_object"`). `@cloudflare/sandbox` now provides helper classes (`Files`, `S3Mount`, `DirectoryBackup`) backed by `/usr/local/bin/sandbox-shim` inside your container image. Apps still pinned to `@cloudflare/sandbox@0.x`, and `0.x` → `1.0` ports, have no owned skill; use the official 0.x and migration docs via Context7. (Note: `references/api-quick-ref.md` and `references/examples.md` retain historical pre-GA `@next` notes; verify every signature against [Sandbox 1.x reference](https://developers.cloudflare.com/sandbox/reference/index.md) and [Durable Object container API](https://developers.cloudflare.com/containers/api/durable-object-container/index.md).)
 
 ## 1. Gate — confirm the package line
 
@@ -24,9 +24,9 @@ Before writing code, inspect `package.json`, the lockfile, and `wrangler.jsonc`:
 
 | If you find… | Action |
 | ------------ | ------ |
-| Pinned `@cloudflare/sandbox@0.x` (`Sandbox` / `getSandbox`) | **Stop.** Load **`sandbox-stable`**. Do not apply 1.x APIs to a 0.x app. |
-| User wants to port `0.x` → `1.0` | **Stop.** Load **`sandbox-migrate-to-next`**. |
-| Self-deployed **bridge** only | Verify current [Bridge docs](https://developers.cloudflare.com/sandbox/sdk/bridge/index.md); 0.x bridge apps stay on `sandbox-stable`. |
+| Pinned `@cloudflare/sandbox@0.x` (`Sandbox` / `getSandbox`) | **Stop.** No owned skill; use the [Sandbox SDK 0.x docs](https://developers.cloudflare.com/sandbox/sdk/index.md) via Context7. Do not apply 1.x APIs to a 0.x app. |
+| User wants to port `0.x` → `1.0` | **Stop.** No owned skill; follow [Migrate from 0.x](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) and its [API map](https://developers.cloudflare.com/sandbox/sdk/migrate/api-map/index.md). |
+| Self-deployed **bridge** only | Verify current [Bridge docs](https://developers.cloudflare.com/sandbox/sdk/bridge/index.md); 0.x bridge apps stay on the 0.x docs. |
 
 Never mismatch the `@cloudflare/sandbox` package version and the `cloudflare/sandbox:<VERSION>` tag supplying `sandbox-shim`.
 
@@ -70,8 +70,8 @@ Fetch the page before implementing. Installed `1.x` types and live docs win over
 | Outbound handlers, Internet off, secrets | [Sandbox security](https://developers.cloudflare.com/sandbox/concepts/security/index.md) |
 | `Files`, `S3Mount`, `DirectoryBackup` | [`@cloudflare/sandbox` reference](https://developers.cloudflare.com/sandbox/reference/index.md) |
 | Coding agent runner guide | [Build a coding agent runner](https://developers.cloudflare.com/sandbox/get-started/build-a-coding-agent-runner/index.md) |
-| Still on `0.x` package | **`sandbox-stable`** · [Sandbox SDK 0.x docs](https://developers.cloudflare.com/sandbox/sdk/index.md) |
-| Porting an existing `0.x` app to `1.0` | **`sandbox-migrate-to-next`** · [Migrate from 0.x](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) · [API map](https://developers.cloudflare.com/sandbox/sdk/migrate/api-map/index.md) |
+| Still on `0.x` package | No owned skill · [Sandbox SDK 0.x docs](https://developers.cloudflare.com/sandbox/sdk/index.md) |
+| Porting an existing `0.x` app to `1.0` | No owned skill · [Migrate from 0.x](https://developers.cloudflare.com/sandbox/sdk/migrate/index.md) · [API map](https://developers.cloudflare.com/sandbox/sdk/migrate/api-map/index.md) |
 
 ## 4. Before you ship
 

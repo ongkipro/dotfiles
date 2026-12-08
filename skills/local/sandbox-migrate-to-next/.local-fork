@@ -1,8 +1,0 @@
-upstream: https://raw.githubusercontent.com/cloudflare/skills/main/skills/sandbox-migrate-to-next
-verified: 2026-12-07
-scope: directory
-reason: frontmatter description and SKILL.md body both diverge from upstream (cloudflare/skills still targets pre-GA @cloudflare/sandbox@next Sandbox class, while live GA 1.0 migration targets @cloudflare/sandbox@^1.0.0 with a user-authored Durable Object calling this.ctx.container + sandbox-shim; local also rejects upstream skill-feedback.md).
-description: 2026-12-07 GA 1.x pass — frontmatter description rewritten to ≤245 chars with front-loaded Not boundary for 0.x-to-1.x GA migrations.
-would_lose_if_wired: a byte-for-byte refresh would restore obsolete @next preview migration steps and long description, and re-add skill-feedback.md.
-refresh_guard: _refresh-vendored.sh skips this directory when .local-fork is present; re-diff upstream manually and preserve the verified GA 1.x migration guide until cloudflare/skills catches up.
-recheck-2026-12-07: updated migration target from @next preview to GA 1.x (@cloudflare/sandbox@^1.0.0, user-authored DO + this.ctx.container + sandbox-shim, developers.cloudflare.com/sandbox/sdk/migrate/api-map/index.md). Rejected skill-feedback.md.

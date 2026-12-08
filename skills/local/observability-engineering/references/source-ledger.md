@@ -60,7 +60,7 @@ These sources are intentionally not a product catalog. Load them only after the 
 |---|---|---|
 | Next.js App Router | [Next.js OpenTelemetry guide](https://nextjs.org/docs/app/guides/open-telemetry) and [Instrumentation guide](https://nextjs.org/docs/app/guides/instrumentation) | `nextjs-development`; baseline Next.js `16.5.1` (verified 2026-12-07) |
 | Cloudflare Workers | [Workers Observability](https://developers.cloudflare.com/workers/observability/) | `cloudflare` and `workers-best-practices`; page updated 2026-08-03 when checked |
-| Cloudflare Agents SDK | [Agents observability](https://developers.cloudflare.com/agents/runtime/operations/observability/) | `agents-sdk`; current index links tracing and diagnostics channels and was updated 2026-08-04 when checked |
+| Cloudflare Agents SDK | [Agents observability](https://developers.cloudflare.com/agents/runtime/operations/observability/) | no owned skill (`cloudflare` routes product choice); current index links tracing and diagnostics channels and was updated 2026-08-04 when checked |
 | Browser experience | [web.dev Web Vitals](https://web.dev/articles/vitals) | `web-perf`; it owns browser performance diagnosis and current thresholds |
 
 Astro, database, authentication, queue, webhook, and other runtime hooks must be retrieved from their current official documentation through their canonical platform skill. Absence from this ledger is not permission to improvise an API.

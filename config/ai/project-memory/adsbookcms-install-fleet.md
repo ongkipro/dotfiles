@@ -26,7 +26,7 @@ carukesi and zanobyshop were decommissioned on 2026-11-01 (zanobyshop backup: `/
 
 - **permatamall** — no deploy workflow: pushing `main` deploys nothing, deploy is `npm run deploy` by hand. Its footer adds a `Meta Ads & Privasi` → `/meta-ads` link (Meta App Basic Settings needs it): keep it when a product merge rewrites `SiteFooter.astro`.
 - **beranda-tani** — one Worker serves petanisejahtera.com, petanisawit.com and beranda.click (Petani Sejahtera theme). Its breadcrumb and footer are install-themed, so product changes there conflict.
-- **revenleather** — the install is the Indonesian ads/COD funnel only. The brand's main shop is Shopify (repository `ongkipro/revenleather.com`, never touch it from install work) and owns search for the same catalog, so the install sets `PUBLIC_SITE_NOINDEX=true` and `PUBLIC_SITE_BRAND_MARK` for its lion mark.
+- **revenleather** — the install is the Indonesian ads/COD funnel only. The brand's main shop is Shopify (repository `ongkipro/revenleather.com`, never touch it from install work). The install is indexable (`PUBLIC_SITE_NOINDEX` removed by owner decision on 2026-11-02; `docs/FLEET.md` in the AdsBookCMS repository) and sets `PUBLIC_SITE_BRAND_MARK` for its lion mark.
 - **numaskin-adbook** — its storefront is install-owned: on a product merge keep its own `SiteHeader`, `SiteFooter`, `CompactMarketHome`, `home/*` and `PageIntro` (`git checkout --ours`), and port only data/SEO changes by hand. Other sessions push landing-page work to its `main` often: fetch and fast-forward before `npm run deploy` (preflight refuses a stale tree).
 - **skincarebpom** — the domain is `skincarebpom.shop` (**not** `.com`).
 

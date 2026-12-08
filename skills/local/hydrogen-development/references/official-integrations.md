@@ -110,5 +110,6 @@ When the `shopify` MCP server is available in the runtime:
    - Use `api: "storefront-graphql"` for Storefront API (`2026-10`) schema queries, mutations, and directives.
    - Use `api: "customer"` for Customer Account API (`2026-10`) queries, mutations, and OAuth/session contracts.
    - Use `api: "custom-data"` when modeling Metaobjects or Metafields (`$app:` vs custom namespaces).
-2. Keep the returned `conversationId` across all subsequent `search_docs_chunks`, `fetch_full_docs`, `introspect_graphql_schema`, and `validate_graphql_codeblocks` calls.
-3. Validate every non-trivial Storefront or Customer Account GraphQL document with `validate_graphql_codeblocks` (and `npx hydrogen gql check --fail-on-warn` in `2026.10+` projects) before calling the task done.
+   - Use `api: "polaris-checkout-extensions"` or `api: "polaris-customer-account-extensions"` for Checkout or Customer Account UI extensions (`<s-*>` Polaris web components).
+2. Keep the returned `conversationId` across all subsequent `search_docs_chunks`, `fetch_full_docs`, `introspect_graphql_schema`, `validate_graphql_codeblocks`, and `validate_components_codeblocks` calls.
+3. Validate every non-trivial Storefront or Customer Account GraphQL document with `validate_graphql_codeblocks` (and `npx hydrogen gql check --fail-on-warn` in `2026.10+` projects) before calling the task done; validate Checkout/Customer Account UI extension code with `validate_components_codeblocks`.

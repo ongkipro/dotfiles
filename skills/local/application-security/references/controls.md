@@ -1,6 +1,6 @@
 # Control catalogue by boundary
 
-Open the subsection that matches the boundary being reviewed or fixed. Each control names the authoritative server-side decision point; specialists own syntax (`postgres-drizzle`, `better-auth-security`, `supabase-stack`, `workers-best-practices`, `stripe-best-practices`, `turnstile-spin`, `github-actions`, `observability-engineering`).
+Open the subsection that matches the boundary being reviewed or fixed. Each control names the authoritative server-side decision point; specialists own syntax (`postgres-drizzle`, `better-auth-security`, `supabase-stack`, `workers-best-practices`, `turnstile-spin`, `github-actions`, `observability-engineering`).
 
 ## Identity, authorization, and tenancy
 
@@ -33,7 +33,7 @@ Do not rely on blacklists, filename stripping alone, MIME alone, naive URL prefi
 - Enforce expected endpoint/tenant/account context and bounded timestamp freshness. Support deliberate key rotation without accepting unsigned fallback paths.
 - Store a provider-scoped event or delivery ID behind a durable unique constraint. Make the business transition idempotent and transactional; acknowledge duplicates without repeating side effects.
 - Handle retries, duplicates, out-of-order events, and partial failure explicitly. Fetch authoritative provider state when the provider recommends it; never trust a success-page redirect for fulfillment.
-- Hand Stripe-specific behavior to `stripe-best-practices`; describe webhook contracts in `openapi-spec` only where appropriate.
+- Provider-specific behavior follows that provider's official docs (or its owned skill, e.g. `autolaris-h2h`, `mengantar-api`); describe webhook contracts in `openapi-spec` only where appropriate.
 
 ## Browser, session, and transport boundaries
 
@@ -62,7 +62,7 @@ Treat model input, retrieved documents, tool results, and model output as untrus
 - **Consumption.** Bound tokens, tool-call depth, recursion, concurrency, and spend per identity/tenant (LLM10:2025).
 - **Evidence.** Prove a planted inert instruction in retrieved/tool content cannot trigger an unauthorized tool call or cross-tenant read; a model "refusing" in one run is not proof.
 
-Provider SDK and model specifics belong to the owning AI/platform skill (for example `agents-sdk`, `claude-api`).
+Provider SDK and model specifics belong to the owning AI/platform skill (for example `claude-api`).
 
 ## Logging and secure failure
 

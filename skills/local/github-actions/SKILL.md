@@ -16,7 +16,7 @@ Hand-offs: test commands and strategy → `testing-engineering`; cross-stack
 AppSec → `application-security`; app telemetry → `observability-engineering`;
 build/validation and deploy commands → the platform owner (`hydrogen-development`
 for Shopify Hydrogen/Oxygen `shopify hydrogen deploy --env-branch`,
-`shopify-development` for Shopify Liquid `theme check`/CLI, `wrangler` for
+`shopify-development` for Shopify store CLI, `wrangler` for
 Cloudflare Workers, `vercel` for Vercel, `vps-deploy` for VPS). This skill owns
 the workflow graph, its trust boundaries, and run evidence.
 

@@ -41,7 +41,8 @@ language rule comes first because position affects compliance
 8. Stop when the answer is complete. A next step or recommendation closes an
    analysis or a choice the owner has to make
    (`terminal-dialogue.md`, "Close with the decision"); a plain explanation or
-   status answer gets no closing and no offer.
+   status answer gets no closing and no offer (the rule 7 walkthrough offer
+   excepted).
 
 Rules 5–7 never cut a requested artifact, a security warning, a confirmation
 before a destructive action, or ordered steps (`terminal-dialogue.md`,

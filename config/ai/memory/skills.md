@@ -64,7 +64,7 @@ runs isolated regression tests that create temporary sandbox files.
 `~/.agents/bin/skill-update` must resolve to
 `~/dotfiles/skills/agents-bin/skill-update`.
 
-For runtime discovery and link ownership, use the [local registry note](../project-memory/local-skills-registry.md) and [runtime wiring](../README.md#runtime-wiring).
+For runtime discovery and link ownership, use [runtime wiring](../README.md#runtime-wiring) and `../adapters/<runtime>.md`.
 A skill visible in a CLI is not necessarily owned by dotfiles: check where its link resolves before editing it. `skill-update` reconciles links; it does not download upstream changes.
 
 Third-party or experimental capability sources must remain explicitly separate.

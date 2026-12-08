@@ -1,27 +1,9 @@
 # Sources and Freshness
 
-Verified `2026-12-07` against `shopify.dev`, `@shopify/hydrogen@2026.10.4`, `@shopify/cli@5.2.1` (Theme Check `4.1.0`), and `Shopify/Shopify-AI-Toolkit` (plugin `v2.6.0`). Retrieve current official documentation before coding against any platform API, plan entitlement, extension target, field, limit, version, or migration date.
+Verified `2026-12-07` against `shopify.dev`, `@shopify/hydrogen@2026.10.4`, and `@shopify/cli@5.2.1`. Retrieve current official documentation before coding against any platform API, plan entitlement, extension target, field, limit, version, or migration date.
 
 ## Shopify implementation sources
 
-- Theme architecture (Sections, Blocks, Templates, Layouts):
-  https://shopify.dev/docs/storefronts/themes/architecture
-- Theme Blocks (`blocks/*.liquid`, `{% content_for 'blocks' %}`, static blocks):
-  https://shopify.dev/docs/storefronts/themes/architecture/blocks
-- LiquidDoc (`{% doc %}` comments for snippets and blocks):
-  https://shopify.dev/docs/storefronts/themes/tools/liquid-doc
-- Theme best practices:
-  https://shopify.dev/docs/storefronts/themes/best-practices
-- Theme design principles:
-  https://shopify.dev/docs/storefronts/themes/best-practices/design
-- Theme Store requirements:
-  https://shopify.dev/docs/storefronts/themes/store/requirements
-- Theme accessibility:
-  https://shopify.dev/docs/storefronts/themes/best-practices/accessibility
-- Theme performance (7 essential practices & streamed `<head>` ordering):
-  https://shopify.dev/docs/storefronts/themes/best-practices/performance
-- Shopify CLI theme commands (`shopify theme dev|check|push|pull|package|share`):
-  https://shopify.dev/docs/api/shopify-cli/theme
 - Section Rendering API:
   https://shopify.dev/docs/api/ajax/section-rendering
 - Ajax Cart API:
@@ -43,4 +25,4 @@ Verified `2026-12-07` against `shopify.dev`, `@shopify/hydrogen@2026.10.4`, `@sh
 
 ## Retrieval policy
 
-Durable method stays in this skill: HTML-first rendering, progressive enhancement, one authoritative commerce owner, explicit responsive transformations, product-first performance, and executable browser evidence. Volatile API syntax, Theme Store starter requirements, Shopify limits, plan access, checkout targets, deprecations, and account terminology must be retrieved at implementation time.
+Durable method stays in this skill: HTML-first rendering, progressive enhancement, one authoritative commerce owner, explicit responsive transformations, product-first performance, and executable browser evidence. Volatile API syntax, Shopify limits, plan access, checkout targets, deprecations, and account terminology must be retrieved at implementation time.

@@ -28,7 +28,14 @@ material price or variant decisions.
 
 - Keep above-the-fold product identity and primary media lean.
 - Give the likely LCP image correct dimensions and priority; lazy-load secondary
-  media.
+  media. Never lazy-load above-the-fold images; mark only the single LCP image
+  `fetchpriority="high"`.
+- Never fade in or start the LCP image at `opacity: 0`; the LCP timestamp waits
+  for full opacity.
+- Preload sparingly: the base stylesheet and one or two critical above-the-fold
+  fonts at most, so preloads do not compete with the LCP image.
+- Avoid nested per-card variant/metafield lookups (N+1) when rendering product
+  grids; resolve the card's display variant and options in one query.
 - Avoid shipping a framework runtime for static merchandising alone.
 - Reserve media geometry and avoid cart/variant-induced layout shifts.
 - Defer recommendations, reviews, tracking, chat, and rich media behind the

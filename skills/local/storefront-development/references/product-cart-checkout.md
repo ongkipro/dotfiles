@@ -1,5 +1,51 @@
 # Product, Cart, and Checkout
 
+## Storefront baseline
+
+Build a usable document before enhancement: links navigate, forms submit,
+labels identify controls, and content stays understandable without JavaScript
+where the platform permits. Do not copy another storefront's palette, spacing,
+classes, or JavaScript architecture.
+
+- **Store shell.** Keep header, search, account, locale/market, and cart entry
+  predictable between routes. Navigation disclosure uses a button with state, a
+  bounded panel, Escape, outside-dismiss where appropriate, focus return, and no
+  hover-only path. Mobile is a designed transformation, not desktop navigation
+  behind an unlabeled hamburger.
+- **Collection and search.** Render a useful result list in server HTML where
+  possible. Keep result count, sort, active filters, clear-all, and
+  loading/error/zero-result states in the list's ownership boundary. Product
+  cards stay comparable at realistic title, price, badge, rating, and
+  availability lengths; reserve image and price geometry. A promotional tile
+  stays identifiable as merchandising and cannot alter counts, filtering,
+  keyboard order, or pagination. A filter sidebar may become a sheet on narrow
+  screens; preserve the active-filter count and clear-all.
+- **Product detail.** Keep title, current price and basis, selected options,
+  availability, fulfilment, and purchase action in one data boundary so a
+  variant response cannot update only part of the decision. Variant controls use
+  real input/button/select semantics with readable labels; swatches need text
+  equivalents; long option sets may use a select. Gallery thumbnails,
+  pagination, zoom, video, and model controls are explicit and
+  keyboard-operable; swipe, drag, and hover are enhancements. Sticky purchase
+  controls keep enough product, variant, and price context and never cover
+  errors or material terms.
+- **Cart drawer.** Optional. If used, it is a dialog with an accessible name,
+  focus containment and return, Escape, and a full cart route fallback. Keep
+  recommendations below unresolved cart state and the checkout action.
+- **Resilient enhancement.** Predictive search keeps an ordinary search route;
+  quick add defers to the PDP when material options are unresolved; filters
+  preserve URL/query semantics; gallery controls keep buttons and labels; cart
+  mutations reconcile from backend results; animations use transform/opacity,
+  respect reduced motion, and never delay a purchase decision. Each enhancement
+  owns its loading, empty, unavailable, error, pending, conflict, success,
+  keyboard, focus, announcement, and cleanup behavior.
+- **Baseline acceptance.** JavaScript failure leaves an understandable product
+  and a safe route forward; price, availability, selected configuration, and
+  action cannot drift apart; narrow layouts keep the decision sequence without
+  clipping or covered controls; secondary reviews, recommendations, tracking,
+  chat, and rich media never block product identity, price, availability, and
+  the primary action.
+
 ## Product selection
 
 Represent selected options separately from resolved merchandise. Resolve to a

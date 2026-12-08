@@ -31,18 +31,16 @@ import sys
 DOMAINS: dict[str, tuple[str, ...]] = {
     "Cloudflare platform": (
         "cloudflare", "cloudflare-for-saas", "workers-best-practices", "wrangler", "durable-objects",
-        "agents-sdk", "cloudflare-email-service", "cloudflare-one",
-        "cloudflare-one-migrations", "sandbox-next", "sandbox-stable",
-        "sandbox-migrate-to-next",
+        "cloudflare-email-service", "cloudflare-one", "sandbox-next",
     ),
     "Web frameworks and interface": (
         "astro-development", "nextjs-development", "shadcn-ui", "design-taste",
         "admin-dashboard", "admin-product-ux", "ui-validation", "web-perf",
-        "threejs", "stitch",
+        "threejs",
     ),
     "Animation (GSAP)": (
         "gsap-core", "gsap-timeline", "gsap-scrolltrigger", "gsap-plugins",
-        "gsap-react", "gsap-frameworks", "gsap-utils", "gsap-performance",
+        "gsap-react", "gsap-utils", "gsap-performance",
     ),
     "Commerce and Shopify": (
         "storefront-development", "storefront-ux", "shopify-development",
@@ -50,7 +48,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     ),
     "Payments, logistics and anti-abuse": (
         "autolaris-h2h", "mengantar-api",
-        "stripe-best-practices", "turnstile-spin",
+        "turnstile-spin",
     ),
     "Data, auth and API": (
         "postgres-drizzle", "supabase-stack", "better-auth-security",

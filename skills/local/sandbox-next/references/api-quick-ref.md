@@ -2,7 +2,7 @@
 
 > **Historical pre-GA (`@next`) reference — do NOT follow for `@cloudflare/sandbox@1.x` GA.** GA `1.x` (`1.0.3` npm `latest`) replaced `Sandbox` / `getSandbox()` with a user-authored Durable Object calling `this.ctx.container` plus `/usr/local/bin/sandbox-shim`. For current `1.x` GA APIs, use [Sandbox 1.x reference](https://developers.cloudflare.com/sandbox/reference/index.md) and [Durable Object container API](https://developers.cloudflare.com/containers/api/durable-object-container/index.md).
 
-Use this historical reference only when inspecting an older pre-GA `@cloudflare/sandbox@next` codebase. Existing `0.x` apps use **sandbox-stable**; `0.x`-to-`1.x` GA migrations use **sandbox-migrate-to-next**.
+Use this historical reference only when inspecting an older pre-GA `@cloudflare/sandbox@next` codebase. Existing `0.x` apps and `0.x`-to-`1.x` GA migrations have no owned skill; use the official Sandbox 0.x and migration docs.
 
 Fetch the page for the task before implementing and check signatures against installed `@cloudflare/sandbox@next` types.
 

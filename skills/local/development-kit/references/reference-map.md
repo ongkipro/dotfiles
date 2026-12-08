@@ -14,10 +14,10 @@ generate every file. Open only the smallest activated artifact.
 | Tenant isolation | `06-TENANT-ISOLATION.md` | `application-security` plus data owner |
 | Identity and authorization | `07-IAM-RBAC-ABAC.md` | `application-security`; `better-auth-security` only in a Better Auth project |
 | Hostname and custom-domain routing | `08-DOMAIN-ROUTING.md` | selected platform/framework owner (`cloudflare-for-saas` for Cloudflare multi-tenant custom hostnames/root domains/O2O; `hydrogen-development` for `<brand>` vs `checkout.<brand>` Shopify split) plus `application-security` |
-| Shopify store operations, Admin GraphQL sync, and Liquid theme CLI | repository operations / `03-TECHNICAL-DESIGN.md` | `shopify-development` (platform/CLI 5.x/Admin API); `hydrogen-development` for Hydrogen/Oxygen code & CI/CD |
+| Shopify store operations and Admin GraphQL sync | repository operations / `03-TECHNICAL-DESIGN.md` | `shopify-development` (platform/CLI 5.x/Admin API); `hydrogen-development` for Hydrogen/Oxygen code & CI/CD |
 | REST contract | `09-API-SPECIFICATION.md` | `openapi-spec` |
 | Design tokens, components, accessibility, brand, and white-label primitives | `10-DESIGN-SYSTEM-WHITELABEL.md` | `design-taste` or `admin-dashboard` for direction; `shadcn-ui` for React implementation |
-| Billing and payments | `11-BILLING-PAYMENTS.md` | the exact provider owner: `stripe-best-practices` for Stripe, `autolaris-h2h` for AutoLaris channels; any other provider (including DOKU/senangPay) keeps its own owner |
+| Billing and payments | `11-BILLING-PAYMENTS.md` | the exact provider owner: `autolaris-h2h` for AutoLaris channels; any other provider (including Stripe, DOKU, senangPay) has no owned skill and follows its official docs |
 | Shipping, courier selection, tracking, and COD settlement | `17-UX-FLOWS-SCREEN-CONTRACTS.md` plus the fulfilment owner | `mengantar-api` for multi-courier aggregation, `autolaris-h2h` for AutoLaris Create Resi and Cek Ongkir |
 | Security architecture | `12-SECURITY-ARCHITECTURE.md` | `application-security` |
 | Privacy and compliance | `13-COMPLIANCE-PRIVACY.md` | qualified privacy/legal owner; engineering controls via relevant specialist |

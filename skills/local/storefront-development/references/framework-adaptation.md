@@ -27,13 +27,6 @@ the cart. Do not place private commerce credentials in `VITE_*` variables; those
 are exposed to the browser. Preserve crawlable server-rendered/public HTML when
 SEO matters—plain SPA rendering is an explicit tradeoff, not a default.
 
-## Shopify Liquid
-
-Use sections, blocks, snippets, JSON templates, product forms, Ajax API, and
-Section Rendering instead of rebuilding theme primitives in a client framework.
-Use JavaScript as progressive enhancement and keep theme-editor events in mind
-during development.
-
 ## Hydrogen
 
 Use the installed Hydrogen conventions and official current guidance rather

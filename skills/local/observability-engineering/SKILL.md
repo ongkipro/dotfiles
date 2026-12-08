@@ -15,7 +15,7 @@ convention.
 
 This skill owns the signal contract and acceptance evidence; the platform
 specialist implements the hook (`nextjs-development`, `astro-development`,
-`workers-best-practices`, `agents-sdk`, `postgres-drizzle`). Browser
+`workers-best-practices`, `postgres-drizzle`). Browser
 performance → `web-perf`; security/privacy policy → `application-security`;
 tests and CI → `testing-engineering`, `github-actions`.
 

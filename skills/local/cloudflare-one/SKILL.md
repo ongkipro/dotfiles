@@ -1,6 +1,6 @@
 ---
 name: cloudflare-one
-description: Design, configure, troubleshoot, or review Cloudflare One Zero Trust and SASE deployments. Also for agents, scripts, or crawlers reaching an Access-protected app. Use cloudflare-one-migrations for vendor migrations.
+description: Design, configure, troubleshoot, or review Cloudflare One Zero Trust and SASE deployments. Also for agents, scripts, or crawlers reaching an Access-protected app. Vendor migrations have no owned skill; use the official docs.
 ---
 
 # Cloudflare One

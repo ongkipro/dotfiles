@@ -12,7 +12,7 @@
 #
 # Usage:
 #   _refresh-vendored.sh            # refresh every vendored skill
-#   _refresh-vendored.sh stripe-best-practices   # just one
+#   _refresh-vendored.sh gsap-utils   # just one
 #
 # Exit status is non-zero on fetch failure or a split skill that no longer matches,
 # so this is usable as a check and not only as a fetch.

@@ -8,7 +8,7 @@ description: >-
 
 This skill states the security invariant and its proof; the specialist owns
 the syntax (`better-auth-security`, `supabase-stack`, `postgres-drizzle`,
-`workers-best-practices`, `stripe-best-practices`, `turnstile-spin`,
+`workers-best-practices`, `turnstile-spin`,
 `github-actions`, `observability-engineering`, `testing-engineering`).
 Project scripts, installed versions, and existing architecture win. Defensive,
 authorized work only: harmless bounded proofs in a local/test environment;

@@ -10,7 +10,7 @@ metadata:
 
 Owned capabilities live in `~/dotfiles/skills/local/`. The generated
 [domain map](../../../skills/local/README.md) owns inventory and routing;
-`memory/skills.md` owns the runtime-link reference. Use `skill-list` or disk before
+[runtime wiring](../README.md#runtime-wiring) and `../adapters/<runtime>.md` own the runtime-link reference. Use `skill-list` or disk before
 quoting a count. `skill-update` reconciles links, never downloads upstream code.
 
 Project-specific facts belong in the project's repository and narrow project

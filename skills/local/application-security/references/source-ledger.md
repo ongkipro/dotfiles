@@ -62,7 +62,7 @@ Validation constrains the data contract; parameterization or context-specific ou
 - [OWASP File Upload Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/File_Upload_Cheat_Sheet.html)
 - [OWASP REST Security Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)
 - [GitHub: Validating webhook deliveries](https://docs.github.com/en/webhooks/using-webhooks/validating-webhook-deliveries) — an official example of raw-body MAC verification and constant-time comparison; use only for GitHub's format.
-- [Stripe webhook documentation](https://docs.stripe.com/webhooks) — Stripe signature, retry, ordering, and duplicate-event behavior; implementation belongs to `stripe-best-practices`.
+- [Stripe webhook documentation](https://docs.stripe.com/webhooks) — Stripe signature, retry, ordering, and duplicate-event behavior; no owned Stripe skill, so implementation follows these docs.
 
 Webhook formats are provider-specific. Always retrieve the exact provider and SDK version documentation. Do not generalize GitHub or Stripe header names, timestamp rules, or algorithms to another provider.
 
