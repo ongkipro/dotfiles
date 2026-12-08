@@ -13,4 +13,4 @@ Ongki asked for commits "to add, not overwrite" (2026-07-14). Meaning: commit + 
 
 **How to apply:** for dotfiles use `dotpush "message"` — it merges with the remote first, never force. If pushed commits used a private email, **fix it going forward** and report the remaining historical exposure; do not rewrite history unless the user asks explicitly.
 
-Commit identity on all devices = `ongkipro <82156528+ongkipro@users.noreply.github.com>`. Never use a brand-contact or private service email in git config. Related: [[prefer-git-worktree]].
+Commit identity on all devices = `ongkipro <82156528+ongkipro@users.noreply.github.com>`. Never use a brand-contact or private service email in git config.

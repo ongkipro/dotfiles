@@ -92,9 +92,11 @@ harder to verify in prose. The screen contract remains authoritative.
 Keep roles, lifecycle, permissions, and screen states framework-neutral. Then
 map rendering, hydration, data ownership, mutations, and navigation to the
 installed stack. Read
-[Framework and visual system](references/framework-and-visual-system.md) for
-Astro, Vite/React, Next.js, the shadcn component boundary, and the clean-light
-admin baseline.
+[Admin component system](../shadcn-ui/references/admin-component-system.md)
+for Astro, Vite/React, Next.js, non-React stacks, and the shadcn component
+boundary, and
+[Clean-light CMS baseline](../admin-dashboard/references/clean-light-cms-baseline.md)
+for the clean-light admin baseline.
 
 ### 8. Review completeness
 

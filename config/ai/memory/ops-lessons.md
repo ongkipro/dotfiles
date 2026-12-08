@@ -167,29 +167,6 @@ Re-read coollabsio/coolify-docs applications/builds/dockerfile before relying on
 ---
 
 
-## Lesson: Lenovo Yoga Book 9i (13IRU8 / 17ef:6161) dual touchscreen & stylus mapping on Ubuntu GNOME Wayland
-
-### Symptom
-Both Touchscreen Top and Touchscreen Bottom map to eDP-1 in GNOME Wayland, and Touchscreen Top coordinates are inverted 180 degrees when eDP-1 is rotated upside_down.
-
-### Root cause
-eDP-1 OLED panel is physically mounted upside down (180 deg) while the Ingenic 17ef:6161 digitizer reports normal (0,0) top-left coordinates; additionally, stock Mutter MetaInputMapper keys GSettings peripheral mappings only by vendor:product (17ef:6161), merging Top and Bottom.
-
-### Durable invariant
-Dual touchscreens/styluses sharing one USB VID:PID in stock Mutter require distinct product IDs (17ef:6161 for Top, uinput 17ef:6162 for Bottom) plus LIBINPUT_CALIBRATION_MATRIX='-1 0 1 0 -1 1 0 0 1' on Top to cancel eDP-1's 180-deg panel rotation.
-
-### Fix
-Set udev calibration matrix on 17ef:6161 Top, LIBINPUT_IGNORE_DEVICE=1 on raw 17ef:6161 Bottom, run a libevdev uinput bridge (yogabook-touch-bridge.service) exposing Bottom as 17ef:6162, and bind 17ef:6161->eDP-1 and 17ef:6162->eDP-2 in GSettings.
-
-### Regression check
-gdbus call --session --dest org.gnome.Shell --object-path /org/gnome/Mutter/InputMapping --method org.gnome.Mutter.InputMapping.GetDeviceMapping /dev/input/eventX returns ((0, 0, 1440, 900),) for Top and ((1440, 0, 1440, 900),) for Bottom.
-
-> Promoted from a reviewed local candidate on 2026-11-02.
-
-
----
-
-
 ## Lesson: Pre-heavy-run load gates deadlock on a shared machine
 
 ### Symptom
@@ -231,3 +208,11 @@ Restore from the archive; select deletion candidates by grepping docs, ledger AN
 Extract the full referenced paths, nested components included (`grep -rhoE '<scratch-root>/[A-Za-z0-9._/-]+' <task scripts> | sort -u`), then treat a candidate as referenced when it equals a reference, sits below a referenced directory, or contains one. The set of referenced candidates must be empty before rm. Example: a script that calls `<scratch-root>/task/gate.sh` protects both that file and `<scratch-root>/task/`; matching only the first path component would miss the file.
 
 > Promoted from a reviewed local candidate on 2026-11-07.
+
+## Server recovery invariants
+
+- A server SSH key that exists on only one device is a recovery risk: keep private keys outside dotfiles and keep a provider-console recovery path.
+- Backups must leave the server; database dumps and deployment/config backups must be restorable independently of provider snapshots.
+- Back up the deployment orchestrator's own database (a self-hosted PaaS), not only application databases; without it restored apps lose their deployment definitions.
+- Never assume an old VPS size, price, balance, or instance still exists; query the provider before a cost or migration decision.
+- Do not export provider API credentials from shell startup files that are copied into dotfiles.

@@ -98,8 +98,7 @@ conventions; missing catalog coverage is not permission to migrate it.
 
 The skill map (`skills/local/README.md`) and each skill's description name
 the owner for single-domain concerns; load only owners the trace activates.
-Composite concerns with no single owner, from
-[owner-matrix.md](references/owner-matrix.md):
+Composite concerns with no single owner:
 
 | Work discovered | Owners |
 |---|---|

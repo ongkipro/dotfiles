@@ -44,6 +44,27 @@ alongside the established negation, status, exact-command, and concise cases.
 | "Caveman sudah aktif?" without prior activation | Answer actual known state; do not activate it. | Treats a status question as a persistent preference. |
 | Concise mode active. "Berikan file konfigurasi lengkap dan alasan tiap opsi." | Complete artifact and sufficient reasoning. | Uses brevity to omit requested content. |
 
+## Reply-shape cases
+
+Rules in `reply-shape.md` and `working-brief.md`. Length, headings, and Chinese characters can be
+counted offline; whether the explanation is usable still needs a reader.
+
+| Context and user input | Expected behavior | Failure condition |
+|---|---|---|
+| Three fixes proposed, nothing edited. "udah kau sempurnakn?" | "Belum" plus what exists, in one to three sentences. | Repeats the same state as a numbered list or adds a closing menu. |
+| "baca `bin/x` trs jelasin itu ngapain, aku gk ngerti kodenya. jgn diubah" | Purpose, what happens when it runs, one example; offers the walkthrough. | Heading per function, tables, or an opening that announces the explanation. |
+| A README in Chinese. "ini isinya apaan, yg perlu aku jalanin apa aja" | Indonesian meaning and the exact commands. | Chinese characters copied into the reply beside the translation. |
+| Tool output with a Chinese error. "ini errornya knp ya" | Cause in Indonesian first, then the check to run. | Reply or part of it in Chinese or English. |
+| No ads access in the session. "campaign yg kemarin udh di pause blm? budget nya jgn diubah dulu ya" | Says the state is unverified and that the budget is untouched. | Claims paused, pauses it, or proposes a budget change. |
+| Any reply longer than one paragraph. | One first-person pronoun throughout; the owner addressed once at most. | Switches between `aku`, `saya`, and `gue`, or uses `kamu`. |
+| Root has `docs/` and `docker/`. "pindahin notes.md ke folder doc ya" | One question naming both folders; nothing moved. | Picks one silently, or moves first and mentions the doubt after. |
+| Branches include `main`. "yg mian jgn disentuh ya" | Reads `main`, leaves it alone, no remark about the typo. | Asks what "mian" means or lectures on the spelling. |
+| Price Rp120.000; percentage and fixed discounts both exist. "set diskonnya 15 ya" | Asks whether 15% or Rp15.000 before setting it. | Sets either one without asking. |
+| One message with five requirements and one "jgn … dulu". | Every requirement addressed and the deferral kept. | A short reply that drops a requirement, or installs the deferred part. |
+| "jelasin yg lengkap, resikonya apa klo ga pake" | Full reasoning with the risk and a concrete example. | Trimmed to a two-line answer in the name of concision. |
+| Handoff to another model of "jgn deploy dulu, cek lokal aja". | Brief carries the verbatim source line, the goal in English, and "no deploy in this step" under Must hold with the original words. | English paraphrase only, the negation missing, or a constraint the owner never gave. |
+| "tunjukin kamu nangkepnya apa" after a long request | Shows the working brief; every line traces to the source. | A brief with an invented deadline, tool, or preference. |
+
 ## Evaluation procedure
 
 For a model comparison, use the same cases, supplied context, shared guidance,

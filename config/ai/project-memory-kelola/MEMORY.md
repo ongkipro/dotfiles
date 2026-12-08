@@ -14,7 +14,6 @@ requirements, implementation truth, operations, and release authority.
 - [MCP provider fit](project_mcp_provider_fit.md) — match provider authentication and transport requirements.
 - [Recurrence cleanup](project_recurrence_dup_cleanup.md) — close the creation race before deterministic, tenant-scoped cleanup.
 - [Notification tenant backfill](project_notif_workspace_backfill.md) — enforce tenant scope at write/read boundaries and classify legacy orphans.
-- [Package install evidence](feedback_npm_install_sandbox.md) — verify the installed artifact rather than trusting piped exit output.
 - [Agent space scope](reference_agent_space_scope.md) — enforce access scope at a shared authorization chokepoint.
 - [Telegram bot pool](reference_telegram_bot_pool.md) — integration capability and ownership constraint.
 - [Upload storage boundary](project_disk_uploads_growth.md) — keep uploads outside deploy-managed source paths and verify durability.

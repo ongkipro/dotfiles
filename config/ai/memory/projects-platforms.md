@@ -17,13 +17,14 @@
 ## adsbookcms
 
 - Repository: `ongkipro/adsbookcms`; expected checkout: `~/Projects/adsbookcms`.
-  The old product and its twelve store installs are left as they are (2026-11-13).
+  AdsBookCMS stays maintained as its own product; adsbook.id is a separate
+  project and never writes to it.
 - **adsbook.id** (new project, 2026-11-13, ADR-038): a **multi-tenant SaaS** on
   Cloudflare (one Worker, one SQLite Durable Object per tenant in APAC/Singapore,
   Cloudflare for SaaS hostnames; ADR-039 Option D; spec pack `docs/spec/`, queue
-  `docs/product/TASKS.md` + `tasks/`). Live domains: `adsbook.id` = platform (`981e819270e74998956d0f45abbfaecf`),
-  `adsbook.my.id` = seller subdomains + CNAME target `cname.adsbook.my.id` (`2f704188a5333380dd6082f25d6bd74a`, replaced Trust+-blocked `adsbook.cc`).
-  **Shared Cloudflare Zone/SaaS Token (owner update 2026-11-18):** `ADSBOOK_CF_SAAS_TOKEN` (and alias `CF_ALL_ZONES_SAAS_DNS_TOKEN`) in `~/.config/ai-local/secrets.env` was broadened by Paduka to **All Zones** on account `ca58f2ac62b7c66e46e6ce654f585034` (`DNS: Edit`, `SSL and Certificates: Edit`, `Zone: Read`), shared across `adsbook.id`, `geraiexpress-cfv2`, and sibling zones on that account (never rotate/delete it from one project alone; use `env -u CLOUDFLARE_API_TOKEN -u CF_API_TOKEN` for account-level Wrangler commands). Code `ongkipro/adsbook.id` → `~/Projects/adsbook.id`, docs
+  `docs/product/TASKS.md` + `tasks/`). Domains, zone identifiers and the shared Cloudflare token are device-local
+  (`~/.config/ai-local/adsbookcms-fleet-access.md`); that token is shared across sibling zones, so never rotate or
+  delete it from one project alone. Code `ongkipro/adsbook.id` → `~/Projects/adsbook.id`, docs
   `ongkipro/adsbook.id-docs` → `~/Projects/adsbook.id-docs`, both private; started
   from the AdsBookCMS tree.
   Never commit, push or add a remote toward `ongkipro/adsbookcms` from it, and
@@ -43,18 +44,11 @@
   existing explicit approval gates.
 - Ad signal work routes to `meta-ads-signal-engine` and
   `google-ads-signal-engine`.
-- Live installs (each its own repo/Worker/D1/KV/R2 under `~/Projects/`;
-  full list and count in project memory `adsbookcms-install-fleet`): merge-type on `install/<name>` (`git merge product/main`) —
-  skincarebpom, taniniaga, zvarashop, and beranda-tani
-  (main domain `petanisejahtera.com`, also petanisawit.com and beranda.click; stood up 2026-09-05); revenleather merges on `main`
-  (`page.revenleather.com`, stood up 2026-09-29); copy-type on `main` (apply the
-  product diff as a patch, never `wrangler.jsonc`/`RELEASE.md`) — permatamall
-  (now merge-based on `main`, deployed by hand). zanobyshop was decommissioned
-  and deleted 2026-11-01. This file listed zvarashop as copy-type until 2026-09-05; it sits
-  on `install/zvarashop` and merges. Count installs by **unique Worker name**,
-  not by directory: `permatamall-*` and `zvarashop-*` are worktrees of the same
-  Worker, and by directory the number looks like 16.
-  `adsbookcms-dev`/`adsbookcms-lp` are product worktrees, not installs.
+- Live installs (each its own repo/Worker/D1/KV/R2 under `~/Projects/`): the list and count live in project
+  memory `adsbookcms-install-fleet` (e.g. `beranda-tani` serves `petanisejahtera.com`). Merge-type installs take
+  `git merge product/main` on `install/<name>` or `main`; a copy-type install applies the product diff as a patch,
+  never `wrangler.jsonc`/`RELEASE.md`. Count installs by **unique Worker name**, not by directory: worktrees of
+  one Worker inflate the directory count.
 - **An install clone goes stale without warning, and `git status` will not say
   so.** Other sessions and devices push to these repos. `git status -sb` reports
   a branch as in sync until you `git fetch`, so read the state only after
@@ -70,13 +64,6 @@
 - `npm run deploy` in an install refuses a tree that is behind its upstream or
   carries uncommitted tracked changes (fetches first). `ALLOW_STALE_DEPLOY=1`
   is the only way past, and a bare `npx wrangler deploy` skips it entirely.
-- zvarashop rejoined the product line on 2026-09-29 (`install/zvarashop`
-  `cdc2d6c`, merge parent = product `cf665db`): every product-owned path equals
-  the product, only its native landing routes/CSS/images/register differ. It had
-  again authored store migrations on product numbers (0055-0057, data only);
-  they left the chain and their ledger rows were deleted right after deploy
-  (ADR-024 pattern, rehearsed on a local import of the prod export first — the
-  unrepaired ledger gives 503 everywhere). (zanobyshop, which ran its own fork, was decommissioned 2026-11-01.)
 - Importing a `wrangler d1 export` dump locally fails on foreign keys (children
   are inserted before parents); reorder to all CREATE TABLE first, then rows,
   then indexes/triggers, and prefix `PRAGMA defer_foreign_keys = true;`.

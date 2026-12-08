@@ -257,8 +257,8 @@ Deliver complete file changes with a one-line reason per architecture choice.
 - Load `workers-best-practices` for runtime code and `wrangler` before Wrangler
   commands. Deployment and remote binding writes retain their approval gates.
 - Load `storefront-development` for storefront pages, cart, and checkout
-  handoff, and `headless-shopify` first when the store is Shopify headless
-  (Storefront API, tokens, cache, accounts).
+  handoff, and `hydrogen-development` first when the store is Shopify headless
+  (Hydrogen toolkit wiring, Storefront API, tokens, cache, accounts).
 - Load `cms-content` when a client or non-developer edits the content
   (collections versus git-based CMS versus Payload/Shopify metaobjects).
 - Load `better-auth-security` for Better Auth configuration and its

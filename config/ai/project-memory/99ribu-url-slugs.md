@@ -12,7 +12,7 @@ metadata:
   Product pages are `/produk/<title-words>` (stored unique slug, collisions get
   `-2`, `-3`; the old `title-<uuid>` shape and renamed slugs answer a 308 to the
   current slug). Categories already use their slug. Admin pages use short
-  numeric ids (`/admin/orders/1042`) resolved to the UUID on the server; the
+  numeric ids (`/admin/pesanan/1042`) resolved to the UUID on the server; the
   UUID stays in APIs and the database. A user/staff page, if one is added, is
   addressed by the unique username (owner, 2026-10-28), never the user UUID;
   today no admin page is URL-addressed by user (staff and customers are a list

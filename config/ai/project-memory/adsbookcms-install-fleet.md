@@ -1,54 +1,34 @@
 ---
 name: adsbookcms-install-fleet
-description: AdsBookCMS is one product with several store installs; which local directory is which, and where the fleet's truth lives.
+description: AdsBookCMS is one maintained product with several store installs; the fleet registry is the product's docs/FLEET.md; this file keeps the remote layout rule, install-specific merge gotchas and two verified sync/deploy lessons.
 metadata:
   type: project
 ---
 
-`ongkipro/adsbookcms` is the **product** and deploys nothing. Each store is an
-install: `wrangler deploy` uploads from a working directory, so git is never in
-the deploy path (`INSTALLATION.md` §10).
+`ongkipro/adsbookcms` (`~/Projects/adsbookcms`) is the **product**, maintained on its own `main`, and deploys nothing. Each store is an
+install: one repository, one Worker, one store. `wrangler deploy` uploads from a working directory, so git is never in
+the deploy path (`INSTALLATION.md` §10). The separate project adsbook.id (`~/Projects/adsbook.id` + `~/Projects/adsbook.id-docs`) never writes to the product or to an install.
 
-Local directories, all clones of the product, none obvious from its name:
-
-- `~/Projects/adsbookcms` — the product itself (left as is since 2026-11-13; the new project adsbook.id lives in `~/Projects/adsbook.id` + `~/Projects/adsbook.id-docs` and never writes here)
-- `~/Projects/zvarashop` — install `zvara.shop`, repo `ongkipro/zvarashop`
-- `~/Projects/taniniaga` — install `taniniaga.shop`, repo `ongkipro/taniniaga`
-- `~/Projects/permatamall` (+ `-perf`) — install `permatamall.shop`, repo `ongkipro/permatamall`. Since `5499583` it has no `deploy.yml`: pushing `main` deploys nothing, deploy is `npm run deploy` by hand. Its stale static `public/robots.txt` was removed in 1.8.2. Its footer adds a `Meta Ads & Privasi` → `/meta-ads` link (Meta App Basic Settings needs it): keep it when a product merge rewrites `SiteFooter.astro`. zanobyshop still carries a `deploy.yml`
-- **zanobyshop — decommissioned 2026-11-01 (Paduka: not used).** Verified gone: Worker `cmsads-zanobyshop` (10007), D1 `cmsads-zanobyshop-d1`, KV `cmsads-zanobyshop-session`, repo `ongkipro/zanobyshop`, `~/Projects/zanobyshop`. R2 `cmsads-zanobyshop-assets` has an expire-all lifecycle rule (1 day) — delete the empty bucket from 2026-11-02 (`npx wrangler r2 bucket delete cmsads-zanobyshop-assets`). Backup: `/data/backups/zanobyshop-2026-11-01/` (repo bundle, D1 SQL, README). Do not re-check anything else.
-- `~/Projects/permatamall` — joined the product's history the same day; same merge-based
-  `sync-from-product.sh`; pushing `main` no longer deploys (see above).
-- **carukesi — decommissioned, no longer related to the fleet (Paduka, 2026-11-01).** Verified gone 2026-11-01: no local `~/Projects/carukesi`, Worker `carukesi` answers "does not exist" (10007), no D1/KV/R2 named carukesi, no store repo. Do not re-check or list it as an install.
-- `~/Projects/skincarebpom` — install `skincarebpom.shop` (**not** `.com`). Worker `skincarebpom`, D1 `skincarebpom-d1`, KV `skincarebpom-SESSION`, R2 `skincarebpom-assets`.
-
-- `~/Projects/beranda-tani` — install `petanisejahtera.com` — main domain; the Worker also serves petanisawit.com and beranda.click (Petani Sejahtera theme), repo `ongkipro/beranda-tani`, branch `install/beranda-tani`, Worker `beranda-tani`; deployed manually with `npm run deploy`. Its breadcrumb and footer are install-themed, so product changes there conflict.
-- `~/Projects/revenleather` — install `page.revenleather.com`, repo `ongkipro/revenleather`, merges on `main`,
-  Worker `revenleather`, D1 `revenleather-d1`, R2 `revenleather-assets`; deployed manually with `npm run deploy`
-  (only `ci.yml`, no deploy workflow). It is the Indonesian ads/COD funnel only: the brand's main shop is
-  Shopify on `revenleather.com` / `revenleather.id` (repo `~/Projects/revenleather.com`, never touch it from
-  install work), which owns search for the same catalog, so the install sets `PUBLIC_SITE_NOINDEX=true`
-  (product 1.7.7) and `PUBLIC_SITE_BRAND_MARK` (1.7.5) for its lion mark.
-
-- `~/Projects/klikinaja` — install for `klikinaja.shop`, repo `ongkipro/klikinaja`, branch `install/klikinaja`, Worker `klikinaja`, D1 `klikinaja-d1`, KV `klikinaja-SESSION`, R2 `klikinaja-assets`; created 2026-10-13 from product 1.5.4 with shared history. The domain was not registered at creation (RDAP 404), so it runs on `klikinaja.ongki.workers.dev` until attached. Its `/install` token is `KLIKINAJA_INSTALL_TOKEN` in secrets-env.
-- `~/Projects/agritani-shop` — install for `agritani.shop`, repo `ongkipro/agritani-shop`, branch `install/agritani-shop`, Worker `agritani-shop`, D1 `agritani-shop-d1`, KV `agritani-shop-session`, R2 `agritani-shop-assets`.
-- `~/Projects/numaskin-adbook` — install for `page.numaskin.id`, repo `ongkipro/numaskin-adbook`, merges on `main`, Worker `numaskin-adbook`, D1 `numaskin-adbook-d1`, KV `numaskin-adbook-session`, R2 `numaskin-adbook-assets`. Its storefront is install-owned: on a product merge keep its own `SiteHeader`, `SiteFooter`, `CompactMarketHome`, `home/*` and `PageIntro` (`git checkout --ours`), and port only data/SEO changes (e.g. the 1.8.2 Product JSON-LD builder) by hand. Other sessions push LP work to its `main` often: fetch and fast-forward before `npm run deploy` (preflight refuses a stale tree).
-- `~/Projects/bavenshop` — install for `baven.shop`, repo `ongkipro/bavenshop`, branch `install/bavenshop`, Worker `bavenshop`, D1 `bavenshop-d1`, KV `bavenshop-session`, R2 `bavenshop-assets`; created 2026-10-24 from product 1.7.12.
-- `~/Projects/halotanishop` — install for `halotani.shop`, repo `ongkipro/halotanishop`, branch `install/halotanishop`, Worker `halotanishop`, D1 `halotanishop-d1`, KV `halotanishop-session`, R2 `halotanishop-assets`; created 2026-10-24 from product 1.7.12.
-
-That is twelve installs (carukesi and zanobyshop decommissioned 2026-11-01). Roll a release out to every one of them; list
-`~/Projects/*/wrangler.jsonc` rather than trusting a remembered count.
+**Which installs exist, their repository, branch, version, schema and last deploy, and repository visibility:** the
+product's `docs/FLEET.md` on `main` (linked from its `STATUS.md`). Read it there; do not keep a list or a count here.
+`npm run fleet:status -- <install-dir>...` in the product prints every local clone's version, sync, distance behind
+the product, last deploy and schema. Local clones are `~/Projects/<install>`; not every install is cloned on every
+device. Never commit a real token, `.dev.vars`, `.env` or customer export to any of these repositories.
 
 In every install clone `origin` is the store and `product` is
 `ongkipro/adsbookcms` with its push URL set to `DISABLED` — pushing an install's
 real `wrangler.jsonc` to the product would hand the next clone somebody's live
-infrastructure. Install work lives on an `install/<store>` branch.
+infrastructure. An install's branch is `install/<store>` or `main`: read it, do not assume.
 
-`npm run fleet:status -- <install-dir>...` in the product prints every install's version,
-sync, distance behind the product, last deploy and schema (A-51).
+carukesi and zanobyshop were decommissioned on 2026-11-01 (zanobyshop backup: `/data/backups/zanobyshop-2026-11-01/`). Do not re-check them or list them as installs.
 
-Fleet state, findings and decisions are owned by
-`HANDOVER-2026-08-19-install-fleet-audit.md` on `install/zvarashop`, not by this
-file. See [[prefer-git-worktree]] and [[no-ai-commit-trailer]].
+## Install-specific merge gotchas
+
+- **permatamall** — no deploy workflow: pushing `main` deploys nothing, deploy is `npm run deploy` by hand. Its footer adds a `Meta Ads & Privasi` → `/meta-ads` link (Meta App Basic Settings needs it): keep it when a product merge rewrites `SiteFooter.astro`.
+- **beranda-tani** — one Worker serves petanisejahtera.com, petanisawit.com and beranda.click (Petani Sejahtera theme). Its breadcrumb and footer are install-themed, so product changes there conflict.
+- **revenleather** — the install is the Indonesian ads/COD funnel only. The brand's main shop is Shopify (repository `ongkipro/revenleather.com`, never touch it from install work) and owns search for the same catalog, so the install sets `PUBLIC_SITE_NOINDEX=true` and `PUBLIC_SITE_BRAND_MARK` for its lion mark.
+- **numaskin-adbook** — its storefront is install-owned: on a product merge keep its own `SiteHeader`, `SiteFooter`, `CompactMarketHome`, `home/*` and `PageIntro` (`git checkout --ours`), and port only data/SEO changes by hand. Other sessions push landing-page work to its `main` often: fetch and fast-forward before `npm run deploy` (preflight refuses a stale tree).
+- **skincarebpom** — the domain is `skincarebpom.shop` (**not** `.com`).
 
 
 ---
@@ -96,10 +76,8 @@ npm run fleet:status -- <install>: schema column applied must equal expected bef
 
 > Promoted from a reviewed local candidate on 2026-10-29.
 
-Visibility (Paduka, 2026-11-01): the product and all linked store repos are **public** (zvarashop, permatamall, agritani-shop, taniniaga, halotanishop, bavenshop, numaskin-adbook, revenleather, beranda-tani, klikinaja, skincarebpom, cekat-shop; zanobyshop was public until its deletion), after a full-history scan found no secret or customer data (only test fixtures and base64 inside payment SVGs). `ongkipro/agritani` (agritani.com, not an AdsBookCMS install) stays private. Never commit a real token, `.dev.vars` or customer export to these repos.
-
 ## Cron and tracking-audit facts (verified 2026-11-01)
 
-- The Cloudflare account takes more than five cron triggers: twelve installs register `7 * * * *`. skincarebpom's trigger was restored with `wrangler triggers deploy` (temp config needs `assets.directory`), and the install commit is `3247a23`. Never comment the trigger out to free a slot.
-- CAPI delivery: an outbox row is written, then sent at once, retried by storefront traffic and by the hourly cron. Since PR #129 the cron drains up to three batches (`drainCapiOutboxBacklog`); this is unreleased until the next version. Requeueing failed rows stays manual. Queues are not used (they need the Paid plan).
+- The Cloudflare account takes more than five cron triggers: every install registers `7 * * * *`. A lost trigger is restored with `wrangler triggers deploy` (a temp config needs `assets.directory`). Never comment the trigger out to free a slot.
+- CAPI delivery: an outbox row is written, then sent at once, retried by storefront traffic and by the hourly cron, which drains up to three batches (`drainCapiOutboxBacklog`). Requeueing failed rows stays manual. Queues are not used (they need the Paid plan).
 - In a headless browser audit of the Pixel, a HeadlessChrome UA or `navigator.webdriver` silences fbevents. Use a mobile Chrome UA, mask webdriver, and parse the multipart `/tr/` beacon body. Otherwise the audit shows false negatives.

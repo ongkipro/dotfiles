@@ -46,7 +46,7 @@ DOMAINS: dict[str, tuple[str, ...]] = {
     ),
     "Commerce and Shopify": (
         "storefront-development", "storefront-ux", "shopify-development",
-        "headless-shopify", "hydrogen-development", "hydrogen-headless-tracking",
+        "hydrogen-development", "hydrogen-headless-tracking",
     ),
     "Payments, logistics and anti-abuse": (
         "autolaris-h2h", "mengantar-api",

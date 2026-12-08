@@ -20,7 +20,8 @@ It is not a mandate to render every piece of markup through React.
   import path say `components/ui`.
 - In non-React stacks, use the stack's native component system. A third-party
   port may borrow shadcn's visual language, but it is not official shadcn/ui and
-  must not be treated as API-compatible.
+  must not be treated as API-compatible. Preserve the product and visual
+  contract without forcing React into the runtime.
 - Add only components required by the accepted screen. A registry block is
   source material, not a finished screen or an installation bundle.
 

@@ -10,8 +10,7 @@ metadata:
 
 - **Decisions live in the repository**, not here: `~/Projects/99ribu`
   `DESIGN.md`, `docs/spec/10-DESIGN-SYSTEM-WHITELABEL.md`, and
-  `docs/spec/design/references/shop-com/visual-context.md` (review rounds under
-  `docs/spec/design/reviews/shop-com-r2/`). When this file and those disagree,
+  `docs/spec/design/references/shop-com/visual-context.md`. When this file and those disagree,
   the repository wins.
 - **Raw research pack** (page-by-page notes, `shop-com-scan-data.json`, and
   desktop/mobile captures): `~/Documents/work/research/shop-com-99ribu-ui-ux/`;

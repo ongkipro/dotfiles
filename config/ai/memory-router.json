@@ -117,12 +117,7 @@
         "drizzle",
         "supabase",
         "tailwind",
-        "prerender",
-        "ssr",
-        "css",
-        "layer",
-        "flexbox",
-        "grid"
+        "ssr"
       ]
     },
     {
@@ -160,7 +155,13 @@
         "merge conflict",
         "conflict marker",
         "stash pop",
-        "zdiff3"
+        "zdiff3",
+        "tmux",
+        "bodysizelimit",
+        "server actions upload",
+        "useactionstate",
+        "form reset",
+        "data-astro-cid"
       ],
       "paths": [
         "**/astro.config.*",
@@ -175,13 +176,15 @@
         "css layer",
         "unlayered css",
         "tailwind v4",
-        "headless ui",
         "portal",
         "border color",
         "button geometry",
         "font weight",
         "display flex",
-        "modal dialog"
+        "modal dialog",
+        "base ui",
+        "combobox",
+        "text floor"
       ],
       "paths": [
         "*.css",
@@ -204,7 +207,13 @@
         "sidebar link",
         "dropdown highlight",
         "mega menu",
-        "click toggle"
+        "click toggle",
+        "drawer",
+        "lazy-mounted",
+        "playwright",
+        "__host-",
+        "javascriptenabled",
+        "underline"
       ],
       "paths": [
         "**/components/ui/button.*",
@@ -225,7 +234,11 @@
         "workers cache",
         "rows_read",
         "free plan",
-        "cron trigger"
+        "durable object",
+        "pitr",
+        "strftime",
+        "generated column",
+        "outbox"
       ],
       "paths": [
         "**/wrangler.jsonc",
@@ -318,7 +331,11 @@
         "dap",
         "debug adapter",
         "lsp navigation",
-        "ai-doctor"
+        "ai-doctor",
+        "pkill",
+        "power loss",
+        "hook test",
+        "nul bytes"
       ]
     },
     {
@@ -333,8 +350,9 @@
         "delivery-ledger",
         "heavy-run",
         "review loop",
-        "panel 1",
-        "vitest"
+        "vitest",
+        "faithfulness",
+        "phase boundary"
       ]
     },
     {
@@ -397,7 +415,10 @@
         "product listing",
         "dawn theme",
         "horizon theme",
-        "shopify storefront"
+        "shopify storefront",
+        "hydrogen",
+        "oxygen",
+        "shpat_"
       ],
       "paths": [
         "*.liquid",
@@ -488,94 +509,26 @@
     "aussiemalaysia": "config/ai/project-memory/aussie-sawit-malaysia.md",
     "aussie-sawit-malaysia": "config/ai/project-memory/aussie-sawit-malaysia.md",
     "dealerhinoofficial": [
-      "config/ai/project-memory/dealerhinoofficial.md",
-      "config/ai/project-memory/dealerhinoofficial-project.md"
+      "config/ai/project-memory/dealerhinoofficial.md"
     ],
     "dealertrukhino": "config/ai/project-memory/dealertrukhino.md",
     "petanisejahtera": [
-      "config/ai/project-memory/petanisejahtera.md",
-      "config/ai/project-memory/petanisejahtera-project.md"
+      "config/ai/project-memory/petanisejahtera.md"
     ],
     "tokophi": [
       "config/ai/project-memory/tokophi.md",
-      "config/ai/project-memory/tokophi-project.md",
       {
-        "path": "config/ai/project-memory/tokophi-build-log.md",
-        "triggers": [
-          "build log",
-          "history",
-          "progress",
-          "stage",
-          "super-admin",
-          "variants",
-          "rebrand",
-          "slug"
-        ]
-      },
-      {
-        "path": "config/ai/project-memory/tokophi-deploy-workflow.md",
+        "path": "config/ai/project-memory/tokophi-dev-gotchas.md",
         "triggers": [
           "deploy",
           "coolify",
           "release",
           "merge to main"
         ]
-      },
-      {
-        "path": "config/ai/project-memory/tokophi-worktree-deploy-gotchas.md",
-        "triggers": [
-          "worktree",
-          "gotcha",
-          "deploy gotcha"
-        ]
-      },
-      {
-        "path": "config/ai/project-memory/tokophi-market-and-hosting.md",
-        "triggers": [
-          "market",
-          "malaysia",
-          "singapore",
-          "hosting",
-          "currency"
-        ]
-      },
-      {
-        "path": "config/ai/project-memory/tokophi-domain-status.md",
-        "triggers": [
-          "domain",
-          "dns",
-          "tokophi domain"
-        ]
-      },
-      {
-        "path": "config/ai/project-memory/tokophi-repo-private-ruling.md",
-        "triggers": [
-          "private",
-          "visibility",
-          "repo private"
-        ]
-      },
-      {
-        "path": "config/ai/project-memory/tokophi-provider-brand-hidden.md",
-        "triggers": [
-          "provider brand",
-          "brand hidden",
-          "white label"
-        ]
-      },
-      {
-        "path": "config/ai/project-memory/tokophi-infrastructure-2026-07.md",
-        "triggers": [
-          "vultr",
-          "backup",
-          "snapshot",
-          "ssh recovery"
-        ]
       }
     ],
     "formalin": [
       "config/ai/project-memory/formalin.md",
-      "config/ai/project-memory/formalin-volumx-project.md",
       {
         "path": "config/ai/project-memory/formalinads-malaysia-gateway.md",
         "triggers": [
@@ -587,16 +540,13 @@
       }
     ],
     "kamus": [
-      "config/ai/project-memory/kamus-almanak.md",
-      "config/ai/project-memory/kamus-project.md"
+      "config/ai/project-memory/kamus-almanak.md"
     ],
     "jasawebsite": [
-      "config/ai/project-memory/jasawebsite-co-brand.md",
       "config/ai/project-memory/jasawebsite-project.md"
     ],
     "mengantar-documentation": [
-      "config/ai/project-memory/mengantar-documentation.md",
-      "config/ai/project-memory/mengantar-docs-project.md"
+      "config/ai/project-memory/mengantar-documentation.md"
     ],
     "petcue-theme": [
       "config/ai/project-memory/petcue-dawn-rebuild.md",
@@ -633,16 +583,6 @@
           "reservetokens",
           "model list",
           "working models"
-        ]
-      },
-      {
-        "path": "config/ai/project-memory/omp-9router-claude-wire.md",
-        "triggers": [
-          "omp",
-          "claude",
-          "chat-compatible",
-          "transport",
-          "reasoning effort"
         ]
       },
       {
@@ -762,9 +702,6 @@
     "toko-online-builder": [
       "config/ai/project-memory/toko-online-builder.md"
     ],
-    "affiliate-portal": [
-      "config/ai/project-memory/affiliate-portal-specs-project.md"
-    ],
     "hydrogen-theme": "config/ai/project-memory/hydrogen-theme-project.md",
     "panna-coffee": [
       "config/ai/project-memory/panna-coffee-work-project.md"
@@ -775,7 +712,6 @@
     ],
     "formalin.my": [
       "config/ai/project-memory/formalin.md",
-      "config/ai/project-memory/formalin-volumx-project.md",
       {
         "path": "config/ai/project-memory/formalinads-malaysia-gateway.md",
         "triggers": [
@@ -1152,16 +1088,6 @@
       ]
     },
     {
-      "path": "config/ai/project-memory/prefer-git-worktree.md",
-      "priority": 88,
-      "triggers": [
-        "worktree",
-        "branch checkout",
-        "work on repo",
-        "feature branch"
-      ]
-    },
-    {
       "path": "config/ai/project-memory/cloudflare-pages-direct-upload-lock.md",
       "priority": 85,
       "triggers": [
@@ -1177,26 +1103,6 @@
         "permission matcher",
         "claude permission",
         "deny rule"
-      ]
-    },
-    {
-      "path": "config/ai/project-memory/skills-vs-memory-boundary.md",
-      "priority": 82,
-      "triggers": [
-        "skill or memory",
-        "where does this go",
-        "project context",
-        "memory boundary"
-      ]
-    },
-    {
-      "path": "config/ai/project-memory/skill-plumbing.md",
-      "priority": 75,
-      "triggers": [
-        "skill-update",
-        "skill link",
-        "runtime skills",
-        "skill source"
       ]
     },
     {
@@ -1237,17 +1143,6 @@
       ]
     },
     {
-      "path": "config/ai/project-memory/tokophi-infrastructure-2026-07.md",
-      "priority": 65,
-      "triggers": [
-        "tokophi vultr",
-        "tokophi backup",
-        "tokophi coolify",
-        "vultr snapshot failed",
-        "tokophi ssh recovery"
-      ]
-    },
-    {
       "path": "config/ai/project-memory/linux-rich-maintenance.md",
       "priority": 60,
       "triggers": [
@@ -1261,48 +1156,12 @@
       ]
     },
     {
-      "path": "config/ai/project-memory/git-identity-noreply.md",
-      "priority": 85,
-      "triggers": [
-        "git identity",
-        "noreply",
-        "commit author",
-        "user.email"
-      ]
-    },
-    {
-      "path": "config/ai/project-memory/no-ai-commit-trailer.md",
-      "priority": 85,
-      "triggers": [
-        "co-authored-by",
-        "commit trailer",
-        "ai attribution"
-      ]
-    },
-    {
       "path": "config/ai/project-memory/bahasa-indonesia-not-malay.md",
       "priority": 85,
       "triggers": [
         "bahasa indonesia",
         "malay",
         "melayu"
-      ]
-    },
-    {
-      "path": "config/ai/project-memory/task-handoff-md-always.md",
-      "priority": 85,
-      "triggers": [
-        "handoff",
-        "task handoff"
-      ]
-    },
-    {
-      "path": "config/ai/project-memory/title-separator-convention.md",
-      "priority": 85,
-      "triggers": [
-        "title separator",
-        "meta title",
-        "judul"
       ]
     },
     {
@@ -1315,28 +1174,11 @@
       ]
     },
     {
-      "path": "config/ai/project-memory/dev-toolchain-mise.md",
-      "priority": 85,
-      "triggers": [
-        "mise",
-        "toolchain",
-        "dotfiles setup"
-      ]
-    },
-    {
       "path": "config/ai/project-memory/local-skills-registry.md",
       "priority": 85,
       "triggers": [
         "skill registry",
         "owned skills"
-      ]
-    },
-    {
-      "path": "config/ai/project-memory/shopify-dev-repo-map.md",
-      "priority": 85,
-      "triggers": [
-        "shopify repo",
-        "shopify dev repo"
       ]
     },
     {
@@ -1366,14 +1208,6 @@
         "**/compose.yaml",
         "Dockerfile",
         "**/Dockerfile"
-      ]
-    },
-    {
-      "path": "config/ai/project-memory/infra-hosting-cleanup.md",
-      "priority": 85,
-      "triggers": [
-        "hosting cleanup",
-        "infra cleanup"
       ]
     },
     {

@@ -54,7 +54,9 @@ The receiver has none of this session's context. A handoff states:
 3. boundaries: read-only or the allowed paths, what must not be run, no
    secrets in the prompt;
 4. the reply format and the reply language (see "Working through models that
-   default to another language" in `two-way-localization.md`);
+   default to another language" in `two-way-localization.md`); when the
+   handoff carries something the owner asked for, include the working brief
+   from `working-brief.md` so the owner's words travel beside the reading;
 5. what to do when blocked: report the missing input, do not guess.
 
 Write it in English. Reference repository files by path rather than pasting

@@ -14,7 +14,7 @@ require fresh repository and Shopify evidence before use.
 
 Work via **Shopify CLI**: `shopify store execute --store 2mpt3p-xv.myshopify.com` (+ `--allow-mutations` for writes). Auth = `shopify store auth` online token that **expires** → re-auth with `--scopes write_products,write_files,read_products` when ACCESS_DENIED. Auth is interactive (browser) so the user must run it.
 
-On 2026-06-26 did a full listing optimization (variant country-cleanup → US-only keeping SKUs, rewritten titles/descriptions/meta/handles, tags, taxonomy category, image ALT + SEO filenames, variant renaming via image vision, 9 collections). Brand kept **generic** (no Robotime/Rokr in titles) per user choice.
+Listing rule: brand kept **generic** (no Robotime/Rokr in titles) per user choice.
 
 **Storefront architecture snapshot:** Astro on Cloudflare Workers SSR, backed by
 Shopify Storefront API data cached under `src/lib/cache/`. Product routes use

@@ -60,7 +60,7 @@
 - Do not treat conflicting Human Design/personality readings as final facts without verification.
 - Prefer separating facts, assumptions, opinions, and unknowns when uncertainty matters.
 
-## AI tooling decisions (updated 2026-08-24)
+## AI tooling decisions
 > Runtime availability, active models, and service status must be checked on the
 > relevant machine. Do not preserve them here as current facts.
 

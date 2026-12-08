@@ -6,7 +6,7 @@
 - Main GitHub username: `ongkipro`.
 - Personal brand/domain: `ongki.pro`.
 - Email: public contact/brand `get@ongki.pro`. Service-account addresses are machine-local facts and are not tracked here.
-- ⚠️ **For git commits DO NOT use either of them.** Standard: `ongkipro <82156528+ongkipro@users.noreply.github.com>` (see environment.md). `get@ongki.pro` accidentally ended up in commit history and has been removed.
+- ⚠️ **For git commits DO NOT use either of them.** Standard: `ongkipro <82156528+ongkipro@users.noreply.github.com>` (see environment-devices-git.md). `get@ongki.pro` accidentally ended up in commit history and has been removed.
 - Dotfiles repo: `github.com/ongkipro/dotfiles`; visibility is mutable and must be checked live before making a visibility claim.
 
 ## Reusable bio

@@ -13,7 +13,7 @@ generate every file. Open only the smallest activated artifact.
 | Relational model and lifecycle | `05-DATA-MODEL.md` | `postgres-drizzle` when PostgreSQL/Drizzle is selected (`supabase-stack` when Supabase is selected) |
 | Tenant isolation | `06-TENANT-ISOLATION.md` | `application-security` plus data owner |
 | Identity and authorization | `07-IAM-RBAC-ABAC.md` | `application-security`; `better-auth-security` only in a Better Auth project |
-| Hostname and custom-domain routing | `08-DOMAIN-ROUTING.md` | selected platform/framework owner (`cloudflare-for-saas` for Cloudflare multi-tenant custom hostnames/root domains/O2O; `headless-shopify` for `<brand>` vs `checkout.<brand>` Shopify split) plus `application-security` |
+| Hostname and custom-domain routing | `08-DOMAIN-ROUTING.md` | selected platform/framework owner (`cloudflare-for-saas` for Cloudflare multi-tenant custom hostnames/root domains/O2O; `hydrogen-development` for `<brand>` vs `checkout.<brand>` Shopify split) plus `application-security` |
 | Shopify store operations, Admin GraphQL sync, and Liquid theme CLI | repository operations / `03-TECHNICAL-DESIGN.md` | `shopify-development` (platform/CLI 5.x/Admin API); `hydrogen-development` for Hydrogen/Oxygen code & CI/CD |
 | REST contract | `09-API-SPECIFICATION.md` | `openapi-spec` |
 | Design tokens, components, accessibility, brand, and white-label primitives | `10-DESIGN-SYSTEM-WHITELABEL.md` | `design-taste` or `admin-dashboard` for direction; `shadcn-ui` for React implementation |

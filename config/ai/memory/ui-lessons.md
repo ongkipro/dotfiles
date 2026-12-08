@@ -1,6 +1,6 @@
 # Memory: UI and CSS lessons
 
-> Split from [development-lessons.md](development-lessons.md) for the router budget (2026-10-29). CSS layering, Tailwind v4, Headless UI portals, component geometry and font loading (hover/active/click/menu interactive states live in [ui-interaction-lessons.md](ui-interaction-lessons.md)); each states symptom, root cause, durable invariant, fix, and regression check. The repository stays authoritative.
+> Split from [development-lessons.md](development-lessons.md) for the router budget (2026-10-29). CSS layering, Tailwind v4, Base UI popups, component geometry and font loading (hover/active/click/menu interactive states live in [ui-interaction-lessons.md](ui-interaction-lessons.md)); each states symptom, root cause, durable invariant, fix, and regression check. The repository stays authoritative.
 
 ## Lesson: Showing an element with style.display='flex' resizes its children
 
@@ -71,7 +71,7 @@ Guard test fails on a planted violation; a browser pass measures every control h
 ---
 
 
-## Lesson: Headless UI portals and form values: tokens, modal dialogs, SSR labels
+## Lesson: Base UI popups and form values: tokens, modal dialogs, SSR labels
 
 ### Symptom
 Select and combobox popups were rounder than their triggers; inside a modal dialog a combobox option ignored mouse and touch (keyboard worked); a select trigger showed the raw value 'all' before hydration; a combobox's hidden input carried the whole option object as JSON.
@@ -142,22 +142,7 @@ Tally computed fontSize/fontWeight per UI role in a headless browser at desktop 
 
 ## Lesson: shadcn/ui radix-nova TabsList, SidebarMenuButton, and TableCell overflow gotchas
 
-### Symptom
-Wrapped horizontal TabsList items spill over cards below; multi-line SidebarMenuButton labels still truncate with '...'; multi-column Table inside an 8-col Card clips right-edge currency columns.
-
-### Root cause
-In shadcn/ui radix-nova: (1) TabsList sets 'group-data-horizontal/tabs:h-8', outranking plain 'h-auto'; (2) SidebarMenuButton sets '[&>span:last-child]:truncate' and 'data-active:bg-sidebar-accent' in its CVA base; (3) TableCell sets 'whitespace-nowrap' on all cells.
-
-### Durable invariant
-Wrapped TabsList must expand in height, multi-line sidebar navigation must not truncate menu titles, and TableCell text columns must wrap while numeric/currency cells stay whitespace-nowrap tabular-nums.
-
-### Fix
-Use 'group-data-horizontal/tabs:min-h-9 group-data-horizontal/tabs:h-auto' in tabs.tsx, remove '[&>span:last-child]:truncate' in sidebar.tsx (with 'data-active:bg-primary data-active:text-primary-foreground'), and drop default 'whitespace-nowrap' from TableCell in table.tsx.
-
-### Regression check
-Capture 1440x900 desktop and 390x844 mobile headless Chrome screenshots and verify zero overlapping tabs, zero '...' sidebar truncation, and zero right-edge table clipping.
-
-> Promoted from a reviewed local candidate on 2026-10-24.
+Moved to the owning skill: `shadcn-ui` → `references/component-catalogue.md` (radix-nova primitive base classes: symptom, cause and the fix in each primitive).
 
 
 ---
@@ -165,19 +150,4 @@ Capture 1440x900 desktop and 390x844 mobile headless Chrome screenshots and veri
 
 ## Lesson: Generated admin UIs inherit shadcn's 14px desk scale and read too small
 
-### Symptom
-Owner repeatedly reported 'font kecil-kecil' and AI-slop on generated admin and public pages; gates passed.
-
-### Root cause
-Skills defaulted every admin to the stock shadcn new-york-v4 contract (14px body, 12px meta ~22% of text, 28px buttons in dashboard-01); dotuiux only failed text under 12px; admin-geometry had no text floor, rounded sizes 0.5px and stopped after 400 elements; zoom-locked viewport metas were never checked.
-
-### Durable invariant
-Pick the admin size contract from the brief audience (comfort: 16px body, 14px floor, 44px inputs for operators 40+ or counter/touch); nothing visible below the contract text floor; viewport meta never blocks zoom.
-
-### Fix
-comfort.json contract, text-floor check (exact, no cap, sr-only skipped, SVG scaled), dotuiux zoom-lock floor rule, docs in admin-visual-contract/shadcn-ui/design-taste (dotfiles 224d8f4d..72a8dc35, Carbon review APPROVE round 3).
-
-### Regression check
-node bin/dotuiux-test; bash skills/local/admin-dashboard/scripts/test-admin-geometry.sh; node admin-geometry.mjs <url> --contract design/admin-contract.json --viewports 390,1366,1536
-
-> Promoted from a reviewed local candidate on 2026-11-13.
+Pick the admin size contract from the brief audience (comfort: 16px body, 14px floor, 44px inputs for operators 40+ or counter/touch); nothing visible below the contract text floor; viewport meta never blocks zoom. Contracts and measurements: `admin-dashboard` → `references/admin-visual-contract.md`. Check: `bin/ui-audit-test; bash skills/local/admin-dashboard/scripts/test-admin-geometry.sh; node admin-geometry.mjs <url> --contract design/admin-contract.json --viewports 390,1366,1536`

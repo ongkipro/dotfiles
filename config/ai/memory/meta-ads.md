@@ -17,7 +17,7 @@ The standalone `dotads` companion repository (`ongkipro/dotads`, synced via `dot
 - `cpas-collaborative-ads.md`: marketplace catalog segment, `catalog_segment_*` purchase columns with `7d_click` beside `1d_view`, three non-additive ledgers, and the observed `1-1-1` direct-to-app defaults (labelled as one dated audit); read before any campaign that sends traffic to Shopee.
 - `algorithm-and-learning.md`: Andromeda/GenRecs/GEM facts, learning phase, evidence-to-hypothesis checks.
 - `indonesia-market.md`: general province/city context for an explicitly selected ID market, not product demand or a spending prescription. Indonesian customer copy applies to that market only.
-- `terminal-control.md`, `account-workspace-runtime.md`, and `GUIDE.id.md` (Indonesian): operator boundaries, private account records and executable capabilities.
+- `terminal-control.md`, `account-workspace-runtime.md`, and `../GUIDE.id.md` (Indonesian, beside `SKILL.md`): operator boundaries, private account records and executable capabilities.
 Private account snapshots, reports, media and campaign observations belong under
 `~/Documents/dotads-meta-report/act_<id>--<slug>/`, with brand learning in
 `memory/ads-memory.json` and `memory/MEMORY.md`. Dotfiles synchronization does not

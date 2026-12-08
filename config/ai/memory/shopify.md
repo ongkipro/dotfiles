@@ -1,11 +1,9 @@
 # Shopify Development
 
-- 🔴 **`shopify-listing` and `shopify-memory` were DISABLED on 2026-08-10** at the user's request — Shopify is dormant and they are re-enabled when needed. Both are still intact in git. To restore: `git -C ~/dotfiles revert <sha>` (or `git checkout <sha>^ -- skills/local/shopify-listing skills/local/shopify-memory`) then `skill-update`. **Re-enable them before doing any Shopify catalog/listing work** — do not rebuild the skills from scratch.
-- **Skill priority for Shopify content/SEO**: `shopify-memory`, `shopify-listing` (when re-enabled — see above), `seo-website-builder`, `content`, `copywriting`. Verify with: `skill-list`.
+- **Skill owners**: `shopify-development` (store ops, Shopify CLI, Admin GraphQL catalog, Liquid themes), `hydrogen-development` (Shopify storefront work is Hydrogen-only; the architecture-choice skill `headless-shopify` was retired 2026-12-09), `storefront-development`, `seo-website-builder`, `content`, `copywriting`. The retired `shopify-listing` and `shopify-memory` skills remain in git history only (`cbb2cd9d`). Verify with: `skill-list`.
 - Complete, actionable repo map: **`~/dotfiles/docs/shopify-ai-development-repos.md`** (repo map, purpose, when to use, clone vs link). The old path `~/Documents/shopify-ai-development-repos.md` DOES NOT EXIST.
-- ⚠️ The `shopify-ai-toolkit-router` skill **WAS DELETED (2026-07-14)** — its contents were 100% pointers to 10 skills that never existed. For Shopify dev work, read the repo map above directly.
-- Theme dev: prefer `horizon`/`dawn` + `theme-tools` (theme-check) + `theme-liquid-docs`. Headless: prefer `hydrogen` (React Router v7 on Oxygen edge runtime, free on all plans) + Storefront API; use Next.js/Astro only when required by custom constraints. App: CLI `@shopify/cli` + `shopify-app-template-remix` + `shopify-app-js`. Extension: `ui-extensions` + `function-examples`.
-- **Hydrogen Headless Invariants & Dynamic Pages**:
+- Theme dev: prefer `horizon`/`dawn` + `theme-tools` (theme-check) + `theme-liquid-docs`. Headless: prefer `hydrogen` on Oxygen + Storefront API (current versions and framework choice: `hydrogen-development`); use Next.js/Astro only when required by custom constraints. App: CLI `@shopify/cli` + `shopify-app-template-remix` + `shopify-app-js`. Extension: `ui-extensions` + `function-examples`.
+- **Hydrogen Headless Invariants & Dynamic Pages** (written against Classic Hydrogen `<= 2026.4.x` on React Router 7; for `2026.10+` follow `hydrogen-development`):
   - *Framework Mode & Single Fetch*: In React Router v7 framework mode, route loaders return resolved data objects directly (`return await promise`), NOT `Response.json(...)`, enabling seamless `useFetcher` serialization.
   - *Storefront API `predictiveSearch` Constraint*: The GraphQL `limit` argument MUST strictly be between `1..10`. Any value `> 10` crashes with a GraphQL validation error. Always clamp: `Math.min(10, Math.max(1, limit))`.
   - *Grid-Proportional Pagination*: Dynamic PLPs (`/collections/$handle`) must paginate in exact multiples of the desktop column count (e.g. 12 items for a 4-column layout = 4x3) to prevent single orphan product cards.
@@ -20,26 +18,7 @@
 
 ## Lesson: Bare shpat_ client-bundle grep false-positives on Shopify Hydrogen runtime guard
 
-### Symptom
-A GitHub Actions post-build secret scan grepping bare 'shpat_' against dist/client/ fails even when zero secrets are leaked.
-
-### Root cause
-@shopify/hydrogen embeds a client-side token validation guard containing the literal prefix check o.startsWith('shpat_') in its production client bundle.
-
-### Durable invariant
-Client-bundle Shopify private token guards must match actual hex token suffixes rather than bare prefix substrings.
-
-### Fix
-Use grep -rnE 'shpat_[0-9a-fA-F]{16,}|shpss_[0-9a-fA-F]{16,}|shpca_[0-9a-fA-F]{16,}' dist/client/ in Oxygen CI verification.
-
-### Regression check
-shopify hydrogen build && ! grep -rnE 'shpat_[0-9a-fA-F]{16,}|shpss_[0-9a-fA-F]{16,}|shpca_[0-9a-fA-F]{16,}' dist/client/
-
-> Promoted from a reviewed local candidate on 2026-11-22.
-
-
----
-
+The Hydrogen client bundle ships a guard containing the bare literal `shpat_`, so a secret scan must match token bodies, not the prefix. Owner: `skills/local/hydrogen-development/references/oxygen-runtime-and-cicd.md` ("Verify zero secrets leaked into client bundle").
 
 ## Lesson: Shopify Oxygen self-hosted fonts require Vite ?url imports instead of hardcoded /fonts/ paths in JSX preload links
 

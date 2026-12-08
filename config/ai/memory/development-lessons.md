@@ -1,6 +1,6 @@
 # Memory: Web development lessons
 
-> Split from [development.md](development.md) so each file fits the router budget. Astro rendering, Node test-harness, and git conflict-resolution lessons; CSS, Tailwind, Headless UI and component-geometry lessons moved to [ui-lessons.md](ui-lessons.md) (2026-10-29). Each lesson states symptom, root cause, durable invariant, fix, and regression check; the repository stays authoritative.
+> Split from [development.md](development.md) so each file fits the router budget. Astro rendering, Node and PostgreSQL test-harness, git conflict-resolution, tmux format, and Next.js Server Action lessons; CSS, Tailwind, Headless UI and component-geometry lessons moved to [ui-lessons.md](ui-lessons.md) (2026-10-29). Each lesson states symptom, root cause, durable invariant, fix, and regression check; the repository stays authoritative.
 
 ## Lesson: Runtime query parameters in statically built Astro pages
 
@@ -117,29 +117,6 @@ ai-policy-lint-test conflict-marker fixture; git diff --cached --check is empty 
 ---
 
 
-## Lesson: Lazy-mounted drawers auto-close on first open when route-close useEffect lacks previous-location ref
-
-### Symptom
-First click/tap on a mobile menu or drawer trigger briefly opens and immediately closes the drawer, while subsequent taps work normally.
-
-### Root cause
-When a parent lazy-mounts a Drawer/Dialog only after first open (e.g. hasOpened && <Drawer isOpen={isOpen} />), an unguarded useEffect(() => { if (isOpen) onClose(); }, [location.pathname, location.search]) executes on initial mount while isOpen is already true and immediately calls onClose().
-
-### Durable invariant
-Route-change dismissal effects inside lazy-mounted overlays must compare current pathname/search against a ref initialized on mount and only invoke onClose() when the location actually changes after mount.
-
-### Fix
-Initialize const prevLocationRef = useRef(location.pathname + location.search) and only call onClose() when the concatenated location differs from prevLocationRef.current, updating the ref first.
-
-### Regression check
-In Playwright on a fresh page load, click the trigger once and assert the dialog/drawer remains [data-state=open] without needing a second click.
-
-> Promoted from a reviewed local candidate on 2026-11-22.
-
-
----
-
-
 ## Lesson: tmux 3.4 logical format operators are binary
 
 ### Symptom
@@ -211,19 +188,4 @@ Browser: upload a ~1.8 MB JPEG through the real form and assert the media row co
 
 ## Lesson: React 19 form actions reset uncontrolled inputs even when the action returns an error
 
-### Symptom
-A login form lost the typed email after a wrong password, and email+password when a 2FA step appeared; a multi-step signup lost every step after a server refusal and then blocked resubmit silently (required fields emptied inside hidden steps).
-
-### Root cause
-<form action={dispatch}> with useActionState: React 19 resets every uncontrolled field once the action settles, regardless of the returned state.
-
-### Durable invariant
-A form whose action can return a refusal the user must correct must not rely on <form action> with uncontrolled inputs.
-
-### Fix
-Keep useActionState but dispatch from onSubmit: e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => dispatch(fd)). Native required validation still runs before onSubmit; pending from useActionState still works.
-
-### Regression check
-Browser: submit with a wrong password, wait for the role=alert message, assert the email (and password) inputs still hold their values.
-
-> Promoted from a reviewed local candidate on 2026-12-06.
+Invariant and the `defaultValue`-from-state fix: `nextjs-development` → `references/app-router-contracts.md` (forms and action state). Alternative fix when fields must stay uncontrolled: keep `useActionState` but dispatch from `onSubmit` (`e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => dispatch(fd))`); native `required` validation and `pending` still work. Check in a browser: after a wrong password the email input still holds its value.

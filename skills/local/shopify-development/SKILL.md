@@ -1,7 +1,7 @@
 ---
 name: shopify-development
 description: >-
-  Shopify store ops, Shopify CLI 5.x (auth/bulk/HTTP 402), Admin GraphQL (catalog, metaobjects, menus, policies), and Liquid theme CLI. Not Hydrogen code (hydrogen-development) or headless-shopify.
+  Shopify store ops, Shopify CLI 5.x (auth/bulk/HTTP 402), Admin GraphQL (catalog, metaobjects, menus, policies), and Liquid theme CLI. Not Hydrogen code or domain/token boundaries (hydrogen-development).
 ---
 
 # Shopify Platform & CLI 5.x Operations
@@ -13,8 +13,7 @@ Use this skill for **Shopify store diagnostics, Shopify CLI 5.x (`@shopify/cli >
 | Concern | Canonical Owner |
 | --- | --- |
 | Store inventory/diagnostics (`shopify store info/list/auth/execute/bulk`), HTTP 402 triage, Admin GraphQL catalog/CMS/policies/menus/publications, Metaobject/Metafield schema ops, Liquid theme CLI (`shopify theme *`) | `shopify-development` |
-| Headless suitability gate, token/privacy boundaries, primary (`<brand>`) vs checkout (`checkout.<brand>`) domain architecture, Storefront & Customer Account API contracts | `headless-shopify` |
-| Hydrogen storefront discovery (`shopify hydrogen list/link/env`), React Router/Oxygen code, live Storefront API loaders, cart/account handlers, Oxygen cache & GitHub CI/CD | `hydrogen-development` |
+| Hydrogen storefront discovery (`shopify hydrogen list/link/env`), React Router/Oxygen code, live Storefront API loaders, cart/account handlers, Oxygen cache & GitHub CI/CD, token/privacy boundaries, primary (`<brand>`) vs checkout (`checkout.<brand>`) domain architecture, Storefront & Customer Account API contracts | `hydrogen-development` |
 | Consent-aware Hydrogen analytics, Web Pixels, CAPI/sGTM attribution & purchase deduplication | `hydrogen-headless-tracking` |
 | Storefront HTML/Liquid/React component implementation & Dawn/Horizon progressive enhancement | `storefront-development` |
 | Commerce journeys, variant/filter/cart UX contracts, conversion states | `storefront-ux` |

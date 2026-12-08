@@ -40,8 +40,9 @@ request at once. With the custom 5000 ms every 9Router lock longer than 5 s read
 as a dropped session, and 41% of locks were longer than 5 s (longest seen: 16 s).
 The default 300 000 ms covers all of them. A synthetic gateway mirroring 9Router's
 503/`retry-after` shape confirmed the rule: a 70 s lock failed in 2 s at 5 000 and
-60 000 ms and completed at 73 s with 120 000 ms. The device therefore has **no**
-`config.yml`; choose models with `/model` and let OMP save them.
+60 000 ms and completed at 73 s with 120 000 ms. Dotfiles therefore tracks **no**
+OMP override: a device's `~/.omp/agent/config.yml` is OMP-owned (model roles and
+fallbacks chosen on that device) and must never carry a `retry.maxDelayMs`.
 
 The whole provider declaration, in `~/.omp/agent/models.yml` (device-local, mode
 0600, never linked):
@@ -68,6 +69,14 @@ parallel Sonnet and Opus requests passed 6/6 in about 5 s. The earlier
 `config/omp/9router-compat.yml`). `omp-9router-claude-test` stays as a
 credential-free wire regression and skips with PARTIAL where `omp` or PyYAML is
 absent.
+
+History (merged from the former wire-fix record, Codex run
+`RUN-20261028T203549Z-2e1c5b55`): OMP's Claude path first failed against 9Router
+while Pi worked on the same gateway, which pointed at the request transport, not
+the models; the fix then was the chat-compatible endpoint. `omp-9router-claude-test`
+runs the real `omp` binary against a synthetic chat-compatible gateway and asserts
+wire shape, reasoning effort and tool-history replay; it does **not** reproduce a
+live result, so re-test live before relying on one.
 
 Repeat the live check after an OMP or 9Router upgrade:
 
@@ -114,5 +123,4 @@ the optional `pi-9router-restore`.
 5. Run the live check above with fallback disabled, then `omp-9router-claude-test`
    and `omp-runtime-report`.
 
-Related: [[omp-9router-claude-wire]], [[pi-9router-setup]],
-[[pi-9router-models-compaction]].
+Related: [[pi-9router-setup]], [[pi-9router-models-compaction]].

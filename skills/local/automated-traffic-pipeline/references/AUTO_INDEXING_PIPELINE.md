@@ -29,7 +29,11 @@ Do not duplicate protocol rules here: read `seo-website-builder` (`references/IN
 
 ## 2. Server Pipeline Helper (`indexingPipeline.ts`)
 
+The IndexNow sender is `notifyIndexNow` in [`INDEXNOW_PLAYBOOK.md`](../../seo-website-builder/references/INDEXNOW_PLAYBOOK.md) (section 3A, `indexnow.ts`); this helper only adds the publish-event trigger and the batch guard.
+
 ```typescript
+import { notifyIndexNow } from "./indexnow"; // helper from INDEXNOW_PLAYBOOK.md section 3A
+
 interface PublishEventPayload {
   urls: string[]; // Absolute HTTPS URLs
   host: string;   // e.g. "example.com"
@@ -43,23 +47,7 @@ export async function runAutomatedIndexingPipeline({ urls, host, indexNowKey }: 
 
   // 1. Fire IndexNow (shared with every participating engine); max 10,000 URLs per POST
   if (urls.length > 10_000) throw new Error("IndexNow: split into batches of 10,000 URLs");
-  try {
-    const res = await fetch("https://api.indexnow.org/indexnow", {
-      method: "POST",
-      headers: { "Content-Type": "application/json; charset=utf-8" },
-      body: JSON.stringify({
-        host,
-        key: indexNowKey,
-        keyLocation: `https://${host}/${indexNowKey}.txt`,
-        urlList: urls
-      })
-    });
-    if (res.status !== 200 && res.status !== 202) {
-      console.error(`[INDEXNOW-PUSH-REJECTED] ${res.status}`, await res.text());
-    }
-  } catch (err) {
-    console.error("[INDEXNOW-PUSH-FAILED]", err);
-  }
+  await notifyIndexNow({ host, key: indexNowKey, urls }); // logs and returns false on rejection or network failure
 
   // 2. Log event for Sitemap & LLM text update triggers
   console.log(`[SITEMAP-REFRESH] Queued ${urls.length} URLs for sitemap regeneration.`);

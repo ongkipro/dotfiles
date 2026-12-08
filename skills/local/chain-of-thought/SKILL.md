@@ -16,7 +16,8 @@ non-trivial algorithms, state machines, parsers; a failed fix that needs a
 fresh breakdown; an explicit request ("chain of thought", "pikirkan
 bertahap", "analisis mendalam"). **Not for:** one-line edits, mechanical
 refactors, PRDs (`prd-taskbreaker`), product discovery
-(`product-intelligence`), bloat removal (`lean-code-review`).
+(`product-intelligence`), bloat removal (`lean-code-review`), cross-layer
+bug repair (`full-stack-development`).
 
 ## Protocol
 

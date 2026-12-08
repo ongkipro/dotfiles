@@ -33,7 +33,7 @@
 - For custom platform ideas, separate MVP validation from full Shopify-like build.
 
 ### Database/backend
-- Prefer **PostgreSQL + Drizzle ORM + better-auth**. Hosting: Neon (Vercel) or self-host via Coolify. ⚠️ **Supabase is not used**, and its CLI is intentionally not installed (see environment.md); older notes recommending Supabase are cancelled.
+- Prefer **PostgreSQL + Drizzle ORM + better-auth**. Hosting: Neon (Vercel) or self-host via Coolify. ⚠️ **Supabase is not the default**: do not adopt it for new projects unless explicitly requested (see environment-ai-runtimes.md). Its CLI is installed through mise for explicit Supabase projects, which `supabase-stack` owns; older notes recommending Supabase are cancelled.
 - For self-hosted VPS, design backup, migration, monitoring, and security before scaling.
 - Avoid overbuilding microservices before demand is proven.
 
@@ -88,4 +88,4 @@ Before recommending a technical path, evaluate:
 
 ## Lessons
 
-Symptom / root cause / invariant lessons are in [development-lessons.md](development-lessons.md). Load it for Astro prerender and Node test-harness behavior; CSS layering, Tailwind, Headless UI and component geometry: [ui-lessons.md](ui-lessons.md). Workers, D1, KV and caching lessons: [cloudflare-lessons.md](cloudflare-lessons.md). Coolify, Postgres dumps/migrations, PostgREST, Better Auth and mise lessons: [ops-lessons.md](ops-lessons.md).
+Symptom / root cause / invariant lessons are in [development-lessons.md](development-lessons.md). Load it for Astro prerender and Node test-harness behavior; CSS layering, Tailwind, Headless UI and component geometry: [ui-lessons.md](ui-lessons.md); hover, click, menu and drawer interaction states: [ui-interaction-lessons.md](ui-interaction-lessons.md). Workers, D1, KV and caching lessons: [cloudflare-lessons.md](cloudflare-lessons.md). Coolify, Postgres dumps/migrations, PostgREST, Better Auth and mise lessons: [ops-lessons.md](ops-lessons.md).

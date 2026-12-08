@@ -15,7 +15,7 @@ before coding; they win over this file. All paths are under
 | `GET /address/search?keyword=` | Area lookup (province/city/district/subdistrict/ZIP). The path key is not validated, but keep the call server-side anyway. Returns area `_id`. |
 | `POST /address` | Add or update (`_id`) a pickup address from an area `_id` (`PICKUP_AUTOFILL`). Optional `pinpointData {lat,lng}` (required for Pos Indonesia scheduled pickup) and separate `SHIPPER_*` return address. |
 | `GET /address` / `PUT /address/{id}` / `DELETE /address` | List, partial update, permanent delete. |
-| `POST /time` | `address_id`, `date` (`mm-dd-yyyy`), `time` (`9:00`, `10:00` … `18:00`). Must be ≥ 90 min ahead or `invalid pickup time`. Returns one slot. |
+| `POST /time` | `address_id`, `date` (`mm-dd-yyyy`), `time` (two digits: `09:00`, `10:00` … `20:00`; `9:00` is rejected). Must be ≥ 90 min ahead or `invalid pickup time`. Returns one slot. |
 | `GET /time` | Saved slots (array). |
 | `GET /my-users` | Sub-account users for `assignee`. |
 

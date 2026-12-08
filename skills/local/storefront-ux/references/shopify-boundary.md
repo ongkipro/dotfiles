@@ -38,21 +38,22 @@ was not added and why.
 
 ## Checkout surfaces: who can customize what
 
-Verified against Shopify's checkout technologies guide on 2026-08-17:
+Verified against Shopify's checkout technologies guide on 2026-12-07:
 
 | Technology / surface | Availability |
 |---|---|
 | Checkout UI extensions in the checkout process | Shopify Plus |
 | Thank You and Order Status UI extensions | All plans except Starter |
-| Post-purchase UI extensions | All plans except Starter; currently beta, with access required for live stores |
+| Post-purchase UI extensions | All plans except Starter; currently beta, with live-store access required |
 | Checkout branding through GraphQL Admin API | Shopify Plus |
-| Shopify Functions | All plans except Starter, but some Function APIs or custom-app paths have narrower availability |
+| Shopify Functions | All plans except Starter; some APIs or custom-app paths are narrower |
 | Web pixel extensions | All plans except Starter |
 
-Checkout UI extensions use target-specific APIs and Polaris web components.
-Their availability does not imply arbitrary markup, CSS, field, or DOM access.
-Market overrides are available to Advanced or Plus stores; a resolved-market
-change can add, remove, move, unmount, or remount extensions during checkout.
+Checkout UI extensions use targets, target APIs, and Polaris web components.
+They do not grant arbitrary DOM, CSS, checkout field, authentication, or
+payment-method control. Advanced or Plus stores can use market overrides;
+extensions can be added, removed, moved, unmounted, and remounted when resolved
+market context changes.
 
 ## Deadlines and dead paths
 
@@ -61,7 +62,10 @@ change can add, remove, move, unmount, or remount extensions during checkout.
 - **Non-Plus:** additional scripts and script tags on Thank You / Order Status
   **sunset 2026-08-26** (deadline has passed; additional scripts were view-only
   from 2025-08-28). Treat any non-Plus tracking that still relied on them as
-  lost until rebuilt as a Thank You / Order Status extension or Web Pixels.
+  lost until rebuilt as a Thank You / Order Status extension or Web Pixels; do
+  not assume additional scripts run on the upgraded pages (re-verified
+  2026-10-02:
+  https://help.shopify.com/en/manual/checkout-settings/checkout-extensibility/checkout-upgrade).
 - **Storefront-wide Script Tags hard sunset:** creation/update (`scriptTagCreate`,
   `scriptTagUpdate`, REST `POST`/`PUT`) has been blocked across all API versions
   since **2026-10-01**, and Shopify stops injecting Script Tags into storefronts

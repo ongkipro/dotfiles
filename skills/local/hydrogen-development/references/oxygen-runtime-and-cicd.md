@@ -292,7 +292,8 @@ jobs:
 
       - name: Verify zero secrets leaked into client bundle
         run: |
-          if grep -rnE "shpat_|shpss_|PRIVATE_STOREFRONT_API_TOKEN" dist/client/; then
+          # Match real token bodies: the Hydrogen client bundle ships a guard with the bare literal `shpat_`.
+          if grep -rnE "shp(at|ss|ca)_[0-9a-fA-F]{16,}|PRIVATE_STOREFRONT_API_TOKEN" dist/client/; then
             echo "ERROR: Private token pattern found in dist/client!" >&2
             exit 1
           fi

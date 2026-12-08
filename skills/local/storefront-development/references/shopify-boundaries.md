@@ -42,9 +42,8 @@ theme can call Storefront API cart mutations without an explicit architecture.
 
 ## Product and cart
 
-- Resolve actual Shopify variants; do not synthesize option combinations.
-- Keep selected variant, URL, price, compare-at price, media, selling plan,
-  quantity rules, availability, and mutation payload aligned.
+- Variant resolution and selection-alignment rules: [Shopify storefront
+  boundary](../../storefront-ux/references/shopify-boundary.md), "Product and variant specifics".
 - Hosted-theme cart lines may require Shopify line keys because properties or
   selling plans can distinguish lines sharing a variant. Storefront API carts
   use their returned cart-line IDs.
@@ -55,25 +54,14 @@ theme can call Storefront API cart mutations without an explicit architecture.
 
 ## Checkout technologies and availability
 
-Verified against Shopify's checkout technologies guide:
-
-| Technology | Availability |
-|---|---|
-| Checkout UI extensions in the checkout process | Shopify Plus |
-| Thank You and Order Status UI extensions | All plans except Starter |
-| Post-purchase UI extensions | All plans except Starter; currently beta, with live-store access required |
-| Checkout branding through GraphQL Admin API | Shopify Plus |
-| Shopify Functions | All plans except Starter; some APIs or custom-app paths are narrower |
-| Web pixel extensions | All plans except Starter |
-
-Checkout UI extensions use targets, target APIs, and Polaris web components.
-They do not grant arbitrary DOM, CSS, checkout field, authentication, or
-payment-method control. Advanced or Plus stores can use market overrides;
-extensions can be added, removed, moved, unmounted, and remounted when resolved
-market context changes. Persist required state across activations with the
-platform-supported mechanism. Starting with API version `2027-01`, `owner_type`
-is mandatory (deploy-blocking) on every `[[extensions.metafields]]` and
-`[[extensions.targeting.metafields]]` declaration in `shopify.extension.toml`.
+The availability table (which plan can use which checkout technology), what
+Checkout UI extensions do not grant, and market-override remounts live in
+[Shopify storefront boundary](../../storefront-ux/references/shopify-boundary.md), "Checkout surfaces: who can customize
+what". Persist required state across activations with the platform-supported
+mechanism. The `owner_type` requirement on extension metafield declarations
+(mandatory in API version `2027-01`) lives in
+[Hydrogen storefront boundaries](../../hydrogen-development/references/storefront-boundaries.md),
+section 5.
 
 On Thank You (`purchase.thank-you`), order creation may not yet be complete,
 although an order ID is available. On Order Status
@@ -93,29 +81,19 @@ same data lifecycle for both targets.
 
 - Web Pixels and app/customer-event integrations are the supported tracking
   direction; never paste arbitrary scripts into checkout assumptions.
-- Plus legacy `checkout.liquid`, additional scripts, and Thank You/Order Status
-  script tags sunset 2025-08-28.
-- Non-Plus stores had until 2026-08-26 to upgrade Thank You/Order Status
-  pages; that deadline has passed. Additional scripts were view-only from
-  2025-08-28; do not assume they run on the upgraded pages. Treat any tracking
-  that relied on them as lost until rebuilt as Web Pixels or app/customer
-  events (re-verified 2026-10-02:
-  https://help.shopify.com/en/manual/checkout-settings/checkout-extensibility/checkout-upgrade).
-- Shopify Scripts execution ended 2026-06-30. Use Shopify Functions where the
-  required API and plan support the use case.
-- **Storefront-wide Script Tags hard sunset:** `scriptTagCreate` /
-  `scriptTagUpdate` and REST ScriptTag `POST`/`PUT` have been blocked across all
-  API versions since **2026-10-01**, and Shopify stops injecting Script Tags
-  into storefronts on **2027-03-01**. Migrate storefront UI to Theme App Embed
-  Blocks and tracking to Web Pixels.
+- Sunset dates (`checkout.liquid`, additional scripts, Thank You/Order Status
+  script tags, Shopify Scripts, storefront-wide Script Tags) live in
+  [Shopify storefront boundary](../../storefront-ux/references/shopify-boundary.md), "Deadlines and dead paths". Use Shopify
+  Functions where the required API and plan support the use case; migrate
+  storefront UI to Theme App Embed Blocks and tracking to Web Pixels.
 
 ## Customer accounts
 
-- Use current terminology: `customer accounts` and `legacy customer accounts`.
-- Legacy customer accounts were deprecated 2026-02-19 and are unavailable to
-  new stores. Verify migration consequences before removing legacy theme files.
-- Customer Account API is GraphQL with OAuth 2.0 and PKCE; pin an explicit API
-  version and keep token handling outside presentation components.
+- Terminology, the legacy deprecation date, and the Customer Account API model
+  live in [Shopify storefront boundary](../../storefront-ux/references/shopify-boundary.md), "Customer accounts".
+- Verify migration consequences before removing legacy theme files.
+- Pin an explicit Customer Account API version and keep token handling outside
+  presentation components.
 
 ## Never
 

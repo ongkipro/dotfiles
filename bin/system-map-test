@@ -221,7 +221,7 @@ ci workflow	.github/workflows/core-runtime.yml
 install dotfiles	install.sh
 sync devices	bin/dotsync
 register device	bin/device-register
-tokophi deploy	config/ai/project-memory/tokophi-deploy-workflow.md
+tokophi deploy	config/ai/project-memory/tokophi.md
 kelola nginx patch	config/ai/project-memory-kelola/feedback_deploy_nginx_patch.md
 formalinads malaysia gateway	config/ai/project-memory/formalinads-malaysia-gateway.md
 mcp servers sync	bin/ai-mcp-sync

@@ -25,4 +25,4 @@ Tatacuan finance integration (base `https://tatacuan.com`, Bearer token in `work
 
 Integration (as of Jun 2026): `tatacuan_summary` AI tool fetches `/finance/pnl` and prints the exact cascade (with operatingExpenses); `fetchTatacuanSummary` returns `pnl` (clean statement) + `raw` (full passthrough, `ads_*`/`pnl_*` prefixed). Curated `TATACUAN_METRICS` includes operatingExpenses/totalOperatingExpenses/operatingProfit/operatingMarginPct (urlTemplate=PNL, jsonPath=`statement.*`).
 
-Earlier code had several WRONG jsonPaths (`metrics.totalCost`, `metrics.totalProducts`, `metrics.totalCustomers`, `metrics.newCustomers` — none exist); fixed to `cogs`/`quantitySold` and dropped the customer fields. Metric defs live in [[reference_deploy]] repo at `backend/src/lib/tatacuan.ts` (mirrored in `web/lib/integration-presets.ts`).
+Earlier code had several WRONG jsonPaths (`metrics.totalCost`, `metrics.totalProducts`, `metrics.totalCustomers`, `metrics.newCustomers` — none exist); fixed to `cogs`/`quantitySold` and dropped the customer fields. Metric defs live in the Kelola repository at `backend/src/lib/tatacuan.ts` (mirrored in `web/lib/integration-presets.ts`).

@@ -1,6 +1,6 @@
 ---
 name: coolify-vps-dev
-description: Where the Coolify/Vultr/Cloudflare server facts live, the canonical setup runbook, and durable Coolify invariants; live hosts stay device-local and must be re-verified.
+description: Where the Coolify/Vultr/Cloudflare server facts live, the canonical setup runbook (which also owns the verified lessons), and durable Coolify invariants; live hosts stay device-local and must be re-verified.
 metadata:
   node_type: memory
   type: project
@@ -35,15 +35,4 @@ re-verify the host; when it differs, fix the inventory in the same session.
   non-TTY path to automate it, and verify the account can actually authenticate after any auth change.
 - Container names, user records, SMTP state and network details are runtime facts: inspect the host, not memory.
 
-## Lessons verified on these hosts (2026-10-30 to 2026-11-10)
-
-- Cloudflare SSL **strict** before the origin serves an Origin CA certificate → 526 on every proxied request that
-  reaches the origin; the Access login still loads, so the break shows only after login.
-- A Coolify API token can vanish (deleted in Security > API tokens); every CLI call is then 401. Name CLI tokens
-  so they look in use; check `personal_access_tokens` before the network.
-- Docker publishes Coolify 8000/6001/6002 and Traefik 8080 on 0.0.0.0, past UFW. The provider firewall is the gate;
-  a `DOCKER-USER` guard is defence in depth.
-- The installer's `ROOT_USERNAME` / `ROOT_USER_EMAIL` / `ROOT_USER_PASSWORD` create the root user during install, so
-  `/register` is never reachable; pass the password on stdin, never on a command line.
-- Coolify compose apps register every `${VAR}` as build-time and inject app variables into every service; set
-  secrets via API with `is_buildtime:false` (the CLI flag is rejected with 422).
+Verified Coolify/Cloudflare lessons (SSL strict before Origin CA, vanished API tokens, Docker-published ports past UFW, installer root user, compose build-time variables) are owned by `skills/local/vps-deploy/SKILL.md` and `references/coolify-behind-cloudflare.md`.

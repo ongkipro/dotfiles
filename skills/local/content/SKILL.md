@@ -120,6 +120,15 @@ No owned skill runs a Shopify catalog batch today (the `shopify-listing` skill w
 deactivated 2026-08-10). Apply `copywriting`'s product rules per item, validate before
 any write, and treat a bulk Shopify mutation as pilot-first and owner-approved.
 
+Subagent dispatch for 50+ items:
+1. Split into batches of 15-20.
+2. Each subagent: read `copywriting`'s SKILL.md verbatim + the batch JSON
+   (`{id, title, specs, category, price}`).
+3. Each subagent writes a JSON array to a file (`out_N.json`).
+4. Each subagent replies only with count + "valid JSON".
+5. Main agent merges, validates (limits, brand leak, CTA, unique handles,
+   allowed collection), and applies.
+
 ## Output shape (final hand-off)
 
 ```md

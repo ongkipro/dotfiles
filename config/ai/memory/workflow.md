@@ -2,10 +2,10 @@
 > Part of shared memory.
 
 - Terminal-first: edit with `hx`, manage Git with `lg`, multiplex with `tmux`,
-  and keep OMP as the primary AI control plane. Claude, Codex, Antigravity, and
-  Pi are optional standalone handoffs.
+  and use whichever AI CLI is active; runtime facts live in
+  `adapters/<runtime>.md`.
 - Directing another AI terminal (e.g. `agy` in a tmux pane): act as the lead senior developer and write prompts as direct technical instructions. Do not prefix them with "from Claude", "on behalf of Paduka", or similar attribution. Keep reviews and specs in neutral engineering voice. **Why:** Paduka Ongki wants the AI to replace him as the professional who drives the worker, not to relay messages. The prompts stay visible in the shared tmux pane.
-- Web preview: run the dev server (`npm run dev` / `shopify theme dev` / `wrangler dev`) then open Chromium to `localhost:<port>` (auto live-reload). A URL handed to the owner uses the reachable address named in `~/.config/ai-local/device.md` or `network.md` (bind the dev server to that interface, not `0.0.0.0`), not `localhost`.
+- Web preview: run the dev server (`npm run dev` / `shopify theme dev` / `wrangler dev`) then open the device's browser to `localhost:<port>` (auto live-reload). A URL handed to the owner uses the reachable address named in `~/.config/ai-local/device.md` or `network.md` (bind the dev server to that interface, not `0.0.0.0`), not `localhost`.
 - **Order is: run dev → review → only then present.** Never report a server as "running" or hand over a URL from a listening port or an HTTP status code alone. Open the actual `localhost`/IP and confirm the page RENDERS — real content, expected heading, no client-side error. A 200 with a blank or broken shell, a stale Turbopack chunk, or a server bound to the wrong interface all look healthy at the status-code layer. **Why:** reporting "it's ready" on a page that does not render wastes the user's trip to the browser and hides the failure until they find it. A status code proves the process answered; it does not prove the thing works.
 - Use modern tools: `rg` (not grep), `fd` (not find), `eza` (not ls), `bat` (not cat), `z` zoxide (not manual cd).
 - Git: quick commit via lazygit; backup = push to remote; DO NOT auto-commit (anti-pattern).
@@ -25,14 +25,14 @@
 - **Verify a stated premise before building on it**, including one the user states as fact. A request framed as "IDs must be min 5 characters" was implemented as padding; neither Google's nor Meta's spec has a minimum length, and the padding itself became the mismatch. Check the vendor spec first, then say plainly which part of the premise held and which did not.
 - **Test the two halves against each other, never each against its own fixture.** A producer checked against fixture A and a consumer checked against fixture B both stay green while they disagree with each other — that is how a catalog feed published `10001`, the pixel sent `1`, and the admin showed a third value, with a full suite passing. Where two surfaces must agree byte-for-byte, assert the agreement itself, then mutation-verify by breaking one side.
 - **A gate that is never reached is not a gate.** Authorization built correctly can still be bypassed by whatever runs before it: framework path normalization, a proxy rewrite, a route that returns early. Probe the real deployed artifact with hostile inputs, not the unit under test.
-- Debug from a deterministic reproduction to the earliest state divergence. Use LSP symbol navigation before text guessing and `xd://debug` when stack or runtime state is the missing evidence; fix the owning boundary and re-run the reproduction.
+- Debug from a deterministic reproduction to the earliest state divergence. Use LSP symbol navigation before text guessing and a debugger (see [long-task-debugging.md](long-task-debugging.md)) when stack or runtime state is the missing evidence; fix the owning boundary and re-run the reproduction.
 - Keep always-loaded prompts concise, use progressive disclosure, prefer surgical minimal diffs and YAGNI, isolate secrets, and preserve approval/non-destructive gates.
 - Full protocol: [long-task-system.md](long-task-system.md). Runtime health: `ai-doctor` diagnoses; follow its narrow repair instruction and re-run the check rather than weakening a gate.
 
 ## Skills and runtime discovery
 
 [Shared AI context](../README.md) owns runtime wiring;
-[skill plumbing](../project-memory/skill-plumbing.md) provides the narrow reference.
+[skills.md](skills.md) provides the narrow reference.
 The generated [skill map](../../../skills/local/README.md) owns the inventory and
 capability routing. Use `skill-update` after source additions/removals and
 `ai-doctor` to check links. Do not recreate deleted router layers or duplicate

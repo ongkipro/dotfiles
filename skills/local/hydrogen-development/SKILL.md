@@ -1,7 +1,7 @@
 ---
 name: hydrogen-development
 description: >-
-  Shopify Hydrogen storefronts on Oxygen (React Router 7): Storefront API, cart/account/session, caching, Oxygen deploy, GitHub CI. Not store/theme CLI (shopify-development), headless-shopify, or tracking.
+  Shopify Hydrogen storefronts on Oxygen (React Router 7): Storefront API, tokens, domains, cart/account/session, caching, Oxygen deploy, GitHub CI. Not store/theme CLI (shopify-development) or tracking.
 ---
 
 # Shopify Hydrogen & Oxygen Development
@@ -10,10 +10,9 @@ Use this skill when discovering, linking, implementing, debugging, migrating, au
 
 ## Role & Specialist Boundaries
 
-- **This skill (`hydrogen-development`)**: Owns Hydrogen storefront discovery/linking (`shopify hydrogen list/link/env`), server request context and handlers, live Storefront & Customer Account GraphQL integration, real cart/checkout/account/analytics gates, Metaobject Dynamic Sections, Oxygen worker & full-page cache tuning, GraphQL codegen, Vite 8 (`envDir: false`), and GitHub -> Oxygen CI/CD workflows.
+- **This skill (`hydrogen-development`)**: Owns Hydrogen storefront discovery/linking (`shopify hydrogen list/link/env`), server request context and handlers, live Storefront & Customer Account GraphQL integration, real cart/checkout/account/analytics gates, domain/token boundaries, Metaobject Dynamic Sections, Oxygen worker & full-page cache tuning, GraphQL codegen, Vite 8 (`envDir: false`), and GitHub -> Oxygen CI/CD workflows.
 - **Not this skill**:
   - Store diagnostics (`shopify store info/list/auth/execute/bulk`), HTTP 402 frozen stores, Admin GraphQL catalog/CMS/policy sync, or Liquid `shopify theme *` CLI -> `shopify-development`
-  - Deciding whether headless is justified, primary (`<brand>`) vs checkout (`checkout.<brand>`) domain architecture, or cross-system token boundaries -> `headless-shopify`
   - Consent-aware analytics, Web Pixels, CAPI/sGTM attribution, and purchase webhook deduplication -> `hydrogen-headless-tracking` (paired with `meta-ads-signal-engine`, `google-ads-signal-engine`, `tiktok-ads-signal-engine`)
   - Cross-repo GitHub Actions threat modeling, reusable workflows, and runner security -> `github-actions`
   - Liquid themes or generic storefront HTML baseline -> `storefront-development`; buyer journeys -> `storefront-ux`; SEO -> `seo-website-builder`; AppSec -> `application-security`; CWV -> `web-perf`; browser proof -> `ui-validation`
@@ -94,6 +93,7 @@ Check the storefront lockfile and installed exports, not npm `latest`. If they d
 | Canonical Oxygen React Router 7 template (`entry.server.tsx`, `ssr.optimizeDeps.include`, `resolveShopIdentity`), Next.js 16+ & Astro 6 wiring, and Classic -> `2026.10` migration traps | [`references/new-storefront-start.md`](references/new-storefront-start.md) |
 | Online Store 2.0 Metaobject Section CMS (`RouteContent`, `Sections`, Rich Text AST) and dynamic page contracts | [`references/dynamic-pages-architecture.md`](references/dynamic-pages-architecture.md) |
 | Markets (`@inContext`), Customer Account `2026-10` schema, Online Store coexistence, Bundles, Combined Listings, Subscriptions, B2B | [`references/commerce-platform-boundaries.md`](references/commerce-platform-boundaries.md) |
+| `checkout.<brand>` DNS, token exposure, CMS/policy parity audit, Checkout UI Extensions, cutover | [`references/storefront-boundaries.md`](references/storefront-boundaries.md) |
 | SEO metadata, custom sitemaps, `Shopify/hydrogen-redirect-theme`, and Playwright E2E smoke-test gate | [`references/seo-environments-launch.md`](references/seo-environments-launch.md) |
 | Verified `2026-12-07` package snapshot, 21 packaged skills, `github.com/Shopify` repo map, and `@shopify/dev-mcp` workflow | [`references/official-integrations.md`](references/official-integrations.md) |
 

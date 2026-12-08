@@ -4,22 +4,7 @@
 
 ## Lesson: Workers Free: D1 hard-fails account-wide over the daily row allowance
 
-### Symptom
-Every D1 query on every Worker in a Free account errors ('exceeded D1's free tier daily row read limit') until 00:00 UTC.
-
-### Root cause
-Since 2026-09-01 D1 enforces Free daily allowances (5M rows read, 100k rows written) per account; per-request writes such as rate-limit upserts or session rows across several Workers share the same pool.
-
-### Durable invariant
-On a multi-Worker Free account, no request path adds an uncounted D1 or KV write; full scans are found before they ship.
-
-### Fix
-Count writes per request type and multiply by traffic; move hot-path writes off the request or behind a WAF rule; add indexes; or move the account to Workers Paid.
-
-### Regression check
-D1 dashboard daily rows read/written over 30 days against the allowance; wrangler d1 insights sorted by rows read; EXPLAIN QUERY PLAN shows no SCAN on hot queries. Source: https://developers.cloudflare.com/changelog/product/d1/
-
-> Promoted from a reviewed local candidate on 2026-10-29.
+Invariant: `cloudflare` → `SKILL.md` (Workers Free shared daily allowances). Beyond the skill: fix by adding indexes, moving hot-path writes off the request or behind a WAF rule, or moving to Workers Paid; check with `wrangler d1 insights` sorted by rows read and `EXPLAIN QUERY PLAN` showing no SCAN on hot queries.
 
 
 ---
@@ -27,22 +12,7 @@ D1 dashboard daily rows read/written over 30 days against the allowance; wrangle
 
 ## Lesson: Workers Cache hits skip the Worker, so server-side per-request work stops
 
-### Symptom
-After enabling Workers Cache, cookies the Worker or middleware sets on page views (ad click-id capture, sessions), request logs and counters stop for cached pages.
-
-### Root cause
-A Workers Cache hit returns the stored response without executing the Worker; only misses and bypasses run code. The hand-rolled Cache API pattern still runs the Worker on a hit.
-
-### Durable invariant
-Before enabling Workers Cache, every per-request side effect on cacheable routes is moved client-side or its route is excluded.
-
-### Fix
-Inventory middleware side effects on cacheable routes; move attribution capture to the client or exclude the routes; accept that hits and static assets become billable requests.
-
-### Regression check
-With caching on, load a cached page with ?gclid=test in a fresh browser and confirm the attribution cookie is still set. Source: https://developers.cloudflare.com/workers/cache/
-
-> Promoted from a reviewed local candidate on 2026-10-29.
+Invariant and fix: `cloudflare` → `SKILL.md` (Workers Cache). Check: with caching on, load a cached page with `?gclid=test` in a fresh browser and confirm the attribution cookie is still set.
 
 
 ---
@@ -63,7 +33,7 @@ A derived, read-only grouping key is computed by the database, so writers stay u
 ALTER TABLE ... ADD COLUMN x TEXT GENERATED ALWAYS AS (expr) VIRTUAL; CREATE INDEX on (x, created_at); PRAGMA optimize. D1 allows only VIRTUAL via ALTER TABLE.
 
 ### Regression check
-SQLite run 2026-10-29: '/Promo-A/'->'promo-a', '/produk/kopi'->'kopi', '/'->'beranda', NULL->NULL, EXPLAIN QUERY PLAN uses the index. D1 still to be proven on local D1. Docs: https://developers.cloudflare.com/d1/reference/generated-columns/
+SQLite run 2026-10-29: '/Promo-A/'->'promo-a', '/produk/kopi'->'kopi', '/'->'beranda', NULL->NULL, EXPLAIN QUERY PLAN uses the index. Verified on SQLite only; D1 unverified. Docs: https://developers.cloudflare.com/d1/reference/generated-columns/
 
 > Promoted from a reviewed local candidate on 2026-10-29.
 
@@ -73,28 +43,13 @@ SQLite run 2026-10-29: '/Promo-A/'->'promo-a', '/produk/kopi'->'kopi', '/'->'ber
 
 ## Lesson: Multi-tenant ad-traffic storefronts need versioned Cache API keys + atomic `cache_version` bump on admin edits
 
-### Symptom
-Either (a) 5,000 ad clicks/minute hammer the tenant D1/Durable Object on identical product HTML, or (b) after caching HTML for 120 s, an admin price/product/pixel edit takes 2 minutes to appear (breaking instant live verification and confusing sellers).
+Moved to the owning skill: `cloudflare-for-saas` → `references/isolation.md` (zero-DB-read edge cache and instant atomic purge). Check: the second load of `/produk/x?fbclid=1` is a cache hit that still sets the click-ID cookie, and the next anonymous GET after an admin price or pixel edit shows the new value.
 
-### Root cause
-Automatic Workers Cache skips the Worker (losing `?fbclid`/`?ttclid`/`?gclid` first-party cookie capture), while URL-based Cache API keys without a version integer in `PLATFORM_DB` have no instant cross-URL purge when storefront data changes.
-
-### Durable invariant
-Every multi-tenant Cloudflare SaaS storefront uses a tenant-versioned `caches.default` key (`https://cache.<platform>/t/<tenantId>/v<cacheVersion>/<host><path>`), strips ad click/UTM/`ref` params from the key while still writing attribution `Set-Cookie` on hits, scopes geo-variant pages by internal `__prov`, and increments `tenants.cache_version` on both lifecycle events and storefront-affecting admin saves (products, landing pages, store settings, ad pixels).
-
-### Fix
-Run `caches.default.match()` after authoritative host resolution (5 s in-isolate cache) and before opening the tenant DB; call `bumpTenantCacheVersion(platformDb, tenantId)` on admin mutations that alter rendered storefront HTML.
-
-### Regression check
-Load `/produk/x?fbclid=1` twice -> second hit skips tenant DB (`X-Edge-Cache: HIT`) yet sets `adsbook_click_ids` cookie; edit product price or pixel in admin -> very next anonymous GET sees the new value (`v<n+1>`).
-
-> Recorded on Paduka Ongki's instruction on 2026-11-18 (`adsbook.id`).
 
 ## Lesson: Prove SQLite Durable Object PITR separately from app recovery
 
 Local workerd can return a bookmark while rejecting the restore operation; this is expected per the [SQLite storage API](https://developers.cloudflare.com/durable-objects/api/sqlite-storage-api/). A synthetic edge probe verified that restoring a bookmark and restarting removed the later row and returned an undo bookmark. Use an isolated Worker/namespace, with no public URL or production bindings, and invoke it via a private service binding. Primitive success does not prove application write fencing, tenant isolation, executing the undo, safe reopening, or D1 backup restoration. Prove those separately where applicable.
 
-For account email, [Cloudflare Email Sending](https://developers.cloudflare.com/email-service/platform/pricing/) and inbound Email Routing are separate. Verify eligibility and sender onboarding before choosing a transport; a confirmation email is not proof of mailbox ownership.
 
 
 ---

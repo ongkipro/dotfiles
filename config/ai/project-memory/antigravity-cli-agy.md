@@ -1,6 +1,6 @@
 ---
 name: antigravity-cli-agy
-description: "The Antigravity CLI on the Mac is the `agy` binary (not `gemini`); its subcommand is `plugin`, not `extensions`"
+description: "The Antigravity CLI is the `agy` binary (not `gemini`); its subcommand is `plugin`, not `extensions`"
 metadata: 
   node_type: memory
   type: reference

@@ -13,7 +13,6 @@ metadata:
 ---
 
 ## 1. Store Profile & Credentials
-- **Status**: **Done / Production Ready** (Storefront launched live on `https://beautyinu.co`)
 - **Primary Domain**: `https://beautyinu.co`
 - **Shopify Storefront Domain**: `p1d3wg-6i.myshopify.com`
 - **Storefront API Version**: `2025-01`
@@ -70,14 +69,7 @@ metadata:
 ---
 
 ## 3-4. Catalog, collections, and taxonomy
-Moved to [[beautyinu-catalog]] (15 SKUs, bundles, collections). Verify against `products.json` / `collections.json`.
-
-## 4. Collections & Content Taxonomy
-- `frontpage` / **All Products**: Complete 15 active SKUs.
-- `body-care` / **Body Care Essentials**: 10 single SKUs and routine items.
-- `bundles` / **Bundles & Sets**: 5 money-saving value sets.
-- `best-sellers` / **Best Sellers**: 8 top-velocity products (Lotion, Cream, Body Wash, Booster sets).
-- **Blog Articles** (`/blogs/news`): 6 live editorial articles (Skinification trend, 1 Juta Penjualan, Holistik outdoor, CSR Glow & Grow dokumentasi empatik, 7 Urutan perawatan harian, Tumbuh Bersama).
+Moved to [[beautyinu-catalog]] (SKUs, bundles, collections). Verify against `products.json` / `collections.json`.
 
 ---
 
@@ -101,14 +93,6 @@ Moved to [[beautyinu-catalog]] (15 SKUs, bundles, collections). Verify against `
 
 ## 6. Development Directives & Workflow Rules
 1. **Never Invent Data**: All pricing, descriptions, BPOM numbers, and active ingredients must be retrieved directly from the verified catalog files (`products.json`, `collections.json`, `shop.json`).
-2. **Strict Approval Gates**:
-   - Never stage, commit, or push Git commits unless explicitly asked by Paduka Ongki.
-   - Never print raw credentials or secret tokens.
-   - Never run destructive actions (`rm -rf`, `git reset --hard`) without explicit approval.
-3. **Verification Before Claiming Done**:
+2. **Verification Before Claiming Done**:
    - Always run `npm run typecheck` to guarantee 0 TypeScript compilation errors.
    - Verify dev server on `http://localhost:3000`.
-4. **Tone & Addressing**:
-   - Address the user as **Paduka Ongki**.
-   - Explanations in **casual Bahasa Indonesia**.
-   - Technical outputs, code, schema, and PRD stay in **English**.

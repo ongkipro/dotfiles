@@ -61,7 +61,3 @@ Do not run `docker system prune`, image prune, volume prune, or builder prune as
 - Review `apt-get --dry-run autoremove` before removal. On 2026-08-07 it proposed removing `libfwupd2`, so safe-standard maintenance retained it.
 - Journal vacuuming is optional; a modest journal is not an urgent cleanup target.
 - Read `/var/run/reboot-required.pkgs` to identify why reboot is requested. Reboot remains a separate approval because it terminates OMP, terminal, browser, and development sessions.
-
-## Last verified state
-
-On 2026-08-07, Ubuntu 24.04.4 LTS completed safe-standard maintenance. Docker and 9Router were active, 9Router health returned `{"ok":true}`, and a later reboot remained pending for `libc6`. See the dated log for exact package versions and storage figures.

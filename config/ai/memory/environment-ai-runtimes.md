@@ -64,8 +64,8 @@
   each runtime's native status before use. Pi is optional; its absence does not
   affect OMP.
 - **Gemini CLI: DELIBERATELY REMOVED** — user decision: the Gemini stack is used via **Antigravity (`agy`)**, not the `gemini` CLI. The `@google/gemini-cli` package has been `npm uninstall -g`'d. **DO NOT reinstall it.**
-- ⚠️ **`~/.gemini/` IS STILL KEPT** even though the `gemini` CLI was removed — it holds `GEMINI.md` (symlink → `~/.config/ai/context/antigravity.md`, created by `ai-memory-link`), the only global rules file agy 1.2.0 opens (strace-verified 2026-09-15; `~/.antigravity/AGENTS.md` and `~/.gemini/antigravity-cli/*.md` are never read). **Deleting `~/.gemini` = breaking agy.** Contents: `GEMINI.md`, `projects.json`, `config/`, and **`antigravity-cli/` (STILL PRESENT** — the old note saying this folder is gone is WRONG).
-- **agy**: a flat native binary, its name **differs per machine** — on Mac `~/.local/bin/agy` (there is NO `antigravity` file here), on `cuan` an ELF binary from the official installer. Check: `ls -l ~/.local/bin/ | grep -iE 'agy|antigravity'`. Antigravity config in `~/.antigravity/{AGENTS.md,ANTIGRAVITY.md}`.
+- ⚠️ **`~/.gemini/` IS STILL KEPT** even though the `gemini` CLI was removed — it holds `GEMINI.md` (symlink → `~/.config/ai/context/antigravity.md`, created by `ai-memory-link`), the global rules file agy reads (`adapters/antigravity.md`; `~/.antigravity/AGENTS.md` and `~/.gemini/antigravity-cli/*.md` are never read). **Deleting `~/.gemini` = breaking agy.**
+- **agy**: a flat native binary, its name **differs per machine** — on Mac `~/.local/bin/agy` (there is NO `antigravity` file here), on `cuan` an ELF binary from the official installer. Check: `ls -l ~/.local/bin/ | grep -iE 'agy|antigravity'`.
 - **9Router status:** verify the device-configured endpoint for Pi or OMP; do not infer its host or service state from shared memory.
 - Optional Pi provider metadata, credentials, and sync status are independent
   from OMP. Inspect them only while troubleshooting a direct Pi session.
@@ -75,17 +75,18 @@
 - **Claude Code**: local MCP `chrome-devtools` for the `web-perf` skill; its browser path is device-local (`rich`: `--headless --executablePath /usr/bin/google-chrome`, verified 2026-09-15 — an earlier note said `chromium-browser`). A read-only permission allowlist + a secret deny-rule are in `~/.claude/settings.json`.
 - **Supabase CLI**: the house DB stack = PostgreSQL + Drizzle ORM + better-auth, self-hosted via Coolify. Don't adopt Supabase for new projects unless explicitly requested. The `~/.supabase/` folder **DOES NOT EXIST on Mac** (the old note saying "EXISTS but leftover/empty" is wrong for this machine). The `supabase-stack` skill is kept for reference and explicit Supabase projects.
 
-## Fixes & new tools on `cuan` (2026-07-13)
+## Pi catalog sync, psql via mise, `cuan` hardware
 - `pi-9router-sync.service` is an optional Pi catalog adapter. Its endpoint comes
   from Pi's existing provider config; it does not start or configure the gateway.
 - **PostgreSQL client via mise:** `psql` resolves to a mise shim and requires an active PostgreSQL version configured in mise before `psql`/`pg_dump`/`pg_restore` can run; verify with `psql --version` rather than `which psql`. Other tools in this section must be rechecked individually before use.
-- **Hardware `cuan`**: full specs in the "Device registry" section — don't duplicate. What matters for AI decisions: 4GB swap unused (no OOM), and **the MX150 2GB GPU is too small for a local LLM** → the AI load stays in the cloud.
+- **Hardware `cuan`**: full specs in [environment-devices-git.md](environment-devices-git.md) — don't duplicate. What matters for AI decisions: 4GB swap unused (no OOM), and **the MX150 2GB GPU is too small for a local LLM** → the AI load stays in the cloud.
 
 ## 9Router credential and restore boundary
 
 - Pi and OMP authenticate through their own native mechanisms. Neither runtime
-  imports the other's credential store; native Claude, Codex and Antigravity
-  credentials must not be replaced with gateway credentials.
+  imports the other's credential store; native Claude and Antigravity
+  credentials must not be replaced with gateway credentials. Codex follows the
+  9Router rule above.
 - Pi's local `models.json` and OMP's local `models.yml` are not symlinks into
   dotfiles. Adapt the endpoint per device; do not hard-code another machine's
   tunnel into a synchronization helper.
@@ -102,5 +103,5 @@
 - **Not an npm package**, needs no Node. A flat native binary, directly named `agy`.
 - Subcommands: `agy install` · `agy update` · `agy models` · `agy agents` · `agy plugin` · `agy changelog`. **There is no `agy login`** — auth runs when `agy` is first launched (via browser).
 - ✅ **The `cuan` machine uses the official installer**: `~/.local/bin/agy` = the real ELF binary, NOT a symlink anymore. The old binary `~/.local/bin/antigravity` has been DELETED. The "agy symlink silently disappears" problem can't recur.
-- ⚠️ **The `agy` installer POLLUTES `~/.profile` + `~/.bashrc`**: it adds `export PATH="/home/ongki/.local/bin:$PATH"` (hardcoded home path). `~/.profile` is a SYMLINK to `dotfiles/home/profile` → that line gets committed & is BROKEN on Mac (`/Users/...`). Dotfiles already handles `~/.local/bin` portably (idempotent guard at .bashrc:166). **After every agy install/update: `git checkout home/profile` + remove the `# Added by Antigravity CLI installer` line from the shell rc.**
+- ⚠️ **The `agy` installer POLLUTES `~/.profile` + `~/.bashrc`**: it adds `export PATH="/home/ongki/.local/bin:$PATH"` (hardcoded home path). `~/.profile` is a SYMLINK to `dotfiles/home/profile` → that line gets committed & is BROKEN on Mac (`/Users/...`). Dotfiles already handles `~/.local/bin` portably (idempotent guard in `.bashrc`). **After every agy install/update: `git checkout home/profile` + remove the `# Added by Antigravity CLI installer` line from the shell rc.**
 - Antigravity **replaces the Gemini CLI** (which has been removed from this machine).

@@ -14,7 +14,7 @@ Use this skill for **first-party Shopify analytics, Customer Privacy consent, ca
 - **Not this skill**:
   - Shopify store diagnostics, CLI 5.x (`store execute/bulk`), HTTP 402 triage, or Admin catalog/CMS operations -> `shopify-development`
   - General Hydrogen routes, Storefront API queries, Oxygen caching, or UI components -> `hydrogen-development`
-  - Headless suitability, `<brand>` vs `checkout.<brand>` domains, or multi-system commerce boundaries -> `headless-shopify`
+  - `<brand>` vs `checkout.<brand>` domains or multi-system commerce boundaries -> `hydrogen-development`
   - Platform-specific ad signal schemas, EMQ scoring, and server outboxes:
     - Meta Pixel + CAPI -> `meta-ads-signal-engine`
     - Google Tag / sGTM / Enhanced Conversions -> `google-ads-signal-engine`
@@ -62,7 +62,7 @@ Read the storefront's resolved `@shopify/hydrogen` version from its lockfile and
 
 - Read [`references/delivery-contract.md`](references/delivery-contract.md) for the complete `2026.10+` vs Classic analytics matrix, `<ShopifyScripts>` consent setup, `addDestination()` code pattern, attribution bridging, and verification checklist.
 - Read [`references/web-pixels.md`](references/web-pixels.md) for an App Pixel or Custom Pixel, and [`references/shopify-analytics-cookie-migration.md`](references/shopify-analytics-cookie-migration.md) when existing code reads `_shopify_y` or `_shopify_s`.
-- `references/archive/` holds seven pre-2026.10 design sketches (CAPI sender, pixel connector, GTM dataLayer, identity normalizer, cross-domain attribution, CSP/consent, WeTracked parity). They are archived, not routed: four target removed APIs (`useAnalytics()`, `NonceProvider`) and two pin Graph `v22.0`. Do not open them unless a Classic Hydrogen (`<= 2026.4.x`) task needs a pattern; [`references/archive/README.md`](references/archive/README.md) maps each to its current owner. Provider event fields, normalization, hashing and CAPI belong to `meta-ads-signal-engine`, `google-ads-signal-engine` and `tiktok-ads-signal-engine`.
+- Provider event fields, normalization, hashing and CAPI belong to `meta-ads-signal-engine`, `google-ads-signal-engine` and `tiktok-ads-signal-engine`.
 
 ## Verification & Approval Gate
 

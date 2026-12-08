@@ -10,7 +10,7 @@ WordPress-like multi-tenant business CMS for Indonesian businesses: company prof
 
 - Two repositories side by side (DEC-044, split 2026-11-22): public `~/Projects/punyasitus` (`ongkipro/punyasitus`, code + contract) and private `~/Projects/punyasitus-docs` (`ongkipro/punyasitus-docs`, research, frozen CMSPRO archive, HTML prototype; cited as `punyasitus-docs/docs/...`, never canonical).
 - Restarted from zero 2026-11-17 (DEC-033): prior September 2026 `dev/m1` / `dev/m1-b` code is archived in private `ongkipro/punyasitus-history` and must not be reused.
-- Root docs in `~/Projects/punyasitus`: `PRD.md`, `ARCHITECTURE.md` (system map as built), `DECISIONS.md`, `PLAN.md`, `DESIGN.md`, `TASKS.md` (index, contracts in `docs/tasks/`, DEC-048), `STATUS.md`, `RELEASE.md`, `docs/README.md`, `docs/adr/`, `docs/api/openapi.json`, `docs/operations/release-checklist.md`, `docs/security/`, `docs/themes/`, `docs/plugins/`. Check `STATUS.md`, `ARCHITECTURE.md`, and `.delivery/` for current state and remaining external staging/legal gates (`EXT-01..EXT-10`).
+- Root docs in `~/Projects/punyasitus`: `PRD.md`, `ARCHITECTURE.md`, `DECISIONS.md`, `PLAN.md`, `DESIGN.md`, `TASKS.md` (index, contracts in `docs/tasks/`, DEC-048), `STATUS.md`, `RELEASE.md`, `docs/README.md`, `docs/adr/`, `docs/tasks/`, `docs/themes/`, `docs/plugins/`. Check `STATUS.md`, `TASKS.md`, and `.delivery/` for current state; do not assume application code exists for a module without checking.
 
 ## Stack (ADR-0007, ADR-0009, DEC-036)
 

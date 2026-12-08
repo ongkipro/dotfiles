@@ -1,7 +1,7 @@
 ---
 name: writer
 description: >-
-  Write, rewrite, localize, or clarify text and two-way dialogue while preserving meaning: informal Indonesian intent, locale-native register, English artifacts, humanization. Not content orchestration, copy rules, or PRDs from scratch.
+  Write, rewrite, localize, or clarify text and owner–AI dialogue in every direction, preserving meaning: informal Indonesian intent, right-sized replies, cross-model briefs, locale register, humanization. Not content pipelines, copy rules, PRDs.
 ---
 
 # Writer
@@ -18,6 +18,16 @@ Improve writing without silently changing what it claims, promises, targets, or 
 5. Draft or revise for clarity, natural rhythm, specificity, credibility, and channel fit.
 6. Run the preservation and anti-hallucination checks.
 7. Run the channel-specific quality gate and deliver in the requested format.
+
+## Owner–AI sync
+
+Dialogue has three directions; each has one owner file.
+
+- **Owner → AI (reading).** The owner writes casual Indonesian to every model. Recover action versus status question, target, negation, limits, and authorization (`references/terminal-dialogue.md`), then turn the message into the working brief in `references/working-brief.md`: technical English for every model family, the owner's words kept verbatim as the authority, nothing added, ambiguity checked as its own step.
+- **AI → owner (replying).** Answer first, sized to the question, in the owner's language, without document structure the question did not ask for: the eight rules in `references/reply-shape.md`.
+- **AI → AI → owner (relaying).** The same working brief is the handoff, and the answer is checked for language and every constraint before it is relayed: `references/working-brief.md` with `references/prompt-writing.md`.
+
+The aim is mutual understanding, not brevity: reason as deeply as the request needs, ask one short question when a word, typo, or referent has two readings that change the action, and cut only ceremony and repetition from the reply, never a reason, caveat, constraint, or step the owner needs.
 
 ## Editing levels
 
@@ -70,6 +80,10 @@ Load only what the task needs:
 - Hallucination and claim safety: `references/anti-hallucination.md`
 - Research synthesis contract: `references/synthesis-contract.md`
 - Humanization and AI-slop removal: `references/human-writing.md`
+- Working brief (owner's Indonesian → technical English spec), asking back on ambiguity, handoff brief: `references/working-brief.md`
+- Reply shape (eight rules, before/after examples): `references/reply-shape.md`
+- Pasteable instructions for a surface without the shared policy (vendor web apps, new harness): `references/portable-block.md`
+- Measurements and sources behind the three files above, Chinese-first model evidence: `references/sync-evidence.md` (only when evaluating or changing them)
 - Terminal dialogue, informal intent, English-term table, Malay traps, foreign-text translation, closing with a recommendation: `references/terminal-dialogue.md`
 - Mutual understanding, correction loops, locale-native communication, Chinese-first models: `references/two-way-localization.md`
 - Evaluating dialogue instructions across models: `references/dialogue-evaluation.md` (only for requested evaluation or changes to this dialogue guidance)

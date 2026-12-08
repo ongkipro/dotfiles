@@ -53,7 +53,7 @@ A good resume packet is a set of paths plus a verified next action, not a pasted
 
 ### OMP async jobs
 
-Follow the orchestration policy in [OMP Development Routing](../../omp/ROUTING.md):
+OMP runs upstream-native ([`config/omp/README.md`](../../omp/README.md)); the rules below are parent-side delegation discipline, not an OMP routing policy:
 
 1. Decompose by real independence. Define shared interfaces, ownership, inputs, and acceptance evidence before dispatch.
 2. Launch two or more independent slices together in one `task` batch. Keep dependent slices sequential; do not invent parallel work.

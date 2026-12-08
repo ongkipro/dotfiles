@@ -1,12 +1,29 @@
 # Tasks — dotfiles
 
-Updated: 2026-12-06
+Updated: 2026-12-09
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
 Done: [TASKS-index-2026-11-07](docs/archive/TASKS-index-2026-11-07.md) (TASK-194–199, 203–205) and [TASKS-index-2026-11-10](docs/archive/TASKS-index-2026-11-10.md) (TASK-200, TASK-206, TASK-207, TASK-208, TASK-209, TASK-212) and [TASKS-index-2026-11-12](docs/archive/TASKS-index-2026-11-12.md) (TASK-213, TASK-214, TASK-215) and [TASKS-index-2026-11-15](docs/archive/TASKS-index-2026-11-15.md) (TASK-210, TASK-211) and [TASKS-index-2026-12-04](docs/archive/TASKS-index-2026-12-04.md) (TASK-096, TASK-143, TASK-156, TASK-158, TASK-175, TASK-229, TASK-230, TASK-231, TASK-232, TASK-216 to TASK-228).
 
 ## In progress
+
+### TASK-233: Memory staleness audit and refresh
+
+- **Requirement:** REQ-MEMORY-STALENESS-AUDIT (owner request 2026-12-09): review all durable memory and correct or retire what no longer matches disk.
+- **Risk Level:** R2. **Job:** migration. **Execution Class:** precision.
+- **Allowed Paths:** `TASKS.md`, `config/ai/memory/**`, `config/ai/project-memory/**`, `config/ai/project-memory-kelola/**`, `config/ai/memory-router.json`, `docs/DOTFILES_SITEMAP.md`.
+- **Protected Paths:** `config/ai/locked-rules.json`.
+- **Canonical Contract Owners:** `memory.content`, `skills.shopify`.
+- **Accepted Invariants:** every change is backed by a check on disk or by the owning repository's contract; locked rule text is untouched; retired files stay recoverable from Git history; no status, credentials, addresses, or account IDs are added to tracked memory; index and router stay consistent with the files.
+- **Regression Checks:** `ai-memory-hygiene`, `ai-memory-check --all`, `ai-rule-lock check`, `ai-policy-lint`, `system-map --check`, `ai-memory-route-test`.
+- **Scope expansion (owner, 2026-12-09):** retire `skills/local/headless-shopify` into `hydrogen-development` (Shopify work is Hydrogen-only) and fix the two skill facts the audit contradicted (`mengantar-api` pickup slot format, `hydrogen-development` token scan); paths `skills/local/**`, `bin/skill-map`, `bin/system-map-test`, `README.md`.
+- **Scope expansion (owner, 2026-12-09, second):** remove duplicated skill content found by a skills audit (Shopify platform facts, admin framework reference, archived tracking references, IndexNow sender, third owner table, batch dispatch steps), and extend `writer` into owner–AI sync for every model family (`references/working-brief.md`, `reply-shape.md`, `portable-block.md`, `sync-evidence.md`), researched and measured on Chinese-developed models through the Devin CLI; paths within `skills/local/**`.
+- **Checkpoint (2026-12-09):** committed at the owner's request before the remaining work. Open: the `CORE.md` bullet that makes the working brief and reply shape apply before any skill loads (needs its own contract: `CORE.md` is Non-Scope here, 726 bytes of headroom); `portable-block.md` unmeasured because the free gateway quota was exhausted; cross-model baseline on Western models incomplete; owner decisions on the sandbox skills, `gsap-frameworks`, `cloudflare-one-migrations`, `stripe-best-practices`, `agents-sdk`, `stitch`, and the Liquid theme references.
+- **Reopen Conditions:** a retired file turns out to hold a fact recorded nowhere else, or a corrected claim is contradicted by its repository.
+- **Non-Scope:** adapters, `CORE.md`, other tooling under `bin/`, entries that need an owner decision (scraping defaults, Git identity per device, the Kelola pack layout).
+- **Verification:** the regression checks above pass on the final surface.
+- **Escalation Conditions:** a fix needs a locked-rule change or a skill edit.
 
 ### TASK-148: Scope remaining owner priorities
 

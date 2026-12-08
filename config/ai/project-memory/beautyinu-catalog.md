@@ -6,8 +6,8 @@ metadata:
   type: project
 ---
 
-## 3. Product Catalog Truth (15 Active SKUs)
-Cached in `/Users/ongki/Documents/work/prd/beautyinu-skincare/data/products.json` and synchronized with live Shopify store:
+## 3. Product Catalog Truth (15 active SKUs in the store; 12 listed here)
+Cached in `~/Documents/work/prd/beautyinu-skincare/data/products.json` (device-dependent path; verify it exists) and synchronized with live Shopify store. Prices are a dated snapshot; `products.json` wins:
 
 ### Hero Single SKUs:
 1. **Bright Glow Body Wash (250ml)** (`bright-glow-body-wash-250ml`)
@@ -56,3 +56,10 @@ Cached in `/Users/ongki/Documents/work/prd/beautyinu-skincare/data/products.json
     - Contains: 7x 25gr Booster Gold Powder (Weekly Glow Protocol).
 
 ---
+
+## 4. Collections & Content Taxonomy
+- `frontpage` / **All Products**: Complete 15 active SKUs.
+- `body-care` / **Body Care Essentials**: 10 single SKUs and routine items.
+- `bundles` / **Bundles & Sets**: 5 money-saving value sets.
+- `best-sellers` / **Best Sellers**: 8 top-velocity products (Lotion, Cream, Body Wash, Booster sets).
+- **Blog Articles** (`/blogs/news`): 6 live editorial articles (Skinification trend, 1 Juta Penjualan, Holistik outdoor, CSR Glow & Grow dokumentasi empatik, 7 Urutan perawatan harian, Tumbuh Bersama).

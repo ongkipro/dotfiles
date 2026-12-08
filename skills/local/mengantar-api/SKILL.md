@@ -99,7 +99,7 @@ file disagree, the docs win; fix this file. Endpoint detail:
    `GET {BASE_URL}/api/order/allEstimatePublic` (no key in the path; flat 20%
    discount), `GET {BASE_URL}/api/order/allEstimate3PL` (no key in the path; raw
    courier rates, no COD parameter; may return `null` coverage flags, treat as unknown).
-3. Pickup slot: `POST /time` (`date` `mm-dd-yyyy`, `time` `9:00`…`18:00`, **at least
+3. Pickup slot: `POST /time` (`date` `mm-dd-yyyy`, `time` two digits `09:00`…`20:00`; `9:00` is rejected, **at least
    90 minutes ahead**). SPX validates the slot against its own live schedule. Pos
    Indonesia scheduled pickup needs `pinpointData` on the pickup address.
 4. Create: `POST /order` with `idempotencyKey`; store the full envelope (`data[]`,

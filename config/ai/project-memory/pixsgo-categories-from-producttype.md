@@ -1,6 +1,6 @@
 ---
 name: pixsgo-categories-from-producttype
-description: "Pix&Go storefront categories = real Shopify collections (9 of them); productType taxonomy was the earlier interim"
+description: "Pix&Go storefront categories = real Shopify collections (14 as of 2026-06-29); productType taxonomy was the earlier interim"
 metadata: 
   node_type: memory
   type: project

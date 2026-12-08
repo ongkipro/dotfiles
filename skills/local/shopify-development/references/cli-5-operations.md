@@ -33,7 +33,7 @@ Inside a project, `npx shopify` runs the CLI pinned in `package.json` (Hydrogen 
 | --- | --- | --- | --- |
 | Primary domain renders Liquid HTML (`Shopify.theme` in HTML, CDN `/cdn/shop/t/...` assets) | **Online Store 2.0 Liquid Theme** | `shopify theme list`, `shopify theme pull`, `shopify theme dev`, `shopify theme check`, `shopify theme push` | Running `shopify hydrogen link` or scaffolding Hydrogen routes. |
 | `shopify hydrogen list` returns a `gid://shopify/HydrogenStorefront/<id>`, or response headers include `oxygen-*` / worker SSR HTML | **Hydrogen on Oxygen** (`hydrogen-development`) | Clone the linked GitHub repo -> `shopify hydrogen link` -> `shopify hydrogen env list` -> `shopify hydrogen env pull` | Running `shopify theme pull` (pulls the dormant/redirect Liquid theme, **not** the Hydrogen React Router codebase!). |
-| Custom Next.js / Astro / Vercel / Cloudflare storefront consuming `/api/2026-*/graphql.json` | **Headless Storefront (Non-Oxygen)** (`headless-shopify` + framework skill) | Framework CLI (`vercel`, `wrangler`) + `shopify store execute` for Admin catalog/CMS verification | Pushing Liquid themes or running Oxygen-only `shopify hydrogen deploy`. |
+| Custom Next.js / Astro / Vercel / Cloudflare storefront consuming `/api/2026-*/graphql.json` | **Headless Storefront (Non-Oxygen)** (`hydrogen-development` toolkit wiring + framework skill) | Framework CLI (`vercel`, `wrangler`) + `shopify store execute` for Admin catalog/CMS verification | Pushing Liquid themes or running Oxygen-only `shopify hydrogen deploy`. |
 
 ---
 

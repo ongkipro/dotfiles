@@ -32,7 +32,7 @@ Check the date. Verify any claim that changes a decision against the primary sou
   content, unless the owner decides so explicitly and the lawful basis is clear.
 - Store results and the access log under `~/Documents/work/research/<topic>/`, never in a tracked repository, and never
   commit raw scraped pages or credentials.
-- A scraper that needs a browser uses the native `agent_browser` tool with its session, not ad-hoc scripts, and obeys the same limits.
+- A scraper that needs a browser uses the active runtime's browser tool with its session, not ad-hoc scripts, and obeys the same limits.
 
 ## Browser concurrency
 - One browser run at a time per machine for end-to-end suites (`heavy-run --lock browser-e2e`); interactive browser tools

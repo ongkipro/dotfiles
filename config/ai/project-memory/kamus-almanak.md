@@ -23,4 +23,11 @@ Folder = collection: `journal/` (per day, `YYYY-MM-DD.md`), `tasks/`, `projects/
 - **Security:** `pnpm lint:secrets` blocks common plaintext credential patterns in tracked content, but it does not replace GitHub secret scanning or history review. Any credential removed from current content still requires rotation because Git history retains the old value.
 - **Validation gates:** auth middleware regression tests, safe search DOM rendering, link/secret/skill-integrity guards, and `astro build` run in deploy validation. All external workflow actions must use verified releases pinned to immutable SHAs. Weekly summary requires `ANTHROPIC_API_KEY` configured as a GitHub repository secret; never put its value in memory or chat.
 
+**Site design and hosting (merged from the former project note):**
+- Model: the Git repository is the source of truth and the web is a reading glass. Astro Content Collections with zod schemas, pnpm, static `dist/` on Cloudflare Pages (**Direct Upload** project type, deployed by the GitHub Actions workflow, not native Git integration).
+- The site is `noindex, nofollow` behind a server-side code gate in `functions/_middleware.js` (Pages Function): it checks the `SITE_CODE` env before serving HTML, sets an HMAC cookie, and fails closed; a KV binding (`RL` in `wrangler.toml`) rate-limits login attempts. `SITE_CODE`/`SITE_SECRET` live in Cloudflare env, never in the repo. Gate tests: `test/middleware.test.mjs`.
+- **Changing a Pages secret needs a redeploy** to take effect; `secret put` alone is not enough.
+- "Almanak" design: Bricolage Grotesque display, Inter body, JetBrains Mono metadata; cobalt accent; vermilion = urgent, green = done, gold = streak; signature masthead (large date, day-of-year, streak dots). Task ordering comes from the urgency score in `src/lib/urgency.ts`.
+- If `pnpm build` trips pnpm's pre-run dependency check, `pnpm-workspace.yaml` already allow-lists the build scripts (esbuild, sharp, workerd); `./node_modules/.bin/astro build` runs Astro alone but skips the lint gates.
+
 When logging work, write that day's journal here. Related: [[tokophi]].

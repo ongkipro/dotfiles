@@ -1,6 +1,6 @@
 # Memory: UI interactive states lessons
 
-> Split from [ui-lessons.md](ui-lessons.md) for the router budget (2026-11-30). Hover, active, focus-visible, cursor, tap-highlight, dropdown/menu, and forced-colors interaction invariants across admin dashboards and public web surfaces; each states symptom, root cause, durable invariant, fix, and regression check. The repository stays authoritative.
+> Split from [ui-lessons.md](ui-lessons.md) for the router budget (2026-11-30). Hover, active, focus-visible, cursor, tap-highlight, dropdown/menu, drawer, and forced-colors interaction invariants across admin dashboards and public web surfaces; each states symptom, root cause, durable invariant, fix, and regression check. The repository stays authoritative.
 
 ## Lesson: Hover-open plus click-toggle mega menu closes on first mouse click
 
@@ -112,3 +112,26 @@ Remove global a:hover underline and the brittle :is(...) exclusion list; declare
 Hover every pill, chip, tile, card, nav link, breadcrumb, section link, and inline paragraph link in Playwright and assert getComputedStyle(el).textDecorationLine === 'none' on all container/composite components and 'underline' only on prose/standalone text links.
 
 > Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: Lazy-mounted drawers auto-close on first open when route-close useEffect lacks previous-location ref
+
+### Symptom
+First click/tap on a mobile menu or drawer trigger briefly opens and immediately closes the drawer, while subsequent taps work normally.
+
+### Root cause
+When a parent lazy-mounts a Drawer/Dialog only after first open (e.g. hasOpened && <Drawer isOpen={isOpen} />), an unguarded useEffect(() => { if (isOpen) onClose(); }, [location.pathname, location.search]) executes on initial mount while isOpen is already true and immediately calls onClose().
+
+### Durable invariant
+Route-change dismissal effects inside lazy-mounted overlays must compare current pathname/search against a ref initialized on mount and only invoke onClose() when the location actually changes after mount.
+
+### Fix
+Initialize const prevLocationRef = useRef(location.pathname + location.search) and only call onClose() when the concatenated location differs from prevLocationRef.current, updating the ref first.
+
+### Regression check
+In Playwright on a fresh page load, click the trigger once and assert the dialog/drawer remains [data-state=open] without needing a second click.
+
+> Promoted from a reviewed local candidate on 2026-11-22.

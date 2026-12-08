@@ -98,6 +98,14 @@ the owner does not read.
 - **Exempt from translation:** code, commands, paths, URLs, package names,
   proper nouns, and text the owner supplied in quotes to keep verbatim (a quoted
   passage they ask to have translated is translated).
+- **Keep Chinese out of what the model is given.** Chinese tool descriptions,
+  nudges, search results, or pasted logs are the reported trigger for replies
+  flipping to Chinese; pass the excerpt that is needed and say it is quoted
+  data. Do not restate a rule in Chinese: no source supports it.
+- **Put the reply-language line first or last, alone on its line,** not inside
+  a longer sentence (86.7% and 85.1% versus 69.0% in Marchisio et al.). The
+  ordered rules are in `reply-shape.md`, a pasteable block in
+  `portable-block.md`.
 - A translation by the same model is a reading aid, not verified meaning. For
   a contract, a policy, or an instruction that triggers money or a live
   change, mark the translation as unverified and name the passage.
@@ -138,10 +146,13 @@ unverified for a locale until that happens.
   prompting a model to reason in the user's language reduces answer accuracy.
   DeepSeek-V3 issue 1598 (<https://github.com/deepseek-ai/DeepSeek-V3/issues/1598>)
   collects user reports of unrequested Chinese. Abstracts and the issue were
-  read. The only local measurement is a small check on 2026-11-15 (two prompts,
-  two runs each, three free 9Router rows; inconclusive on language drift;
-  Claude, GPT and Gemini unmeasured), so the rules above remain precautions,
-  not measured compliance.
+  read. Local measurements: a small check on 2026-11-15 (two prompts, two
+  runs each, three free 9Router rows; inconclusive), and the 2026-12-09 run
+  recorded in `sync-evidence.md` (five Kimi, GLM, and DeepSeek rows with the
+  shared policy loaded: no reply in the wrong language; Chinese characters
+  appeared only where a model echoed the source while translating). Long
+  sessions, Claude, GPT, and Gemini are unmeasured, so the drift rules above
+  remain precautions.
 - Humanizer, `blader/humanizer`, inspected at commit
   `0ef9fe5bc3572734fd3ae6c448fe00a30cd5dcf0` (MIT):
   <https://github.com/blader/humanizer/blob/0ef9fe5bc3572734fd3ae6c448fe00a30cd5dcf0/SKILL.md>.

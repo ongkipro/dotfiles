@@ -23,4 +23,4 @@ Absence from the picker is a de-emphasis signal worth heeding: Opus 5 costs the 
 
 Discover valid IDs by grepping the binary at `$(dirname "$(realpath "$(command -v claude)")")/claude.exe` — but prefer verifying with a `-p` call, since a string in the binary does not prove entitlement.
 
-Ongki tried pinning Opus 4.8 on 2026-08-05, then reverted the same day once the pricing/capability comparison showed no upside — `~/.claude/settings.json` carries **no** `model` key, so sessions use the default `claude-opus-5[1m]`.
+Ongki tried pinning Opus 4.8 on 2026-08-05, then reverted the same day once the pricing/capability comparison showed no upside. `~/.claude/settings.json` does carry a `model` key holding an alias rather than a full ID (checked 2026-12-09): read the file and confirm the resolved model with the `-p --output-format json` call above instead of trusting a default named in memory.

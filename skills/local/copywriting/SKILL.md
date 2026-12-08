@@ -235,14 +235,7 @@ user if the brand has a documented voice.
 
 ## Subagent dispatch pattern (large batches)
 
-For 50+ items:
-1. Split into batches of 15-20.
-2. Each subagent: read this file verbatim + the batch JSON
-   (`{id, title, specs, category, price}`).
-3. Each subagent writes a JSON array to a file (`out_N.json`).
-4. Each subagent replies only with count + "valid JSON".
-5. Main agent merges, validates (limits, brand leak, CTA, unique handles,
-   allowed collection), and applies.
+Batch orchestration for 50+ items lives in `content` ("Product batch (large catalog)").
 
 ## QA gates (run before publish)
 

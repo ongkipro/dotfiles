@@ -16,9 +16,9 @@ Read repository instructions, package/lock files, routes, data contracts,
 existing design tokens, page composition, cart ownership, checkout provider,
 analytics, and tests. For Shopify, determine hosted Liquid theme versus
 headless Storefront API before writing cart code. Never mix their APIs. For a
-headless architecture, migration, API/token/cache/account/analytics boundary,
-load `headless-shopify` first; this skill then owns the page and UI
-implementation within that accepted contract.
+Hydrogen migration or API/token/domain/cache/account boundary, load
+`hydrogen-development` first (analytics: `hydrogen-headless-tracking`); this
+skill then owns the page and UI implementation within that accepted contract.
 
 Load `storefront-ux` when journey, edge states, or commercial rules are not
 already accepted. For any visual implementation, load `design-taste`
@@ -133,8 +133,7 @@ repository planning-document convention; source code belongs in the project.
 - `storefront-ux`: buyer journey, state requirements, and conversion correctness
 - `storefront-development`: implementation, composition, and commerce-state wiring
 - `shopify-development`: Shopify store diagnostics, CLI 5.x (`store info/list/auth/execute/bulk`), HTTP 402 triage, Admin GraphQL catalog/CMS sync, and `shopify theme` CLI lifecycle
-- `headless-shopify`: Shopify headless architecture, runtime/data boundary, and delivery contract
-- `hydrogen-development`: Hydrogen app code, Oxygen runtime/caching, and Oxygen CI/CD once Hydrogen is the accepted stack
+- `hydrogen-development`: Hydrogen app code, domain/token/data boundaries, Oxygen runtime/caching, and Oxygen CI/CD
 - `hydrogen-headless-tracking`: Hydrogen analytics, consent, and event bus
 - `design-taste`: Storefront/Commerce hierarchy, art direction, and visual judgment
 - `native-first`: platform capability before dependencies
