@@ -16,7 +16,7 @@ snapshots, use `black-magic` instead.
 ## Optional Graphify lane
 
 Upstream: [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify).
-The verified package is `graphifyy==0.9.127` (Python >= 3.11.5, < 3.15; re-pinned from 0.9.111 on 2026-12-07 after the pilot passed). `pipx run`
+The verified package is `graphifyy==0.9.128` (Python >= 3.11.5, < 3.15; re-pinned from 0.9.127 on 2026-12-09 after the pilot passed; a bug-fix release for the terse lookups and the Go and Python extractors). `pipx run`
 or `uvx` runs it in an isolated cached environment; the first run downloads dependencies.
 If neither `pipx` nor `uvx` is installed, use repository search and report that limitation rather than
 installing system packages. Recheck official CLI help before changing versions.
@@ -42,12 +42,12 @@ Example, with a real selected source directory substituted for `/project/src`:
 export GRAPHIFY_BACKEND=none GRAPHIFY_NO_AUTO_REFRESH=1 GRAPHIFY_NO_CTA=1
 graph_work=$(mktemp -d)
 # Use pipx when available, or uvx on machines without pipx:
-gfy() { uvx --from graphifyy==0.9.127 --python '>=3.11.5,<3.15' graphify "$@"; }
-# gfy() { pipx run --spec graphifyy==0.9.127 graphify "$@"; }
+gfy() { uvx --from graphifyy==0.9.128 --python '>=3.11.5,<3.15' graphify "$@"; }
+# gfy() { pipx run --spec graphifyy==0.9.128 graphify "$@"; }
 gfy extract /project/src --code-only --no-cluster --exclude 'vendor/' --out "$graph_work"
 graph="$graph_work/graphify-out/graph.json"
 
-# Preferred low-token read-only file:line lookups (new in 0.9.127):
+# Preferred low-token read-only file:line lookups (added in 0.9.127):
 gfy def persist --graph "$graph"                      # definition file:line + source line
 gfy callers persist --depth 2 --graph "$graph"        # call sites + automatic rg cross-check
 gfy callees submit --graph "$graph"                   # outbound call sites
@@ -99,7 +99,7 @@ shared configuration or background behavior beyond repository navigation.
 ## Executable pilot
 
 `python3 scripts/check-pilot.py` (path relative to this skill) runs the pinned
-upstream (`graphifyy==0.9.127`, via `pipx` or `uvx`) against synthetic Python
+upstream (`graphifyy==0.9.128`, via `pipx` or `uvx`) against synthetic Python
 files in a temporary directory. It verifies an imported alias call chain,
 directed path lookup, terse `def`/`callers`/`callees`/`chain` lookups,
 `affected` callers, `--exclude`, the `.env` filter, skipped Markdown, exit 3

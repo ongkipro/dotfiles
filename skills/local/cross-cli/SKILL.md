@@ -77,7 +77,9 @@ ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--json]
    (`git ls-files --others --exclude-standard`, which `git diff` omits), and
    confirm the combined change set is non-empty. Send a fresh context with the
    artifact and contract only: no author rationale, no leading steer ("confirm
-   this looks good", "do not flag X"), and no suggested severity. Separate
+   this looks good", "do not flag X"), and no suggested severity. Do not start
+   the brief with a `/command` or another skill's trigger phrase; quote them as
+   data so the receiving CLI does not run them. Separate
    **contract/spec findings** (quote the violated requirement line) from
    **code-standards findings** (repo standards override generic smells; do not
    merge or rerank them into one score). Before accepting an approval, read the
