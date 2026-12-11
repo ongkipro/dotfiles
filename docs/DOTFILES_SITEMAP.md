@@ -118,8 +118,8 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Project memory | [`config/ai/project-memory/`](../config/ai/project-memory/) | 60 | [`MEMORY.md`](../config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](../config/ai/project-memory-kelola/) | 16 | [`MEMORY.md`](../config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](../skills/local/) | 68 | linked from this page |
-| Commands | [`bin/`](../bin/) | 69 | linked from this page |
-| Command tests | [`bin/`](../bin/) | 84 | linked from this page |
+| Commands | [`bin/`](../bin/) | 70 | linked from this page |
+| Command tests | [`bin/`](../bin/) | 85 | linked from this page |
 | Device profiles | [`devices/`](../devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](../config/templates/) | 10 | linked from this page |
 | Top-level docs | [`docs/`](../docs/) | 21 | linked from this page |
@@ -361,6 +361,7 @@ Owned capabilities are grouped by domain; `skills/local/README.md` is auto-rende
 - [`ai-capacity`](../bin/ai-capacity), [`ai-capacity-test`](../bin/ai-capacity-test) (+ [`RAM sweep`](../bin/_ai-capacity-sweep-test.py)): Per-device plan for AI terminals, subagents and heavy jobs from RAM/CPU; `apply` writes device-local limits (heavy slots, heavy-slice memory cap, pi-subagents concurrency).
 - [`dev-freeze`](../bin/dev-freeze), [`dev-freeze-test`](../bin/dev-freeze-test): Read-only snapshot of every project (all-ref bundles, uncommitted patches, untracked files, worktrees, RESUME.md) before maintenance or a pause.
 - [`heavy-run`](../bin/heavy-run), [`heavy-run-test`](../bin/heavy-run-test): Machine-wide queue for heavy work across AI terminals: pool slots plus named exclusive locks (kernel flock, no stale locks), `--status`, timeouts, and isolated regression checks.
+- [`ci-local`](../bin/ci-local), [`ci-local-test`](../bin/ci-local-test): Run a repository's own push/pull_request GitHub Actions workflows locally with `act` in Docker against an exact commit (temporary worktree), record a per-SHA pass stamp, `--status`, and an opt-in pre-push hook, so pushes and deploys do not depend on hosted GitHub Actions.
 - [`cms-content`](../skills/local/cms-content/SKILL.md): Client content-editing layer selection and implementation (Astro collections, Keystatic, Payload, Shopify metaobjects).
 
 ### 6.9 Planning & Specification

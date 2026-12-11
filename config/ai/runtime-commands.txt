@@ -43,6 +43,8 @@ focus
 focus-test
 heavy-run
 heavy-run-test
+ci-local
+ci-local-test
 ai-testdb
 ai-testdb-test
 dev-freeze

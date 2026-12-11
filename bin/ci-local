@@ -1,0 +1,165 @@
+#!/usr/bin/env bash
+# ci-local: run a repository's own GitHub Actions CI workflows on this machine (nektos/act in Docker), against an
+# exact commit, and record a pass stamp per commit SHA so pushes and deploys do not depend on hosted GitHub Actions.
+#
+#   ci-local [--rev REV] [--workflow FILE]... [--job ID] [-- <extra act args>]   run CI for REV (default HEAD)
+#   ci-local --status [REV]        exit 0 when REV already has a local CI pass stamp, 1 otherwise
+#   ci-local --install-hook        add a pre-push hook that requires a pass for every pushed commit
+#   ci-local --list                show which workflows/jobs would run
+#
+# The commit runs in a temporary local clone, so uncommitted edits, node_modules, .env and .secrets of the
+# working tree never enter the container and the stamp proves exactly that SHA. Default workflows: every file in
+# .github/workflows whose triggers include push or pull_request; schedule/dispatch-only files, deploy-named files and
+# deploy jobs (a GitHub environment or wrangler deploy) are skipped unless named with --workflow.
+# Heavy work goes through `heavy-run --lock <repo>-env --lock ci-local-docker` (one run at a time: services bind host ports). Stamps and logs live in <git-common-dir>/ci-local/.
+set -euo pipefail
+
+die() { echo "ci-local: $*" >&2; exit 2; }
+IMAGE_2404=${CI_LOCAL_IMAGE:-ci-local/ubuntu:act-24.04}
+IMAGE_2204=${CI_LOCAL_IMAGE_2204:-ci-local/ubuntu:act-22.04}
+
+rev=HEAD; mode=run; workflows=(); job=""; act_extra=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --rev) rev=${2:?}; shift 2 ;;
+    --workflow|-W) workflows+=("${2:?}"); shift 2 ;;
+    --job|-j) job=${2:?}; shift 2 ;;
+    --status) mode=status; [ -n "${2:-}" ] && [ "${2#-}" = "$2" ] && { rev=$2; shift; }; shift ;;
+    --install-hook) mode=hook; shift ;;
+    --list) mode=list; shift ;;
+    -h|--help) sed -n '2,13p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    --) shift; act_extra=("$@"); break ;;
+    *) die "unknown argument: $1 (see --help)" ;;
+  esac
+done
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || die "not inside a git repository"
+common=$(cd "$root" && cd "$(git rev-parse --git-common-dir)" && pwd)
+state="$common/ci-local"
+sha=$(git -C "$root" rev-parse --verify -q "$rev^{commit}") || die "unknown revision: $rev"
+name=$(basename "$(dirname "$common")"); [ "$(basename "$common")" = .git ] || name=$(basename "$root")
+
+if [ "$mode" = status ]; then
+  [ -f "$state/pass/$sha" ] && { cat "$state/pass/$sha"; exit 0; }
+  echo "ci-local: no local CI pass for $sha" >&2; exit 1
+fi
+
+if [ "$mode" = hook ]; then
+  hooks=$(git -C "$root" rev-parse --git-path hooks)
+  case "$hooks" in /*) ;; *) hooks="$root/$hooks" ;; esac
+  [ -z "$(git -C "$root" config --get core.hooksPath || true)" ] ||
+    die "core.hooksPath is set ($(git -C "$root" config --get core.hooksPath)); call 'ci-local --rev <sha>' from that hook manager instead"
+  hook="$hooks/pre-push"
+  if [ -e "$hook" ] && ! grep -q 'ci-local pre-push' "$hook"; then die "$hook exists and is not ci-local's; not overwriting"; fi
+  mkdir -p "$hooks"
+  cat > "$hook" <<'EOF'
+#!/usr/bin/env bash
+# ci-local pre-push: every pushed commit needs a local CI pass (runs CI now when missing). Bypass: git push --no-verify
+set -euo pipefail
+zero=0000000000000000000000000000000000000000
+while read -r _lref lsha _rref _rsha; do
+  [ "$lsha" = "$zero" ] && continue
+  ci-local --status "$lsha" >/dev/null 2>&1 || ci-local --rev "$lsha"
+done
+EOF
+  chmod +x "$hook"; echo "installed $hook"; exit 0
+fi
+
+command -v act >/dev/null || die "act not found (install: mise use -g act@latest)"
+command -v docker >/dev/null && docker info >/dev/null 2>&1 || die "docker daemon not reachable"
+
+# Workflow selection from the commit itself, not the working tree. Entries are FILE or FILE#JOB: in a file that mixes
+# CI and deploy jobs only the CI jobs run. A deploy job has a GitHub `environment:` or runs wrangler deploy.
+select_py='
+import sys, yaml, re
+doc = yaml.safe_load(sys.stdin) or {}
+on = doc.get("on", doc.get(True, {}))
+events = [on] if isinstance(on, str) else list(on or [])
+if not {"push", "pull_request"} & set(events): sys.exit(3)
+jobs = doc.get("jobs") or {}
+dep = re.compile(r"wrangler-action|wrangler (pages )?deploy")
+deploy = {j for j, b in jobs.items() if isinstance(b, dict) and (b.get("environment") or dep.search(yaml.safe_dump(b.get("steps") or [])))}
+if not deploy: print("*")
+else: print(" ".join(j for j in jobs if j not in deploy))
+'
+if [ ${#workflows[@]} -eq 0 ]; then
+  while IFS= read -r f; do
+    [[ "$(basename "$f")" =~ deploy|release|publish ]] && { echo "ci-local: skipping deploy workflow $f (name it with --workflow to run it)" >&2; continue; }
+    sel=$(git -C "$root" show "$sha:$f" | python3 -c "$select_py") || continue
+    if [ "$sel" = "*" ]; then workflows+=("$f")
+    elif [ -z "$sel" ]; then echo "ci-local: skipping deploy workflow $f (name it with --workflow to run it)" >&2
+    else echo "ci-local: $f — running CI jobs ($sel), skipping its deploy jobs" >&2; for j in $sel; do workflows+=("$f#$j"); done
+    fi
+  done < <(git -C "$root" ls-tree -r --name-only "$sha" -- .github/workflows | grep -E '\.ya?ml$' || true)
+fi
+[ ${#workflows[@]} -gt 0 ] || die "no push/pull_request workflow in .github/workflows at $sha"
+
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/ci-local.XXXXXX")
+cleanup() {
+  set +e
+  # act leaves job and service containers behind when killed (timeout, Ctrl-C). Job containers of this run have their
+  # working dir under $tmp; their service containers and networks share the job container's name as prefix.
+  local c n
+  for c in $(docker ps -aq --filter name=^act- 2>/dev/null); do
+    n=$(docker inspect -f '{{.Config.WorkingDir}} {{.Name}}' "$c" 2>/dev/null) || continue
+    [ "${n%% *}" = "$tmp/src" ] || continue; n=${n##* /}
+    docker ps -aq --filter "name=^$n" | xargs -r docker rm -f >/dev/null 2>&1
+    docker network ls -q --filter "name=^$n" | xargs -r docker network rm >/dev/null 2>&1
+  done
+  rm -rf "$tmp"
+}
+trap cleanup EXIT; trap 'exit 130' INT TERM
+# A local clone (hardlinked objects), not a worktree: its .git is self-contained, so git commands inside the container
+# work (a worktree's .git file points at a host path the container cannot see).
+git clone -q --local --no-checkout "$root" "$tmp/src" && git -C "$tmp/src" checkout -q --detach "$sha"
+
+act_args=(-P "ubuntu-latest=$IMAGE_2404" -P "ubuntu-24.04=$IMAGE_2404" -P "ubuntu-22.04=$IMAGE_2204"
+  --pull=false --detect-event --defaultbranch main --rm
+  --env-file /dev/null --secret-file /dev/null --var-file /dev/null)
+[ -n "$job" ] && act_args+=(-j "$job")   # explicit --job wins over per-file job split
+
+if [ "$mode" = list ]; then
+  for f in "${workflows[@]}"; do echo "$f"; done; exit 0
+fi
+
+mkdir -p "$state/pass" "$state/logs" "$state/artifacts/$sha"
+wf_text=$(for f in "${workflows[@]}"; do git -C "$root" show "$sha:${f%%#*}"; done)
+need=("$IMAGE_2404"); grep -q 'ubuntu-22.04' <<<"$wf_text" && need+=("$IMAGE_2204")
+for img in "${need[@]}"; do
+  # GitHub's runner image ships tools the act image lacks (iproute2's `ss`); add them once in a derived local image.
+  base=$img; [[ "$img" == ci-local/* ]] && base="catthehacker/ubuntu:${img##*:}"
+  docker image inspect "$base" >/dev/null 2>&1 || docker pull -q "$base" >/dev/null
+  [ "$img" = "$base" ] && continue
+  docker image inspect "$img" >/dev/null 2>&1 ||
+    printf 'FROM %s\nRUN apt-get update -qq && apt-get install -y -qq --no-install-recommends iproute2 && rm -rf /var/lib/apt/lists/*\n' "$base" |
+      docker build -q -t "$img" - >/dev/null
+done
+# act serves only upload/download-artifact v3/v4; newer majors fail to upload. Rewrite them in the temporary clone only.
+find "$tmp/src/.github/workflows" -name '*.y*ml' -exec sed -i -E 's#actions/(upload|download)-artifact@[^[:space:]]+#actions/\1-artifact@v4#' {} +
+
+log="$state/logs/$sha.log"; : > "$log"
+echo "ci-local: $name @ ${sha:0:12} — ${workflows[*]} (log: $log)"
+status=0
+for f in "${workflows[@]}"; do
+  echo "==> $f" | tee -a "$log"; part="$tmp/part.log"; jobarg=(); [[ "$f" == *#* ]] && jobarg=(-j "${f#*#}")
+  prev=$status
+  if ! (cd "$tmp/src" && heavy-run --lock "$name-env" --lock ci-local-docker --label "ci-local $name ${sha:0:8}" -- \
+     act "${act_args[@]}" -W "${f%%#*}" ${jobarg[@]+"${jobarg[@]}"} --artifact-server-path "$state/artifacts/$sha" "${act_extra[@]}") 2>&1 | tee "$part"; then
+    status=1; echo "FAIL: $f" | tee -a "$part"
+    # act reports a failure when Docker is slow to delete a finished container ("running finally: context deadline
+    # exceeded (original error: <nil>)"). Every job succeeded then; the trap removes the leftover container.
+    if ! grep -q 'Job failed' "$part" && grep -q 'Job succeeded' "$part" &&
+       ! grep '^Error: ' "$part" | grep -vq 'running finally.*context deadline exceeded (original error: <nil>)'; then
+      status=$prev; echo "ci-local: $f passed (act only timed out removing a finished container)" | tee -a "$part"
+    fi
+  elif ! grep -q 'Job succeeded' "$part"; then
+    status=1; echo "FAIL: $f ran no job (trigger/branch filter or unsupported runner?)" | tee -a "$part"
+  fi
+  cat "$part" >> "$log"
+done
+if [ $status -eq 0 ]; then
+  printf 'pass %s\nrepo %s\nworkflows %s\nat %s\nact %s\n' "$sha" "$name" "${workflows[*]}" "$(date -Is)" "$(act --version | awk '{print $3}')" > "$state/pass/$sha"
+  echo "ci-local: PASS $sha"
+else
+  echo "ci-local: FAIL $sha (see $log)" >&2; exit 1
+fi
