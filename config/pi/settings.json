@@ -28,10 +28,20 @@
     "npm:pi-rewind-hook",
     "npm:@narumitw/pi-worktree",
     "npm:@narumitw/pi-btw",
-    "npm:@narumitw/pi-goal"
+    "npm:@narumitw/pi-goal",
+    {
+      "source": "npm:pi-antigravity@0.17.0",
+      "extensions": [
+        "src/index.ts",
+        "src/features/generate-image.ts"
+      ]
+    }
   ],
   "prompts": [
     "~/dotfiles/config/pi/prompts"
+  ],
+  "extensions": [
+    "~/dotfiles/config/pi/extensions/agy-compaction.ts"
   ],
   "rewind": {
     "retention": {

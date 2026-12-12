@@ -71,6 +71,8 @@ def package_name(source):
 
 
 def has_version_pin(source):
+    if isinstance(source, dict):
+        source = source.get("source", "")
     if not isinstance(source, str) or not source.startswith("npm:"):
         return False
     return source[4:].find("@", 1) != -1
@@ -116,12 +118,14 @@ for key in ("rewind", "hideThinkingBlock", "quietStartup", "defaultThinkingLevel
     if key not in settings and key in seed:
         settings[key] = seed[key]
         changed = True
-# Tracked prompt-template directories (/review) are added beside any local ones.
-live_prompts = list(settings.get("prompts") or [])
-missing_prompts = [p for p in seed.get("prompts", []) if p not in live_prompts]
-if missing_prompts:
-    settings["prompts"] = live_prompts + missing_prompts
-    changed = True
+# Tracked prompt-template directories (/review) and extension files
+# (agy-compaction) are added beside any local ones.
+for key in ("prompts", "extensions"):
+    live_list = list(settings.get(key) or [])
+    missing = [p for p in seed.get(key, []) if p not in live_list]
+    if missing:
+        settings[key] = live_list + missing
+        changed = True
 # Tracked per-agent overrides (reviewer, oracle) are the shared review pairing:
 # a tracked agent's entry follows the tracked file; agents only this device
 # overrides stay.
@@ -392,4 +396,4 @@ TIMEREOF
 fi
 
 say "Pi adapter restore complete; device-local 9Router credentials and Pi state remain machine-local"
-say "Use the active runtime's available image-generation capability or supplied assets; this Pi adapter does not provide image generation"
+say "Image generation: the generate_image tool from pi-antigravity (agy acp), when agy is logged in on this device"
