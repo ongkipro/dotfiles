@@ -124,7 +124,7 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Project templates | [`config/templates/`](../config/templates/) | 10 | linked from this page |
 | Top-level docs | [`docs/`](../docs/) | 21 | linked from this page |
 | AI control files | [`config/ai/`](../config/ai/) | 33 | linked from this page |
-| Runtime references | [`config/omp/`](../config/omp/) | 29 | linked from this page |
+| Runtime references | [`config/omp/`](../config/omp/) | 30 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](../skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](../skills/local/) | 3 | linked from this page |
 | Registry indexes | [`devices/`](../devices/) | 1 | linked from this page |
@@ -224,6 +224,7 @@ OMP runs upstream-native; installers link none of these files.
 - [`config/pi/README.md`](../config/pi/README.md): Optional Pi setup; Pi is a standalone fallback CLI, not an OMP prerequisite.
 - **Pi files:** [`settings.json`](../config/pi/settings.json), [`models.template.json`](../config/pi/models.template.json), [`pi-fff.json`](../config/pi/pi-fff.json), [`pi-lsp.json`](../config/pi/pi-lsp.json): the shared Pi stack (package set and version pins, `reviewer`/`oracle` subagent overrides, prompt directory, model cycling list, rewind retention) that `pi-9router-restore` applies on every device after each `dotsync` pull, the machine-local model template, the FFF opt-out of `$HOME` indexing, and the `pi-lsp` language-server routes.
 - **Pi prompt templates:** [`prompts/review.md`](../config/pi/prompts/review.md): `/review`, a cross-family `reviewer` subagent run loaded through `prompts` in `settings.json`.
+- **Pi extensions:** [`extensions/agy-compaction.ts`](../config/pi/extensions/agy-compaction.ts): routes Pi's compaction summary to an Antigravity model (`PI_COMPACT_MODEL`, `off` disables) and falls back to Pi's default compaction on any failure.
 
 ## 4. Durable Memory Dictionary (`config/ai/memory/`)
 

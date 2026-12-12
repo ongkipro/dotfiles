@@ -53,3 +53,13 @@ for the incident as it was tracked at the time.
 **While private, watch for the same failure mode recurring**: a run reported
 here as CI-green may in fact never have started. Check `gh run list --limit 1`
 after a push rather than assuming the workflow ran.
+
+## Project repositories and local CI
+
+- **2026-12-11, owner instruction:** every public `ongkipro` repository was made private
+  except `ai-generator-video` (its fork link to the upstream was lost by the round trip and
+  cannot be restored). Hosted Actions in those repositories is now subject to the private quota above.
+- When hosted Actions is blocked, verify with `ci-local` (`bin/ci-local`, see
+  [`parallel-ai-dev-machine.md`](parallel-ai-dev-machine.md) §4): it runs the repository's own
+  workflows locally against one exact commit and records a pass per SHA. Deploys that still depend
+  on a hosted green run must be changed by their own repository decision before they can use it.

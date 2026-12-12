@@ -112,6 +112,18 @@ the optional `pi-9router-restore`.
   `stickyRoundRobinLimit: 1` was in force during the verified runs.
 - Local listener `127.0.0.1:20128`, tailnet exposure via `tailscale serve`
   only; never a public tunnel ([[pi-9router-autostart-incident]]).
+- Upgrade (verified 0.5.131 → 0.6.1, 2026-12-12): `npm pack` the new version
+  and diff it against the installed one first. The `systemd --user` unit runs
+  `app/custom-server.js` with `NODE_PATH` on `~/.9router/runtime`, so a renamed
+  entry point or changed `app/src/lib/db` needs a unit or backup plan. Back up
+  with `sqlite3 ~/.9router/db/data.sqlite ".backup …/db/backups/pre-<ver>/data.sqlite"`,
+  then `npm i -g 9router@<ver>` under the node that owns the unit's path.
+  npm `allow-scripts` blocks the postinstall hook; that is fine when
+  `~/.9router/runtime` already holds the SQLite deps, and it also keeps the tray
+  runtime off. Restart the unit, because the old process otherwise keeps
+  serving deleted files. Then check the listeners (loopback + tailnet only),
+  `/v1/models`, one `cc/` and one `cx/` completion, `pi-9router-sync.service`,
+  and the OMP live check below.
 
 ## What a future device needs
 
