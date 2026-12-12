@@ -356,3 +356,37 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 ### Rollback
 
 - `apt-get install docker-ce=5:29.9.3-1~ubuntu.24.04~noble`, plus the matching `docker-ce-cli`, `docker-ce-rootless-extras` and `containerd.io=2.4.2-3~ubuntu.24.04~noble`. The 29.9.3 packages are still in the apt repository.
+
+## 2026-12-05 — `dot` + `rich` — Café network tuning and `rich` orphan cleanup
+
+### Scope
+
+- Check and tune the Haya Espresso café ONT for Wi-Fi throughput, diagnose slow `ssh rich` from `dot`, and close unused processes on `rich` while keeping every tmux terminal and its agents running.
+- Do not change any Wi-Fi or modem login password (user constraint).
+
+### Observed state
+
+- Café ONT: Huawei EG8041V5 (Biznet, config mode `BIZNETEBG2`, firmware V5R023C00S298), registration O5, RX optical −20.76 dBm. WAN `1_INTERNET_R_VID_323` is IPv4 only on CGNAT (`10.108.x.x`); plan 300 Mbps.
+- The local web account is the restricted end-user account. Per-SSID rate limits (`X_HW_AttachConf` up/down) exist in the data model but are UI-gated to `TELECOM2`; a forced submit was rejected (values stayed 0, session logged out). No QoS/bandwidth page is exposed. The ISP technician will not hand over the admin account.
+- `rich` is **not** on the café LAN: its gateway (`80:54:d9:77:ee:32`, public 118.99.113.0) is a different Biznet router at home that reuses `192.168.18.0/24`. Both ends report `MappingVariesByDestIP: true` and no IPv6, so `dot` ↔ `rich` always relays via DERP `sin` (~62–64 ms baseline).
+- `dot` Wi-Fi power save was **on** for `Haya Espresso 5G` (profile had reverted to `default`), adding spikes up to ~350 ms on the hop to the gateway. Remaining spikes (130–600 ms to 1.1.1.1) come from café congestion at busy hours; `rich`'s own uplink stayed flat at ~17 ms.
+- `rich`: RAM 22/31 GB and swap 14.97/15.8 GB used; 61 orphaned (`PPID=1`) `next-server` processes from clinic-dashboard test runs (15 h–1.6 d old, several with deleted cwd), an idle orphaned pi `agent-browser` Chrome (2.5 d), an orphaned `codex app-server` daemon (3.9 d) and an orphaned `mcp-remote`.
+
+### Action
+
+- ONT Wi-Fi: 2.4 GHz channel width Auto 20/40 → 20 MHz (channel 1 kept); all three SSIDs (`Haya Espresso Bar`, `Haya Espresso 5G`, `Development`) WPA/WPA2 + TKIP(&AES) → WPA2-PSK + AES, passphrases unchanged. 5 GHz channel 153 / 80 MHz kept. UPnP disabled (user did it in the UI).
+- `dot`: `nmcli con modify "Haya Espresso 5G" 802-11-wireless.powersave 2`.
+- `rich`: `tmux kill-session -t terminal-6` (empty bash); TERM then KILL for the orphans above (only orphan `next-server` older than 1 h). Left alone: the live Playwright test Chrome, MCP servers and tsservers owned by running agents.
+
+### Verification
+
+- `dot` reconnected to `Haya Espresso Bar` (130 Mbit/s link) and `Haya Espresso 5G` with the saved passphrases; modem config readback shows `11i` + AES on all SSIDs; `tailscale netcheck` shows empty `PortMapping` after UPnP off.
+- Power save off: gateway RTT avg 14.8 → 9.8 ms, max 348 → 144 ms (60 samples each); DERP baseline to `rich` unchanged at 62–64 ms.
+- `rich` after cleanup: RAM used 22.0 → 18.0 GB, swap 14.97 → 8.54 GB, orphan `next-server` 0, terminals 1–5 still attached; fresh `ssh -o ControlPath=none rich` succeeds.
+
+### Deferred
+
+- Guest rate limits, SQM and `Development` priority need an own router behind the ONT (DMZ to it; Epuser can set DMZ). Shortlisted MikroTik hAP ax³ (preferred) or hAP ax²; not bought yet.
+- Faster `ssh rich` off-LAN needs a Tailscale peer relay on a public VPS (Biznet Gio candidate) or IPv6/public IP; user declined for now.
+- clinic-dashboard test runs leak `next-server` processes; root cause not investigated.
+- Stale NetworkManager profile `haya espresso bar 5G` still has power save `default` and auto DNS.
