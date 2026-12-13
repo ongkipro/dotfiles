@@ -120,6 +120,53 @@ than no match key.
 
 ---
 
+## Low key coverage: audit the data source before the hashing
+
+When Events Manager reports a key's coverage (for example "ZIP code 0.66% of
+total events"), the cause is usually a source value that is empty, not a broken
+hash. Measure per key on your own queued payloads first (count events where the
+raw source value is non-empty, by event name, over 7 days), then fix the source.
+Field lessons (beranda-tani, 2026-12-13, 215 Purchase events):
+
+- **The form never asks for it.** A landing-page COD form resolved the province
+  from the edge and never asked for city or postal code, so 218 of 227 orders had
+  neither and `ct`/`zp` were set on 5 events. Fix: capture the CDN's location for
+  the buyer's own checkout request (Cloudflare `request.cf.city` and
+  `request.cf.postalCode`) into the order's stored request context at order time,
+  and use it only when the order has no address of its own (an address the buyer
+  or an operator enters wins). Serve the same pair to the browser leg so both legs
+  hash one value. An edge location is an estimate; never let it overwrite a typed
+  address, and do not render it into cacheable HTML.
+- **One-word names.** 121 of 215 buyers typed a single word, which sent no `ln`.
+  Meta defines `ln` as the last name; for markets where one-word names are common
+  (Indonesia), sending the single word as both `fn` and `ln` is a deliberate,
+  owner-approved choice. Apply it in the one shared name splitter and in every
+  inline copy (browser Purchase, Google Enhanced Conversions), with a test that
+  fails when a copy drifts.
+- **Delayed server events.** A Purchase sent by a cron, a payment callback or an
+  operator action has no buyer request. Reuse the IP and user agent stored from
+  the buyer's checkout request; never send the operator's, the cron's or the
+  Worker's own address.
+
+## IP diagnostics: which ones code can fix
+
+- "Empty IP": the server never copied the visitor's IP. Read it from the CDN
+  header for the buyer's request (`CF-Connecting-IP` on Cloudflare) and store it
+  with the order for delayed events.
+- "Server sending mismatched IP addresses" (fix text: "send the
+  client_ip_address retrieved from customer interactions"): the server address
+  differs from what the Pixel saw. First rule out your own causes: an operator or
+  server address (look for one IP shared by many distinct buyers and user
+  agents), Cloudflare Pseudo IPv4 (addresses in `240.0.0.0/4`), and a hostname
+  without AAAA records (a dual-stack phone then reaches the store over IPv4 and
+  facebook.com over IPv6). Once those are clean, the remaining mismatch comes from
+  the buyer's network (dual-stack path choice, iCloud Private Relay, carrier NAT)
+  and is not fixable server-side.
+- "Update your IPv4 IP addresses to IPv6": the same checks; send IPv6 when the
+  buyer's request arrived over IPv6.
+
+---
+
 ## Event Match Quality evidence
 
 EMQ is an Events Manager score from 1 to 10, not a threshold table that code can

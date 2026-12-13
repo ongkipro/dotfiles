@@ -126,7 +126,10 @@ check `references/CATALOG_IDENTITY_AND_AUDIT.md`: tracker/validator contract
 drift (write fixtures from the wire payload, never from docs), invented ID
 format rules, the three-value catalog id (Pixel vs feed vs admin), `_fbp`/
 `_fbc` read but never carried, `08…` vs `628…` phones, bare `fetch` with no
-outbox. The reliable check is a real event confirmed in Test Events.
+outbox. The reliable check is a real event confirmed in Test Events. Low key coverage in Events Manager is usually an empty source value
+(a form that never asks for the field, a one-word name), not a hashing bug:
+measure per key on the queued payloads, then fix the source
+(`references/IDENTITY_NORMALIZATION.md`, "Low key coverage").
 
 ## Verification evidence ladder
 
