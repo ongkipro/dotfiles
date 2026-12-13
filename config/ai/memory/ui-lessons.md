@@ -151,3 +151,26 @@ Moved to the owning skill: `shadcn-ui` → `references/component-catalogue.md` (
 ## Lesson: Generated admin UIs inherit shadcn's 14px desk scale and read too small
 
 Pick the admin size contract from the brief audience (comfort: 16px body, 14px floor, 44px inputs for operators 40+ or counter/touch); nothing visible below the contract text floor; viewport meta never blocks zoom. Contracts and measurements: `admin-dashboard` → `references/admin-visual-contract.md`. Check: `bin/ui-audit-test; bash skills/local/admin-dashboard/scripts/test-admin-geometry.sh; node skills/local/admin-dashboard/scripts/admin-geometry.mjs <url> --contract design/admin-contract.json --viewports 390,1366,1536`
+
+
+---
+
+
+## Lesson: Avoid custom row-N and col-N class names in Tailwind CSS v4 grid layouts
+
+### Symptom
+A single-column display:grid form unexpectedly renders fields side by side in two columns with clipped widths on mobile.
+
+### Root cause
+Tailwind CSS v4 generates grid utility classes .row-<n> { grid-row: <n>; } and .col-<n>, so custom classes like class='row-2' force multiple sibling wrappers onto the same explicit grid row.
+
+### Durable invariant
+Never use Tailwind v4 utility names (row-*, col-*, grid-*, gap-*) as custom component wrapper class names.
+
+### Fix
+Use semantic component-scoped class names or remove redundant grid-row wrapper classes.
+
+### Regression check
+Inspect rendered 390px mobile screenshot and verify single-column form fields span full container width without horizontal overflow.
+
+> Promoted from a reviewed local candidate on 2026-12-13.

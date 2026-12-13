@@ -135,3 +135,26 @@ Initialize const prevLocationRef = useRef(location.pathname + location.search) a
 In Playwright on a fresh page load, click the trigger once and assert the dialog/drawer remains [data-state=open] without needing a second click.
 
 > Promoted from a reviewed local candidate on 2026-11-22.
+
+
+---
+
+
+## Lesson: HTML checkbox must precede hidden fallback input for FormData.get and Astro Actions
+
+### Symptom
+Submitting an edit form with a checked boolean checkbox silently writes 0/false and can never re-enable the flag from the UI.
+
+### Root cause
+Astro Actions accept:'form' reads fields with FormData.get(name), which per the Fetch spec returns the first entry in DOM order; placing <input type='hidden' name='active' value='0'> before <input type='checkbox' name='active' value='1'> makes checked submissions send ['0','1'] so get() always returns '0'.
+
+### Durable invariant
+Whenever a checkbox pairs with a hidden unchecked fallback of the same name under FormData.get(), the checkbox must appear before the hidden input in DOM order.
+
+### Fix
+Move <input type='hidden' name='flag' value='0'> after <input type='checkbox' name='flag' value='1'> so checked submits ['1','0'] -> '1' and unchecked submits ['0'] -> '0'.
+
+### Regression check
+Submit URLSearchParams([['active','1'],['active','0']]) and assert flag stays 1, plus assert checkbox index < hidden input index in rendered HTML.
+
+> Promoted from a reviewed local candidate on 2026-12-13.

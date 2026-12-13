@@ -189,3 +189,26 @@ Browser: upload a ~1.8 MB JPEG through the real form and assert the media row co
 ## Lesson: React 19 form actions reset uncontrolled inputs even when the action returns an error
 
 Invariant and the `defaultValue`-from-state fix: `nextjs-development` → `references/app-router-contracts.md` (forms and action state). Alternative fix when fields must stay uncontrolled: keep `useActionState` but dispatch from `onSubmit` (`e.preventDefault(); const fd = new FormData(e.currentTarget); startTransition(() => dispatch(fd))`); native `required` validation and `pending` still work. Check in a browser: after a wrong password the email input still holds its value.
+
+
+---
+
+
+## Lesson: Never use z.coerce.number().int() for Indonesian dot-grouped rupiah inputs
+
+### Symptom
+Entering dot-grouped rupiah amounts such as '100.000' or '5.000' silently saves 100 or 5 (divided by 1,000) with HTTP 200.
+
+### Root cause
+JavaScript Number('100.000') parses the dot as a decimal point and evaluates to exact integer 100, passing z.coerce.number().int().min(1) while also accepting scientific/hex strings like '1e5' and '0x10'.
+
+### Durable invariant
+Every rupiah form field must be parsed by a strict Indonesian integer parser (allowing plain digits or exact 3-digit dot groups) rather than JS Number() coercion.
+
+### Fix
+Replace z.coerce.number().int() with a Zod string transform backed by parseRupiah() enforcing /^(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+)$/ and MAX_RUPIAH bounds.
+
+### Regression check
+POST '100.000' and '5.000' and assert stored integer equals 100000 and 5000; POST '1.5', '1e5', and '0x10' and assert HTTP 400.
+
+> Promoted from a reviewed local candidate on 2026-12-13.
