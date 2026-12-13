@@ -9,6 +9,7 @@
     "9router-fantastico/cc/claude-fable-5-2",
     "9router-fantastico/cc/claude-haiku-5-5",
     "9router-fantastico/cx/gpt-6.2-sol",
+    "9router-fantastico/cx/gpt-6.3-astra",
     "9router-fantastico/cx/gpt-6.2-astra",
     "9router-fantastico/cx/gpt-6.1-sol",
     "9router-fantastico/cx/gpt-6.1-terra"
@@ -58,9 +59,9 @@
         "description": "Independent read-only review. Default GPT-6.2 Sol; the parent passes cc/claude-opus-5-5 when the implementer is GPT (see config/pi/README.md, Review pairing)"
       },
       "oracle": {
-        "model": "9router-fantastico/cx/gpt-6.2-astra",
+        "model": "9router-fantastico/cx/gpt-6.3-astra",
         "thinking": "high",
-        "description": "Read-only advisor (alias: advisor) for plan, architecture and decision-drift checks. Default GPT-6.2 Astra, outside the Claude implementer family; when the implementer is GPT the parent passes cc/claude-fable-5-2 (see config/pi/README.md, Review pairing)"
+        "description": "Read-only advisor (alias: advisor) for plan, architecture and decision-drift checks. Default GPT-6.3 Astra, outside the Claude implementer family; when the implementer is GPT the parent passes cc/claude-fable-5-2 (see config/pi/README.md, Review pairing)"
       },
       "scout": {
         "model": "9router-fantastico/cc/claude-haiku-5-5",

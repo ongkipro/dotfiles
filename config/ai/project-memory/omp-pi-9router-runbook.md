@@ -112,7 +112,7 @@ the optional `pi-9router-restore`.
   `stickyRoundRobinLimit: 1` was in force during the verified runs.
 - Local listener `127.0.0.1:20128`, tailnet exposure via `tailscale serve`
   only; never a public tunnel ([[pi-9router-autostart-incident]]).
-- Upgrade (verified 0.5.131 → 0.6.1, 2026-12-12): `npm pack` the new version
+- Upgrade (verified 0.5.131 → 0.6.1 → 0.6.2, 2026-12-12/13): `npm pack` the new version
   and diff it against the installed one first. The `systemd --user` unit runs
   `app/custom-server.js` with `NODE_PATH` on `~/.9router/runtime`, so a renamed
   entry point or changed `app/src/lib/db` needs a unit or backup plan. Back up
@@ -124,6 +124,26 @@ the optional `pi-9router-restore`.
   serving deleted files. Then check the listeners (loopback + tailnet only),
   `/v1/models`, one `cc/` and one `cx/` completion, `pi-9router-sync.service`,
   and the OMP live check below.
+- Codex client-version gate (2026-12-13): the ChatGPT Codex backend serves
+  `gpt-6.3-astra` only to Codex clients ≥ 0.177.1; older ones get `400 … not
+  supported when using Codex with a ChatGPT account`
+  (`model_not_in_accessible_catalog`). 9Router sends a hard-coded
+  `codex_cli_rs/<version>` (0.6.1: `0.167.1`; 0.6.2: `0.177.1`, and it lists
+  `cx/gpt-6.3-astra` and `[1m]` natively). When a newer GPT row is refused this
+  way, compare `grep -rhoE 'let [a-z]="0\.1[0-9]{2}\.[0-9]+"'` in
+  `app/.next-cli-build/server/chunks` with the required client version before
+  blaming accounts. A local stopgap (sed the version in the chunks, back them up
+  first, plus a kv `customModels` row such as `cx|gpt-6.3-astra|llm`) bridged
+  0.6.1 for a day and was removed on the 0.6.2 upgrade, because `npm i -g` drops
+  the sed and the custom row duplicates a built-in one. Consumers of 6.3 Astra:
+  Pi `oracle` and the cycling list (`config/pi/settings.json`), the OMP
+  `advisor` role (fallback `cx/gpt-6.2-astra` first), and a row in Codex's
+  `~/.codex/9router-fantastico-model-catalog.json`. After the gateway gains a
+  row, run `omp models refresh 9router` with a normal stdin: under `</dev/null`
+  the `!secrets-env` key command fails, and OMP reports "No models available".
+- `token_revoked` / "refresh token already used" on every `codex` connection
+  means re-login in the 9Router dashboard; it began 2026-12-06, before the 0.6.1
+  upgrade, so the upgrade did not cause it.
 
 ## What a future device needs
 
@@ -134,5 +154,14 @@ the optional `pi-9router-restore`.
 4. Two or more upstream accounts connected in 9Router.
 5. Run the live check above with fallback disabled, then `omp-9router-claude-test`
    and `omp-runtime-report`.
+6. Model rows (current: GPT-6.3 Astra since 9Router 0.6.2). Pi follows on its
+   own: `dotsync` pulls `config/pi/settings.json` (`oracle` and cycling list),
+   `pi-9router-restore` applies it, and `pi-9router-sync.timer` lists the row.
+   OMP and Codex are device-owned and never synced. In `~/.omp/agent/config.yml`,
+   set `advisor: 9router/cx/gpt-6.3-astra:high`, put
+   `9router/cx/gpt-6.2-astra:high` first in the `advisor` fallback chain, then
+   run `omp models refresh 9router`. For Codex, re-apply Codex on the 9Router
+   dashboard's CLI Tools page so it rewrites the model catalog. Check each
+   runtime with one live read through `cx/gpt-6.3-astra`.
 
 Related: [[pi-9router-setup]], [[pi-9router-models-compaction]].

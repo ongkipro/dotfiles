@@ -46,12 +46,12 @@ A Pi session that implements with one model has its work reviewed by a
 different family. Since 2026-12-02 the Antigravity (`ag/`) account in 9Router
 is deactivated (owner decision), so Pi uses only two families through
 `9router-fantastico`: Claude (`cc/`: Opus 5.5, Sonnet 5.5, Fable 5.2, Haiku 5.5)
-and GPT (`cx/`: GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra).
+and GPT (`cx/`: GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra).
 
 | Implementer (model in use) | Reviewer, first choice | Reviewer, second choice |
 |---|---|---|
-| Claude (`cc/claude-opus-5-5`, `cc/claude-sonnet-5-5`, `cc/claude-fable-5-2`) | `cx/gpt-6.2-sol` (high thinking) | `cx/gpt-6.2-astra` (high thinking) |
-| GPT (`cx/gpt-6.2-sol`, `cx/gpt-6.2-astra`, `cx/gpt-6.1-*`) | `cc/claude-opus-5-5` | `cc/claude-fable-5-2` |
+| Claude (`cc/claude-opus-5-5`, `cc/claude-sonnet-5-5`, `cc/claude-fable-5-2`) | `cx/gpt-6.2-sol` (high thinking) | `cx/gpt-6.3-astra` (high thinking) |
+| GPT (`cx/gpt-6.2-sol`, `cx/gpt-6.*-astra`, `cx/gpt-6.1-*`) | `cc/claude-opus-5-5` | `cc/claude-fable-5-2` |
 
 - Rows of one family never review each other's work (Opus, Sonnet, Fable and
   Haiku are one family; Sol, Astra and Terra are another).
@@ -64,7 +64,7 @@ and GPT (`cx/`: GPT-6.2 Sol, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra).
   pairing, for example
   `{agent: "reviewer", model: "9router-fantastico/cc/claude-opus-5-5", thinking: "high", task: ...}`.
 - The `oracle` subagent (alias `advisor`: read-only plan, architecture and
-  decision-drift checks) defaults to `cx/gpt-6.2-astra` at high thinking, outside
+  decision-drift checks) defaults to `cx/gpt-6.3-astra` at high thinking, outside
   the default Claude implementer family. Without an override it would inherit
   the session model and advise from the implementer's own blind spots. When the
   implementer is GPT, pass `model: "9router-fantastico/cc/claude-fable-5-2"`
