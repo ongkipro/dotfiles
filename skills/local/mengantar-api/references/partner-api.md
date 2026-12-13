@@ -36,8 +36,19 @@ endpoints, headers, signing layout, limits or error codes into a public file.
 - **Key lifecycle.** A seller can rotate their key in Mengantar at any time; on an
   invalid-key response fetch the current key instead of re-registering. Rotating a
   key also replaces that seller's Webhook Secret.
-- **No partner webhook.** Order status comes from the Public API and each seller's
-  own webhook, which only the seller can configure.
+- **Partner webhook (partner docs 2.1+).** One Webhook URL and one Webhook Secret per
+  environment cover every seller the partner registered (not users who pasted their own
+  key); Mengantar registers the URL on request and hands the secret over once. While it is
+  registered, sellers' own webhook URLs are not used. Verify like the public seller webhook
+  (HMAC over the raw body + timestamp, constant time), keep the secret separate from the
+  Partner Secret, treat a delivery as a trigger to re-read the order, and keep polling
+  `GET /order` as the reconciliation path (best effort, not resent). Test deliveries are
+  marked; acknowledge them without acting. Exact headers and the body live in the private
+  docs only.
+- **Seller verification (partner docs 2.1+).** The seller list reports Mengantar's KYC
+  outcome and whether email and phone are verified — outcome only, never documents.
+
+TokoΦ implementation (2026-12-13, migration 0137): `apps/admin/app/api/public/mengantar/webhook`.
 
 Before coding, read the private docs for exact endpoints, limits and error codes, and
 confirm the account's environment (sandbox vs production) with the Mengantar contact.
