@@ -1,7 +1,7 @@
 # Mengantar Public API — endpoint notes
 
 Read from `https://api-public.mengantar.com/docs/` and the sandbox host on
-2026-11-11, re-synced with docs **2.0.9** on 2026-12-07 (v2 Markdown at
+2026-11-11, re-synced with docs **2.0.9** on 2026-12-07 and **2.2.0** on 2026-12-13 (v2 Markdown at
 `/docs/en/<slug>.md` and `/docs/id/<slug>.md` via `/docs/llms.txt` includes
 `[!SANDBOX]` callouts on both production and sandbox; `/docs/v1` holds legacy
 HTML). Re-read the docs
@@ -24,8 +24,8 @@ before coding; they win over this file. All paths are under
 | Endpoint | Pricing | Notes |
 |---|---|---|
 | `GET /order/estimate` | Account discount (shipping volume) | `courier` one of `JNE`, `SiCepat`, `Sap`, `iDexpress`, `JT`, `lion`, `anteraja`, `pos`, `spx`, or `all` (default `JNE`). `COD_AMOUNT` = goods value + shipping fee. |
-| `GET /api/order/allEstimatePublic` (no key) | Flat, 20% discount | All couriers. |
-| `GET /api/order/allEstimate3PL` (no key) | Raw courier rates, no markup | All couriers; no COD parameter; coverage flags can be `null` (treat as unknown); `minimumWeightCargo` for cargo-capable couriers. |
+| `GET /api/order/allEstimatePublic` (no key) | Flat, 20% discount | All couriers; 16 keys since 2.2.0 incl. `iDlite` and `lionMinipack` (neither is a `courier` value). |
+| `GET /api/order/allEstimate3PL` (no key) | Raw courier rates, no markup | All couriers (16 keys incl. `lionMinipack`); no COD parameter; coverage flags can be `null` (treat as unknown); `minimumWeightCargo` for cargo-capable couriers. |
 | `POST /order/getPerformancePublic` | Courier scores | Whitelisted accounts only in production (403 otherwise); not whitelisted in sandbox. |
 
 Coverage matrix: `unsupported` true → no delivery at all (COD or not);
@@ -53,6 +53,17 @@ Courier rules in the docs:
   and `blocked` (last three periods all below 82%); `eligible` and `warning` succeed.
   So a brand-new seller cannot use Pos COD from day one. Non-COD is unaffected.
 - **Ninja**: discontinued 2026-09-01 (`400 COURIER_DISABLED`), still readable.
+- **Lion Minipack** (2.2.0): a `lion` parcel ≤ 0.3 kg (the weight sent; 0.31 kg is regular) is
+  booked as Minipack automatically when the route has it, it is cheaper after the discount, and
+  the account passes the same delivered-rate rule as Pos COD (recomputed daily). Keyed estimate:
+  the `lion` entry carries `isMinipack: true`, `price1kg` (regular fee before discount),
+  `minipackDiscount` (= `price1kg` − `price`), and `discountPercent` is the Minipack discount, so
+  partner discount splits must read the returned percent, not assume Lion's regular one.
+  Public/3PL: separate `lionMinipack` entry quoted at 0.3 kg (`unsupported: true`, `price` 0 when
+  absent). Create order sends plain `courier: "lion"`; `SERVICE_CODE` stays `REG`; Lion cancels a
+  Minipack parcel that weighs more than 0.3 kg. Observed 2026-12-13 (production, keyless): the
+  `lionMinipack` entry also carries an undocumented `isNewDiscount`, and `discount` was fractional
+  (1129.1), so never assume integer rupiah fields.
 
 ## Orders
 
@@ -80,7 +91,9 @@ number); any other top-level field → `400 Unknown fields in request`. `weight`
 `pickup.address_id` references a saved address with a different return address,
 **both pickup and return locations must be on Java Island**; otherwise `POST /order`
 rejects the whole request with HTTP `400` before batch creation for **every courier**
-(no order, resi, or balance deduction).
+(no order, resi, or balance deduction). Kepulauan Seribu and Pulau Bawean count as outside
+Java; Madura counts as Java. System fields now also include `isMinipack`, `minipackDiscount`,
+`lionProduct` (2.2.0): sending any of them is a 400.
 
 **No order created → HTTP 400** (`success:false`, no `batch`/`batch_id`, every
 `ordersClosedDestination[]` entry carries a `message`), e.g. `No order was created: the
@@ -96,12 +109,12 @@ Deleting a batch does not release the key: resend with a new key.
 
 | Endpoint | Notes |
 |---|---|
-| `POST /order/pay-unpaid` | `courier`, `batch_id`; returns count and `cnote_no[]`. |
+| `POST /order/pay-unpaid` | `courier`, `batch_id`; returns count and `cnote_no[]`. **2.1.0**: optional `idempotencyKey` header (same 1–50 chars / 24 h rules as create order, but a **separate key space**; sending `courier` once and omitting it later is a different body). Every error carries `code`: `BATCH_NOT_FOUND`, `INVALID_COURIER`, `INSUFFICIENT_BALANCE` (releases the key: top up, resend same key), `NO_UNPAID_ORDERS`, `PAY_UNPAID_FAILED` (some orders may already be paid: read `GET /order` first), `NOT_ALLOWED` (403), `INTERNAL_ERROR` (500), plus `IDEMPOTENCY_*` (`UNRESOLVED` → pay what is still unpaid with a new key). |
 | `GET /order` | `keyword` is plain text (not a regex) since 2.0.7. `dateRange` counts whole WIB days; send plain dates (`2026-11-12`): a `Z` datetime is read on the WIB calendar (`…T23:59:59.999Z` = next day). `size` ≤ 100, `page` ≤ 100, then `cursor` (`nextCursor`). page × size ≤ 1,500 without `courier`, and also with `courier` when `dateRange` reaches archived orders (> ~6 months); `cursor` has no ceiling. `tracking_id` / `order_id` returns one order with `history[]` (`DD-MM-YYYY HH:mm`, Asia/Jakarta), `SERVICE_CODE` (`REG`/`ECO`/etc.), and `lastStatusChange` (ISO 8601 UTC timestamp of last status change, refined in 2.0.9), and searches the archive. **2.0.8 J&T (`JT`) `Manifes` (code `101`) rule**: a booking `Manifes` scan maps to `PENDING PICKUP`, whereas the same scan after a pickup or transit scan maps to `OUTGOING` (applies to both `GET /order` and webhooks). Default window ≈ last 6 months unless `dateRange`. |
 | `DELETE /order` | Only while `active`, `error`, `PENDING PICKUP`, `PICKUP FAILED`, `PICKUP_FAILED_API`, plus `CANCELED`/`CANCELLED` orders the courier canceled before pickup (deleted on Mengantar's side, refunded once; same rule for `DELETE /batch`). AnterAja only after 5 minutes. Other couriers forward to the courier, which may refuse. |
 | `GET /batch`, `DELETE /batch` | Batch list (`orderData[]`): `page` ≤ 100, `size` ≤ 100, no cursor; without `courier` the size is split across couriers. Delete reports `deletedCount`/`unDeletedCount`. |
 | `POST /order/simulation` (sandbox only) | Set one own order to `ON DELIVERY`, `DELIVERED` or `RTS` (`orderId` or `trackingId`; `statusCategory` or `status`). Fires one webhook. 404 in production; 409 deleted order; 422 with `supportedValues` for a bad target. `ON DELIVERY` is stored per courier (e.g. SiCepat category `DELIVERY COURIER`). Ninja unsupported. |
-| `GET /invoices` | Balance and invoices, cursor pagination. Some invoices carry `paymentSettings` (bank name, holder, masked account number): keep it server-side. |
+| `GET /invoices` | Balance and invoices, cursor pagination. Some invoices carry `paymentSettings` (bank name, holder, masked account number): keep it server-side. **2.1.0** `updatedSince` (ISO 8601; no offset = WIB; encode `+` as `%2B`): only invoices changed since then, oldest `updatedAt` first, next pages via `cursor` only (`page` > 1 → 400; cursors do not cross between with/without `updatedSince`). Restart each sync ~5 min before the last saved `updatedAt` and dedupe on `_id`/`inv_number`. `dateRange` plain dates = WIB day start, `endDate` exclusive, equal plain dates = that whole day; one date missing → 400. |
 | `GET /getReceiverScoreByNumberUser?search=` | Production: whitelisted (403 otherwise), daily allowance by order volume (429). Sandbox: open, deterministic sample data (number ending in `0` → no-valid-courier shape). One number per request (422 otherwise). `summary.average_score` may carry a `≈` prefix. |
 | `POST/GET /dropshippers` | Saved dropshipper master; needs `createOrder` permission and the feature enabled; search `perPage` ≤ 100 (default 20). |
 
@@ -136,4 +149,16 @@ Headers `x-timestamp` (ms), `x-signature`, and `x-environment: sandbox` on sandb
 → `05826dec707ea7164801d952cb7eaf7ce9adc0c8aa0b93366480434164a1a111`.
 Mengantar-originated values: `ACTIVE/WAITING NEXT PROCESS`, `ERROR`. Paused after 20
 consecutive failed updates within 24 h (any success resets); reactivate in the same
-settings section; updates during the pause are not resent.
+settings section; updates during the pause are not resent. **2.1.0**: for an account created
+by a partner platform that receives updates itself (partner webhook), the seller's own Webhook
+URL is not used. Ticket changes are not sent by webhook.
+
+## Tickets (preview: sandbox docs only on 2026-12-13)
+
+The sandbox `llms.txt` lists Ticket pages that production docs do not list yet:
+`POST /ticket`, `POST /ticket/attachment`, `GET /ticket`, `GET /ticket/detail`,
+`POST /ticket/reply`, `GET /ticket/summary` (permission `Create order`). Types `order`
+(shipment ticket with `category`), `rts`, `damaged`; one ticket per type per order; claim
+decisions come from Mengantar and the courier (reply to a `Disapproved` claim = appeal); no
+ticket webhook, poll `GET /ticket` at most every 5 min. Treat as unreleased until production
+docs list it.

@@ -49,7 +49,8 @@ often (new couriers, discontinued couriers, new headers):
   `~/.config/ai-local/mengantar/partner-discount-terms.md` only — rules in
   [references/partner-api.md](references/partner-api.md) § Partner discount split.
 
-This skill summarizes the docs as read on **2026-11-11**, re-synced with docs **2.0.9** on 2026-12-07. When the docs and this
+This skill summarizes the docs as read on **2026-11-11**, re-synced with docs **2.0.9** on 2026-12-07 and **2.2.0** on 2026-12-13
+(partner docs **2.2.0** the same day). When the docs and this
 file disagree, the docs win; fix this file. Endpoint detail:
 [references/public-api.md](references/public-api.md).
 
@@ -78,7 +79,9 @@ file disagree, the docs win; fix this file. Endpoint detail:
    pembuatan order …"). Queue per account and group orders into one batch.
 5. **Insufficient balance still "succeeds".** A non-COD order is created with
    `isPaid: false` and `cnote_no: null`. Top up, then `POST /order/pay-unpaid`
-   (`courier`, `batch_id`); never create the shipment again.
+   (`courier`, `batch_id`, and since 2.1.0 an `idempotencyKey` header in its own key
+   space); never create the shipment again. Branch on its error `code`;
+   `PAY_UNPAID_FAILED` may have paid part of the batch, so read `GET /order` first.
 6. **Webhooks are verified and are not the only path.** HMAC-SHA256 hex of
    `{x-timestamp}.{raw body}` keyed with the Webhook Secret, constant-time compare,
    reject stale timestamps, refuse `x-environment: sandbox` in production. Delivery is
