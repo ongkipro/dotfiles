@@ -38,3 +38,49 @@
 - **Symptom & root cause:** Cross-seller collaborative catalog rejected Shopee product URLs (`Error 100` invalid Shopee Business Account URL); app-only conversion location failed (`Subcode 1885010`); plain API ad set creation dropped `regional_regulated_categories: ["VOLUNTARY_VERIFICATION"]` and lookalike `0`; Meta silently reset `min_retention_seconds` inside `product_audience_specs.inclusions` to `"0"`; and reusing winning catalog posts via `object_story_id` (`Subcode 1990065`) or ad `/copies` (`Subcode 2490596`) failed (`meta-ads-cli` → `references/cpas-collaborative-ads.md` §7.6).
 - **Rule & fix:** Keep omnichannel `Website and app` (`PURCHASE` count on Shopee App `957549474255294` + Pixel `466924370133774`, matching seller `product_set_id`). Duplicate a verified UI reference campaign + ad set via `/copies` (`deep_copy=false`, passing `start_time` inside the ad set copy call); attach manual single-video/image direct-product creatives with `omnichannel_link_spec`, `applink_treatment: "deeplink_with_web_fallback"`, `contextual_multi_ads: {"enroll_status": "OPT_OUT"}`, and `standard_enhancements` stripped. Size `RMK` from mature `"Interacted with Product Set"` `CLAIM` custom audiences (never `reachestimate` when `estimate_ready=false`), carve non-overlapping `0–7d / 7–14d / 14–30d` tiers via `excluded_custom_audiences` (`7d` / `14d`), exclude the `30d` warm custom audience on Cold ad sets, and reuse social-proof catalog posts via `creative: {"creative_id": "<original_creative_id>"}`.
 - **Check:** `ai-policy-lint`
+
+
+---
+
+
+## Lesson: Shopify-created Meta dataset blocks headless storefront domains
+
+### Symptom
+After the Facebook & Instagram app (re)creates a dataset, a Hydrogen/headless storefront initialises that pixel but no /tr requests leave the browser; checkout events still fire. Console: '[Meta pixel] <id> is unavailable on this website due to it's traffic permission settings'.
+
+### Root cause
+The app-created dataset has traffic permissions (allow list) covering only the Shopify checkout domain, not the headless storefront hosts.
+
+### Durable invariant
+Every host that loads the pixel (storefront domains and checkout subdomain) must be on the dataset's traffic-permission allow list; Meta-side, not code.
+
+### Fix
+Events Manager > dataset > Settings > Traffic permissions: add each storefront domain and the checkout domain.
+
+### Regression check
+On the live storefront, fbq('init', id) then fbq('trackSingle', id, 'PageView') emits a facebook.com/tr request with that id and no traffic-permission console warning.
+
+> Promoted from a reviewed local candidate on 2026-12-13.
+
+
+---
+
+
+## Lesson: Check ad set audience provenance before reusing a legacy winning creative
+
+### Symptom
+Legacy catalog creatives ranked ROAS 4-6x were placed into a cold broad CPAS ad set as proven winners.
+
+### Root cause
+Ranking was done per creative_id without reading the source ad set targeting; the wins came from warm ad sets (custom_audiences = Interacted with Product Set ATC 7/14/30, some ad sets misleadingly named Broad).
+
+### Durable invariant
+A creative's historical ROAS is only transferable to the same audience temperature; classify each source ad set as warm (custom_audiences include) vs cold before reuse, and never trust ad set names.
+
+### Fix
+Read adset.targeting.custom_audiences/excluded_custom_audiences for every source ad; aggregate performance by warm/cold; place warm winners in warm/RMK ad sets and cold winners in cold ad sets.
+
+### Regression check
+For each reused creative_id, list source ad set targeting via Graph API (adset{targeting}) and confirm temperature matches the destination ad set before creating ads.
+
+> Promoted from a reviewed local candidate on 2026-12-13.
