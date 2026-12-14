@@ -1,7 +1,7 @@
 # Device: `ongkis-MacBook-Air`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-10-20**
+> Terakhir diperbarui: **2026-12-14**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -22,28 +22,28 @@
 | CPU | Apple M1 (8 thread) |
 | RAM | 8.0 GB |
 | GPU | Apple M1 |
-| Disk (/) | 228Gi total, 101Gi free (11% used) |
+| Disk (/) | 228Gi total, 87Gi free (16% used) |
 
 ## AI CLI
 
 | CLI | Status | Path |
 |---|---|---|
-| `claude` | terpasang | ~/.local/share/mise/installs/node/24.21.0/bin/claude |
-| `codex` | terpasang | ~/.local/share/mise/installs/node/24.21.0/bin/codex |
-| `pi` | terpasang | ~/.local/share/mise/installs/node/24.21.0/bin/pi |
+| `claude` | terpasang | ~/.local/share/mise/shims/claude |
+| `codex` | terpasang | ~/.local/share/mise/shims/codex |
+| `pi` | terpasang | ~/.local/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
-| `omp` | terpasang | /opt/homebrew/bin/omp |
+| `omp` | terpasang | ~/.bun/bin/omp |
 
 ## Toolchain
 
 | Tool | Versi |
 |---|---|
-| node | v24.21.0 |
-| pnpm | 12.11.2 |
-| bun | 1.4.3 |
-| python3 | Python 3.9.6 |
+| node | v24.22.3 |
+| pnpm | 12.26.0 |
+| bun | 1.4.5 |
+| python3 | Python 3.12.15 |
 | mise | 2026.6.14 macos-arm64 (2026-06-25) |
-| git | git version 2.56.0 |
+| git | git version 2.56.1 |
 
 ## Profil Claude Code
 
@@ -53,6 +53,18 @@
 | deny baca `.env` | ✅ ada |
 | hook canonical (git-guard, memory-usage) | ✅ terpasang |
 | residu switcher multi-akun | ✅ bersih |
+
+## Kapasitas AI paralel
+
+> Rencana dari `ai-capacity --json`: angka yang direkomendasikan untuk mesin ini, bukan bukti bahwa batasnya sudah terpasang. Terminal dan total subagen hanya target; slot job berat, irisan memori, dan batas per-run pi-subagents baru ditegakkan setelah `ai-capacity apply`. Irisan memori hanya ada di Linux dengan systemd; penegakan slot dan pembersihan proses `heavy-run` belum teruji di macOS (lihat panduan). Panduan: [`docs/parallel-ai-dev-machine.md`](../docs/parallel-ai-dev-machine.md).
+
+| Apa | Nilai |
+|---|---|
+| Terminal AI (nyaman / maksimum) | 1 / 1 |
+| Slot job berat (`heavy-run`) | 1 (irisan memori 3.0 GB) |
+| Subagen total (target) | 0 |
+| Sumber biaya | bawaan, belum diukur |
+| Mesin terdegradasi | ya |
 
 ## Symlink dotfiles
 
@@ -64,7 +76,7 @@
 | memori → agy | `~/.gemini/GEMINI.md` | ✅ ok |
 | memori → omp | `~/.omp/agent/AGENTS.md` | ✅ ok |
 | skills → shared runtime | `~/.agents/local-skills` | ✅ ok |
-| skills → claude | `~/.claude/skills` | ✅ ok |
+| skills → claude | `~/.claude/skills` | ✅ ok (71 per-skill links) |
 | skills → pi | `~/.pi/agent/skills` | ✅ ok |
 | skills → agy | `~/.gemini/config/skills` | ✅ ok |
 | skills → omp | `~/.omp/agent/skills` | ✅ ok |
