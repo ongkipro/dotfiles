@@ -115,8 +115,8 @@ for required in ("npm:cc-safety-net", "npm:@narumitw/pi-plan-mode", "npm:pi-rewi
         raise SystemExit(f"tracked Pi seed lost {required}")
 if not settings.get("rewind", {}).get("retention"):
     raise SystemExit("rewind snapshots must stay bounded by retention")
-if not all(m.startswith("9router-fantastico/") for m in settings["enabledModels"]):
-    raise SystemExit("tracked enabledModels must contain only 9router-fantastico rows")
+if not all(m.split("/", 1)[0] in {"9router-fantastico", "google-ai-ultra"} for m in settings["enabledModels"]):
+    raise SystemExit("tracked enabledModels must contain only 9router-fantastico or google-ai-ultra rows")
 if set(settings["subagents"]["agentOverrides"]) != {"reviewer", "oracle", "scout", "researcher", "evidence-auditor"}:
     raise SystemExit("unexpected tracked subagents.agentOverrides set")
 PY

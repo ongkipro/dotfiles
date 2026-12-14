@@ -92,11 +92,13 @@ and GPT (`cx/`: GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 
 ## Tracked reference and local state
 
 - `settings.json` runs Pi on its documented defaults (`docs/settings.md` in the installed package):
-  it sets only the startup provider/model (`9router-fantastico/cc/claude-sonnet-5-5`)
-  and thinking level (`medium`; switch per task with `Shift+Tab` or `/thinking`,
-  and to Opus with `Ctrl+P` when the work needs it),
-  the `enabledModels` scoped list (Ctrl+P; curated 8-model `9router-fantastico`
-  daily set of `cc/` Claude and `cx/` GPT rows, no `ag/` since 2026-12-02). In `/model`,
+  it sets only the startup provider/model (`google-ai-ultra/gemini-4-neon`, owner
+  choice 2026-12-14) and thinking level (`xhigh`; switch per task with `Shift+Tab`
+  or `/thinking`, and to Opus or Sonnet with `Ctrl+P`), the `enabledModels` scoped
+  list (Ctrl+P; Google AI Ultra Gemini 4 Neon/Carbon/Hydrogen plus a curated
+  `9router-fantastico` daily set of `cc/` Claude and `cx/` GPT rows, no `ag/` since
+  2026-12-02). A device without `google-ai-ultra` auth picks another model with
+  `/model`; restore skips its Ultra rows (see the ownership rule). In `/model`,
   Tab switches to `all` for the remaining authenticated 9Router rows.
   `quietStartup`, `hideThinkingBlock`
   (thinking shows as a `Thinking...` label, `Ctrl+T` reveals it; answers stay
@@ -229,8 +231,8 @@ pinned `@upstash/context7-mcp`, keyless).
 |---|---|
 | `Ctrl+T` | Toggle the collapsed `Thinking...` block (`hideThinkingBlock: true` keeps reasoning collapsed by default). |
 | `Ctrl+O` | Toggle collapsed tool output (file reads, grep, bash). |
-| `Shift+Tab` or `/thinking` | Switch thinking level for the current task (`defaultThinkingLevel: "medium"`). |
-| `Ctrl+P` | Cycle across `enabledModels` (Sonnet 5.5, Opus 5.5, GPT-6.1, etc.). |
+| `Shift+Tab` or `/thinking` | Switch thinking level for the current task (`defaultThinkingLevel: "xhigh"`). |
+| `Ctrl+P` | Cycle across `enabledModels` (Gemini 4 Neon, Opus 5.5, Sonnet 5.5, GPT-6.x, etc.). |
 | `/plan <prompt>` | Enter read-only Plan mode (`@narumitw/pi-plan-mode`), clarify via structured questions, and review before edits. |
 | `/worktree` | Create, inspect, switch, or prune Git worktrees (`@narumitw/pi-worktree`) and transfer the active Pi session into the selected worktree. |
 | `/review [target] [focus]` | Tracked prompt template (`config/pi/prompts/review.md`, loaded through `prompts` in `settings.json`): resolves the target (default `git diff HEAD`; `staged`, a ref, a path or `plan`), picks a cross-family reviewer from the Review pairing, runs the `reviewer` subagent with fresh context, then checks each P0/P1 itself and reports without editing. `pi-subagents` also ships `/review-loop` (review and fix until clean) and `/parallel-review`. |

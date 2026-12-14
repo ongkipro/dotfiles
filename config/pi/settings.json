@@ -1,9 +1,12 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
-  "defaultProvider": "9router-fantastico",
-  "defaultModel": "cc/claude-sonnet-5-5",
-  "defaultThinkingLevel": "medium",
+  "defaultProvider": "google-ai-ultra",
+  "defaultModel": "gemini-4-neon",
+  "defaultThinkingLevel": "xhigh",
   "enabledModels": [
+    "google-ai-ultra/gemini-4-neon",
+    "google-ai-ultra/gemini-4-carbon",
+    "google-ai-ultra/gemini-4-hydrogen",
     "9router-fantastico/cc/claude-opus-5-5",
     "9router-fantastico/cc/claude-sonnet-5-5",
     "9router-fantastico/cc/claude-fable-5-2",

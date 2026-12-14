@@ -4,6 +4,10 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-14 — Pi starts on Gemini 4 Neon xhigh
+
+- Owner choice: the tracked Pi baseline (`config/pi/settings.json`) now starts on `google-ai-ultra/gemini-4-neon` at `xhigh` thinking and lists the Google AI Ultra Gemini 4 Neon/Carbon/Hydrogen rows in `enabledModels`. Restore still keeps a device's own default and skips Ultra rows where that provider is not authenticated. OMP keeps its empty tracked reference; its `default: google-ai-ultra/gemini-4-neon:xhigh` stays a device choice in `~/.omp/agent/config.yml`.
+
 ## 2026-12-07 — Codex goes through the shared gateway on owner devices (TASK-232)
 
 - Temporary owner rule: every owner device routes Codex through the shared gateway. `ai-doctor` now reports Codex as ready from its configured provider rather than from a ChatGPT login file, and warns with the fix when it is not routed through the gateway. Dotfiles still never writes the Codex config.
