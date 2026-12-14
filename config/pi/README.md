@@ -104,10 +104,10 @@ and GPT (`cx/`: GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 
   (thinking shows as a `Thinking...` label, `Ctrl+T` reveals it; answers stay
   in full and tool output is already collapsed by default, `Ctrl+O`), the package set below
   (`pi-subagents` and `pi-lsp` stay pinned to their verified versions), and a
-  bounded `rewind.retention`. Thinking level,
-  theme and startup output stay at Pi's defaults; compaction token thresholds
+  bounded `rewind.retention`. Theme and startup
+  output stay at Pi's defaults; compaction token thresholds
   are Pi's defaults, and the summary runs on agy (`agy-compaction.ts`, below)
-  with the active 9Router model as fallback. The provider label
+  with the active model as fallback. The provider label
   preserves existing Pi authentication. Authenticate that provider through Pi
   before using it; a second label does not inherit its key.
 - `packages[]` is the device-independent baseline of Pi packages (`pi-web-access`,
