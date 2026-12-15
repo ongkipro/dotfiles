@@ -71,3 +71,17 @@ Moved from root `TASKS.md` after completion. Disk and tests win over this record
 - **Verification:** the Identitas table has a `Dotfiles` row with the short commit and date, or says the checkout is not a Git repository.
 - **Escalation Conditions:** the row would need network access.
 - **Result (2026-12-15):** PASS, run `RUN-20261215T095107Z-fb1e2e85`; four independent review rounds (GPT-6.2 Sol), final APPROVE WITH NITS, nit applied. Device pages also carry a `command codemap` row; the alias-removal rule in `CODEMAP.md` fails closed.
+
+### TASK-242: codemap-test holds as root
+
+- **Requirement:** REQ-CODEMAP follow-up: `ci-local` runs the suite as root, where `chmod 555` blocks nothing, so the unwritable-directory case failed.
+- **Risk Level:** R1.
+- **Allowed Paths:** `TASKS.md`, `bin/codemap-test`.
+- **Canonical Contract Owners:** `bin/codemap`.
+- **Accepted Invariants:** `bin/codemap` unchanged; the case still proves a clean exit 2 with no temp left.
+- **Non-Scope:** the four pre-existing root/container failures in other suites.
+- **Regression Checks:** `codemap-test` as a user and as root (`ci-local`).
+- **Reopen Conditions:** the case depends on file permissions again.
+- **Verification:** the write failure is injected, so the case passes for any uid.
+- **Escalation Conditions:** a fix needs `bin/codemap` changes.
+- **Result (2026-12-15):** PASS, run `RUN-20261215T104234Z-64a35b2b`; verified as uid 0 in the `ci-local` image. The four other suites failing under `ci-local` (root container: `ai-hooks-install`, `ai-memory-link`, `heavy-run`, `ci-local`) are unchanged since `50cb81ed` and pass on hosted CI.

@@ -531,8 +531,15 @@ printf '~~~text\n- [src/lib](src/lib): fenced example\n```\nstill inside the til
 pmap >/dev/null; expect_project_fail "codemap: a ~~~ fence is a fence; only ~~~ closes it" "src/lib is tracked but not linked"
 entry '- [API: database](src/lib)'
 expect_project_fail "codemap: a colon inside a link label is not a note" "entry 'API: database' has no note"
-proj; pmap >/dev/null; chmod 555 "$P"
-out="$(pmap 2>&1)"; rc=$?; chmod 755 "$P"
+# Injected, not chmod: ci-local runs this suite as root, where 555 blocks nothing.
+proj; pmap >/dev/null; printf 'x\n' > "$P/new.ts"
+mkdir -p "$TMP/failmkstemp"; cat > "$TMP/failmkstemp/sitecustomize.py" <<'PY'
+import tempfile
+def mkstemp(*a, **k):
+    raise PermissionError(13, "Permission denied (injected)")
+tempfile.mkstemp = mkstemp
+PY
+out="$(PYTHONPATH="$TMP/failmkstemp" pmap 2>&1)"; rc=$?
 [ "$rc" -eq 2 ] && grep -q 'cannot write CODEMAP.md' <<<"$out" && ! grep -q Traceback <<<"$out" \
   && [ -z "$(find "$P" -maxdepth 1 -name '.CODEMAP.md.*')" ] && ok "codemap: an unwritable directory is a clean exit 2" \
   || fail "unwritable map dir: rc=$rc $out"
