@@ -4,6 +4,14 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-15 — One code map (`codemap`), skill index and router repair (TASK-237 to TASK-242)
+
+- **Skill index (TASK-237):** the hand-written per-skill notes in the map drifted from `SKILL.md` and are replaced by a link to the rendered `skills/local/README.md`, which the map gate now enforces. `codemap --find` also searches installed companion skills (`dot-eco`). 31 owned skills were never named by the `development-kit` router; all are routed now and `skill-map --check` fails on a gap. Codex 0.176+ lists skills by name only: `skill-check`'s premise is updated and `ai-doctor` warns until `[features] omit_skill_descriptions = false` is set.
+- **CODEMAP for projects (TASK-238, TASK-239):** a project's root `CODEMAP.md` is its table of contents of code: coverage patterns, `codemap --check` (unlinked member, broken link, entry without a note), `codemap --find`, and `codemap --changed [BASE]` (the most specific entries to re-read and the members to add after a task). `project-init` scaffolds it; the `AGENTS.md` template, `full-stack-development` and `codebase-navigation` search it before scanning and update it in the Definition of done. Hardened from review: no write through a symlink or outside the root, repository Git config cannot run a program, renames report both sides, Next.js route groups, spaces and percent-encoding in paths are understood.
+- **One name (TASK-240):** the dotfiles map moved from `docs/DOTFILES_SITEMAP.md` to the root `CODEMAP.md` (`<!-- codemap:profile dotfiles -->`), the command is `codemap`, and `bin/system-map` stays as an alias until every device page shows the rename (rule in `CODEMAP.md`). CI path filters include `CODEMAP.md`.
+- **Device pages (TASK-241):** `device-register` records the dotfiles commit and whether `~/.local/bin/codemap` links `bin/codemap`, so the alias removal is decidable. `codemap-test` holds as root (TASK-242).
+- Evidence: `docs/research/skill-index-review-2026-12-15.md`, `docs/archive/TASKS-index-2026-12-15.md`; every task passed independent review (GPT-6.2 Sol) and hosted CI.
+
 ## 2026-12-14 — Pi starts on Gemini 4 Neon xhigh
 
 - Owner choice: the tracked Pi baseline (`config/pi/settings.json`) now starts on `google-ai-ultra/gemini-4-neon` at `xhigh` thinking and lists the Google AI Ultra Gemini 4 Neon/Carbon/Hydrogen rows in `enabledModels`. Restore still keeps a device's own default and skips Ultra rows where that provider is not authenticated. OMP keeps its empty tracked reference; its `default: google-ai-ultra/gemini-4-neon:xhigh` stays a device choice in `~/.omp/agent/config.yml`.

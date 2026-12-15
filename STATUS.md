@@ -1,6 +1,6 @@
 # Status — dotfiles
 
-Updated: 2026-12-06
+Updated: 2026-12-15
 Status: Active configuration repository
 State: READY
 
@@ -24,7 +24,7 @@ None recorded here. Task-specific blockers belong to their delivery evidence.
 Completed task contracts are archived under `docs/archive/`; the ledger owns
 their completion and review evidence. Usage and limits of the current surfaces
 (verified learning, curated recall, allowlisted scheduling, reviewed skill
-updates, the generated system map) live in `docs/adaptive-ai-system.md` and
+updates, the generated code map) live in `docs/adaptive-ai-system.md` and
 `CODEMAP.md`; adoption notes in `CHANGELOG.md`. These statements
 do not imply publication, enabled jobs, provider availability, or
 native-runtime parity. Checkpoint and mobile features remain deferred.
