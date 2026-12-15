@@ -125,9 +125,10 @@ git clone -q --local --no-checkout "$root" "$tmp/src" && git -C "$tmp/src" check
 
 act_args=(-P "ubuntu-latest=$IMAGE_2404" -P "ubuntu-24.04=$IMAGE_2404" -P "ubuntu-22.04=$IMAGE_2204"
   --pull=false --detect-event --defaultbranch main --rm
-  # Pinned actions are reused from act's cache instead of re-cloned per job; concurrent matrix jobs cloning
-  # the same action raced ("lstat .../.prettierrc.json: no such file").
-  --action-offline-mode
+  # One job at a time: act clones each action into one shared cache directory per job, and two jobs of a
+  # matrix doing so at once raced ("lstat/remove .../actions-setup-python@<sha>/...: no such file").
+  # --action-offline-mode did not stop the per-job clone. Serial also suits a machine shared by agents.
+  --concurrent-jobs 1
   --env-file /dev/null --secret-file /dev/null --var-file /dev/null)
 [ -n "$job" ] && act_args+=(-j "$job")   # explicit --job wins over per-file job split
 
