@@ -43,9 +43,14 @@ the map is kept current as development runs.
   codemap --find T...     print the best entries for the terms (--limit, --json)
   codemap --changed [BASE]  entries to re-read and members to add since BASE
                           (default HEAD; --json)
+  codemap --brief [BASE]  a few capped lines for a session or task start: the
+                          map, its Quick find, its check, what changed since BASE
+  codemap --audit DIR...  read-only adoption status of the Git repositories in
+                          each DIR (missing, current, stale)
   codemap --root P ...    any of the above on another repository; without
-                          --root, the Git root of the working directory when
-                          it has a CODEMAP.md, else this installation
+                          --root, the Git root of the working directory, or this
+                          installation outside any repository. A repository
+                          without a map is reported, never swapped for another.
 """
 
 from __future__ import annotations
@@ -257,16 +262,20 @@ def render_block(files: list[str]) -> str:
 
 
 def _project_block(files: list[str]) -> str:
-    """Counts only: which members are linked is --check's job, so the block
-    stays stable while an agent is still adding entries."""
+    """Members per coverage pattern that selects any, nothing else. A new member
+    needs an entry anyway; a new file under a linked member, or a ledger run
+    under an excluded `.delivery/`, must not make a current map stale, which a
+    file-count row here did. --check prints that coverage instead."""
     rows = [START, "", "| Coverage pattern | Members |", "|---|---|"]
-    selected: set[str] = set()
-    for label, _, members, _ in collections(files):
-        rows.append(f"| {label} | {len(members)} |")
-        selected |= set(members)
-    covered = sum(1 for f in files if any(p in selected for p in _prefixes(f)))
-    rows.append(f"| Tracked files under a member | {covered} of {len(files)} |")
+    rows += [f"| {label} | {len(members)} |" for label, _, members, _ in collections(files) if members]
     return "\n".join(rows + ["", END])
+
+
+def coverage(files: list[str]) -> tuple[int, int]:
+    """(files under a selected member, files no exclusion removes)."""
+    selected = {m for *_, members, _ in collections(files) for m in members}
+    eligible = [f for f in files if not _excluded(f)]
+    return sum(1 for f in eligible if any(p in selected for p in _prefixes(f))), len(eligible)
 
 
 def links(text: str, base: str) -> set[str]:
@@ -289,11 +298,15 @@ def _targets(text: str, base: str) -> list[str]:
 
 
 def _norm(path: str) -> str:
+    """Resolve `.` and `..`. A `..` above the root is kept, so a link that leaves
+    the repository is reported instead of landing on a same-named path inside."""
     parts: list[str] = []
     for part in PurePosixPath(path).parts:
         if part == "..":
-            if parts:
+            if parts and parts[-1] != "..":
                 parts.pop()
+            else:
+                parts.append(part)
         elif part != ".":
             parts.append(part)
     return "/".join(parts)
@@ -315,7 +328,8 @@ def _fence(line: str, open_fence: tuple[str, int] | None) -> tuple[str, int] | N
 
 def problems(root: Path, text: str, files: list[str]) -> list[str]:
     found = []
-    targets = links(text, BASE)
+    page = _unfenced(text)  # a fenced example documents a link; it is not one
+    targets = links(page, BASE)
     linked = mapped(text)
     for label, _, members, owner in collections(files):
         if owner == "map":
@@ -343,13 +357,15 @@ def problems(root: Path, text: str, files: list[str]) -> list[str]:
             while slug in slugs:  # GitHub suffixes repeats: name, name-1, ...
                 slug, n = f"{_slug(heading.group(1))}-{n}", n + 1
             slugs.add(slug)
-    for anchor in sorted(set(re.findall(r"\]\(#([^)\s]+)\)", text))):
+    for anchor in sorted(set(re.findall(r"\]\(#([^)\s]+)\)", page))):
         if anchor not in slugs:
             found.append(f"{MAP} links #{anchor}, which no heading on the page produces")
     # Tracked, not on disk: a link to an ignored or uncommitted file passes
     # locally and breaks on every fresh clone.
     for target in sorted(targets):
-        if target not in files and not any(f.startswith(target + "/") for f in files):
+        if target == ".." or target.startswith("../"):
+            found.append(f"{MAP} links {target}, which leaves the repository")
+        elif target not in files and not any(f.startswith(target + "/") for f in files):
             found.append(f"{MAP} links {target}, which is not tracked")
     return found
 
@@ -649,17 +665,25 @@ def changed(root: Path, text: str, files: list[str], base: str) -> dict:
                     "--no-textconv", sha.strip(), "--"))
     paths |= set(git(root, "ls-files", "-z", "--others", "--exclude-standard"))
     paths.discard(MAP)
+    # Ledger evidence: every run writes it, and no note describes a run.
+    paths = {p for p in paths if not p.startswith(".delivery/")}
     members = {m for *_, ms, owner in collections(files) if owner == "map" for m in ms}
     items = entries(text)
-    # Each changed path is reviewed under its most specific entry only: a
-    # change in src/lib/db.ts asks for the src/lib note, not every ancestor's.
+    # Each changed path is reviewed under one entry: the most specific (a change
+    # in src/lib/db.ts asks for the src/lib note, not every ancestor's), and of
+    # equally specific ones the first outside Quick find, which only points.
     def depth(item: dict, path: str) -> int:
         return max((len(t) for t in item["paths"] if path == t or path.startswith(t + "/")),
                    default=-1)
-    deepest = {p: max((depth(i, p) for i in items), default=-1) for p in paths}
+    owner: dict[str, int] = {}
+    for path in paths:
+        best = [(QUICK_FIND in i["section"], i["line"], d) for i in items if (d := depth(i, path)) >= 0]
+        if best:
+            top = max(d for *_, d in best)
+            owner[path] = min((q, line) for q, line, d in best if d == top)[1]
     review = []
     for item in items:
-        hits = sorted(p for p in paths if deepest[p] >= 0 and depth(item, p) == deepest[p])
+        hits = sorted(p for p, line in owner.items() if line == item["line"])
         if hits:
             review.append({"name": item["name"], "line": item["line"], "note": item["note"],
                            "changed": hits})
@@ -680,36 +704,144 @@ def mapped(text: str) -> set[str]:
 
 
 def default_root() -> Path:
-    """The working directory's repository when it keeps a CODEMAP.md, so
-    `codemap --find` inside a project searches that project; else this
-    installation (the dotfiles map)."""
+    """The working directory's Git root, mapped or not: in a repository without
+    a map, main() says it is not adopted. It used to fall back to the dotfiles
+    map there, which a hook or check would have taken for that repository's.
+    Outside any repository, or in a stray one at $HOME, this installation."""
     here = Path(__file__).resolve().parent.parent
     try:
         out = git(Path.cwd(), "rev-parse", "--show-toplevel")[0]
     except (OSError, IndexError, subprocess.CalledProcessError):
         return here
     top = Path(out[:-1] if out.endswith("\n") else out)  # a path may end in a space
-    # lexists: a symlinked (even dangling) map selects this root so main()
-    # refuses it, instead of silently falling back to another repository.
-    return top if os.path.lexists(top / CODEMAP) else here
+    if top.resolve() == Path.home().resolve() and not os.path.lexists(top / CODEMAP):
+        return here  # some devices keep a stray .git in $HOME; a map there still counts
+    return top
+
+
+BRIEF_CAP = 2000  # characters; a session or task start gets pointers, not the map
+
+
+def brief(root: Path, text: str, files: list[str], fresh: str, base: str) -> str:
+    """A few lines for the start of a session or task: that the map exists and
+    how to use it, its Quick find, whether it is current, and what changed since
+    `base`. Counts and pointers only; a context file costs on every turn. The
+    status lines are always kept: only the Quick find line yields to the cap."""
+    items = entries(text)
+    head = (f"Code map: {MAP} of {root.name}, {len(items)} entries. Locate code with "
+            "`codemap --find <terms>` before scanning the tree. Before finishing a task, "
+            "re-read what `codemap --changed <task base>` names, add the paths it lists, "
+            "and pass `codemap --check`.")
+    issues = problems(root, text, files) + ([] if text == fresh else ["stale inventory"])
+    status = ["Map check: current." if not issues
+              else f"Map check: {len(issues)} problem(s); `codemap --check` lists them."]
+    shown = base if len(base) <= 40 else base[:37] + "..."
+    try:
+        report = changed(root, text, files, base)
+        if report["review"] or report["unmapped"]:
+            status.append(f"Since {shown}: {len(report['review'])} entry(ies) to re-read, "
+                          f"{len(report['unmapped'])} path(s) to add; `codemap --changed` names them.")
+    except ValueError:
+        status.append(f"Since {shown}: not a commit here, so changes were not compared.")
+    except subprocess.CalledProcessError:
+        status.append(f"Since {shown}: Git could not compare it, so changes were not shown.")
+    tail = "\n".join(status)
+    quick = [i for i in items if i["section"].startswith(QUICK_FIND) and i["paths"]]
+    room = BRIEF_CAP - len(head) - len(tail) - 2
+    if not quick or room < 60:
+        return f"{head}\n{tail}"
+    more = f"; +{len(quick) - 8} more" if len(quick) > 8 else ""
+    line = "Quick find: " + "; ".join(f"{i['name']} ({i['paths'][0]})" for i in quick[:8]) + more
+    if len(line) > room:
+        line = line[:room - 21].rstrip() + " ... (codemap --find)"
+    return f"{head}\n{line}\n{tail}"
+
+
+def _toplevel(path: Path) -> Path | None:
+    try:
+        out = git(path, "rev-parse", "--show-toplevel")[0]
+    except (OSError, IndexError, subprocess.CalledProcessError):
+        return None
+    return Path(out[:-1] if out.endswith("\n") else out).resolve()
+
+
+def _repositories(base: Path) -> list[Path]:
+    """`base` when it holds a .git, else the directories directly inside it that
+    do. An entry that cannot be read is skipped; it cannot be audited anyway."""
+    if (base / ".git").exists():
+        return [base]
+    found = []
+    for child in sorted(base.iterdir()):
+        try:
+            if child.is_dir() and not child.is_symlink() and (child / ".git").exists():
+                found.append(child)
+        except OSError:
+            continue
+    return found
+
+
+def audit(dirs: list[str]) -> int:
+    """Adoption per Git repository, read-only. Each map is checked by its own run
+    of this file, so one repository's profile never leaks into the next. A .git
+    marker counts only when Git agrees the directory is a worktree root."""
+    me, repos = str(Path(__file__).resolve()), []
+    for d in dirs:
+        try:  # expanduser raises RuntimeError for an unknown ~user
+            repos += _repositories(Path(d).expanduser())
+        except (OSError, RuntimeError) as exc:
+            print(f"codemap: cannot read {d}: {exc}", file=sys.stderr)
+    counts: dict[str, int] = {}
+    skipped = 0
+    for repo in repos:
+        detail, target = "", repo / CODEMAP
+        if _toplevel(repo) != repo.resolve():
+            skipped += 1
+            print(f"{'skipped':8} {repo}  (not the root of a Git worktree)")
+            continue
+        if target.is_symlink():
+            status, detail = "refused", f"{CODEMAP} is a symlink"
+        elif not target.is_file():
+            status = "missing"
+        else:
+            try:
+                proc = subprocess.run([sys.executable, me, "--root", str(repo), "--check"],
+                                      capture_output=True, text=True, timeout=120)
+                status = {0: "current", 1: "failing"}.get(proc.returncode, "error")
+                said = proc.stderr.strip().splitlines()
+                detail = (f"{len(said)} problem(s)" if status == "failing"
+                          else said[-1] if status == "error" and said else "")
+            except (OSError, subprocess.SubprocessError) as exc:
+                status, detail = "error", str(exc)
+        counts[status] = counts.get(status, 0) + 1
+        print(f"{status:8} {repo}" + (f"  ({detail})" if detail else ""))
+    summary = ", ".join(f"{n} {s}" for s, n in sorted(counts.items()))
+    print(f"codemap: {sum(counts.values())} repositories: {summary or 'none found'}"
+          + (f"; {skipped} skipped" if skipped else ""))
+    return 0
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--root", type=Path, default=None,
-                        help="repository root (default: the working directory's Git root "
-                             "when it has a CODEMAP.md, else this installation)")
+                        help="repository root (default: the working directory's Git root; "
+                             "outside any repository, this installation)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--stdout", action="store_true")
     mode.add_argument("--find", nargs="+", metavar="TERM")
     mode.add_argument("--changed", nargs="?", const="HEAD", metavar="BASE",
                       help="entries to re-read and paths to add after a task (default base: HEAD)")
+    mode.add_argument("--brief", nargs="?", const="HEAD", metavar="BASE",
+                      help="capped orientation for a session or task start (default base: HEAD)")
+    mode.add_argument("--audit", nargs="+", metavar="DIR",
+                      help="adoption status of the Git repositories in each DIR; read-only")
     parser.add_argument("--expect-profile", choices=("dotfiles", "project"),
                         help="with --check: fail unless the map's effective profile is this one")
     parser.add_argument("--limit", type=lambda v: max(1, int(v)), default=8)
     parser.add_argument("--json", action="store_true")
     a = parser.parse_args()
+    if a.audit:
+        return audit(a.audit)
     root = (a.root or default_root()).resolve()
     try:
         configure(root)
@@ -719,11 +851,14 @@ def main() -> int:
         if target.is_symlink() or (target.exists() and root not in target.resolve().parents):
             raise ValueError(f"{MAP} is a symlink or resolves outside {root}; refusing to use it")
         if not target.is_file():
-            raise ValueError(f"no {CODEMAP} under {root}; "
-                             "scaffold one with project-init or copy config/templates/CODEMAP.md")
-        files = tracked(root)
+            raise ValueError(f"{root} has no {CODEMAP} (not adopted): `project-init --repo {root}` "
+                             "scaffolds one; `--root <repository>` reads another repository's map")
         current = target.read_text(encoding="utf-8")
-        fresh = render(current, render_block(files))
+        files: list[str] = []
+        fresh = current
+        if not a.find:  # ranking reads the page only; listing the tree is for the other modes
+            files = tracked(root)
+            fresh = render(current, render_block(files))
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         print(f"codemap: {exc}", file=sys.stderr)
         return 2
@@ -739,6 +874,9 @@ def main() -> int:
             where = hit["section"] or hit["source"]
             print(f"{hit['page']}\n    {hit['name']}: {hit['note'][:160]}{also}\n    [{where}]")
         return 0 if hits else 1
+    if a.brief is not None:
+        print(brief(root, current, files, fresh, a.brief))
+        return 0
     if a.changed is not None:
         try:
             report = changed(root, current, files, a.changed)
@@ -753,8 +891,10 @@ def main() -> int:
             return 0
         print(f"codemap: {report['changed']} changed path(s) since {a.changed}")
         for item in report["review"]:
+            extra = len(item["changed"]) - 6
             print(f"review {MAP}:{item['line']} {item['name']}: {item['note'][:120]}\n"
-                  f"    changed: {', '.join(item['changed'][:6])}")
+                  f"    changed: {', '.join(item['changed'][:6])}"
+                  + (f" (+{extra} more; --json lists all)" if extra > 0 else ""))
         for path in report["unmapped"]:
             print(f"add    {path}: changed, and no {MAP} entry links it")
         return 0
@@ -771,8 +911,12 @@ def main() -> int:
             print(f"codemap: {issue}", file=sys.stderr)
         if issues:
             return 1
+        extra = ""
+        if PROJECT:
+            under, eligible = coverage(files)
+            extra = f"; {under} of {eligible} eligible files under a member"
         print(f"codemap: {MAP} is complete and current "
-              f"({sum(len(c[2]) for c in collections(files))} tracked members)")
+              f"({sum(len(c[2]) for c in collections(files))} tracked members{extra})")
         return 0
     # A fresh, exclusively created temp file, then an atomic rename: the entry
     # is replaced, so no pre-placed link (target or temp) is ever written through.

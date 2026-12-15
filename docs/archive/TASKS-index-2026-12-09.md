@@ -30,3 +30,17 @@ Moved verbatim from `TASKS.md` to keep the hot file under its budget; earlier ar
 - **Reopen Conditions:** a local identity override reappears and its source is found to be a dotfiles tool.
 - **Verification:** the regression checks pass; `git config --local --get-regexp '^user\.(name|email)$'` is empty in every audited repository on `rich`.
 - **Escalation Conditions:** the clause does not fit the CORE byte budget.
+
+### TASK-236: ai-doctor reports local Git identity overrides
+
+- **Requirement:** REQ-GIT-IDENTITY-DOCTOR (owner request 2026-12-09): a device check shows any repo-local `user.name`/`user.email` in `~/dotfiles` and `~/Projects`, so an override never goes unnoticed.
+- **Risk Level:** R1. **Job:** tooling. **Execution Class:** precision.
+- **Allowed Paths:** `TASKS.md`, `bin/ai-doctor`, `bin/ai-doctor-test`, `config/ai/memory/environment-devices-git.md`.
+- **Canonical Contract Owners:** `tooling.doctor`.
+- **Accepted Invariants:** the doctor reads only and never changes Git configuration; an override equal to the global identity and one that differs are reported separately, the second with "ask the owner".
+- **Regression Checks:** `ai-doctor-test`, `ai-policy-lint`, `ai-memory-check`.
+- **Reopen Conditions:** an override is reported for a repo without one, or one is missed.
+- **Non-Scope:** unsetting overrides automatically; other directories than `~/dotfiles` and `~/Projects/*`.
+- **Verification:** `ai-doctor-test` covers equal, differing, and absent overrides and that nothing is changed.
+- **Escalation Conditions:** the check needs to write Git configuration.
+- **Result (2026-12-09):** PASS, run `RUN-20261208T205214Z-888f8156`, commit `67ba4fee`; five read-only review rounds by gemini-4-neon-xhigh, final PASS. Archived 2026-12-16 (TASK-244 needed the hot-context room).

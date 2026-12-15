@@ -4,6 +4,13 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-16 — `codemap` is correct and cheap to consult (TASK-244)
+
+- A project map's inventory lists members per coverage pattern only, so a ledger run or a new file under a linked module no longer makes a current map stale; `--check` reports the file coverage instead. Inside a Git repository without a map, every mode stops with "not adopted" rather than reading the dotfiles map, which a check would have passed for that repository; outside any repository, or in a stray one at `$HOME`, the dotfiles map is still used.
+- A link inside a top-level fenced code block is no longer checked, and a link that leaves the repository is named instead of counting as the same path inside it. `--find` reads only the page. `--changed` skips `.delivery/` evidence and lists each change once.
+- New `--brief [BASE]` (at most 2,000 characters: the map, its Quick find, its check, what changed) for session and task starts, and `--audit DIR...` (missing, failing, current): on 2026-12-16 none of the 57 repositories under `~/Projects` had a map. The project template also covers `src/*`, `app/*`, `apps/*`, `packages/*`, `services/*`, and `workers/*`, ignores dotfiles, Markdown, `*.lock`, `pnpm-lock.yaml`, and `package-lock.json` at any depth, and links `ARCHITECTURE.md` and `AGENTS.md` for the system and the development records.
+- Evidence: `docs/research/codemap-auto-2026-12-16.md` (comparable tools and what was adopted or rejected), `docs/archive/TASKS-index-2026-12-15.md` (TASK-244).
+
 ## 2026-12-16 — `ci-local` passes on dotfiles (TASK-243)
 
 - `ci-local` had never passed here, so every push waited on hosted CI. Now it does: `heavy-run` uses a systemd scope only when the user manager reports running or degraded (a container prints `offline`), the memory-link suite reports its two file-mode cases as PARTIAL under root instead of failing, the hooks test no longer guesses its checkout from a directory name, and the derived act image carries PyYAML and a pinned Playwright Chromium, tagged by a hash of its recipe so a changed recipe rebuilds.

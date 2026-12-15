@@ -176,7 +176,7 @@ printf 'owned\n' > "$EXISTING/PRD.md"
 python3 "$DL" --repo "$EXISTING" verify >/dev/null || fail 'existing-repository ledger failed verification'
 # The code map is scaffolded with its inventory rendered, and in a repository
 # with code its --check names the module still to map (package.json here).
-grep -q '| Tracked files under a member |' "$EXISTING/CODEMAP.md" || fail 'CODEMAP.md inventory not rendered in a Git repository'
+grep -q '^| `\*` | [1-9]' "$EXISTING/CODEMAP.md" || fail 'CODEMAP.md inventory not rendered in a Git repository'
 cm_out="$(python3 "$REPO/bin/codemap" --root "$EXISTING" --check 2>&1)" && fail 'CODEMAP --check passed with an unmapped package.json'
 grep -q 'package.json is tracked but not linked from CODEMAP.md' <<<"$cm_out" || fail "CODEMAP --check did not name package.json: $cm_out"
 # A map the project already has is preserved byte for byte (not re-rendered),

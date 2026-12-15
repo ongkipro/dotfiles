@@ -99,3 +99,17 @@ Moved from root `TASKS.md` after completion. Disk and tests win over this record
 - **Verification:** `ci-local` writes a pass stamp for dotfiles HEAD.
 - **Escalation Conditions:** a fix needs a workflow change that alters hosted behaviour.
 - **Result (2026-12-16):** PASS, run `RUN-20261215T153247Z-ce4c5917` (the implementation run `RUN-20261215T132759Z-750ae2a0` ended FAIL only because HEAD moved while `ci-local` needed committed SHAs). First `ci-local` pass stamp on `1ca0f346`; `ea21ab37`, the commit that archives this task, carries its own (2026-12-16 00:12 WIB). Scope also covered `bin/_ui-cdp.mjs` and `bin/resume-brief-test`. Independent review (GPT-6.2 Sol) of `296c2fee..1ca0f346` and of the closing surface hardened `ci-local`: a matrix slice that runs no job fails, `--job` only narrows the CI jobs discovery kept, a caller's `--matrix` disables auto-splitting, a value an `include` restores keeps its own run (development-spec-suite's Python 3.9 row), only act's exact cleanup-timeout line is forgiven, and `bin/_ui-cdp.mjs` drops Chrome's sandbox only as root with `UI_CDP_NO_SANDBOX=1`, which the `ci-local` image sets (`ci-local` passes it to no host job). Unverified: Playwright Chromium on a native ARM64 host.
+
+### TASK-244: codemap is correct and cheap to consult
+
+- **Requirement:** REQ-CODEMAP-AUTO (owner 2026-12-16: perfect `codemap` and make it active while development runs; research comparable tools on GitHub). Research and decisions: [codemap-auto-2026-12-16](../research/codemap-auto-2026-12-16.md).
+- **Risk Level:** R2 (shared tooling: `bin/codemap` serves the dotfiles map and every project map).
+- **Allowed Paths:** `TASKS.md`, `CHANGELOG.md`, `CODEMAP.md`, `docs/**`, `bin/codemap`, `bin/codemap-test`, `config/templates/CODEMAP.md`, `bin/project-init`, `bin/project-init-test`.
+- **Canonical Contract Owners:** `bin/codemap`.
+- **Accepted Invariants:** curated notes stay hand-written and only counts are rendered; `--check` stays the gate and writes nothing; no new dependency; a command reads or writes only the repository it resolved; `--brief` stays under 2,000 characters.
+- **Non-Scope:** hooks and lifecycle wiring (TASK-245); writing a `CODEMAP.md` into a `~/Projects` repository (the owner decides per repository); Indonesian queries in `--find`.
+- **Regression Checks:** `codemap-test`, `codemap --check --expect-profile dotfiles`, `project-init-test`, `ai-policy-lint`.
+- **Reopen Conditions:** a ledger run, a fenced example, or a file outside every coverage pattern makes a current map fail; a command run inside an unmapped repository reads another repository's map.
+- **Verification:** `codemap-test` covers each fixed defect and the two new modes (`--brief`, `--audit`), each case proven by a mutation.
+- **Escalation Conditions:** a fix needs a change to the dotfiles profile rules or to a runtime's configuration.
+- **Result (2026-12-16):** PASS, run `RUN-20261215T171928Z-c7ec123e`, which holds the independent review records (GPT-6.2 Sol); ten mutations of `bin/codemap` each fail `codemap-test`. `codemap --audit ~/Projects` found 57 repositories, none with a map. TASK-236 (finished 2026-12-09) was archived to make room in `TASKS.md`. Follow-up: TASK-245 wires `--brief` into session starts, `resume-brief`, and `delivery-ledger start`.

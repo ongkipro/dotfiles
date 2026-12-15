@@ -1,0 +1,114 @@
+# Codemap While Development Runs — 2026-12-16
+
+TASK-244 and TASK-245, run `RUN-20261215T171928Z-c7ec123e`. Owner request
+(2026-12-16, paraphrased): perfect `codemap` and make it switch on by itself
+while development runs, as a table of contents of system, code, and
+development; check comparable repositories on GitHub. This builds on
+[system-map references](system-map-references-2026-10-25.md) (llms.txt, aider's
+repo map, ARCHITECTURE.md, Backstage, Diátaxis, Repomix) and does not repeat it.
+Two read-only subagents did the work: a researcher (external sources) and an
+oracle (this repository). Nothing from another repository was installed or run.
+
+## What CODEMAP.md is
+
+It is the index of a repository: where each part of the system and the code
+lives, with one line on what it is for and the rule that holds there. It does
+not hold development state. The queue (`TASKS.md`), current state
+(`STATUS.md`), decisions (`DECISIONS.md`), and run evidence (`.delivery/`) each
+keep their own file, which `AGENTS.md` indexes; the map links them instead of
+copying them, because a second copy drifts. In dotfiles the map also covers
+the system (devices, runtimes, skills, memory), since dotfiles is that
+system's configuration.
+
+## Sources
+
+Read 2026-12-16. Commit hashes were not captured for most clones; star counts
+are third-party and unverified.
+
+| Source | What was read |
+|---|---|
+| [JordanCoin/codemap](https://github.com/JordanCoin/codemap) | README and `docs/HOOKS.md` on `main` (release v4.9.0, 2026-11-15) |
+| [Cognition Codemaps](https://docs.devin.ai/desktop/codemaps) | Product docs; [announcement](https://cognition.com/blog/codemaps) 2025-11-04 |
+| [DeepWiki](https://docs.devin.ai/work-with-devin/deepwiki) | Search snippets only |
+| [affaan-m/everything-claude-code](https://github.com/affaan-m/everything-claude-code) | `commands/update-codemaps.md` at `841beea4` |
+| [Claude Code hooks](https://code.claude.com/docs/en/hooks) | SessionStart output, caps, failure behaviour |
+| [agents.md](https://agents.md/) | The AGENTS.md convention |
+| [Gloaguen et al. 2026](https://arxiv.org/abs/2602.11988) | Abstract only |
+| [oraios/serena](https://github.com/oraios/serena) | Search snippets and a third-party token measurement |
+| [atejena/repo-map](https://github.com/atejena/repo-map) | README |
+| [forjd/minimap](https://github.com/forjd/minimap) | README, in part |
+
+## Findings
+
+- **Hook-driven injectors.** JordanCoin/codemap computes a map from imports
+  and injects it from Claude Code and Codex hooks (session start, edits, prompt,
+  compaction, subagent start), held under a 10,000-byte cap with a visible note
+  when it drops detail; a daemon keeps it fast. Its docs list 4 to 8 KB at
+  session start and 2,500 characters for a subagent.
+- **Host limits.** A Claude Code SessionStart hook cannot block the session.
+  A string over 10,000 characters is moved to a file and replaced by a
+  2,000-character preview. A hook that times out loses its output, so a short
+  explicit timeout matters.
+- **Committed maps with a drift check.** repo-map keeps a generated file plus a
+  hand-written notes block that survives regeneration, and `check` answers
+  fresh, drifted (naming the changed files), or stale from Git. minimap writes
+  a managed block into AGENTS.md and checks it in CI. Both match the split this
+  repository already uses: rendered counts between markers, curated notes
+  outside them.
+- **LLM-authored maps.** everything-claude-code's `update-codemaps` asks a
+  model to write `docs/CODEMAPS/*.md` with a freshness header and asks before
+  overwriting a change above 30%; it runs only when invoked.
+- **Hosted maps.** Cognition Codemaps and DeepWiki generate maps in a hosted
+  product; no automatic refresh was confirmed.
+- **Context cost.** Gloaguen et al. report that context files raise cost
+  without a clear gain in task success (abstract). serena's tool schemas cost
+  about 8,000 tokens per session by a third-party measurement.
+- **AGENTS.md** has no repo-map guidance. It is the shared convention
+  (agents.md names Codex, Amp, Jules, Cursor, and Factory; Aider and Gemini CLI
+  can be configured to read it), so it carries a pointer, not the map.
+
+## Decisions
+
+| Item | Decision | Why |
+|---|---|---|
+| Inject a small brief at session start (Claude Code, Codex) and on resume | Adopt (TASK-245) | Official, non-blocking channel; counts and pointers well under the host cap |
+| Drift since a base: entries to re-read, paths to add | Adapt | Already `--changed`; `--brief` summarises it in one line |
+| Deterministic gate | Keep | `codemap --check` in CI and as a ledger check, not an agent's memory |
+| Rendered counts only, curated notes outside the markers | Keep | Same split as repo-map and minimap |
+| Daemon, import graph, blast radius | Reject | A different product; this map records intent and rules, not imports |
+| LLM-written maps | Reject | Non-deterministic, unreviewed, needs Node |
+| MCP code servers, hosted maps | Reject | Per-session schema cost, language servers, external service |
+| Whole-map injection | Reject | The dotfiles map is about 65 KB; cost without measured gain |
+
+## Defects found in this repository (fixed in TASK-244)
+
+- A project's inventory counted every file Git can see, so a new ledger run
+  under `.delivery/` made a current map stale.
+- Inside a Git repository without a map, `codemap` fell back to the dotfiles
+  map, so an automated check could pass on the wrong repository.
+- A link in a fenced example was reported broken, and `../x` from the root
+  counted as linking `x`.
+- `--find` listed and rendered the whole tree before ranking.
+- `--changed` asked to re-read the `.delivery/` entry after every run and listed
+  one change under two entries.
+- The project template covered top-level paths only, so modules under `src/`,
+  `apps/`, or `packages/` were never asked for.
+- This map told agents to `git add` a new file so it counted; members are the
+  Git-visible files of the worktree, so staging is not needed.
+
+## Reach per runtime
+
+Today Claude Code and Codex run one SessionStart hook here, `session-restore`,
+on compact and resume. TASK-245 plans the rest: `resume-brief` (and through it
+that hook) printing `codemap --brief`, a startup and clear hook for Claude Code
+and Codex, and a hint from `delivery-ledger start`. Antigravity, Pi, and OMP
+have no session hook wired here; they would reach the map through the project's
+`AGENTS.md` pointer and those shared commands. No repository under
+`~/Projects` had a map on 2026-12-16; `codemap --audit ~/Projects` lists them,
+and adding a map to a project is the owner's decision per repository.
+
+## Not verified
+
+- Whether Antigravity, Pi, and OMP read `AGENTS.md` natively.
+- Gloaguen et al. beyond the abstract.
+- Commit hashes for the repo-map, minimap, and JordanCoin/codemap clones.

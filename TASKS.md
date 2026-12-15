@@ -1,25 +1,12 @@
 # Tasks — dotfiles
 
-Updated: 2026-12-15
+Updated: 2026-12-16
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-15](docs/archive/TASKS-index-2026-12-15.md): TASK-237 to TASK-243).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-15](docs/archive/TASKS-index-2026-12-15.md): TASK-237 to TASK-244).
 
 ## In progress
-
-### TASK-236: ai-doctor reports local Git identity overrides
-
-- **Requirement:** REQ-GIT-IDENTITY-DOCTOR (owner request 2026-12-09): a device check shows any repo-local `user.name`/`user.email` in `~/dotfiles` and `~/Projects`, so an override never goes unnoticed.
-- **Risk Level:** R1. **Job:** tooling. **Execution Class:** precision.
-- **Allowed Paths:** `TASKS.md`, `bin/ai-doctor`, `bin/ai-doctor-test`, `config/ai/memory/environment-devices-git.md`.
-- **Canonical Contract Owners:** `tooling.doctor`.
-- **Accepted Invariants:** the doctor reads only and never changes Git configuration; an override equal to the global identity and one that differs are reported separately, the second with "ask the owner".
-- **Regression Checks:** `ai-doctor-test`, `ai-policy-lint`, `ai-memory-check`.
-- **Reopen Conditions:** an override is reported for a repo without one, or one is missed.
-- **Non-Scope:** unsetting overrides automatically; other directories than `~/dotfiles` and `~/Projects/*`.
-- **Verification:** `ai-doctor-test` covers equal, differing, and absent overrides and that nothing is changed.
-- **Escalation Conditions:** the check needs to write Git configuration.
 
 ### TASK-233: Memory staleness audit and refresh
 

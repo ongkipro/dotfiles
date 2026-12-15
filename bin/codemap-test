@@ -372,7 +372,7 @@ proj() { # rebuild the fixture project and commit it
   rm -rf "$P"; mkdir -p "$P/src/app" "$P/src/lib" "$P/.github/workflows"
   git -C "$P" init -q; git -C "$P" config user.email t@t; git -C "$P" config user.name t
   sed 's/{{PROJECT_NAME}}/demo/' "$ROOT/config/templates/CODEMAP.md" > "$P/CODEMAP.md"
-  after_line "$P/CODEMAP.md" '^[*]$' 'src/*' 
+  printf '# a\n' > "$P/ARCHITECTURE.md"; printf '# a\n' > "$P/AGENTS.md"  # the template links both, as project-init writes them
   printf 'x\n' > "$P/src/app/page.tsx"; printf 'x\n' > "$P/src/lib/db.ts"
   printf '{}\n' > "$P/package.json"; printf '# r\n' > "$P/README.md"
   printf 'x\n' > "$P/pnpm-lock.yaml"; printf 'on: push\n' > "$P/.github/workflows/ci.yml"
@@ -393,8 +393,9 @@ entry '- [src/app](src/app): routes and pages; server components by default.'
 entry '- [src/lib](src/lib): database access; every query goes through db.ts.'
 pmap >/dev/null
 out="$(pmap --check 2>&1)" && ok "codemap: a complete map passes" || fail "complete codemap failed: $out"
-grep -q '| Tracked files under a member | 3 of 7 |' "$P/CODEMAP.md" \
-  && ok "codemap: inventory counts covered files" || fail "codemap inventory: $(sed -n '/inventory:start/,/inventory:end/p' "$P/CODEMAP.md")"
+grep -q '^| `\*` | 2 |$' "$P/CODEMAP.md" && grep -q '^| `src/\*` | 2 |$' "$P/CODEMAP.md" && ! grep -q '| `apps/\*` |' "$P/CODEMAP.md" \
+  && grep -q '4 tracked members; 3 of 3 eligible files under a member' <<<"$out" \
+  && ok "codemap: inventory counts members per pattern; --check reports file coverage" || fail "codemap inventory: $out $(sed -n '/inventory:start/,/inventory:end/p' "$P/CODEMAP.md")"
 pmap --find database query --json | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h[0]["page"]=="src/lib", h' \
   && ok "codemap: --find names the owning path" || fail "codemap --find missed src/lib"
 mkdir -p "$P/src/lib/deep"
@@ -614,5 +615,105 @@ pmap >/dev/null 2>&1
 grep -q '| `src/\*` |' "$P/CODEMAP.md" && ! grep -q '| `docs/\*` |' "$P/CODEMAP.md" \
   && ok "codemap: an indented coverage example before the real block is ignored" \
   || fail "indented coverage example was used: $(sed -n '/inventory:start/,/inventory:end/p' "$P/CODEMAP.md")"
+
+# TASK-244: a ledger run or a new file under a linked member keeps a map current;
+# an unmapped repository is never swapped for another map; fenced and escaping
+# links; --find without the tree; --changed without noise; --brief; --audit.
+mapped_proj() { # the fixture project with a complete, committed map
+  proj
+  entry '- [package.json](package.json): scripts and dependencies.'
+  entry '- [src](src): application source.'
+  entry '- [src/app](src/app): routes and pages.'
+  entry '- [src/lib](src/lib): database access; every query goes through db.ts.'
+  pmap >/dev/null; git -C "$P" add -A; git -C "$P" commit -qm map
+}
+mapped_proj
+mkdir -p "$P/.delivery/runs"; printf '{}\n' > "$P/.delivery/runs/RUN-1.jsonl"; printf 'x\n' > "$P/src/lib/extra.ts"
+out="$(pmap --check 2>&1)" && grep -q '4 of 4 eligible files under a member' <<<"$out" \
+  && ok "codemap: a ledger run or a new file under a linked member keeps a current map current" \
+  || fail "map went stale without a new member: $out"
+rm -rf "$TMP/unmapped"; mkdir -p "$TMP/unmapped/sub"; git -C "$TMP/unmapped" init -q
+bad=""
+for mode in "--check" "--find dotsync" "--changed" "--brief" ""; do
+  out="$(cd "$TMP/unmapped/sub" && python3 "$MAP" $mode 2>&1)"; rc=$?
+  { [ "$rc" -eq 2 ] && grep -q 'has no CODEMAP.md (not adopted)' <<<"$out" && ! grep -q 'bin/dotsync' <<<"$out"; } \
+    || bad="$bad [${mode:-render}: rc=$rc $out]"
+done
+[ -z "$bad" ] && [ "$(cksum < "$ROOT/CODEMAP.md")" = "$installed_before" ] \
+  && ok "codemap: inside an unmapped repository every mode says so and reads no other map" || fail "unmapped repository:$bad"
+rm -rf "$TMP/home"; mkdir -p "$TMP/home"; git -C "$TMP/home" init -q
+(cd "$TMP/home" && HOME="$TMP/home" python3 "$MAP" --find dotsync --json) | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h and h[0]["page"].startswith("bin/dotsync"), h' \
+  && ok "codemap: a stray repository at \$HOME still uses the installation map" || fail "stray \$HOME repository"
+printf 'w\n' > "$TMP/home/notes.txt"
+printf '# Home\n\n<!-- codemap:coverage\nnotes.txt\n-->\n\n%s\n%s\n\n- [notes.txt](notes.txt): widget notes.\n' \
+  "<!-- codemap:inventory:start (rendered by codemap; do not edit) -->" "<!-- codemap:inventory:end -->" > "$TMP/home/CODEMAP.md"
+(cd "$TMP/home" && HOME="$TMP/home" python3 "$MAP" --find widget --json) | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h and h[0]["page"]=="notes.txt", h' \
+  && ok "codemap: a repository at \$HOME with its own map uses that map" || fail "mapped \$HOME repository used another map"
+rm "$TMP/home/CODEMAP.md"; ln -s "$TMP/home/no-such-map.md" "$TMP/home/CODEMAP.md"
+out="$(cd "$TMP/home" && HOME="$TMP/home" python3 "$MAP" --check 2>&1)"; rc=$?
+[ "$rc" -eq 2 ] && grep -q 'CODEMAP.md is a symlink or resolves outside' <<<"$out" \
+  && ok "codemap: a dangling map symlink at \$HOME is refused, not swapped" || fail "dangling \$HOME map: rc=$rc $out"
+proj
+entry '- [package.json](package.json): scripts and dependencies.'
+entry '- [src](src): application source.'
+entry '- [src/app](src/app): routes.'
+printf '```markdown\n- [missing.ts](missing.ts): an example entry.\n```\n' >> "$P/CODEMAP.md"
+entry '- [src/lib](../src/lib): the same name, one level above the repository.'
+pmap >/dev/null; out="$(pmap --check 2>&1)"
+! grep -q 'missing.ts' <<<"$out" && grep -q 'links ../src/lib, which leaves the repository' <<<"$out" \
+  && grep -q 'src/lib is tracked but not linked' <<<"$out" \
+  && ok "codemap: a fenced example is not a link; a link leaving the root is named and maps nothing" \
+  || fail "fenced or escaping links: $out"
+proj; entry '- [src/lib](src/lib): database access.'
+printf '%s\n' "<!-- codemap:inventory:start (rendered by codemap; do not edit) -->" >> "$P/CODEMAP.md"
+pmap --check >/dev/null 2>&1; rc=$?
+pmap --find database --json 2>/dev/null | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h[0]["page"]=="src/lib", h' && [ "$rc" -eq 2 ] \
+  && ok "codemap: --find reads the page only (a broken inventory stops --check, not --find)" || fail "--find depended on the inventory (check rc=$rc)"
+mapped_proj
+after_line "$P/CODEMAP.md" '^One line per question' '- [Where queries run](src/lib): every query goes through db.ts.'
+pmap >/dev/null; git -C "$P" add -A; git -C "$P" commit -qm quick
+printf 'y\n' >> "$P/src/lib/db.ts"; mkdir -p "$P/.delivery/runs"; printf '{}\n' > "$P/.delivery/runs/RUN-2.jsonl"
+pmap --changed HEAD --json > "$TMP/changed2.json" && python3 - "$TMP/changed2.json" <<'PY' \
+  && ok "codemap: --changed lists a change once, under its entry, without ledger evidence" || fail "--changed noise: $(cat "$TMP/changed2.json")"
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert r["changed"] == 1, r
+assert [(i["name"], i["changed"]) for i in r["review"]] == [("src/lib", ["src/lib/db.ts"])], r["review"]
+PY
+out="$(pmap --brief)"; rc=$?
+[ "$rc" -eq 0 ] && grep -q '^Code map: CODEMAP.md of project, [0-9]* entries\. Locate code with `codemap --find' <<<"$out" \
+  && grep -qx 'Quick find: Where queries run (src/lib)' <<<"$out" && grep -qx 'Map check: current.' <<<"$out" \
+  && grep -q '^Since HEAD: 1 entry(ies) to re-read, 0 path(s) to add' <<<"$out" \
+  && ok "codemap: --brief names the map, its Quick find, its check, and pending changes" || fail "--brief: rc=$rc $out"
+long="$(printf 'q%.0s' $(seq 1 400))"
+for i in 1 2 3 4 5 6 7 8; do after_line "$P/CODEMAP.md" '^One line per question' "- [$long $i](src/lib): long question $i."; done
+out="$(pmap --brief)"
+[ "${#out}" -le 2000 ] && grep -q '^Quick find: .* \.\.\. (codemap --find)$' <<<"$out" && grep -qx 'Map check: current.' <<<"$out" \
+  && grep -q '^Since HEAD: 1 entry(ies) to re-read' <<<"$out" \
+  && ok "codemap: --brief stays under its 2,000-character cap and keeps its status lines" || fail "--brief (${#out} characters): $out"
+out="$(pmap --brief nosuchbase)"; grep -qx 'Since nosuchbase: not a commit here, so changes were not compared.' <<<"$out" \
+  && ok "codemap: --brief says when its base is not a commit" || fail "--brief with an unknown base: $out"
+B="$TMP/brokentree"; rm -rf "$B"; cp -R "$P" "$B"; tree="$(git -C "$B" rev-parse HEAD^{tree})"
+rm -f "$B/.git/objects/${tree:0:2}/${tree:2}"
+out="$(python3 "$MAP" --root "$B" --brief HEAD)"; grep -qx 'Since HEAD: Git could not compare it, so changes were not shown.' <<<"$out" \
+  && ok "codemap: --brief tells a failed comparison from an unknown base" || fail "--brief with a missing tree: $out"
+for i in 1 2 3 4 5 6 7; do printf 'z\n' > "$P/src/lib/new$i.ts"; done
+out="$(pmap --changed HEAD)"; grep -q 'changed: .* (+2 more; --json lists all)$' <<<"$out" \
+  && ok "codemap: --changed says how many paths its text output leaves to --json" || fail "--changed text cut paths silently: $out"
+A="$TMP/audit"; rm -rf "$A"; mkdir -p "$A/plain"
+proj; cp -R "$P" "$A/failing"; mapped_proj; cp -R "$P" "$A/current"
+mkdir -p "$A/none"; git -C "$A/none" init -q
+mkdir -p "$A/fake"; : > "$A/fake/.git"                      # a .git marker Git does not accept
+cp -R "$A/current" "$A/linked"; mv "$A/linked/CODEMAP.md" "$TMP/linked-map.md"; ln -s "$TMP/linked-map.md" "$A/linked/CODEMAP.md"
+printf 'x\n' > "$TMP/audit-file"
+out="$(python3 "$MAP" --audit '~nosuchuser-codemap-test' "$A" "$TMP/audit-file" 2>&1)"; rc=$?
+[ "$rc" -eq 0 ] && grep -qE "^current +$A/current\$" <<<"$out" && grep -qE "^failing +$A/failing  \([0-9]+ problem" <<<"$out" \
+  && grep -qE "^missing +$A/none\$" <<<"$out" && ! grep -q "$A/plain" <<<"$out" \
+  && grep -qE "^skipped +$A/fake  \(not the root of a Git worktree\)\$" <<<"$out" \
+  && grep -q "codemap: cannot read ~nosuchuser-codemap-test" <<<"$out" \
+  && grep -qE "^refused +$A/linked  \(CODEMAP.md is a symlink\)\$" <<<"$out" \
+  && grep -q "codemap: cannot read $TMP/audit-file" <<<"$out" \
+  && grep -q 'codemap: 4 repositories: 1 current, 1 failing, 1 missing, 1 refused; 1 skipped' <<<"$out" \
+  && ok "codemap: --audit reports missing, failing, current, refused, and invalid repositories" || fail "--audit: rc=$rc $out"
 
 [ "$fails" -eq 0 ] && echo "codemap-test: PASS" || { echo "codemap-test: $fails failure(s)" >&2; exit 1; }

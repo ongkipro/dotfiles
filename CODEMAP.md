@@ -55,7 +55,7 @@ Each line answers one question with the page that owns it.
 - [Install dotfiles on a new machine](install.sh): idempotent installer for Ubuntu and macOS; [`install-macos.sh`](install-macos.sh) is the light macOS bootstrap.
 - [Check this device's AI setup](bin/ai-doctor): links, tools, hooks, and environment health.
 - [Record a verified lesson](bin/ai-learn): capture and promote reusable lessons; never unverified diagnosis.
-- [Map a project's code so agents find before scanning](config/templates/CODEMAP.md): the `CODEMAP.md` table of contents; `codemap --find`, `--changed`, `--check` from the project root.
+- [Map a project's code so agents find before scanning](config/templates/CODEMAP.md): the `CODEMAP.md` table of contents; `codemap --find`, `--changed`, `--brief`, `--check` from the project root; `codemap --audit ~/Projects` shows which projects have one.
 - [Start a new project with contracts](bin/project-init): scaffolds from [`config/templates/`](config/templates) without overwriting.
 - [Decide where a PRD, plan, or ADR goes](config/ai/policies/planning-artifacts.md): planning-artifact policy; one document per purpose.
 - [Ask another AI CLI for a second opinion](bin/ai-ask): one read-only lane to claude, codex, agy, pi, or omp.
@@ -65,7 +65,7 @@ Each line answers one question with the page that owns it.
 - [Sync companion `dot*` repos (`dotads`, `dottask`, future `dotagent`)](bin/dot-eco) (+ [`registry`](config/dot-ecosystem.json)): manifest-driven companion repo sync, `dot-module.json` validation, command linking, and skill discovery.
 - [Gate a production deploy](bin/production-gate): safety verification before anything live.
 - [Understand learning, recall, and scheduled checks](docs/adaptive-ai-system.md): how verified lessons, recall, and offline jobs fit together.
-- [Update this map](bin/codemap): renders the inventory, gates coverage, answers `--find` and `--changed`; design sources in [map references](docs/research/system-map-references-2026-10-25.md).
+- [Update this map](bin/codemap): renders the inventory, gates coverage, answers `--find`, `--changed`, and `--brief`, and audits project adoption (`--audit`); design sources in [map references](docs/research/system-map-references-2026-10-25.md) and [keeping it active](docs/research/codemap-auto-2026-12-16.md).
 
 ---
 
@@ -112,8 +112,9 @@ Rules that hold by absence; the code rarely states them.
 ### Inventory
 
 Counts and completeness are checked, not remembered: `bin/codemap --check`
-runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
-`git add` (or `git add -N`), link it here, then `bin/codemap`.
+runs in `ai-policy-lint`. Members are the worktree files Git can see (tracked or
+new, not ignored), so a new file counts without staging: link it here, then run
+`bin/codemap`.
 
 <!-- codemap:inventory:start (rendered by codemap; do not edit) -->
 
@@ -134,7 +135,7 @@ runs in `ai-policy-lint`. Only tracked files count, so after adding a file run
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
 | Registry indexes | [`devices/`](devices/) | 1 | linked from this page |
 | Command helpers | [`bin/`](bin/) | 5 | linked from this page |
-| Research records | [`docs/research/`](docs/research/) | 7 | linked from this page |
+| Research records | [`docs/research/`](docs/research/) | 8 | linked from this page |
 | Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
 | Device reports | [`docs/device-reports/`](docs/device-reports/) | 21 | count only |
 | Archived task records | [`docs/archive/`](docs/archive/) | 75 | count only |
@@ -354,7 +355,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`delivery-benchmark`](bin/delivery-benchmark) (+ [`test`](bin/delivery-benchmark-test)): Evidence-driven delivery telemetry and advisory routing comparisons.
 - [`delivery-skill-usage`](bin/delivery-skill-usage) (+ [`test`](bin/delivery-skill-usage-test)): Immutable skill-attribution evidence for finished delivery runs.
 - [`inspect-project`](bin/inspect-project) (+ [`test`](bin/inspect-project-test)): Read-only snapshot of the current directory: Git state, project files, and toolchain.
-- [`codemap`](bin/codemap) (+ [`test`](bin/codemap-test)): Renders this page's inventory and fails lint on unlinked collection members, unindexed project memory or skills, or broken links; `--find` also searches this installation's companion skills; `--changed [BASE]` lists the most specific entries to re-read and the members to add after a task; `--root <project>` runs render, `--check`, `--find`, and `--changed` on that project's `CODEMAP.md` (no companion lookup).
+- [`codemap`](bin/codemap) (+ [`test`](bin/codemap-test)): Renders this page's inventory and fails lint on unlinked collection members, unindexed project memory or skills, or broken links; `--find` also searches this installation's companion skills; `--changed [BASE]` lists, once per changed path and without ledger evidence, the most specific entry to re-read and the members to add after a task; `--brief [BASE]` prints a capped orientation (entries, Quick find, check status, changes) for a session or task start; `--audit DIR...` reports which repositories have a missing, failing, or current map; `--root <project>` runs render, `--check`, `--find`, `--changed`, and `--brief` on that project's `CODEMAP.md` (no companion lookup). Inside a Git repository without a map it stops (not adopted) instead of reading this one.
 - [`system-map`](bin/system-map): compatibility alias of `codemap` (a symlink). Delete it only when every device page (`devices/*.md` except `README.md`) has a `Dotfiles` row whose commit descends from the rename (`git merge-base --is-ancestor cdec077b <sha>` passes) and a `command codemap` row marked ok; a missing row, `bukan repo Git`, or an unknown commit keeps it.
 - [`focus`](bin/focus), [`focus-test`](bin/focus-test): Session-scoped local claims, explicit references, and isolated boundary regression checks.
 - [`ai-testdb`](bin/ai-testdb), [`ai-testdb-test`](bin/ai-testdb-test) (+ [`lifecycle test`](bin/_ai-testdb-lifecycle-test.py)): Shared RAM-backed throwaway Postgres for test suites: template clones per run, durability off, dropped afterwards.
@@ -457,7 +458,7 @@ Managed by `bin/device-register`, documenting exact hardware and OS specs:
 - [`linux-install-step-by-step.md`](docs/linux-install-step-by-step.md): Linux install from zero, step by step.
 - [`linux-maintenance-log.md`](docs/linux-maintenance-log.md): Linux maintenance log.
 - Dated audits (historical, superseded by current contracts): [`DOTFILES_AI_ENGINEERING_AUDIT_2026-08-14.md`](docs/DOTFILES_AI_ENGINEERING_AUDIT_2026-08-14.md) (stays here: its illustrative `TASK-014` sample would collide with the archive lint), [`DOTFILES-NATIVE-FIRST-AUDIT.md`](docs/DOTFILES-NATIVE-FIRST-AUDIT.md), [`public-ui-skill-audit.md`](docs/public-ui-skill-audit.md), [`skills-memory-audit.md`](docs/skills-memory-audit.md), [`skill-efficiency-audit-2026-10-30.md`](docs/skill-efficiency-audit-2026-10-30.md) (skill size/description budget pass). Older audits, the GitHub account cleanup plan and profile README draft, and the AUSSIE Sawit Malaysia session history moved to [`docs/archive/`](docs/archive/) on 2026-10-29.
-- **Research records:** [`parallel-ai-dev-machine-2026-11-07.md`](docs/research/parallel-ai-dev-machine-2026-11-07.md), [`adaptive-ai-sources.md`](docs/research/adaptive-ai-sources.md), [`development-kit-audit-2026-10-25.md`](docs/research/development-kit-audit-2026-10-25.md), [`dotfiles-reliability-sources.md`](docs/research/dotfiles-reliability-sources.md), [`system-map-references-2026-10-25.md`](docs/research/system-map-references-2026-10-25.md), [`memory-focus-architecture-2026-10-29.md`](docs/research/memory-focus-architecture-2026-10-29.md), [`skill-index-review-2026-12-15.md`](docs/research/skill-index-review-2026-12-15.md): adaptive-AI adoption, development-kit audit, reliability sources, the references behind this map, the memory-precision / focus-system proposal, and the skill index and router review, including the CODEMAP name and design.
+- **Research records:** [`parallel-ai-dev-machine-2026-11-07.md`](docs/research/parallel-ai-dev-machine-2026-11-07.md), [`adaptive-ai-sources.md`](docs/research/adaptive-ai-sources.md), [`development-kit-audit-2026-10-25.md`](docs/research/development-kit-audit-2026-10-25.md), [`dotfiles-reliability-sources.md`](docs/research/dotfiles-reliability-sources.md), [`system-map-references-2026-10-25.md`](docs/research/system-map-references-2026-10-25.md), [`memory-focus-architecture-2026-10-29.md`](docs/research/memory-focus-architecture-2026-10-29.md), [`skill-index-review-2026-12-15.md`](docs/research/skill-index-review-2026-12-15.md), [`codemap-auto-2026-12-16.md`](docs/research/codemap-auto-2026-12-16.md): adaptive-AI adoption, development-kit audit, reliability sources, the references behind this map, the memory-precision / focus-system proposal, the skill index and router review including the CODEMAP name and design, and how the map stays active while development runs.
 - Directories: [`docs/archive/`](docs/archive/) (immutable task contracts), [`docs/research/`](docs/research/) (source and trial evidence), [`docs/device-reports/`](docs/device-reports/).
 
 ---
