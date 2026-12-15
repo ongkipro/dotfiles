@@ -85,6 +85,9 @@ async function launch(bin) {
       "--mute-audio",
       "--password-store=basic",
       "--disable-extensions",
+      // Chrome refuses to start as root without --no-sandbox (containers and ci-local run as uid 0);
+      // a normal user keeps the sandbox.
+      ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
       "about:blank",
     ],
     { stdio: "ignore", detached: true },

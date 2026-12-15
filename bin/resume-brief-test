@@ -83,7 +83,9 @@ want "lists the task as not ending in PASS" "TASK-900"
 want "carries the task title from TASKS.md" "the one that is still open"
 
 # An asserted check must not be dressed up as an executed one.
-"$DL" --repo "$R" record --check claimed-only --status PASS --detail x >/dev/null 2>&1
+# A failed record must say why: discarding its output once left a CI failure undiagnosable.
+"$DL" --repo "$R" record --check claimed-only --status PASS --detail x >"$TMP/record.out" 2>&1 \
+  || { echo "resume-brief-test: ledger record failed: $(cat "$TMP/record.out")"; exit 1; }
 BRIEF="$("$RB" "$R" 2>&1)"
 want "shows an asserted check as asserted"  "claimed-only  (asserted)"
 
