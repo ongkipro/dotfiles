@@ -24,6 +24,7 @@ rather than dropped, so it is visible instead of silently absent.
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 import re
 import sys
@@ -135,6 +136,31 @@ def load(root: Path) -> dict[str, dict[str, object]]:
     return skills
 
 
+ROUTER = "development-kit"
+ROUTING_SURFACES = ("SKILL.md", "references/reference-map.md")
+
+
+def router_named(root: Path) -> set[str]:
+    named: set[str] = set()
+    for rel in ROUTING_SURFACES:
+        path = root / "skills" / "local" / ROUTER / rel
+        if path.is_file():
+            named |= set(CODE_SPAN.findall(path.read_text(encoding="utf-8")))
+    return named
+
+
+def router_gaps(root: Path, skills: dict[str, dict[str, object]]) -> list[str]:
+    """Owned skills the router never names in a code span on its routing
+    surfaces. A mention in a changelog is not a route; on 2026-12-15, 31 skills
+    were reachable only through their own description, which Codex 0.176+
+    does not send by default (docs/research/skill-index-review-2026-12-15.md)."""
+    if ROUTER not in skills:
+        # Without the router every skill is unrouted; say so once.
+        return [f"{ROUTER} (the router itself is missing)"]
+    named = router_named(root)
+    return sorted(n for n in skills if n != ROUTER and n not in named)
+
+
 def render(root: Path) -> str:
     skills = load(root)
     classified = {n for names in DOMAINS.values() for n in names}
@@ -143,6 +169,11 @@ def render(root: Path) -> str:
     for data in skills.values():
         for ref in data["refs"]:
             inbound[ref] += 1
+    # A route from the router's reference map is a route too, not only a
+    # mention in some SKILL.md.
+    for name in router_named(root) & set(inbound):
+        if name != ROUTER:
+            inbound[name] += 1
     isolated = sorted(n for n in skills if not skills[n]["refs"] and not inbound[n])
 
     out: list[str] = []
@@ -179,6 +210,22 @@ def render(root: Path) -> str:
             add(f"- [`{name}`]({name}/SKILL.md)")
         add("")
 
+    registry = root / "config" / "dot-ecosystem.json"
+    modules = json.loads(registry.read_text(encoding="utf-8")).get("modules", {}) \
+        if registry.is_file() else {}
+    if modules:
+        # Which companion skills exist depends on the device's enabled modules,
+        # so only the committed registry is rendered here; the installed set is
+        # read live by `dot-eco skill-dirs` and `codemap --find`.
+        add("## Companion skills\n")
+        add("Installed from `dot*` companion repositories by `dot-eco` (registry")
+        add("`config/dot-ecosystem.json`) and linked beside these by `skill-update`,")
+        add("which fails closed on a name collision. List the installed set with")
+        add("`dot-eco skill-dirs`; `codemap --find` searches it.\n")
+        for name, mod in modules.items():
+            add(f"- `{name}` ({', '.join(mod.get('profiles', []))}): {mod.get('description', '')}")
+        add("")
+
     add("## Skills nothing mentions, and that mention nothing\n")
     add("Reachable only through their own description, so a truncated registry hides")
     add("them entirely. Counted by mention, the loose rule above — the stricter set,")
@@ -206,11 +253,19 @@ def main() -> int:
         sys.stdout.write(fresh)
         return 0
     if a.check:
+        owned = load(root)
+        gaps = router_gaps(root, owned)
+        for name in gaps:
+            print(f"skill-map: {name} is not named on a {ROUTER} routing surface "
+                  f"({', '.join(ROUTING_SURFACES)})" if name in owned else f"skill-map: {name}",
+                  file=sys.stderr)
         current = target.read_text(encoding="utf-8") if target.is_file() else ""
-        if current == fresh:
+        if current == fresh and not gaps:
             count = len(re.findall(r"^(?:\| |- )\[`", fresh, re.M))
             print(f"skill-map: README.md matches a fresh render ({count} skills)")
             return 0
+        if current == fresh:
+            return 1
         if not current:
             print("skill-map: skills/local/README.md is missing; run: skill-map",
                   file=sys.stderr)

@@ -25,13 +25,13 @@ Completed task contracts are archived under `docs/archive/`; the ledger owns
 their completion and review evidence. Usage and limits of the current surfaces
 (verified learning, curated recall, allowlisted scheduling, reviewed skill
 updates, the generated system map) live in `docs/adaptive-ai-system.md` and
-`docs/DOTFILES_SITEMAP.md`; adoption notes in `CHANGELOG.md`. These statements
+`CODEMAP.md`; adoption notes in `CHANGELOG.md`. These statements
 do not imply publication, enabled jobs, provider availability, or
 native-runtime parity. Checkpoint and mobile features remain deferred.
 
 ## Verification evidence
 
 Use repository-native checks (`ai-doctor --self-test`, `ai-policy-lint`,
-`system-map --check`) and the delivery ledger. This file owns workflow state
+`codemap --check`) and the delivery ledger. This file owns workflow state
 only; it is not test evidence. Hosted CI/macOS and live operations remain
 outside local results.

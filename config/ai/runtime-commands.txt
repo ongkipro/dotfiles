@@ -127,7 +127,8 @@ skill-update-test
 skill-upstream
 skill-upstream-test
 system-map
-system-map-test
+codemap
+codemap-test
 tmux-battery
 tmux-battery-test
 tmux-clip

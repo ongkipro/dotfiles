@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Regression test for bin/system-map.
+# Regression test for bin/codemap (alias: bin/system-map).
 #
 # Every failing case is a mutation of a complete fixture that --check must
 # reject by name. A map that renders is not the point; a map that cannot
@@ -14,13 +14,13 @@ while [ -L "$SOURCE" ]; do
   [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
 done
 ROOT="${1:-$(cd -P "$(dirname "$SOURCE")/.." && pwd)}"
-MAP="$ROOT/bin/system-map"
-TMP="$(mktemp -d "${TMPDIR:-/tmp}/system-map-test.XXXXXX")"
+MAP="$ROOT/bin/codemap"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/codemap-test.XXXXXX")"
 trap 'rm -rf "$TMP"' EXIT
 FIX="$TMP/dotfiles"
 fails=0
 
-fail() { echo "system-map-test: FAIL — $*" >&2; fails=$((fails + 1)); }
+fail() { echo "codemap-test: FAIL — $*" >&2; fails=$((fails + 1)); }
 ok() { printf '✓ %s\n' "$1"; }
 run() { python3 "$MAP" --root "$FIX" "$@"; }
 track() { git -C "$FIX" add -A >/dev/null; }
@@ -37,41 +37,43 @@ build() {
   printf '# note\n' > "$FIX/config/ai/project-memory/note.md"
   printf -- '- [Note](note.md) — a note.\n' > "$FIX/config/ai/project-memory/MEMORY.md"
   printf -- '---\nname: demo\n---\n' > "$FIX/skills/local/demo/SKILL.md"
+  printf -- '| [`demo`](demo/SKILL.md) | | Demo skill. | — |\n' > "$FIX/skills/local/README.md"
   printf '# guide\n' > "$FIX/docs/guide.md"; printf '# old\n' > "$FIX/docs/archive/old.md"
-  cat > "$FIX/docs/DOTFILES_SITEMAP.md" <<'EOF'
-# Sitemap
+  cat > "$FIX/CODEMAP.md" <<'EOF'
+# Map
 
-<!-- system-map:inventory:start (rendered by bin/system-map; do not edit) -->
-<!-- system-map:inventory:end -->
+<!-- codemap:profile dotfiles -->
+<!-- codemap:inventory:start (rendered by codemap; do not edit) -->
+<!-- codemap:inventory:end -->
 
 ## Quick find
 
-- [Ship a release safely](../bin/tool): the release gate.
+- [Ship a release safely](bin/tool): the release gate.
 
 ## Tools
 
-- [`core.md`](../config/ai/memory/core.md), [`MEMORY.md`](../config/ai/project-memory/MEMORY.md): memory pages.
-- [`demo`](../skills/local/demo/SKILL.md), [`tool`](../bin/tool), [`host.md`](../devices/host.md): demo skill.
-- [`tool`](../bin/tool) (+ [`test`](../bin/tool-test)): release gate command.
-- [`_helper`](../bin/_helper): sourced helper.
-- [`devices`](../devices/README.md): device index.
-- [`PRD.md`](../config/templates/PRD.md), [`guide.md`](../docs/guide.md#top), [site](https://example.com):
+- [`core.md`](config/ai/memory/core.md), [`MEMORY.md`](config/ai/project-memory/MEMORY.md): memory pages.
+- [`demo`](skills/local/demo/SKILL.md), [`tool`](bin/tool), [`host.md`](devices/host.md): demo skill.
+- [`tool`](bin/tool) (+ [`test`](bin/tool-test)): release gate command.
+- [`_helper`](bin/_helper): sourced helper.
+- [`devices`](devices/README.md): device index.
+- [`PRD.md`](config/templates/PRD.md), [`guide.md`](docs/guide.md#top), [site](https://example.com):
   continued note about the product guide.
 
-- **Device pack:** [`host.md`](../devices/host.md), [`PRD.md`](../config/templates/PRD.md) (spare parts).
-- [Read the guide](../bin/tool), see [guide](guide.md): docs-relative second link.
+- **Device pack:** [`host.md`](devices/host.md), [`PRD.md`](config/templates/PRD.md) (spare parts).
+- [Read the guide](bin/tool), see [guide](docs/guide.md): root-relative second link.
 
 ```text
-- [`fenced`](../docs/guide.md)
+- [`fenced`](docs/guide.md)
 ```
 
 #### Deep heading
 
-- [`tool`](../bin/tool): sprocket deep note.
+- [`tool`](bin/tool): sprocket deep note.
 
 | Page | Purpose |
 |---|---|
-| [`host.md`](../devices/host.md) | Laptop hardware profile. |
+| [`host.md`](devices/host.md) | Laptop hardware profile. |
 EOF
   track
   run >/dev/null && track
@@ -85,15 +87,15 @@ expect_fail() { # label needle
 
 build
 out="$(run --check 2>&1)" && ok "complete fixture passes" || fail "complete fixture failed: $out"
-grep -q '| Commands | \[`bin/`\](../bin/) | 1 |' "$FIX/docs/DOTFILES_SITEMAP.md" \
+grep -q '| Commands | \[`bin/`\](bin/) | 1 |' "$FIX/CODEMAP.md" \
   && ok "helpers and tests excluded from command count" || fail "command count wrong"
-grep -q '| Device profiles | \[`devices/`\](../devices/) | 1 |' "$FIX/docs/DOTFILES_SITEMAP.md" \
+grep -q '| Device profiles | \[`devices/`\](devices/) | 1 |' "$FIX/CODEMAP.md" \
   && ok "device README is not counted as a host" || fail "device count wrong"
 
-before="$(cksum < "$FIX/docs/DOTFILES_SITEMAP.md")"
+before="$(cksum < "$FIX/CODEMAP.md")"
 printf '#!/bin/sh\n' > "$FIX/bin/newtool"; track
 expect_fail "unlinked command fails" "bin/newtool is tracked but not linked"
-[ "$(cksum < "$FIX/docs/DOTFILES_SITEMAP.md")" = "$before" ] && ok "--check writes nothing" \
+[ "$(cksum < "$FIX/CODEMAP.md")" = "$before" ] && ok "--check writes nothing" \
   || fail "--check modified the sitemap"
 expect_fail "stale inventory fails" "inventory block is stale"
 
@@ -101,7 +103,7 @@ build; printf '#!/bin/sh\n' > "$FIX/bin/wip"
 expect_fail "an untracked command is a member too" "bin/wip is tracked but not linked"
 build; printf 'x\n' > "$FIX/scratch.tmp"; printf 'scratch.tmp\n' > "$FIX/.git/info/exclude"
 out="$(run --check 2>&1)" && ok "an ignored file is not a member" || fail "ignored file counted: $out"
-build; git -C "$FIX" mv bin/tool bin/tool2 >/dev/null; git -C "$FIX" reset -q; sed -i.bak 's#(../bin/tool)#(../bin/tool2)#g' "$FIX/docs/DOTFILES_SITEMAP.md"; rm -f "$FIX/docs/DOTFILES_SITEMAP.md.bak"; run >/dev/null
+build; git -C "$FIX" mv bin/tool bin/tool2 >/dev/null; git -C "$FIX" reset -q; sed -i.bak 's#(bin/tool)#(bin/tool2)#g' "$FIX/CODEMAP.md"; rm -f "$FIX/CODEMAP.md.bak"; run >/dev/null
 out="$(run --check 2>&1)" && ok "an unstaged rename is judged by the worktree" || fail "unstaged rename failed: $out"
 
 build; printf '# t\n' > "$FIX/config/templates/TASKS.md"; track; run >/dev/null
@@ -110,23 +112,25 @@ expect_fail "unlinked template fails" "config/templates/TASKS.md is tracked but 
 build; printf '# x\n' > "$FIX/config/ai/project-memory/extra.md"; track; run >/dev/null
 expect_fail "memory missing from MEMORY.md fails" "extra.md is not listed in config/ai/project-memory/MEMORY.md"
 
-build; printf -- '- [gone](../docs/gone.md)\n' >> "$FIX/docs/DOTFILES_SITEMAP.md"; track
+build; printf -- '- [gone](docs/gone.md)\n' >> "$FIX/CODEMAP.md"; track
 expect_fail "broken relative link fails" "links docs/gone.md, which is not tracked"
 
-build; printf -- '- [wip](../docs/wip.md)\n' >> "$FIX/docs/DOTFILES_SITEMAP.md"
+build; printf -- '- [wip](docs/wip.md)\n' >> "$FIX/CODEMAP.md"
 expect_fail "link to a file absent from the worktree fails" "links docs/wip.md, which is not tracked"
 
-build; sed -i.bak 's#(../skills/local/demo/SKILL.md)#(../skills/local/demo/)#' "$FIX/docs/DOTFILES_SITEMAP.md"; rm -f "$FIX/docs/DOTFILES_SITEMAP.md.bak"; track
-out="$(run --check 2>&1)" && ok "skill directory link counts as linked" || fail "skill directory link rejected: $out"
+# Skills are indexed by the rendered skills/local/README.md, not by the sitemap:
+# a hand-written copy there drifted (docs/research/skill-index-review-2026-12-15.md).
+build; sed -i.bak 's#- \[`demo`\](skills/local/demo/SKILL.md), #- #' "$FIX/CODEMAP.md"; rm -f "$FIX/CODEMAP.md.bak"; track
+out="$(run --check 2>&1)" && ok "a skill listed only in the skill index passes" || fail "index-only skill rejected: $out"
 
-build; rm "$FIX/skills/local/demo/SKILL.md"; mkdir -p "$FIX/skills/local/other"
+build; mkdir -p "$FIX/skills/local/other"
 printf -- '---\nname: other\n---\n' > "$FIX/skills/local/other/SKILL.md"; track; run >/dev/null
-expect_fail "unlinked skill fails" "skills/local/other/SKILL.md is tracked but not linked"
+expect_fail "a skill missing from the skill index fails" "skills/local/other/SKILL.md is not listed in skills/local/README.md"
 
-build; sed -i.bak '/system-map:inventory/d' "$FIX/docs/DOTFILES_SITEMAP.md"
+build; sed -i.bak '/codemap:inventory/d' "$FIX/CODEMAP.md"
 run --check >/dev/null 2>&1; [ $? -eq 2 ] && ok "missing markers exit 2" || fail "missing markers did not exit 2"
 
-build; printf -- '- [`bare`](../docs/guide.md)\n' >> "$FIX/docs/DOTFILES_SITEMAP.md"; track
+build; printf -- '- [`bare`](docs/guide.md)\n' >> "$FIX/CODEMAP.md"; track
 expect_fail "entry without a note fails" "entry 'bare' has no note"
 
 build
@@ -146,7 +150,7 @@ first="$(run --find laptop hardware tool | head -1)"
 run --find pack prd --json | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h[0]["page"]=="config/templates/PRD.md" and h[0]["name"]=="Device pack PRD.md" and h[0]["also"]==["devices/host.md"], h' \
   && ok "a grouped page is found by its own name, with its label" || fail "labelled item missed"
 run --find read guide --json | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h[0]["page"]=="bin/tool" and h[0]["also"]==["docs/guide.md"], h' \
-  && ok "paths keep link order, including docs-relative links" || fail "path order wrong"
+  && ok "paths keep link order, including root-relative links" || fail "path order wrong"
 run --find spare parts | grep -q '^    also: config/templates/PRD.md$' \
   && ok "text output lists the other pages" || fail "also line missing"
 run --find fenced >/dev/null 2>&1; [ $? -eq 1 ] && ok "code fences are not entries" || fail "fenced link parsed"
@@ -158,32 +162,97 @@ first="$(run --find too --limit 1 | head -1)"
 [ "$first" = "bin/tool" ] && ok "a term matches inside a longer name" || fail "substring name hit: $first"
 build; mkdir -p "$FIX/config/ai/project-memory-kelola"; printf '# k\n' > "$FIX/config/ai/project-memory-kelola/k.md"
 printf '# Kelola\n' > "$FIX/config/ai/project-memory-kelola/MEMORY.md"
-printf -- '- [`kelola`](../config/ai/project-memory-kelola/MEMORY.md): pack index.\n' >> "$FIX/docs/DOTFILES_SITEMAP.md"; track; run >/dev/null; track
+printf -- '- [`kelola`](config/ai/project-memory-kelola/MEMORY.md): pack index.\n' >> "$FIX/CODEMAP.md"; track; run >/dev/null; track
 expect_fail "a pack member missing from its own index fails" "k.md is not listed in config/ai/project-memory-kelola/MEMORY.md"
 build; mkdir -p "$FIX/config/vim"; printf 'set nu\n' > "$FIX/config/vim/vimrc"; track; run >/dev/null; track
 expect_fail "an unlinked environment file fails" "config/vim/vimrc is tracked but not linked"
 build; printf '#!/bin/sh\n' > "$FIX/bin/other-test"; track; run >/dev/null; track
 expect_fail "an unlinked command test fails" "bin/other-test is tracked but not linked"
 
-build; printf -- '- [Jump](#tools): to the tools.\n- [Gone](#nowhere): missing.\n' >> "$FIX/docs/DOTFILES_SITEMAP.md"; track
+build; printf -- '- [Jump](#tools): to the tools.\n- [Gone](#nowhere): missing.\n' >> "$FIX/CODEMAP.md"; track
 expect_fail "a same-page anchor without a heading fails" "links #nowhere, which no heading"
 run --check 2>&1 | grep -q "#tools" && fail "a valid anchor was rejected" || ok "a valid anchor passes"
 
 build; mkdir -p "$FIX/scripts"; printf 'x\n' > "$FIX/scripts/new.sh"; track
 expect_fail "a file in no collection fails" "scripts/new.sh is tracked but belongs to no collection"
-build; printf '## Tools\n\n```text\n## Fenced\n```\n\n- [A](#tools-1): second tools heading.\n- [B](#fenced): fenced heading.\n' >> "$FIX/docs/DOTFILES_SITEMAP.md"; track
+build; printf '## Tools\n\n```text\n## Fenced\n```\n\n- [A](#tools-1): second tools heading.\n- [B](#fenced): fenced heading.\n' >> "$FIX/CODEMAP.md"; track
 out="$(run --check 2>&1)"; grep -q "#tools-1" <<<"$out" && fail "duplicate heading suffix rejected" || ok "a repeated heading gets GitHub's -1 anchor"
 grep -q "#fenced, which no heading" <<<"$out" && ok "a heading inside a fence is not an anchor" || fail "fenced heading treated as anchor"
 
 build
 run --find where is the zzzunknown >/dev/null 2>&1; [ $? -eq 1 ] && ok "stopwords alone match nothing" \
   || fail "a stopword matched an entry"
-printf -- '- **Historical:** [`old-gate`](../docs/archive/old.md): wicket gate.\n' >> "$FIX/docs/DOTFILES_SITEMAP.md"
-printf -- '- [`new-gate`](../docs/guide.md): wicket gate.\n' >> "$FIX/docs/DOTFILES_SITEMAP.md"
+printf -- '- **Historical:** [`old-gate`](docs/archive/old.md): wicket gate.\n' >> "$FIX/CODEMAP.md"
+printf -- '- [`new-gate`](docs/guide.md): wicket gate.\n' >> "$FIX/CODEMAP.md"
 run --find wicket --json | python3 -c 'import json,sys; n=[h["page"] for h in json.load(sys.stdin)]; assert n[:2]==["docs/guide.md","docs/archive/old.md"], n' \
   && ok "a historical page ranks below a live one" || fail "historical page outranked a live one"
 build
 run --find zzzunknown >/dev/null 2>&1; [ $? -eq 1 ] && ok "no match exits 1" || fail "no match did not exit 1"
+
+# Companion skills come from `dot-eco skill-dirs` at query time, never the map.
+# The provider is injected: codemap never runs a program from the checkout
+# it inspects (a `--root` may name any repository).
+companion() { # dir name description-yaml-line
+  mkdir -p "$1/$2"; printf -- '---\nname: %s\n%s\n---\n' "$2" "$3" > "$1/$2/SKILL.md"
+}
+ECO="$TMP/fake-dot-eco"
+fake_eco() { printf '#!/bin/sh\ncat <<"JSON"\n%s\nJSON\n' "$1" > "$ECO"; chmod +x "$ECO"; }
+find_with() { SYSTEM_MAP_DOT_ECO="$ECO" HOME="$FIX" run --find "$@"; }
+build; C="$FIX-home-sibling/skills"   # shares $HOME (=$FIX) as a string prefix
+rm -rf "$FIX-home-sibling"
+companion "$C" scout 'description: Competitor ad research in a public library.'
+companion "$C" planner 'description: "Quoted: competitor \"campaign\" planner."'
+companion "$C" folded $'description: |-\n  Competitor block scalar notes.'
+companion "$C" hex 'description: "Compet\x69tor hex planner."'
+companion "$C" mixed 'description: "Compet\x69tor \U00000022mixed\U00000022 \\x69 planner."'
+companion "$C" range 'description: "Competitor range \U00110000 planner."'
+companion "$C" emoji 'description: "Competitor \ud83d\ude00 emoji \ud83d planner."'
+mkdir -p "$C/binary"; printf -- '---\nname: binary\ndescription: competitor \xff\xfe\n---\n' > "$C/binary/SKILL.md"
+mkdir -p "$TMP/locked/x"; chmod 000 "$TMP/locked"
+fake_eco "[{\"module\": \"dotx\", \"skillsDir\": \"$C\"}, {\"module\": \"lock\", \"skillsDir\": \"$TMP/locked\"}, {\"module\": \"long\", \"skillsDir\": \"/$(printf 'a%.0s' $(seq 5000))\"}, {\"bad\": 1}, {\"skillsDir\": \"relative/dir\"}]"
+check_companions() { # label
+  python3 - "$TMP/companions.json" "$C" <<'PY' && ok "$1" || fail "$1: $(cat "$TMP/companions.json")"
+import json, sys
+hits, base = json.load(open(sys.argv[1])), sys.argv[2]
+pages = [h["page"] for h in hits]
+want = {f"{base}/{n}/SKILL.md" for n in ("scout", "planner", "folded", "hex")}
+assert want <= set(pages) and len(pages) == len(set(pages)), pages
+notes = {h["page"].split("/")[-2]: h["note"] for h in hits}
+assert notes["planner"] == 'Quoted: competitor "campaign" planner.', notes
+assert notes["folded"] == "Competitor block scalar notes.", notes
+assert notes["hex"] == "Competitor hex planner.", notes
+assert notes["mixed"] == 'Competitor "mixed" \\x69 planner.', notes
+assert notes["range"] == r"Competitor range \U00110000 planner.", notes
+assert notes["emoji"] == "Competitor \U0001F600 emoji \\ud83d planner.", notes
+assert all("dotx" in h["section"] for h in hits if h["page"] in want)
+PY
+}
+python3 -c 'import yaml' 2>/dev/null \
+  || echo "• SKIP PyYAML path: PyYAML absent, the unshimmed runs below exercise the fallback"
+find_with competitor --json > "$TMP/companions.json" 2>&1
+check_companions "every matching companion skill is listed once, decoded, with its real path"
+mkdir -p "$TMP/noyaml"; printf 'raise ImportError("no yaml")\n' > "$TMP/noyaml/yaml.py"
+PYTHONPATH="$TMP/noyaml" find_with competitor --json > "$TMP/companions.json" 2>&1
+check_companions "companion descriptions decode without PyYAML"
+out="$(PYTHONPATH="$TMP/noyaml" find_with sprocket --json 2>&1)" \
+  && python3 -c 'import json,sys; h=json.loads(sys.argv[1]); assert h[0]["page"]=="bin/tool", h' "$out" \
+  && ok "malformed companion metadata leaves owned lookups working" || fail "malformed companion broke --find: $out"
+for shim in "$TMP/noyaml" ""; do
+  out="$(PYTHONPATH="$shim" find_with emoji --limit 20 2>&1)" && printf '%s' "$out" | grep -q 'Competitor 😀 emoji' \
+    && ok "plain-text lookup prints decoded companion text${shim:+ without PyYAML}" || fail "plain-text companion lookup failed: $out"
+done
+chmod 755 "$TMP/locked"; rm -rf "$FIX-home-sibling"
+printf '#!/bin/sh\ntouch "%s"\necho "[]"\n' "$TMP/ran" > "$FIX/bin/dot-eco"; chmod +x "$FIX/bin/dot-eco"; rm -f "$TMP/ran"
+run --find sprocket >/dev/null 2>&1; [ ! -e "$TMP/ran" ] && ok "the inspected checkout's dot-eco is never executed" \
+  || fail "codemap ran bin/dot-eco from the inspected checkout"
+out="$(SYSTEM_MAP_DOT_ECO="/$(printf 'a%.0s' $(seq 5000))/dot-eco" run --find sprocket --json 2>&1)" \
+  && python3 -c 'import json,sys; h=json.loads(sys.argv[1]); assert h[0]["page"]=="bin/tool", h' "$out" \
+  && ok "an unusable provider path leaves --find on owned pages working" || fail "provider path error broke --find: $out"
+for broken in '#!/bin/sh\nexit 3\n' '#!/bin/sh\necho "{\\"not\\": \\"a list\\"}"\n'; do
+  printf "$broken" > "$ECO"; chmod +x "$ECO"
+  out="$(find_with sprocket --json 2>&1)" && python3 -c 'import json,sys; h=json.loads(sys.argv[1]); assert h[0]["page"]=="bin/tool", h' "$out" \
+    && ok "a broken dot-eco leaves --find on owned pages working" || fail "broken dot-eco broke --find: $out"
+done
 
 python3 - "$MAP" <<'STEMS' && ok "stems are stable: workers, worker and routes, router meet" || fail "stemming is not idempotent"
 import importlib.machinery, importlib.util, sys
@@ -293,4 +362,250 @@ QUERIES
 out="$(python3 "$MAP" --root "$ROOT" --check 2>&1)" && ok "repository sitemap passes" \
   || fail "repository sitemap: $out"
 
-[ "$fails" -eq 0 ] && echo "system-map-test: PASS" || { echo "system-map-test: $fails failure(s)" >&2; exit 1; }
+# CODEMAP: a project repository keeps its map at the root, coverage patterns in
+# the file itself. Built from the shipped template so the template is tested too.
+P="$TMP/project"
+# Portable line insertion (BSD sed has no \n in a replacement).
+after_line() { awk -v re="$2" -v add="$3" '{print} $0 ~ re {print add}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"; }
+before_line() { awk -v re="$2" -v add="$3" '$0 ~ re {print add} {print}' "$1" > "$1.tmp" && mv "$1.tmp" "$1"; }
+proj() { # rebuild the fixture project and commit it
+  rm -rf "$P"; mkdir -p "$P/src/app" "$P/src/lib" "$P/.github/workflows"
+  git -C "$P" init -q; git -C "$P" config user.email t@t; git -C "$P" config user.name t
+  sed 's/{{PROJECT_NAME}}/demo/' "$ROOT/config/templates/CODEMAP.md" > "$P/CODEMAP.md"
+  after_line "$P/CODEMAP.md" '^[*]$' 'src/*' 
+  printf 'x\n' > "$P/src/app/page.tsx"; printf 'x\n' > "$P/src/lib/db.ts"
+  printf '{}\n' > "$P/package.json"; printf '# r\n' > "$P/README.md"
+  printf 'x\n' > "$P/pnpm-lock.yaml"; printf 'on: push\n' > "$P/.github/workflows/ci.yml"
+  git -C "$P" add -A; git -C "$P" commit -qm init
+}
+pmap() { python3 "$MAP" --root "$P" "$@"; }
+entry() { printf -- '%s\n' "$1" >> "$P/CODEMAP.md"; }
+proj; pmap >/dev/null
+out="$(pmap --check 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] && for m in package.json src src/app src/lib; do
+  grep -qF "$m is tracked but not linked from CODEMAP.md" <<<"$out" || { rc=0; break; }; done
+[ "$rc" -eq 1 ] && ! grep -qE 'README.md|pnpm-lock|\.github' <<<"$out" \
+  && ok "codemap: every selected member must be linked; excluded paths are not" \
+  || fail "codemap coverage wrong: $out"
+entry '- [package.json](package.json): scripts and dependencies.'
+entry '- [src](src): application source.'
+entry '- [src/app](src/app): routes and pages; server components by default.'
+entry '- [src/lib](src/lib): database access; every query goes through db.ts.'
+pmap >/dev/null
+out="$(pmap --check 2>&1)" && ok "codemap: a complete map passes" || fail "complete codemap failed: $out"
+grep -q '| Tracked files under a member | 3 of 7 |' "$P/CODEMAP.md" \
+  && ok "codemap: inventory counts covered files" || fail "codemap inventory: $(sed -n '/inventory:start/,/inventory:end/p' "$P/CODEMAP.md")"
+pmap --find database query --json | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h[0]["page"]=="src/lib", h' \
+  && ok "codemap: --find names the owning path" || fail "codemap --find missed src/lib"
+mkdir -p "$P/src/lib/deep"
+(cd "$P/src/lib/deep" && python3 "$MAP" --find database query --json) | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h[0]["page"]=="src/lib", h' \
+  && ok "codemap: without --root, a project's own CODEMAP.md is used from any subdirectory" || fail "default root did not pick the project map"
+rm -rf "$TMP/norepo"; mkdir -p "$TMP/norepo"
+(cd "$TMP/norepo" && python3 "$MAP" --find dotsync --json) | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h and h[0]["page"].startswith("bin/dotsync"), h' \
+  && ok "codemap: outside any repository, the installation map is used" || fail "default root outside a repository"
+entry '- [src/app/page.tsx](src/app/page.tsx)'
+out="$(pmap --check 2>&1)"; grep -q "entry 'src/app/page.tsx' has no note" <<<"$out" \
+  && ok "codemap: an entry without a note fails" || fail "note-less codemap entry passed: $out"
+sed -i.bak '$d' "$P/CODEMAP.md"; rm -f "$P/CODEMAP.md.bak"; pmap >/dev/null
+git -C "$P" add -A; git -C "$P" commit -qm map
+printf 'y\n' >> "$P/src/lib/db.ts"; mkdir -p "$P/src/jobs"; printf 'x\n' > "$P/src/jobs/sync.ts"
+printf 'y\n' >> "$P/README.md"
+pmap --changed HEAD --json > "$TMP/changed.json" && python3 - "$TMP/changed.json" <<'PY' \
+  && ok "codemap: --changed names entries to re-read and paths to add" || fail "codemap --changed: $(cat "$TMP/changed.json")"
+import json, sys
+r = json.load(open(sys.argv[1]))
+review = {i["name"]: i["changed"] for i in r["review"]}
+assert review.get("src/lib") == ["src/lib/db.ts"], review
+assert "src/jobs/sync.ts" in review.get("src", []), review
+assert "src/lib/db.ts" not in review.get("src", []), review  # reviewed under src/lib only
+assert r["unmapped"] == ["src/jobs"], r["unmapped"]
+assert "README.md" not in r["unmapped"], r
+PY
+expect_project_fail() { out="$(pmap --check 2>&1)"; grep -qF "$2" <<<"$out" && ok "$1" || fail "$1: $out"; }
+pmap >/dev/null; expect_project_fail "codemap: a new module fails --check" "src/jobs is tracked but not linked"
+git -C "$P" stash -q -u; git -C "$P" rm -q -r src/lib; pmap >/dev/null
+expect_project_fail "codemap: a link to a deleted path fails" "CODEMAP.md links src/lib, which is not tracked"
+rm -rf "$TMP/nomap"; mkdir -p "$TMP/nomap"; git -C "$TMP/nomap" init -q
+out="$(python3 "$MAP" --root "$TMP/nomap" --check 2>&1)"; rc=$?
+[ "$rc" -eq 2 ] && grep -q 'CODEMAP.md' <<<"$out" && ok "a root without any map exits 2 and names CODEMAP.md" || fail "no-map root: rc=$rc $out"
+python3 - "$MAP" <<'GLOB' && ok "codemap globs: * is one segment, ** any depth" || fail "codemap glob semantics wrong"
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("system_map", sys.argv[1])
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader("system_map", loader)); loader.exec_module(m)
+g = m._glob
+assert g("src/*").fullmatch("src/app") and not g("src/*").fullmatch("src/app/x")
+assert g("app/api/**/route.ts").fullmatch("app/api/route.ts") and g("app/api/**/route.ts").fullmatch("app/api/a/b/route.ts")
+assert not g("app/api/**/route.ts").fullmatch("app/api/a/page.ts") and g("*.md").fullmatch("README.md")
+GLOB
+
+# CODEMAP hardening (TASK-238 review): writes stay inside --root, repository
+# Git config runs nothing, --changed validates its base and sees both sides of
+# a rename, links with parentheses/spaces map, and only noted entries count.
+proj
+O="$TMP/outside.md"; printf '%s\n%s\n' "<!-- codemap:inventory:start (rendered by codemap; do not edit) -->" "<!-- codemap:inventory:end -->" > "$O"
+before="$(cksum < "$O")"; mv "$P/CODEMAP.md" "$TMP/real-codemap.md"; ln -s "$O" "$P/CODEMAP.md"
+pmap >/dev/null 2>&1; rc=$?
+[ "$rc" -eq 2 ] && [ "$(cksum < "$O")" = "$before" ] && ok "codemap: a symlinked map is refused, the outside file untouched" \
+  || fail "symlinked CODEMAP.md: rc=$rc, outside changed=$([ "$(cksum < "$O")" = "$before" ] && echo no || echo yes)"
+rm "$P/CODEMAP.md"; mv "$TMP/real-codemap.md" "$P/CODEMAP.md"
+
+printf '#!/bin/sh\ntouch "%s"\n' "$TMP/fsmon-ran" > "$TMP/fsmon"; chmod +x "$TMP/fsmon"; rm -f "$TMP/fsmon-ran"
+git -C "$P" config core.fsmonitor "$TMP/fsmon"
+printf '#!/bin/sh\ntouch "%s"\n' "$TMP/extdiff-ran" > "$TMP/extdiff"; chmod +x "$TMP/extdiff"; rm -f "$TMP/extdiff-ran"
+git -C "$P" config diff.external "$TMP/extdiff"
+printf 'y\n' >> "$P/src/lib/db.ts"
+pmap >/dev/null 2>&1; pmap --check >/dev/null 2>&1; pmap --changed HEAD >/dev/null 2>&1
+[ ! -e "$TMP/fsmon-ran" ] && [ ! -e "$TMP/extdiff-ran" ] && ok "codemap: repository Git config cannot run a program" \
+  || fail "a repository-configured program ran (fsmonitor=$([ -e "$TMP/fsmon-ran" ] && echo yes || echo no), external diff=$([ -e "$TMP/extdiff-ran" ] && echo yes || echo no))"
+git -C "$P" config --unset core.fsmonitor; git -C "$P" config --unset diff.external; git -C "$P" checkout -q -- src/lib/db.ts
+
+for bad in "" "--output=$TMP/x" "README.md" "nope"; do
+  pmap --changed "$bad" >/dev/null 2>&1; rc=$?
+  [ "$rc" -eq 2 ] || { fail "codemap: --changed '$bad' exited $rc"; continue; }
+done
+[ ! -e "$TMP/x" ] && ok "codemap: --changed rejects an empty, option-like, or non-commit base" || fail "an option-like base reached git"
+rm -rf "$TMP/unborn"; mkdir -p "$TMP/unborn"; git -C "$TMP/unborn" init -q
+sed 's/{{PROJECT_NAME}}/u/' "$ROOT/config/templates/CODEMAP.md" > "$TMP/unborn/CODEMAP.md"
+out="$(python3 "$MAP" --root "$TMP/unborn" --changed 2>&1)"; rc=$?
+[ "$rc" -eq 2 ] && grep -q 'no commit yet' <<<"$out" && ok "codemap: --changed explains an unborn HEAD" || fail "unborn HEAD: rc=$rc $out"
+
+entry '- [src/lib](src/lib): database access.'
+entry '- [src/lib/db.ts](src/lib/db.ts): the only database client.'
+pmap >/dev/null; git -C "$P" add -A; git -C "$P" commit -qm map
+git -C "$P" mv src/lib/db.ts src/lib/store.ts
+pmap --changed HEAD --json > "$TMP/rn.json" && python3 - "$TMP/rn.json" <<'PY' \
+  && ok "codemap: --changed reports both sides of a rename and an unlinked parent" || fail "rename/parent: $(cat "$TMP/rn.json")"
+import json, sys
+r = json.load(open(sys.argv[1]))
+assert any(i["name"] == "src/lib/db.ts" for i in r["review"]), r["review"]
+assert r["unmapped"] == ["src"], r["unmapped"]  # src/lib is linked; its parent is not
+PY
+
+proj; mkdir -p "$P/src/app/(shop)" "$P/src/design assets"
+printf 'x\n' > "$P/src/app/(shop)/page.tsx"; printf 'x\n' > "$P/src/design assets/logo.svg"
+after_line "$P/CODEMAP.md" '^src/[*]$' 'src/app/*' 
+entry '- [package.json](package.json): scripts and dependencies.'
+entry '- [src](src): application source.'
+entry '- [src/app](src/app): App Router routes.'
+entry '- [src/app/(shop)](src/app/(shop)): storefront route group; public, cached.'
+entry '- [src/app/page.tsx](src/app/page.tsx): home page.'
+entry '- [src/lib](src/lib): database access.'
+entry '- [design assets](<src/design assets>): brand files, see also [the same](src/design%20assets).'
+entry '- [ ] checklist items are not entries'
+pmap >/dev/null
+out="$(pmap --check 2>&1)" && ok "codemap: parenthesised, spaced, and encoded paths map; a checklist line is ignored" \
+  || fail "paths with parentheses/spaces: $out"
+sed -i.bak '/src\/lib): database access/d' "$P/CODEMAP.md"; rm -f "$P/CODEMAP.md.bak"
+printf 'Prose mentioning [src/lib](src/lib) is not an entry.\n\n```text\n- [src/lib](src/lib): fenced example\n```\n' >> "$P/CODEMAP.md"
+expect_project_fail "codemap: a prose or fenced link does not map a member" "src/lib is tracked but not linked"
+printf -- '- **Data:** [src/lib](src/lib)\n' >> "$P/CODEMAP.md"
+expect_project_fail "codemap: a label with a bare link is not a note" "entry 'Data' has no note"
+
+proj; python3 - "$P/CODEMAP.md" <<'PY'
+import sys
+p = sys.argv[1]; t = open(p).read()
+s, e = "<!-- codemap:inventory:start (rendered by codemap; do not edit) -->", "<!-- codemap:inventory:end -->"
+open(p, "w").write(t.replace(s, "@@S@@").replace(e, s).replace("@@S@@", e))
+PY
+pmap >/dev/null 2>&1; [ $? -eq 2 ] && ok "codemap: reversed markers exit 2" || fail "reversed markers did not exit 2"
+python3 - "$MAP" <<'GLOB' && ok "codemap globs: a trailing slash is ignored" || fail "trailing-slash glob"
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("system_map", sys.argv[1])
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader("system_map", loader)); loader.exec_module(m)
+assert m._glob("src/**/").fullmatch("src/a/b") and m._glob("src/*/").fullmatch("src/a")
+GLOB
+
+# CODEMAP review round 2: a duplicate marker never erases text, ~~~ fences are
+# fences, a label is never a note, and a failed write is a clean exit 2.
+proj; pmap >/dev/null
+before_line "$P/CODEMAP.md" '^## Quick find$' '<!-- codemap:inventory:start (rendered by codemap; do not edit) -->' 
+grep -c 'inventory:start' "$P/CODEMAP.md" | grep -qx 2 || fail "fixture did not add a duplicate marker"
+dup_before="$(cksum < "$P/CODEMAP.md")"; pmap >/dev/null 2>&1; rc=$?
+[ "$rc" -eq 2 ] && [ "$(cksum < "$P/CODEMAP.md")" = "$dup_before" ] && ok "codemap: a duplicate marker exits 2 and the map is untouched" \
+  || fail "duplicate marker: rc=$rc, changed=$([ "$(cksum < "$P/CODEMAP.md")" = "$dup_before" ] && echo no || echo yes)"
+proj
+entry '- [package.json](package.json): scripts and dependencies.'
+entry '- [src](src): application source.'
+entry '- [src/app](src/app): routes.'
+printf '~~~text\n- [src/lib](src/lib): fenced example\n```\nstill inside the tilde fence\n~~~\n' >> "$P/CODEMAP.md"
+pmap >/dev/null; expect_project_fail "codemap: a ~~~ fence is a fence; only ~~~ closes it" "src/lib is tracked but not linked"
+entry '- [API: database](src/lib)'
+expect_project_fail "codemap: a colon inside a link label is not a note" "entry 'API: database' has no note"
+proj; pmap >/dev/null; chmod 555 "$P"
+out="$(pmap 2>&1)"; rc=$?; chmod 755 "$P"
+[ "$rc" -eq 2 ] && grep -q 'cannot write CODEMAP.md' <<<"$out" && ! grep -q Traceback <<<"$out" \
+  && [ -z "$(find "$P" -maxdepth 1 -name '.CODEMAP.md.*')" ] && ok "codemap: an unwritable directory is a clean exit 2" \
+  || fail "unwritable map dir: rc=$rc $out"
+
+# CODEMAP review round 3: em-dash notes count, a shorter inner fence does not
+# close a longer one, and a failed install removes its temp and keeps the map.
+proj
+entry '- [package.json](package.json) — scripts and dependencies.'
+entry '- [src](src): application source.'
+entry '- [src/app](src/app) — routes.'
+entry '- [src/lib](src/lib): database access.'
+pmap >/dev/null; out="$(pmap --check 2>&1)" && ok "codemap: an em-dash note counts" || fail "em-dash note rejected: $out"
+sed -i.bak '/src\/lib): database access/d' "$P/CODEMAP.md"; rm -f "$P/CODEMAP.md.bak"
+printf '~~~~markdown\n~~~\n- [src/lib](src/lib): inside the outer example\n~~~~\n' >> "$P/CODEMAP.md"
+expect_project_fail "codemap: a shorter inner fence does not close a longer one" "src/lib is tracked but not linked"
+proj; pmap >/dev/null; printf 'x\n' > "$P/new.ts"; map_before="$(cksum < "$P/CODEMAP.md")"
+mkdir -p "$TMP/failreplace"; cat > "$TMP/failreplace/sitecustomize.py" <<'PY'
+import os
+_real = os.replace
+def replace(src, dst, *a, **k):
+    if str(dst).endswith("CODEMAP.md"):
+        raise OSError(28, "No space left on device (injected)")
+    return _real(src, dst, *a, **k)
+os.replace = replace
+PY
+out="$(PYTHONPATH="$TMP/failreplace" pmap 2>&1)"; rc=$?
+[ "$rc" -eq 2 ] && grep -q 'cannot write CODEMAP.md' <<<"$out" && ! grep -q Traceback <<<"$out" \
+  && [ "$(cksum < "$P/CODEMAP.md")" = "$map_before" ] && [ -z "$(find "$P" -maxdepth 1 -name '.CODEMAP.md.*')" ] \
+  && ok "codemap: a failed install keeps the map and removes the temp" || fail "failed replace: rc=$rc $out $(ls -a "$P")"
+sed -i.bak 's/^        raise OSError(28, "No space left on device (injected)")$/        os.remove(src); raise OSError(28, "No space left on device (injected)")/' "$TMP/failreplace/sitecustomize.py"; rm -f "$TMP/failreplace/sitecustomize.py.bak"
+grep -q 'os.remove(src)' "$TMP/failreplace/sitecustomize.py" || fail "cleanup-error shim not applied"
+out="$(PYTHONPATH="$TMP/failreplace" pmap 2>&1)"; rc=$?
+[ "$rc" -eq 2 ] && grep -q 'cannot write CODEMAP.md' <<<"$out" && ! grep -q Traceback <<<"$out" \
+  && ok "codemap: a cleanup error never masks the write diagnostic" || fail "cleanup error masked: rc=$rc $out"
+
+# TASK-240 review: default-root resolution and the profile directive.
+installed_before="$(cksum < "$ROOT/CODEMAP.md")"
+proj; SP="$TMP/space-end "; rm -rf "$SP"; mv "$P" "$SP"
+entry_sp() { printf -- '%s\n' "$1" >> "$SP/CODEMAP.md"; }
+entry_sp '- [src/lib](src/lib): database access.'
+(cd "$SP/src" && python3 "$MAP" --find database --json) | python3 -c 'import json,sys; h=json.load(sys.stdin); assert h[0]["page"]=="src/lib", h' \
+  && ok "codemap: a repository path ending in a space is the default root" || fail "trailing-space repository path not used"
+rm -rf "$SP"
+proj; mv "$P/CODEMAP.md" "$TMP/moved-map.md"; ln -s "$TMP/missing-map.md" "$P/CODEMAP.md"
+(cd "$P" && python3 "$MAP" >/dev/null 2>&1); rc=$?
+[ "$rc" -eq 2 ] && [ "$(cksum < "$ROOT/CODEMAP.md")" = "$installed_before" ] \
+  && ok "codemap: a dangling CODEMAP.md symlink is refused, never a fallback write" || fail "dangling symlink: rc=$rc"
+proj
+printf '```text\n<!-- codemap:profile dotfiles -->\n```\n' >> "$P/CODEMAP.md"; pmap >/dev/null
+expect_project_fail "codemap: a fenced profile example keeps project coverage" "src is tracked but not linked"
+printf '<!-- codemap:profile dotfiles -->\n' >> "$P/CODEMAP.md"
+pmap --check >/dev/null 2>&1; [ $? -eq 2 ] && ok "codemap: a map declaring both profiles exits 2" || fail "a map with both profile and coverage was accepted"
+
+# TASK-240 review round 2: the effective profile is codemap's to decide, and a
+# directive counts only at column zero outside fences.
+proj
+entry '- [package.json](package.json): scripts and dependencies.'
+entry '- [src](src): application source.'
+entry '- [src/app](src/app): routes.'
+entry '- [src/lib](src/lib): database access.'
+printf '1. Example of the dotfiles directive:\n\n    ```text\n    <!-- codemap:profile dotfiles -->\n    ```\n\n   Indented coverage example:\n\n   <!-- codemap:coverage\n   docs/*\n   -->\n' >> "$P/CODEMAP.md"
+pmap >/dev/null; out="$(pmap --check 2>&1)" && ok "codemap: nested or indented directive examples change nothing" || fail "indented directive example changed the map: $out"
+out="$(pmap --check --expect-profile dotfiles 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] && grep -q 'checked as a project map, expected dotfiles' <<<"$out" \
+  && ok "codemap: --expect-profile fails a map whose effective profile differs" || fail "--expect-profile: rc=$rc $out"
+pmap --check --expect-profile project >/dev/null 2>&1 && ok "codemap: --expect-profile passes the matching profile" || fail "--expect-profile project rejected a project map"
+proj
+before_line "$P/CODEMAP.md" '^<!-- codemap:coverage$' '   <!-- codemap:coverage'
+before_line "$P/CODEMAP.md" '^<!-- codemap:coverage$' '   docs/*'
+before_line "$P/CODEMAP.md" '^<!-- codemap:coverage$' '   -->'
+pmap >/dev/null 2>&1
+grep -q '| `src/\*` |' "$P/CODEMAP.md" && ! grep -q '| `docs/\*` |' "$P/CODEMAP.md" \
+  && ok "codemap: an indented coverage example before the real block is ignored" \
+  || fail "indented coverage example was used: $(sed -n '/inventory:start/,/inventory:end/p' "$P/CODEMAP.md")"
+
+[ "$fails" -eq 0 ] && echo "codemap-test: PASS" || { echo "codemap-test: $fails failure(s)" >&2; exit 1; }

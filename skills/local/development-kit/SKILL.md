@@ -11,7 +11,7 @@ path, name the canonical artifact and specialist for each changed fact, and
 keep one requirements source, one execution queue, and one implementation
 truth.
 
-Read [Reference map](references/reference-map.md) only when the requested path
+Read [Reference map](references/reference-map.md) only when the path
 or artifact owner is unclear. Read [Market engineering](references/market-engineering.md)
 only for activated Indonesia/Malaysia market concerns. To review an existing
 built product against its market and complete its PRD, read
@@ -82,7 +82,8 @@ model itself (isolation model, tenant context, custom domains) is multi-domain:
 Do not select a suite because a project merely feels large. Do not jump from
 planning approval to implementation authorization.
 
-Match implementation owners to the installed stack. If no dedicated skill
+Match implementation owners to the installed stack
+([owners](references/reference-map.md#implementation-owners-by-stack)). If no dedicated skill
 exists, keep the framework and use its installed-version official documentation
 plus the relevant domain/testing owners. Do not invent a skill, switch stacks,
 or install an ecosystem bundle merely to complete the owner map.

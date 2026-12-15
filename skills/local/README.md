@@ -138,6 +138,16 @@ resolves, so an entry here is a mention, not a gated reference.
 |---|---|---|---|
 | [`dottask`](dottask/SKILL.md) |  | Operate dottask (tasks, projects, DAG flow, IDR expense/reimburse ledger) via dottask CLI or MCP; sole operational write path. | — |
 
+## Companion skills
+
+Installed from `dot*` companion repositories by `dot-eco` (registry
+`config/dot-ecosystem.json`) and linked beside these by `skill-update`,
+which fails closed on a name collision. List the installed set with
+`dot-eco skill-dirs`; `codemap --find` searches it.
+
+- `dotads` (workstation, ads): Multi-platform ads CLI (dotads-meta, future google/tiktok), algorithm ledger, and collective anti-bias learning corpus
+- `dottask` (team): Team task DAG and IDR finance ledger CLI/MCP (opt-in: team profile or enabledModules)
+
 ## Skills nothing mentions, and that mention nothing
 
 Reachable only through their own description, so a truncated registry hides
@@ -146,4 +156,4 @@ skills absent from every routing table `ai-policy-lint` resolves, is larger.
 A leaf specialist belongs here; a skill named in prose without a code span
 does not.
 
-`dottask`, `gsap-plugins`, `gsap-utils`
+_None._

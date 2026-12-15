@@ -129,6 +129,10 @@ PYCOUNT
 
 # Codex shortens every description to ~250 characters once many skills are
 # installed (measured with `codex debug prompt-input`, Codex 0.154, 72 entries).
+# Since 0.176 Codex omits descriptions unless `[features]
+# omit_skill_descriptions = false`; with it set (0.177.4, 75 entries, 2026-12-15)
+# descriptions arrive whole, and Codex shortens them first again only when the
+# list exceeds its budget (2% of context), so the guard stays as margin.
 # A "Not for"/"NOT" boundary that starts after that point is invisible there, and
 # boundaries are what separate sibling skills. The cut lands on a word boundary
 # between 247 and 251, so the guard uses 240 for margin. Vendored skills

@@ -79,7 +79,7 @@ user-owned
 EOF
 "$SCRIPT" --repo "$LEGACY" tools 'Sandbox & validation | project' >/dev/null
 "$SCRIPT" --repo "$LEGACY" tools 'Sandbox & validation | project' >/dev/null
-for path in README.md AGENTS.md PRD.md TASKS.md STATUS.md DECISIONS.md RELEASE.md OBSERVABILITY.md BUILD-LOG.md ARCHITECTURE.md .delivery/current.json; do
+for path in README.md AGENTS.md PRD.md TASKS.md STATUS.md DECISIONS.md RELEASE.md OBSERVABILITY.md BUILD-LOG.md ARCHITECTURE.md CODEMAP.md .delivery/current.json; do
   [ -f "$LEGACY/$path" ] || fail "legacy invocation missing $path"
 done
 grep -q '^State: READY$' "$LEGACY/STATUS.md" || fail 'legacy invocation changed STATUS.md state'
@@ -174,6 +174,24 @@ printf 'owned\n' > "$EXISTING/PRD.md"
 "$SCRIPT" --repo "$EXISTING" --stack existing-repository >/dev/null
 [ "$(cat "$EXISTING/PRD.md")" = owned ] || fail 'existing-repository overwrote PRD.md'
 python3 "$DL" --repo "$EXISTING" verify >/dev/null || fail 'existing-repository ledger failed verification'
+# The code map is scaffolded with its inventory rendered, and in a repository
+# with code its --check names the module still to map (package.json here).
+grep -q '| Tracked files under a member |' "$EXISTING/CODEMAP.md" || fail 'CODEMAP.md inventory not rendered in a Git repository'
+cm_out="$(python3 "$REPO/bin/codemap" --root "$EXISTING" --check 2>&1)" && fail 'CODEMAP --check passed with an unmapped package.json'
+grep -q 'package.json is tracked but not linked from CODEMAP.md' <<<"$cm_out" || fail "CODEMAP --check did not name package.json: $cm_out"
+# A map the project already has is preserved byte for byte (not re-rendered),
+# and a dotfiles checkout's own sitemap is never selected and rewritten.
+OWNED_MAP="$TMP/owned map"; mkdir -p "$OWNED_MAP"; git -C "$OWNED_MAP" init -q
+printf '{"scripts":{"lint":"fake"}}\n' > "$OWNED_MAP/package.json"; printf '# Owned map\n<!-- codemap:inventory:start (rendered by codemap; do not edit) -->\nstale\n<!-- codemap:inventory:end -->\n' > "$OWNED_MAP/CODEMAP.md"
+owned_before="$(cksum < "$OWNED_MAP/CODEMAP.md")"
+"$SCRIPT" --repo "$OWNED_MAP" --stack existing-repository >/dev/null
+[ "$(cksum < "$OWNED_MAP/CODEMAP.md")" = "$owned_before" ] || fail 'project-init re-rendered an existing CODEMAP.md'
+DOTLIKE="$TMP/dotfiles like"; mkdir -p "$DOTLIKE"; git -C "$DOTLIKE" init -q
+printf '{"scripts":{"lint":"fake"}}\n' > "$DOTLIKE/package.json"
+printf '# Map\n<!-- codemap:profile dotfiles -->\n<!-- codemap:inventory:start (rendered by codemap; do not edit) -->\nkeep\n<!-- codemap:inventory:end -->\n' > "$DOTLIKE/CODEMAP.md"
+dot_before="$(cksum < "$DOTLIKE/CODEMAP.md")"
+"$SCRIPT" --repo "$DOTLIKE" --stack existing-repository >/dev/null
+[ "$(cksum < "$DOTLIKE/CODEMAP.md")" = "$dot_before" ] || fail 'project-init rewrote a dotfiles-profile CODEMAP.md'
 
 # Standalone planning artifacts promote from spaced paths, preserve ADR placement,
 # and remain byte-identical on a second invocation.
@@ -224,7 +242,7 @@ EXPECTED
 cmp -s "$SUITE_POINTER_EXPECTED" "$SUITE_REPO/PRD.md" || fail 'suite root PRD is not the canonical docs/spec index'
 cmp -s "$SUITE_STAGE/TASKS.md" "$SUITE_REPO/TASKS.md" || fail 'accepted suite TASKS.md did not become the root execution queue'
 cmp -s "$SUITE_STAGE/PLAN.md" "$SUITE_REPO/PLAN.md" || fail 'accepted suite PLAN.md did not become the root implementation plan'
-for path in README.md AGENTS.md PRD.md TASKS.md STATUS.md DECISIONS.md RELEASE.md OBSERVABILITY.md BUILD-LOG.md ARCHITECTURE.md .delivery/current.json; do
+for path in README.md AGENTS.md PRD.md TASKS.md STATUS.md DECISIONS.md RELEASE.md OBSERVABILITY.md BUILD-LOG.md ARCHITECTURE.md CODEMAP.md .delivery/current.json; do
   [ -f "$SUITE_REPO/$path" ] || fail "suite promotion did not retain the complete repository contract: $path"
 done
 suite_before="$(cksum "$SUITE_REPO/PRD.md" "$SUITE_REPO/PLAN.md" "$SUITE_REPO/TASKS.md" "$SUITE_REPO/docs/spec/CONTEXT-RECORD.md" "$SUITE_REPO/docs/spec/02-PRD.md")"

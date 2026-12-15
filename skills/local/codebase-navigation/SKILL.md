@@ -6,8 +6,10 @@ description: >-
 
 # Codebase Navigation
 
-Start with `rg`, definitions, imports, and callers. For a bounded lookup, stop
-there. Use a graph when relationships across modules are costly to reconstruct,
+When the repository has `CODEMAP.md` (its curated table of contents of the
+code), ask it first: `codemap --find <terms>` names the owning path
+and its rule. Then use `rg`, definitions, imports, and callers. For a bounded
+lookup, stop there. Use a graph when relationships across modules are costly to reconstruct,
 or the user explicitly asks for Graphify. No graph is required for ordinary edits.
 For shipped binaries, Electron `.asar` bundles, minified web bundles without
 repository source, `.har`/`.saz` captures, Android `.apk`s, or `.sqlite`

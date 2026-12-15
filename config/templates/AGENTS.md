@@ -24,6 +24,8 @@ This file contains repository-specific rules only. Global safety, Git, secret-ha
 - Execution evidence and resume projection: `.delivery/`
 - Durable implementation notes: `BUILD-LOG.md`
 - Architecture and trust boundaries: `ARCHITECTURE.md`
+- Where code lives (table of contents of the code): `CODEMAP.md`. Search it
+  before scanning: `codemap --find <terms>`
 
 When design and implementation diverge, `ARCHITECTURE.md` records what the code
 actually does and therefore outranks a pre-implementation `PLAN.md`. Update the
@@ -51,4 +53,6 @@ Not recorded yet. Once the first runner exists, list only commands that actually
 On top of each task's acceptance and Verification: the commands above that cover
 the changed surface pass, and applicable `PRD.md` quality attributes,
 `ARCHITECTURE.md` threats, and `OBSERVABILITY.md` runbook entries are updated or
-confirmed unchanged.
+confirmed unchanged. `codemap --changed <task base>` entries are
+re-read and corrected, every path it lists under `add` has an entry, and
+`codemap --check` passes.

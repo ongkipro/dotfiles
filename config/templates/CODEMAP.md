@@ -1,0 +1,51 @@
+# Code Map — {{PROJECT_NAME}}
+
+The table of contents of this repository's code: where each feature, route,
+data model, and job lives, and the rule that holds there. Contracts (`PRD.md`,
+`TASKS.md`, `STATUS.md`, ...) are indexed by `AGENTS.md`, not here.
+
+- **Find before scanning:** `codemap --find <terms>` (from anywhere in the repository) ranks the
+  entries below; open the named path instead of searching the tree.
+- **Keep it current:** after a task, `codemap --changed <base>`
+  lists the entries whose paths changed (re-read their notes) and the changed
+  paths no entry covers (add one). `codemap --check` fails on an
+  unlinked member, a broken link, or an entry without a note.
+- **Entry shape:** a list item whose link text and target are the path, then
+  a colon and what it is for and the rule that holds there. Link a directory
+  when its files share one purpose; link a file when it is an entry point or
+  owns a rule. Describe only what the code does today.
+
+<!-- codemap:coverage
+# This block and the profile directive start at column zero; an indented
+# copy of either is an example. Never copy the inventory markers below. Every path a pattern selects must be linked below.
+# `*` is one segment, `**`
+# any depth, `!pattern` excludes a path and everything under it. Add deeper
+# patterns as modules appear, e.g. `src/*`, `src/features/*`, `app/api/**/route.ts`.
+*
+!.*
+!*.md
+!*.lock
+!pnpm-lock.yaml
+!package-lock.json
+-->
+
+<!-- codemap:inventory:start (rendered by codemap; do not edit) -->
+<!-- codemap:inventory:end -->
+
+## Quick find
+
+One line per question an engineer or agent asks most, pointing at its owner.
+
+## Entry points
+
+## Features and modules
+
+## Data
+
+## API and routes
+
+## Jobs and integrations
+
+## Configuration and build
+
+## Tests

@@ -161,6 +161,11 @@ grep -q '!.*codex: .*9Router' <<<"$(doctor_at "$H_CX")" && ok "Codex on its own 
 printf 'model = "x"\nmodel_provider = "9router"\n[model_providers.9router]\nenv_key = "K"\n' > "$H_CX/.codex/config.toml"
 OUT_CX="$(doctor_at "$H_CX")"
 grep -q '✓.*codex: .*9Router' <<<"$OUT_CX" && ok "Codex through the gateway is reported healthy" || bad "Codex through the gateway not reported healthy"
+grep -q '!.*codex: skills listed by name only' <<<"$OUT_CX" && ok "Codex listing skills by name only is reported" \
+  || bad "Codex without omit_skill_descriptions = false was not reported"
+printf '[features]\nomit_skill_descriptions = false\n' >> "$H_CX/.codex/config.toml"
+grep -q '✓.*codex: skill descriptions reach the model' <<<"$(doctor_at "$H_CX")" && ok "Codex with skill descriptions is reported healthy" \
+  || bad "Codex with omit_skill_descriptions = false not reported healthy"
 
 
 # A repo-local identity silently wins over the global one (TASK-236). The

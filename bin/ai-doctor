@@ -580,6 +580,27 @@ if [ -d "$SK" ]; then
   done
 
   CODEX_ROOT="$HOME/.codex/skills"
+  # Codex 0.176+ lists skills by name only unless descriptions are restored;
+  # names alone cannot tell content/copywriting/writer apart (TASK-237).
+  if [ -f "$HOME/.codex/config.toml" ]; then
+    codex_desc="$(python3 -c '
+import os, sys, tomllib
+try:
+    d = tomllib.load(open(os.path.expanduser("~/.codex/config.toml"), "rb"))
+except Exception:
+    sys.exit(2)
+f = d.get("features", {})
+if not isinstance(f, dict):
+    print("shape")
+else:
+    print("on" if f.get("omit_skill_descriptions") is False else "off")' 2>/dev/null)" || codex_desc=unreadable
+    case "$codex_desc" in
+      on) ok "codex: skill descriptions reach the model (omit_skill_descriptions = false)" ;;
+      off) wrn "codex: skills listed by name only. Perbaiki: set omit_skill_descriptions = false di tabel [features] ~/.codex/config.toml (buat tabelnya hanya jika belum ada)" ;;
+      shape) wrn "codex: features di ~/.codex/config.toml bukan tabel [features]; perbaiki bentuknya" ;;
+      *) wrn "codex: ~/.codex/config.toml tidak terbaca; cek deskripsi skill manual" ;;
+    esac
+  fi
   if [ -d "$HOME/.codex" ]; then
     [ -d "$CODEX_ROOT/.system" ] \
       && ok "codex: runtime-owned ~/.codex/skills/.system preserved" \

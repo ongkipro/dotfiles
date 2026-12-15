@@ -1,7 +1,13 @@
 #!/usr/bin/env python3
-"""Keep docs/DOTFILES_SITEMAP.md complete and its numbers true.
+"""Keep a repository's CODEMAP.md complete and its numbers true.
 
-The sitemap is curated prose: groupings and one-line explanations stay
+CODEMAP.md is the table of contents of a repository's code: where each thing
+lives and the rule that holds there. Dotfiles keeps its map at the root as
+CODEMAP.md too (`<!-- codemap:profile dotfiles -->` selects the collections
+below; until 2026-12-15 it was docs/DOTFILES_SITEMAP.md and this command was
+`system-map`, which stays as an alias while devices sync).
+
+The dotfiles map is curated prose: groupings and one-line explanations stay
 hand-written. What drifted was everything derivable. On 2026-10-25 it still
 said 8 devices correctly but omitted lenovo from its table, linked none of
 seven commands including ai-workflow-eval, missed a template and fourteen
@@ -24,38 +30,91 @@ hand-written "Quick find" intents first. It reads the page; no index or
 generated copy exists to drift. An entry without a note cannot be found by
 what it does, so --check rejects one.
 
-  system-map              rewrite the inventory block
-  system-map --check      exit 1 on a stale block, unlinked member, unindexed
+A project's CODEMAP.md (scaffolded by project-init from
+config/templates/CODEMAP.md) declares coverage patterns instead of the
+collections below, and --changed lists what a task touched against the map so
+the map is kept current as development runs.
+
+  codemap                 rewrite the inventory block
+  codemap --check         exit 1 on a stale block, unlinked member, unindexed
                           memory, broken link or noteless entry; writes nothing
                           (ai-policy-lint)
-  system-map --stdout     print the rendered sitemap without writing
-  system-map --find T...  print the best entries for the terms (--limit, --json)
+  codemap --stdout        print the rendered map without writing
+  codemap --find T...     print the best entries for the terms (--limit, --json)
+  codemap --changed [BASE]  entries to re-read and members to add since BASE
+                          (default HEAD; --json)
+  codemap --root P ...    any of the above on another repository; without
+                          --root, the Git root of the working directory when
+                          it has a CODEMAP.md, else this installation
 """
 
 from __future__ import annotations
 
 import argparse
 import json
+from urllib.parse import unquote
+import os
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+import tempfile
 import sys
 
-SITEMAP = "docs/DOTFILES_SITEMAP.md"
 MEMORY_INDEX = "config/ai/project-memory/MEMORY.md"
 KELOLA_INDEX = "config/ai/project-memory-kelola/MEMORY.md"
+# Rendered by bin/skill-map; a hand-written skill list here drifted from it.
+SKILL_INDEX = "skills/local/README.md"
 # --find reads these in order; each collection keeps its one index.
-SOURCES = (SITEMAP, MEMORY_INDEX, KELOLA_INDEX, "skills/local/README.md")
-START = "<!-- system-map:inventory:start (rendered by bin/system-map; do not edit) -->"
-END = "<!-- system-map:inventory:end -->"
-LINK = re.compile(r"\]\(([^)\s]+)\)")
-NAMED_LINK = re.compile(r"\[([^\]]+)\]\(([^)\s]+)\)")
+CODEMAP = "CODEMAP.md"
+SOURCES = (CODEMAP, MEMORY_INDEX, KELOLA_INDEX, SKILL_INDEX)
+# A project repository keeps its map at the root as CODEMAP.md; configure()
+# picks the profile from what the root holds.
+# Directives start at column zero: an indented copy (an example nested in a
+# list item) is documentation, not configuration.
+COVERAGE = re.compile(r"^<!--[ \t]*codemap:coverage[ \t]*\n(.*?)-->", re.S | re.M)
+PROFILE = re.compile(r"<!--\s*codemap:profile\s+dotfiles\s*-->")
+
+
+def _unfenced(text: str) -> str:
+    """The map without its code fences: a directive or coverage block shown
+    as an example must not change the map's own profile or coverage."""
+    kept, fence = [], None
+    for line in text.splitlines():
+        was, fence = fence, _fence(line, fence)
+        if not (was or fence):
+            kept.append(line)
+    return "\n".join(kept)
+
+
+MAP, BASE, PROJECT = CODEMAP, "", True
+PATTERNS: list[tuple[str, re.Pattern]] = []
+EXCLUDES: list[re.Pattern] = []
+START = "<!-- codemap:inventory:start (rendered by codemap; do not edit) -->"
+END = "<!-- codemap:inventory:end -->"
+# A destination is `<anything but >>` or a run without spaces whose parentheses
+# balance one level deep: Next.js route groups such as app/(shop)/page.tsx.
+DEST = r"(<[^>\n]+>|(?:[^()\s]|\([^()\s]*\))+)"
+LINK = re.compile(r"\]\(" + DEST + r"\)")
+NAMED_LINK = re.compile(r"\[([^\]]+)\]\(" + DEST + r"\)")
 QUICK_FIND = "Quick find"
 RETIRED = re.compile(r"\b(historical|retired|superseded|not installed|archived)\b", re.I)
 # Same list as ai-memory-harvest, plus question words a lookup starts with.
 STOP = {"a", "an", "and", "are", "as", "at", "be", "by", "for", "from", "in", "is", "it",
         "of", "on", "or", "that", "the", "this", "to", "with", "when", "where", "which",
         "will", "am", "do", "does", "how", "what", "who", "why", "can", "my", "me"}
+
+
+# Git honours repository-local config; core.fsmonitor names a program Git runs
+# while refreshing the worktree, and external diff / textconv drivers run on
+# diffs. None of them may run from a repository this tool inspects.
+GIT_SAFE = ("-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false",
+            "-c", "diff.external=")
+
+
+def git(root: Path, *args: str) -> list[str]:
+    out = subprocess.run(["git", *GIT_SAFE, "-C", str(root), *args],
+                         capture_output=True, check=True).stdout
+    return [p for p in out.decode().split("\0") if p]
 
 
 def tracked(root: Path) -> list[str]:
@@ -65,51 +124,114 @@ def tracked(root: Path) -> list[str]:
     it, which pushed agents toward `git add` to turn a gate green. Deleted
     tracked paths are dropped; ignored files never count."""
     def run(*args: str) -> set[str]:
-        out = subprocess.run(["git", "-C", str(root), *args], capture_output=True, check=True).stdout
-        return {p for p in out.decode().split("\0") if p}
+        return set(git(root, *args))
     files = run("ls-files", "-z") - run("ls-files", "-z", "--deleted")
     files |= run("ls-files", "-z", "--others", "--exclude-standard")
     return sorted(files)
 
 
+def configure(root: Path) -> None:
+    """Every repository keeps CODEMAP.md at its root. The dotfiles map carries
+    `<!-- codemap:profile dotfiles -->` and uses the collections below; a
+    project's `codemap:coverage` block lists glob patterns (`*` one segment,
+    `**` any depth, `!pattern` excludes a member and everything under it).
+    Every file or directory a pattern selects must be linked with a note."""
+    global PROJECT, SOURCES
+    path = root / CODEMAP
+    if path.is_symlink() or not path.is_file():
+        return  # main() reports the missing or refused map
+    text = _unfenced(path.read_text(encoding="utf-8"))
+    block = COVERAGE.search(text)
+    if any(PROFILE.fullmatch(line.rstrip()) for line in text.splitlines()):
+        if block:
+            raise ValueError(f"{CODEMAP} declares both the dotfiles profile and project coverage")
+        PROJECT = False
+        return
+    PROJECT, SOURCES = True, (CODEMAP,)
+    for line in (block.group(1) if block else "*").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#"):
+            continue
+        if line.startswith("!"):
+            EXCLUDES.append(_glob(line[1:]))
+        else:
+            PATTERNS.append((line, _glob(line)))
+
+
+def _glob(pattern: str) -> re.Pattern:
+    pattern, out, i = pattern.rstrip("/"), "", 0
+    while i < len(pattern):
+        if pattern.startswith("**/", i):
+            out, i = out + "(?:.*/)?", i + 3
+        elif pattern.startswith("**", i):
+            out, i = out + ".*", i + 2
+        elif pattern[i] == "*":
+            out, i = out + "[^/]*", i + 1
+        elif pattern[i] == "?":
+            out, i = out + "[^/]", i + 1
+        else:
+            out, i = out + re.escape(pattern[i]), i + 1
+    return re.compile(out)
+
+
+def _prefixes(path: str) -> list[str]:
+    parts = path.split("/")
+    return ["/".join(parts[:n]) for n in range(1, len(parts) + 1)]
+
+
+def _excluded(path: str) -> bool:
+    return any(rx.fullmatch(p) for rx in EXCLUDES for p in _prefixes(path))
+
+
 def collections(files: list[str]) -> list[tuple[str, str, list[str], str]]:
     """(label, path, members, owner): members are what must be linked, if owned."""
+    if not PROJECT:
+        return _dotfiles_collections(files)
+    out = []
+    for pattern, rx in PATTERNS:
+        members = sorted({p for f in files if not _excluded(f)
+                          for p in _prefixes(f) if rx.fullmatch(p)})
+        out.append((f"`{pattern}`", pattern, members, "map"))
+    return out
+
+
+def _dotfiles_collections(files: list[str]) -> list[tuple[str, str, list[str], str]]:
     def under(prefix: str, suffix: str = "") -> list[str]:
         return [f for f in files if f.startswith(prefix) and "/" not in f[len(prefix):]
                 and f.endswith(suffix)]
     bin_files = under("bin/")
     return [
-        ("Durable memory", "config/ai/memory/", under("config/ai/memory/", ".md"), "sitemap"),
+        ("Durable memory", "config/ai/memory/", under("config/ai/memory/", ".md"), "map"),
         ("Project memory", "config/ai/project-memory/",
          [f for f in under("config/ai/project-memory/", ".md") if f != MEMORY_INDEX], MEMORY_INDEX),
         ("Kelola memory", "config/ai/project-memory-kelola/",
          [f for f in under("config/ai/project-memory-kelola/", ".md") if f != KELOLA_INDEX], KELOLA_INDEX),
         ("Owned skills", "skills/local/",
-         [f for f in files if re.fullmatch(r"skills/local/[^/]+/SKILL\.md", f)], "sitemap"),
+         [f for f in files if re.fullmatch(r"skills/local/[^/]+/SKILL\.md", f)], SKILL_INDEX),
         ("Commands", "bin/", [f for f in bin_files if not f.endswith("-test")
-                              and not PurePosixPath(f).name.startswith("_")], "sitemap"),
-        ("Command tests", "bin/", [f for f in bin_files if f.endswith("-test")], "sitemap"),
+                              and not PurePosixPath(f).name.startswith("_")], "map"),
+        ("Command tests", "bin/", [f for f in bin_files if f.endswith("-test")], "map"),
         ("Device profiles", "devices/",
-         [f for f in under("devices/", ".md") if not f.endswith("/README.md")], "sitemap"),
-        ("Project templates", "config/templates/", under("config/templates/", ".md"), "sitemap"),
-        ("Top-level docs", "docs/", [f for f in under("docs/", ".md") if f != SITEMAP], "sitemap"),
+         [f for f in under("devices/", ".md") if not f.endswith("/README.md")], "map"),
+        ("Project templates", "config/templates/", under("config/templates/", ".md"), "map"),
+        ("Top-level docs", "docs/", under("docs/", ".md"), "map"),
         ("AI control files", "config/ai/",
          [f for f in files if f.startswith("config/ai/") and (f.count("/") == 2 or
           f.split("/")[2] in ("adapters", "context", "hooks", "evals", "policies",
-                                "claude-home-memory"))], "sitemap"),
+                                "claude-home-memory"))], "map"),
         ("Runtime references", "config/omp/",
-         [f for f in files if f.startswith(("config/omp/", "config/pi/"))], "sitemap"),
-        ("Skill commands", "skills/agents-bin/", under("skills/agents-bin/"), "sitemap"),
-        ("Skill tooling", "skills/local/", under("skills/local/"), "sitemap"),
-        ("Registry indexes", "devices/", [f for f in files if f == "devices/README.md"], "sitemap"),
+         [f for f in files if f.startswith(("config/omp/", "config/pi/"))], "map"),
+        ("Skill commands", "skills/agents-bin/", under("skills/agents-bin/"), "map"),
+        ("Skill tooling", "skills/local/", under("skills/local/"), "map"),
+        ("Registry indexes", "devices/", [f for f in files if f == "devices/README.md"], "map"),
         ("Command helpers", "bin/", [f for f in bin_files
-                                    if PurePosixPath(f).name.startswith("_")], "sitemap"),
-        ("Research records", "docs/research/", under("docs/research/"), "sitemap"),
+                                    if PurePosixPath(f).name.startswith("_")], "map"),
+        ("Research records", "docs/research/", under("docs/research/"), "map"),
         ("Environment and bootstrap", "config/",
-         [f for f in files if "/" not in f or f.startswith(("home/", ".github/workflows/"))
+         [f for f in files if ("/" not in f and f != MAP) or f.startswith(("home/", ".github/workflows/"))
           or (f.startswith("docs/") and f.count("/") == 1 and not f.endswith(".md"))
           or (f.startswith("config/") and not f.startswith(
-              ("config/ai/", "config/templates/", "config/omp/", "config/pi/")))], "sitemap"),
+              ("config/ai/", "config/templates/", "config/omp/", "config/pi/")))], "map"),
         ("Device reports", "docs/device-reports/", under("docs/device-reports/"), "count"),
         ("Archived task records", "docs/archive/", under("docs/archive/"), "count"),
     ]
@@ -121,14 +243,29 @@ UNMAPPED_OK = re.compile(r"^(\.delivery/|skills/local/[^/]+/)")
 
 
 def render_block(files: list[str]) -> str:
+    if PROJECT:
+        return _project_block(files)
     rows = [START, "", "| Collection | Path | Tracked | Completeness enforced by |",
             "|---|---|---|---|"]
-    owners = {"sitemap": "linked from this page", "count": "count only"}
+    owners = {"map": "linked from this page", "count": "count only"}
     for label, path, members, owner in collections(files):
         if not members:
             continue
-        enforced = owners.get(owner) or f"[`{PurePosixPath(owner).name}`](../{owner})"
-        rows.append(f"| {label} | [`{path}`](../{path}) | {len(members)} | {enforced} |")
+        enforced = owners.get(owner) or f"[`{PurePosixPath(owner).name}`]({owner})"
+        rows.append(f"| {label} | [`{path}`]({path}) | {len(members)} | {enforced} |")
+    return "\n".join(rows + ["", END])
+
+
+def _project_block(files: list[str]) -> str:
+    """Counts only: which members are linked is --check's job, so the block
+    stays stable while an agent is still adding entries."""
+    rows = [START, "", "| Coverage pattern | Members |", "|---|---|"]
+    selected: set[str] = set()
+    for label, _, members, _ in collections(files):
+        rows.append(f"| {label} | {len(members)} |")
+        selected |= set(members)
+    covered = sum(1 for f in files if any(p in selected for p in _prefixes(f)))
+    rows.append(f"| Tracked files under a member | {covered} of {len(files)} |")
     return "\n".join(rows + ["", END])
 
 
@@ -140,11 +277,14 @@ def _targets(text: str, base: str) -> list[str]:
     """Relative link targets, repository-relative, in the order they appear."""
     found: list[str] = []
     for target in LINK.findall(text):
+        if target.startswith("<"):
+            target = target[1:-1]
         if re.match(r"^[a-z]+:|^#", target):
             continue
-        path = target.split("#", 1)[0].rstrip("/")
-        if path and _norm(f"{base}/{path}") not in found:
-            found.append(_norm(f"{base}/{path}"))
+        path = unquote(target.split("#", 1)[0]).rstrip("/")
+        full = _norm(f"{base}/{path}" if base else path)
+        if path and full and full not in found:
+            found.append(full)
     return found
 
 
@@ -159,30 +299,45 @@ def _norm(path: str) -> str:
     return "/".join(parts)
 
 
+def _fence(line: str, open_fence: tuple[str, int] | None) -> tuple[str, int] | None:
+    """Track a CommonMark code fence: ``` or ~~~, three or more. Only the same
+    character, at least as long and with nothing after it, closes the fence."""
+    m = re.match(r"^ {0,3}(`{3,}|~{3,})(.*)$", line)
+    if not m:
+        return open_fence
+    mark, rest = m.group(1), m.group(2)
+    if open_fence is None:
+        return (mark[0], len(mark))
+    if mark[0] == open_fence[0] and len(mark) >= open_fence[1] and not rest.strip():
+        return None
+    return open_fence
+
+
 def problems(root: Path, text: str, files: list[str]) -> list[str]:
     found = []
-    targets = links(text, "docs")
+    targets = links(text, BASE)
+    linked = mapped(text)
     for label, _, members, owner in collections(files):
-        if owner == "sitemap":
+        if owner == "map":
             for member in members:
-                accepted = {member, str(PurePosixPath(member).parent)} if label == "Owned skills" else {member}
-                if not accepted & targets:
-                    found.append(f"{member} is tracked but not linked from {SITEMAP} ({label})")
+                if member not in linked:
+                    found.append(f"{member} is tracked but not linked from {MAP} ({label})")
         elif owner != "count" and owner in files:
             indexed = links((root / owner).read_text(encoding="utf-8"), str(PurePosixPath(owner).parent))
             found += [f"{m} is not listed in {owner}" for m in members if m not in indexed]
-    claimed = {m for *_, members, _ in collections(files) for m in members}
-    claimed |= {SITEMAP, MEMORY_INDEX, KELOLA_INDEX}
-    found += [f"{f} is tracked but belongs to no collection; add one in bin/system-map"
-              for f in files if f not in claimed and not UNMAPPED_OK.match(f)]
+    if not PROJECT:
+        claimed = {m for *_, members, _ in collections(files) for m in members}
+        claimed |= {MAP, MEMORY_INDEX, KELOLA_INDEX, SKILL_INDEX}
+        found += [f"{f} is tracked but belongs to no collection; add one in bin/codemap"
+                  for f in files if f not in claimed and not UNMAPPED_OK.match(f)]
     for item in entries(text):
         if not item["note"]:
-            found.append(f"{SITEMAP}:{item['line']} entry {item['name']!r} has no note; "
+            found.append(f"{MAP}:{item['line']} entry {item['name']!r} has no note; "
                          "say what it is for after the link")
-    slugs, fenced = set(), False
+    slugs, fence = set(), None
     for line in text.splitlines():
-        fenced ^= line.lstrip().startswith("```")
-        heading = None if fenced else re.match(r"^#{1,6} (.+)$", line)
+        was, fence = fence, _fence(line, fence)
+        heading = None if (was or fence) else re.match(r"^#{1,6} (.+)$", line)
         if heading:
             slug, n = _slug(heading.group(1)), 1
             while slug in slugs:  # GitHub suffixes repeats: name, name-1, ...
@@ -190,30 +345,31 @@ def problems(root: Path, text: str, files: list[str]) -> list[str]:
             slugs.add(slug)
     for anchor in sorted(set(re.findall(r"\]\(#([^)\s]+)\)", text))):
         if anchor not in slugs:
-            found.append(f"{SITEMAP} links #{anchor}, which no heading on the page produces")
+            found.append(f"{MAP} links #{anchor}, which no heading on the page produces")
     # Tracked, not on disk: a link to an ignored or uncommitted file passes
     # locally and breaks on every fresh clone.
     for target in sorted(targets):
         if target not in files and not any(f.startswith(target + "/") for f in files):
-            found.append(f"{SITEMAP} links {target}, which is not tracked")
+            found.append(f"{MAP} links {target}, which is not tracked")
     return found
 
 
-def entries(text: str, base: str = "docs") -> list[dict]:
+def entries(text: str, base: str | None = None) -> list[dict]:
     """List items and table rows holding a link, outside the rendered block and
     code fences. A link-first item is named by its link; a labelled item
     (`- **Label:** [..]`) by its label. Indented lines continue the note."""
+    base = BASE if base is None else base
     found: list[dict] = []
     heads: list[str] = []
-    inside = fenced = False
+    inside, fence = False, None
     for number, line in enumerate(text.splitlines(), 1):
         if START in line or END in line:
             inside = START in line
             continue
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
+        was, fence = fence, _fence(line, fence)
+        if was or fence:
             continue
-        if inside or fenced:
+        if inside:
             continue
         head = re.match(r"^(#{2,6}) (.*)", line)
         if head:
@@ -225,17 +381,31 @@ def entries(text: str, base: str = "docs") -> list[dict]:
             continue
         if found:
             found[-1]["open"] = False
-        if re.match(r"^[-*] \[", line):
-            body = NAMED_LINK.sub(lambda m: m.group(1), line[2:])
-            # The note starts at whichever comes first: the sitemap's ":" or
-            # MEMORY.md's " — "; a hook may itself contain a colon.
-            cut = min((i for i in (body.find(":"), body.find(" — ")) if i >= 0), default=-1)
-            note = body[cut:].lstrip(":— ") if cut >= 0 else ""
+        if re.match(r"^[-*] \[", line) and NAMED_LINK.match(line, 2):
+            if PROJECT:
+                # The note follows the leading link(s) and a ":" or "—"; a
+                # label (even one holding a colon) is never a note.
+                rest = line[2:]
+                while (lead := NAMED_LINK.match(rest)):
+                    rest = rest[lead.end():].lstrip(" ,")
+                rest = NAMED_LINK.sub(lambda m: m.group(1), rest)
+                sep = re.match(r"(?:\([^)]*\)\s*)?(?::|—|–)\s*(.*)", rest)
+                note = sep.group(1) if sep else ""
+            else:
+                body = NAMED_LINK.sub(lambda m: m.group(1), line[2:])
+                # The note starts at whichever comes first: the sitemap's ":" or
+                # MEMORY.md's " — "; a hook may itself contain a colon.
+                cut = min((i for i in (body.find(":"), body.find(" — ")) if i >= 0), default=-1)
+                note = body[cut:].lstrip(":— ") if cut >= 0 else ""
             found.append(_entry(line, _plain(note), heads, number, True, base))
         elif re.match(r"^[-*] ", line) and NAMED_LINK.search(line):
             cut = NAMED_LINK.search(line).start()
             label = _plain(line[2:cut]).rstrip(":").strip()
-            note = _plain(NAMED_LINK.sub(lambda m: m.group(1), line[cut:]))
+            # In a CODEMAP the note is the text around the links, not their
+            # labels: a label plus a bare link says nothing about what the
+            # path is for. The dotfiles sitemap keeps its curated label groups.
+            note = (_plain(NAMED_LINK.sub("", line[cut:])).strip(" ,;:.()—-") if PROJECT
+                    else _plain(NAMED_LINK.sub(lambda m: m.group(1), line[cut:])))
             found.append(_entry(line, note, heads, number, True, base, label))
         elif line.startswith("|") and NAMED_LINK.search(line):
             cells = [c.strip() for c in line.strip().strip("|").split("|")]
@@ -264,7 +434,119 @@ def candidates(root: Path) -> list[dict]:
                 name = item["name"] if target == first else f"{item['label']} {text}".strip()
                 out.append({**item, "name": name, "page": target, "source": source,
                             "rank": (order, item["line"])})
-    return out
+    return out + companions(root, len(SOURCES))
+
+
+def companions(root: Path, order: int) -> list[dict]:
+    """Installed companion skills (dot-eco), read live: which exist depends on
+    the device, so they are searchable but never part of the committed map.
+    Any failure (tool, JSON shape, one unreadable skill) drops only what it
+    affects; a lookup for an owned page must never break on a companion."""
+    # Never run a program from the checkout being inspected: `--root` may name
+    # any repository. Live discovery uses this installation's dot-eco and only
+    # for this installation's own root; tests inject a provider explicitly.
+    here = Path(__file__).resolve().parent.parent
+    injected = os.environ.get("SYSTEM_MAP_DOT_ECO")
+    tool = Path(injected) if injected else (here / "bin" / "dot-eco" if root == here else None)
+    if tool is None:
+        return []
+    try:
+        if not tool.is_file():
+            return []
+        out = subprocess.run([str(tool), "--dotfiles", str(here), "skill-dirs", "--json"],
+                             capture_output=True, check=True, timeout=20).stdout
+        dirs = json.loads(out or b"[]")
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return []
+    if not isinstance(dirs, list):
+        return []
+    found = []
+    for item in dirs:
+        if not (isinstance(item, dict) and isinstance(item.get("skillsDir"), str)
+                and Path(item["skillsDir"]).is_absolute()):
+            continue
+        module = str(item.get("module", "companion"))
+        try:
+            skills = sorted(Path(item["skillsDir"]).glob("*/SKILL.md"))
+        except OSError:
+            continue
+        for skill in skills:
+            try:
+                if not skill.is_file():
+                    continue
+                note = _description(skill.read_text(encoding="utf-8"))
+            except (OSError, ValueError):  # UnicodeDecodeError is a ValueError
+                continue
+            page = str(skill)
+            # Each companion is its own entry: find() dedups by (source, line).
+            found.append({"name": skill.parent.name, "paths": [page], "label": "",
+                          "note": note, "links": [(skill.parent.name, page)],
+                          "line": len(found) + 1, "section": f"Companion skills ({module})",
+                          "page": page, "source": "dot-eco skill-dirs",
+                          "rank": (order, len(found) + 1)})
+    return found
+
+
+_ESCAPES = {"0": "\0", "a": "\a", "b": "\b", "t": "\t", "\t": "\t", "n": "\n",
+            "v": "\v", "f": "\f", "r": "\r", "e": "\x1b", " ": " ", '"': '"',
+            "/": "/", "\\": "\\", "N": "\x85", "_": "\xa0"}
+
+
+def _yaml_escapes(body: str) -> str:
+    """Decode a YAML double-quoted body in one pass. An escaped backslash stays
+    one backslash; a surrogate pair (JSON's emoji form) combines; a malformed,
+    out-of-range, or lone-surrogate escape stays literal text."""
+    def one(m: re.Match) -> str:
+        if m.group(1):
+            high, low = int(m.group(1), 16), int(m.group(2), 16)
+            return chr(0x10000 + ((high - 0xD800) << 10) + (low - 0xDC00))
+        code = m.group(3)
+        if code[0] in "xuU":
+            try:
+                char = chr(int(code[1:], 16))
+            except ValueError:
+                return m.group(0)
+            return m.group(0) if 0xD800 <= ord(char) <= 0xDFFF else char
+        return _ESCAPES.get(code, m.group(0))
+    return re.sub(r"\\u([dD][89abAB][0-9a-fA-F]{2})\\u([dD][c-fC-F][0-9a-fA-F]{2})"
+                  r"|\\(x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8}|.)", one, body, flags=re.S)
+
+
+def _surrogates(text: str) -> str:
+    """Combine surrogate pairs (PyYAML leaves `\\ud83d\\ude00` as two code
+    points) and show a lone surrogate as its escape: either would otherwise
+    make UTF-8 stdout raise."""
+    def fix(m: re.Match) -> str:
+        s = m.group(0)
+        if len(s) == 2:
+            return chr(0x10000 + ((ord(s[0]) - 0xD800) << 10) + (ord(s[1]) - 0xDC00))
+        return "\\u%04x" % ord(s)
+    return re.sub("[\ud800-\udbff][\udc00-\udfff]|[\ud800-\udfff]", fix, text)
+
+
+def _description(text: str) -> str:
+    """The frontmatter description as YAML reads it (quotes, escapes, and
+    block-scalar indicators decoded), whitespace-normalized."""
+    head = re.search(r"\A---\s*\n(.*?)\n---", text, re.S)
+    if not head:
+        return ""
+    try:
+        import yaml  # PyYAML when present; the fallback covers plain and block forms.
+        value = (yaml.safe_load(head.group(1)) or {}).get("description", "")
+        return _plain(_surrogates(str(value or "")))
+    except ImportError:
+        pass
+    except Exception:  # noqa: BLE001 - malformed YAML: fall back to the line form
+        pass
+    m = re.search(r"^description:[ \t]*(.*?)(?=^\w[\w-]*:|\Z)", head.group(1), re.S | re.M)
+    if not m:
+        return ""
+    value = re.sub(r"^[>|][+-]?\d*\s*", "", m.group(1).strip())
+    if len(value) > 1 and value[0] == value[-1] == '"':
+        value = _yaml_escapes(value[1:-1])
+    elif len(value) > 1 and value[0] == value[-1] == "'":
+        value = value[1:-1].replace("''", "'")
+    return _plain(value)
 
 
 def _entry(source: str, note: str, heads: list[str], number: int, is_item: bool,
@@ -305,7 +587,7 @@ def find(root: Path, terms: list[str], limit: int) -> list[dict]:
     so a subject outranks its test, and a page under a historical or retired
     heading or label halves. Each page appears once, and each entry
     once (its other pages are listed under `also`). Weights were picked
-    on the live query set in system-map-test, not tuned per query."""
+    on the live query set in codemap-test, not tuned per query."""
     query = _words(" ".join(terms))
     ranked = []
     for item in candidates(root):
@@ -345,30 +627,105 @@ def _slug(heading: str) -> str:
 
 
 def render(text: str, block: str) -> str:
-    if START not in text or END not in text:
-        raise ValueError(f"{SITEMAP} has no inventory markers; add {START!r} and {END!r}")
+    # Exactly one of each, in order: with a stray duplicate (a merge leftover)
+    # the render would replace the hand-written text between the two.
+    if text.count(START) != 1 or text.count(END) != 1 or text.index(START) > text.index(END):
+        raise ValueError(f"{MAP} needs exactly one {START!r} followed by one {END!r}")
     head, rest = text.split(START, 1)
     return head + block + rest.split(END, 1)[1]
 
 
+def changed(root: Path, text: str, files: list[str], base: str) -> dict:
+    """What a task touched since `base`, against the map: entries whose linked
+    path is a changed path or contains one (re-read their notes), and every
+    unlinked member a changed path falls under (add an entry), the same set
+    --check would demand. Both sides of a rename count."""
+    try:  # --end-of-options: an option-shaped base is a (missing) revision, never a flag
+        sha = git(root, "rev-parse", "--verify", "--quiet", "--end-of-options", f"{base}^{{commit}}")[0]
+    except (subprocess.CalledProcessError, IndexError):
+        raise ValueError(f"{base!r} is not a commit here (a repository with no commit yet "
+                         "has no HEAD: commit once, then use --changed)") from None
+    paths = set(git(root, "diff", "-z", "--name-only", "--no-renames", "--no-ext-diff",
+                    "--no-textconv", sha.strip(), "--"))
+    paths |= set(git(root, "ls-files", "-z", "--others", "--exclude-standard"))
+    paths.discard(MAP)
+    members = {m for *_, ms, owner in collections(files) if owner == "map" for m in ms}
+    items = entries(text)
+    # Each changed path is reviewed under its most specific entry only: a
+    # change in src/lib/db.ts asks for the src/lib note, not every ancestor's.
+    def depth(item: dict, path: str) -> int:
+        return max((len(t) for t in item["paths"] if path == t or path.startswith(t + "/")),
+                   default=-1)
+    deepest = {p: max((depth(i, p) for i in items), default=-1) for p in paths}
+    review = []
+    for item in items:
+        hits = sorted(p for p in paths if deepest[p] >= 0 and depth(item, p) == deepest[p])
+        if hits:
+            review.append({"name": item["name"], "line": item["line"], "note": item["note"],
+                           "changed": hits})
+    linked = mapped(text)
+    unmapped = sorted({q for p in paths if not _excluded(p)
+                       for q in _prefixes(p) if q in members and q not in linked})
+    return {"base": base, "commit": sha.strip(), "changed": len(paths),
+            "review": review, "unmapped": unmapped}
+
+
+def mapped(text: str) -> set[str]:
+    """Paths that count as mapped. In a project, only a link inside an entry
+    with its own note counts; a link in prose or a fenced example does not.
+    The dotfiles sitemap keeps its rule: any relative link on the page."""
+    if not PROJECT:
+        return links(text, BASE)
+    return {path for item in entries(text) if item["note"] for path in item["paths"]}
+
+
+def default_root() -> Path:
+    """The working directory's repository when it keeps a CODEMAP.md, so
+    `codemap --find` inside a project searches that project; else this
+    installation (the dotfiles map)."""
+    here = Path(__file__).resolve().parent.parent
+    try:
+        out = git(Path.cwd(), "rev-parse", "--show-toplevel")[0]
+    except (OSError, IndexError, subprocess.CalledProcessError):
+        return here
+    top = Path(out[:-1] if out.endswith("\n") else out)  # a path may end in a space
+    # lexists: a symlinked (even dangling) map selects this root so main()
+    # refuses it, instead of silently falling back to another repository.
+    return top if os.path.lexists(top / CODEMAP) else here
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parent.parent)
+    parser.add_argument("--root", type=Path, default=None,
+                        help="repository root (default: the working directory's Git root "
+                             "when it has a CODEMAP.md, else this installation)")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--stdout", action="store_true")
     mode.add_argument("--find", nargs="+", metavar="TERM")
+    mode.add_argument("--changed", nargs="?", const="HEAD", metavar="BASE",
+                      help="entries to re-read and paths to add after a task (default base: HEAD)")
+    parser.add_argument("--expect-profile", choices=("dotfiles", "project"),
+                        help="with --check: fail unless the map's effective profile is this one")
     parser.add_argument("--limit", type=lambda v: max(1, int(v)), default=8)
     parser.add_argument("--json", action="store_true")
     a = parser.parse_args()
-    root = a.root.resolve()
-    target = root / SITEMAP
+    root = (a.root or default_root()).resolve()
     try:
+        configure(root)
+        target = root / MAP
+        # The map is written in place: refuse one that resolves outside --root
+        # or is itself a symlink, so a write can never land in another tree.
+        if target.is_symlink() or (target.exists() and root not in target.resolve().parents):
+            raise ValueError(f"{MAP} is a symlink or resolves outside {root}; refusing to use it")
+        if not target.is_file():
+            raise ValueError(f"no {CODEMAP} under {root}; "
+                             "scaffold one with project-init or copy config/templates/CODEMAP.md")
         files = tracked(root)
         current = target.read_text(encoding="utf-8")
         fresh = render(current, render_block(files))
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-        print(f"system-map: {exc}", file=sys.stderr)
+        print(f"codemap: {exc}", file=sys.stderr)
         return 2
     if a.stdout:
         sys.stdout.write(fresh)
@@ -382,19 +739,61 @@ def main() -> int:
             where = hit["section"] or hit["source"]
             print(f"{hit['page']}\n    {hit['name']}: {hit['note'][:160]}{also}\n    [{where}]")
         return 0 if hits else 1
+    if a.changed is not None:
+        try:
+            report = changed(root, current, files, a.changed)
+        except ValueError as exc:
+            print(f"codemap: {exc}", file=sys.stderr)
+            return 2
+        except subprocess.CalledProcessError as exc:
+            print(f"codemap: git diff {a.changed} failed: {exc.stderr.decode().strip()}", file=sys.stderr)
+            return 2
+        if a.json:
+            print(json.dumps(report, indent=2))
+            return 0
+        print(f"codemap: {report['changed']} changed path(s) since {a.changed}")
+        for item in report["review"]:
+            print(f"review {MAP}:{item['line']} {item['name']}: {item['note'][:120]}\n"
+                  f"    changed: {', '.join(item['changed'][:6])}")
+        for path in report["unmapped"]:
+            print(f"add    {path}: changed, and no {MAP} entry links it")
+        return 0
     if a.check:
         issues = problems(root, current, files)
+        profile = "project" if PROJECT else "dotfiles"
+        if a.expect_profile and a.expect_profile != profile:
+            issues.insert(0, f"{MAP} is checked as a {profile} map, expected {a.expect_profile} "
+                             "(the profile directive must be a column-zero line outside code fences)")
         if current != fresh:
-            issues.insert(0, "inventory block is stale; run `system-map`")
+            issues.insert(0, "inventory block is stale; run `codemap`"
+                          + (f" --root {root}" if PROJECT else ""))
         for issue in issues:
-            print(f"system-map: {issue}", file=sys.stderr)
+            print(f"codemap: {issue}", file=sys.stderr)
         if issues:
             return 1
-        print(f"system-map: {SITEMAP} is complete and current "
+        print(f"codemap: {MAP} is complete and current "
               f"({sum(len(c[2]) for c in collections(files))} tracked members)")
         return 0
-    target.write_text(fresh, encoding="utf-8")
-    print(f"system-map: wrote inventory in {SITEMAP}")
+    # A fresh, exclusively created temp file, then an atomic rename: the entry
+    # is replaced, so no pre-placed link (target or temp) is ever written through.
+    tmp = None
+    try:
+        fd, tmp = tempfile.mkstemp(prefix=f".{target.name}.", dir=target.parent)
+        with os.fdopen(fd, "w", encoding="utf-8") as handle:
+            handle.write(fresh)
+        os.chmod(tmp, target.stat().st_mode & 0o777)
+        os.replace(tmp, target)
+        tmp = None
+    except OSError as exc:
+        print(f"codemap: cannot write {MAP}: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        if tmp is not None:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                pass  # the original diagnostic above is what matters
+    print(f"codemap: wrote inventory in {MAP}")
     return 0
 
 

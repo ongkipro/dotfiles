@@ -39,7 +39,9 @@ sequencing, contract alignment, approval boundaries, and evidence gates.
 ## Inspect before selecting skills
 
 1. Read repository instructions, accepted product/spec artifacts, and relevant
-   status records. Then inspect the package manager and scripts, installed
+   status records. When `CODEMAP.md` exists, locate the affected modules with
+   `codemap --find <terms>` before scanning the tree. Then inspect
+   the package manager and scripts, installed
    versions, routes, entry points, schemas and migrations, API contracts, IAM,
    tests, telemetry, deployment configuration, and existing design tokens.
 2. Trace the affected flow through every real caller: user or system entry,
@@ -154,7 +156,9 @@ layers.
    direction are accepted. After implementation, use `ui-validation` for
    browser behavioral proof.
 6. Apply the evidence gates below, then reconcile accepted specs and runtime
-   truth, remove scaffolding, and report remaining risk. Do not deploy unless the
+   truth (including `CODEMAP.md`: fix the entries and add the paths
+   `codemap --changed <base>` names), remove scaffolding, and report
+   remaining risk. Do not deploy unless the
    user separately authorizes it.
 
 ## Admin/CMS route

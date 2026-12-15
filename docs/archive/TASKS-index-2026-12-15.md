@@ -1,0 +1,59 @@
+# Archived tasks — 2026-12-15
+
+Moved from root `TASKS.md` after completion. Disk and tests win over this record.
+
+### TASK-237: Skill index and router repair
+
+- **Requirement:** REQ-SKILL-INDEX; contract in [review](../research/skill-index-review-2026-12-15.md#task-237-contract).
+- **Risk Level:** R1.
+- **Allowed Paths:** `TASKS.md`, `docs/**`, `bin/{system,skill}-map*`, `skills/local/README.md`, `skills/local/development-kit/**`, `skills/agents-bin/skill-check`, `bin/skill-check-test`.
+- **Canonical Contract Owners:** `development-kit`, `bin/skill-map`, `bin/system-map`.
+- **Accepted Invariants:** one index per collection; vendored skill text unedited.
+- **Non-Scope:** skill renames or merges.
+- **Regression Checks:** `ai-policy-lint`, `system-map-test`, `skill-map-test`, `skill-check-test`.
+- **Reopen Conditions:** an index entry contradicts its skill.
+- **Verification:** per review.
+- **Escalation Conditions:** renaming a skill or editing vendored text.
+- **Result (2026-12-15):** PASS, run `RUN-20261215T070007Z-da49fc49`; six independent review rounds (GPT-6.2 Sol), final APPROVE WITH NITS, nit applied.
+
+### TASK-238: CODEMAP for project repositories
+
+- **Requirement:** REQ-CODEMAP (owner 2026-12-15): a curated, drift-checked table of contents of a project's code that agents search before scanning and update during each task; design in [review](../research/skill-index-review-2026-12-15.md#codemap).
+- **Risk Level:** R1.
+- **Allowed Paths:** `TASKS.md`, `docs/**`, `bin/system-map*`, `bin/project-init*`, `config/templates/**`, `skills/local/{full-stack-development,codebase-navigation,development-kit}/**`, `skills/local/README.md`.
+- **Canonical Contract Owners:** `bin/system-map`, `bin/project-init`.
+- **Accepted Invariants:** dotfiles map behavior unchanged; contracts stay indexed by `AGENTS.md`; no program from an inspected repo is run.
+- **Non-Scope:** adding CODEMAP to existing projects; generated symbol graphs.
+- **Regression Checks:** `system-map-test`, `project-init-test`, `ai-policy-lint`.
+- **Reopen Conditions:** a project file outside the map passes `--check`.
+- **Verification:** fixture project: unlinked module fails `--check`; `--changed` names the entries to update.
+- **Escalation Conditions:** a change needs a new dependency.
+- **Result (2026-12-15):** PASS, run `RUN-20261215T075646Z-b1a9ff07`; four independent review rounds (GPT-6.2 Sol), final APPROVE WITH NITS, nits applied. Trial on a local clone of a 1,195-file project: 19 top-level members, `--changed HEAD~10` in 0.45 s.
+
+### TASK-239: Polish the dotfiles map after TASK-237/238
+
+- **Requirement:** REQ-SKILL-INDEX follow-up (owner 2026-12-15: focus on dotfiles and perfect it). Dogfooding `system-map --changed HEAD` listed every ancestor entry per change and stale notes.
+- **Risk Level:** R1.
+- **Allowed Paths:** `TASKS.md`, `docs/**`, `README.md`, `bin/system-map*`, `bin/ai-doctor*`.
+- **Canonical Contract Owners:** `bin/system-map`, `bin/ai-doctor`.
+- **Accepted Invariants:** `--check` results unchanged; ai-doctor stays read-only.
+- **Non-Scope:** project CODEMAPs; changing Codex config from ai-doctor.
+- **Regression Checks:** `system-map-test`, `ai-doctor-test`, `ai-policy-lint`.
+- **Reopen Conditions:** `--changed` lists an ancestor entry when a deeper one covers the path.
+- **Verification:** fixture: a change under a linked subdirectory reviews only that entry; ai-doctor warns on a Codex config without `omit_skill_descriptions = false`.
+- **Escalation Conditions:** a fix needs to write runtime config.
+- **Result (2026-12-15):** PASS, run `RUN-20261215T085029Z-fa5e88bb`; independent review (GPT-6.2 Sol) APPROVE WITH NITS, nits applied.
+
+### TASK-240: One name: codemap
+
+- **Requirement:** REQ-CODEMAP-NAME (owner 2026-12-15): one name for the map in every repository: command `codemap`, file `CODEMAP.md` at the root, dotfiles included.
+- **Risk Level:** R2 (renames a gated command and the dotfiles map).
+- **Allowed Paths:** `TASKS.md`, `CODEMAP.md`, `docs/**`, `README.md`, `STATUS.md`, `CHANGELOG.md`, `bin/**`, `config/ai/runtime-commands.txt`, `config/templates/**`, `skills/local/**`.
+- **Canonical Contract Owners:** `bin/codemap`.
+- **Accepted Invariants:** `system-map` keeps working as an alias until every device has synced; archive and research records keep their historical names; gate results and live ranking unchanged.
+- **Non-Scope:** removing the alias; project CODEMAPs.
+- **Regression Checks:** `codemap-test`, `project-init-test`, `ai-memory-link-test`, `ai-policy-lint`.
+- **Reopen Conditions:** an active reference to `docs/DOTFILES_SITEMAP.md` or a broken `system-map` call.
+- **Verification:** `codemap --check` and `system-map --check` both pass; `codemap --find` from a project root uses its `CODEMAP.md`.
+- **Escalation Conditions:** a rename breaks another runtime's linking.
+- **Result (2026-12-15):** PASS, run `RUN-20261215T090538Z-db2f0f3b`; three independent review rounds (GPT-6.2 Sol), final APPROVE WITH NITS, nit applied. Follow-up: delete the `bin/system-map` alias once every device has run `dotsync`.

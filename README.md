@@ -48,7 +48,7 @@
 </p>
 
 > [!NOTE]
-> Generated files — [`config/ai/context/`](config/ai/context), [`skills/local/README.md`](skills/local/README.md), and the inventory table in [`docs/DOTFILES_SITEMAP.md`](docs/DOTFILES_SITEMAP.md) — are never edited by hand. Edit their sources and run `ai-memory-link`, `skill-map`, or `system-map`.
+> Generated files — [`config/ai/context/`](config/ai/context), [`skills/local/README.md`](skills/local/README.md), and the inventory table in [`CODEMAP.md`](CODEMAP.md) — are never edited by hand. Edit their sources and run `ai-memory-link`, `skill-map`, or `codemap`.
 
 ---
 
@@ -169,7 +169,8 @@ ai-doctor                       # read-only check of symlinks, contexts, hooks, 
 dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|pi|omp|devin
 
 # Discovery, learning & recall
-system-map --find <terms>       # search sitemap, project memory, and 68 skills (--json for agents)
+codemap --find <terms>          # search the code map, project memory, owned and companion skills (--json)
+codemap --changed [BASE]        # after a task: entries to re-read and members to add
 ai-learn capture ...            # stage a verified lesson into mode-0600 local inbox
 ai-learn promote FILE --yes     # review & promote into canonical memory (never auto-commits)
 ai-recall query "<terms>"       # cited local SQLite FTS5 search over contracts & ledger history
@@ -227,7 +228,7 @@ Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · 
 
 - **Core CLIs + test suites ([`config/ai/runtime-commands.txt`](config/ai/runtime-commands.txt)) + companion modules ([`config/dot-ecosystem.json`](config/dot-ecosystem.json)):**
   - *AI & Memory:* `ai-doctor`, `ai-policy-lint`, `ai-rule-lock`, `ai-memory-link`, `ai-memory-route`, `ai-memory-access`, `ai-memory-hygiene`, `ai-memory-check`, `ai-memory-mcp`, `ai-hooks-install`, `ai-mcp-sync`, `ai-learn`, `ai-recall`, `ai-schedule`, `ai-ask`, `ai-workflow-eval`, `ai-health-daily`
-  - *Delivery & Release:* `ai-deliver`, `delivery-ledger`, `delivery-learning`, `project-init`, `project-check`, `diff-risk`, `production-gate`, `release-manifest`, `release-check`, `migration-risk`, `rollback-check`, `resume-brief`, `focus`, `system-map`
+  - *Delivery & Release:* `ai-deliver`, `delivery-ledger`, `delivery-learning`, `project-init`, `project-check`, `diff-risk`, `production-gate`, `release-manifest`, `release-check`, `migration-risk`, `rollback-check`, `resume-brief`, `focus`, `codemap` (alias `system-map`)
   - *Sync, Ops & Domain:* `dotsync`, `dot-eco`, `dotpush`, `device-register`, `device-verify`, `dev-ready`, `secrets-env`, `security-check`, `heavy-run`, `ai-capacity`, `ai-testdb`, `dev-freeze`, `mutation-sweep`, `ui-audit`, `dottask`, `shopify-content-helper`, `tmux-setup`, `vps-pgdump`, `rea-skill-sync`
 - **Pinned `mise` stack ([`config/mise-config.toml`](config/mise-config.toml)):** Node `24.22.3`, Bun, `helix`, `starship`, `lazygit`, `delta`, `ripgrep`, `fd`, `fzf`, `bat`, `eza`, `zoxide`, `direnv`, `jq`, `yq`, `actionlint` (`1.7.12`), `ruff`, `shellcheck` (`0.11.0`), `shfmt` (`3.14.1`), `just` (`1.59.0`), `uv` (`0.13.7`), `ast-grep` (`0.51.1`), `hyperfine` (`2.0.0`), `marksman`, `taplo`, `supabase`, `shadcn`, `tealdeer`.
 - **Shell & terminal ergonomics ([`config/shell-tools.sh`](config/shell-tools.sh), [`config/tmux.conf`](config/tmux.conf), [`config/helix/config.toml`](config/helix/config.toml)):** `ls`/`ll`/`lt` (`eza`), `lg` (`lazygit`), `ff` (`fzf` + `bat` → `$EDITOR`), `fkill`, `Ctrl+A` tmux prefix with DECSET 2026 flicker-free sync & cross-platform `tmux-clip`, Helix `Ctrl+S` save, Nerd-Font-free Starship prompt.
@@ -258,7 +259,7 @@ Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · 
 
 | Document | Authority |
 |---|---|
-| [`docs/DOTFILES_SITEMAP.md`](docs/DOTFILES_SITEMAP.md) | Complete engineering dictionary and tracked file inventory |
+| [`CODEMAP.md`](CODEMAP.md) | Code map: complete engineering dictionary and tracked file inventory |
 | [`config/ai/README.md`](config/ai/README.md) | Cross-CLI context wiring, auth boundaries, hooks, and owner-locked rules |
 | [`docs/adaptive-ai-system.md`](docs/adaptive-ai-system.md) | Session focus, learning loop, curated recall, offline checks, and evals |
 | [`docs/ai-memory-sync.md`](docs/ai-memory-sync.md) | Multi-device synchronization protocol and reconciliation recovery |

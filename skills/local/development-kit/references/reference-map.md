@@ -29,6 +29,37 @@ generate every file. Open only the smallest activated artifact.
 | Pack applicability | `CONTEXT-RECORD.md` | `development-spec-suite` |
 | Execution trace | `TASKS.md` | `prd-taskbreaker` for task contracts; repository delivery owner after promotion |
 
+## Implementation owners by stack
+
+Route to the owner of the installed stack; the full domain list is the
+[skill index](../../README.md).
+
+| Stack or concern | Owner |
+|---|---|
+| Astro | `astro-development` |
+| Next.js App Router | `nextjs-development` |
+| Commerce storefront code | `storefront-development`; Hydrogen also `hydrogen-development` |
+| Cloudflare Workers code | `workers-best-practices`; state `durable-objects`; code execution `sandbox-next` |
+| Zero Trust / Access | `cloudflare-one` |
+| Bot protection on forms | `turnstile-spin` |
+| Motion and 3D | `gsap-core`, `gsap-timeline`, `gsap-scrolltrigger`, `gsap-plugins`, `gsap-react`, `gsap-utils`, `gsap-performance`; 3D `threejs` |
+| Diagrams | `mermaid-diagram` |
+| pSEO generation and indexing pipeline | `automated-traffic-pipeline` |
+| Ad conversion signals | `meta-ads-signal-engine`, `google-ads-signal-engine`, `tiktok-ads-signal-engine`; Hydrogen `hydrogen-headless-tracking` |
+
+Cross-cutting owners any lane may activate:
+
+| Concern | Owner |
+|---|---|
+| Hard reasoning, root-cause deduction | `chain-of-thought` |
+| Callers, dependencies, change impact | `codebase-navigation` |
+| Platform-native choice, current docs, smallest check | `native-first` |
+| Bloat and safe deletion review | `lean-code-review` |
+| Session recall and verified lessons | `continuous-learning` |
+| Text meaning and owner dialogue; copy rules; multi-asset pipeline | `writer`; `copywriting`; `content` |
+| Deploy: Vercel; Ubuntu VPS; Vultr provisioning | `vercel`; `vps-deploy`; `vultr` |
+| Team tasks and IDR expense ledger | `dottask` |
+
 ## Extraction labels
 
 Label each extracted item before reuse:
@@ -51,6 +82,7 @@ fill a section only when the concern applies.
 | Requirements, user stories, acceptance | `PRD.md` `REQ-*` with Given/When/Then | `02-PRD.md` | `prd-taskbreaker` |
 | Quality attributes and performance budget | `PRD.md` "Quality attributes" | `NFR-*` rows | `prd-taskbreaker`; `web-perf` measures |
 | Architecture and decisions | `ARCHITECTURE.md` (as built), `DECISIONS.md`, `docs/adr/` | `03`/`04` | `adr-record` for costly decisions |
+| Code map (where code lives, searched before scanning) | `CODEMAP.md`; `codemap` renders it, `--check` gates, `--changed` lists updates | same | `full-stack-development` keeps it current; `codebase-navigation` reads it first |
 | Threat model | `ARCHITECTURE.md` "Threats and controls" | `12-SECURITY-ARCHITECTURE.md` | `application-security` |
 | Test strategy and definition of done | `AGENTS.md` "Test strategy", "Definition of done"; per-task Verification in `TASKS.md` | same | `testing-engineering` |
 | Runbook, rollback, incident note | `OBSERVABILITY.md` "Runbook", `RELEASE.md` rollback, `BUILD-LOG.md` | `14-SLA-DRP.md`, `15-DEVOPS-CICD-MIGRATIONS.md`, `16-OBSERVABILITY-RATE-LIMITING.md` | deploy owner; `observability-engineering` |

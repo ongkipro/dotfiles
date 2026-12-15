@@ -33,6 +33,10 @@ skill cloudflare 'Comprehensive Cloudflare platform skill. Hands narrow work to 
 skill wrangler 'Cloudflare Workers CLI. Second sentence ignored.'
 skill orphan-skill 'A skill no domain table knows about yet.'
 touch "$FIX/skills/local/wrangler/.source"
+# The router names every owned skill on a routing surface (skill-map --check).
+skill development-kit 'Router. Routes to `cloudflare`, `wrangler` and `orphan-skill`.'
+mkdir -p "$FIX/skills/local/development-kit/references"
+printf '| x | `orphan-skill` |\n' > "$FIX/skills/local/development-kit/references/reference-map.md"
 
 render() { python3 "$MAP" --root "$FIX" "$@"; }
 
@@ -102,6 +106,30 @@ out="$(render --check 2>&1)"; rc=$?
 [ "$rc" -eq 1 ] || fail "--check passed with no README at all (exit $rc)"
 printf '%s' "$out" | grep -q 'missing' || fail "--check did not report the missing README"
 ok "missing README fails --check"
+
+# 8b. An owned skill the router never names on a routing surface fails --check
+#     by name, even when the README is current; a changelog mention elsewhere
+#     in the router does not count. A missing router fails too.
+render >/dev/null 2>&1
+printf 'Fixed `late-arrival` and `cloudflare`.\n' > "$FIX/skills/local/development-kit/references/changelog.md"
+skill late-arrival 'Owned but unrouted.'
+render >/dev/null 2>&1
+out="$(render --check 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] || fail "--check passed with an unrouted skill (exit $rc)"
+printf '%s' "$out" | grep -q 'late-arrival is not named' || fail "--check did not name the unrouted skill: $out"
+printf '%s' "$out" | grep -q 'orphan-skill is not named' && fail "a reference-map route was not counted"
+printf '| y | `late-arrival` |\n' >> "$FIX/skills/local/development-kit/references/reference-map.md"
+render >/dev/null 2>&1
+render --check >/dev/null 2>&1 || fail "--check still failed once every skill was routed"
+render >/dev/null 2>&1
+sed -n '/## Skills nothing mentions/,$p' "$FIX/skills/local/README.md" | grep -q 'late-arrival' \
+  && fail "a skill routed only by the reference map is listed as unmentioned"
+ok "unrouted skill fails --check by name"
+mv "$FIX/skills/local/development-kit" "$TMP/router"; render >/dev/null 2>&1
+out="$(render --check 2>&1)"; rc=$?
+[ "$rc" -eq 1 ] && printf '%s' "$out" | grep -q 'router itself is missing' \
+  && ok "a missing router fails --check" || fail "--check passed without a router: $out"
+mv "$TMP/router" "$FIX/skills/local/development-kit"; rm -rf "$FIX/skills/local/late-arrival"; render >/dev/null 2>&1
 
 # 9. A root with no skills/local is a broken invocation, not an empty map.
 mkdir -p "$TMP/empty"
