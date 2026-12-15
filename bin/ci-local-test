@@ -7,8 +7,8 @@ g() { git -C "$t/r" -c user.name=t -c user.email=t@example.invalid "$@"; }
 mkdir -p "$t/stub" "$t/r/.github/workflows"
 cat > "$t/stub/act" <<'EOF'
 #!/usr/bin/env bash
-w=""; j=""; while [ $# -gt 0 ]; do [ "$1" = -W ] && w=$2; [ "$1" = -j ] && j=" -j $2"; shift; done
-echo "act $w$j in $PWD" >> "$ACT_CALLS"
+w=""; j=""; m=""; while [ $# -gt 0 ]; do [ "$1" = -W ] && w=$2; [ "$1" = -j ] && j=" -j $2"; [ "$1" = --matrix ] && m=" --matrix $2"; shift; done
+echo "act $w$j$m in $PWD" >> "$ACT_CALLS"
 [ "$(cat marker)" = committed ] || { echo "saw working tree, not the commit"; exit 1; }
 [ -d .git ] && git rev-parse -q --verify HEAD >/dev/null || { echo "no self-contained .git"; exit 1; }
 case "${ACT_MODE:-ok}" in ok) echo "🏁  Job succeeded" ;; fail) echo "Job failed"; exit 1 ;; none) : ;;
@@ -52,6 +52,13 @@ ACT_MODE=slowrmfail "$bin/ci-local" >/dev/null 2>&1 && { echo "real failure hidd
 ACT_MODE=slowrm "$bin/ci-local" >/dev/null 2>&1; "$bin/ci-local" --status >/dev/null   # only the container removal timed out
 "$bin/ci-local" --workflow .github/workflows/deploy.yml >/dev/null   # explicit selection overrides the filter
 grep -q 'act .github/workflows/deploy.yml' "$t/calls"
+
+# A single-job matrix runs once per literal value (act's setup-time action clones race otherwise).
+printf 'on: [push]\njobs:\n  test:\n    runs-on: ${{ matrix.os }}\n    strategy:\n      matrix:\n        os: ${{ fromJSON(x) }}\n        python-version: ["3.9", "3.12"]\n        include:\n          - os: ubuntu-24.04\n            python-version: "3.11"\n' > .github/workflows/matrix.yml
+g add -A; g commit -qm matrix; : > "$t/calls"
+"$bin/ci-local" --workflow .github/workflows/matrix.yml >/dev/null
+for v in 3.9 3.12 3.11; do grep -q "act .github/workflows/matrix.yml -j test --matrix python-version:$v " "$t/calls" || { echo "matrix value $v not run on its own"; exit 1; }; done
+[ "$(grep -c 'matrix.yml' "$t/calls")" = 3 ] || { echo "matrix split ran the wrong number of times"; exit 1; }
 
 # Pre-push hook: installs, refuses a foreign hook, skips stamped commits, runs CI for unstamped ones.
 "$bin/ci-local" --install-hook >/dev/null

@@ -125,9 +125,8 @@ git clone -q --local --no-checkout "$root" "$tmp/src" && git -C "$tmp/src" check
 
 act_args=(-P "ubuntu-latest=$IMAGE_2404" -P "ubuntu-24.04=$IMAGE_2404" -P "ubuntu-22.04=$IMAGE_2204"
   --pull=false --detect-event --defaultbranch main --rm
-  # One job at a time: act clones each action into one shared cache directory per job, and two jobs of a
-  # matrix doing so at once raced ("lstat/remove .../actions-setup-python@<sha>/...: no such file").
-  # --action-offline-mode did not stop the per-job clone. Serial also suits a machine shared by agents.
+  # One job at a time: kinder to a machine shared by agents. (It does not serialize a matrix's setup-time
+  # action clones; the per-value runs below handle that race.)
   --concurrent-jobs 1
   --env-file /dev/null --secret-file /dev/null --var-file /dev/null)
 [ -n "$job" ] && act_args+=(-j "$job")   # explicit --job wins over per-file job split
@@ -154,19 +153,55 @@ find "$tmp/src/.github/workflows" -name '*.y*ml' -exec sed -i -E 's#actions/(upl
 
 log="$state/logs/$sha.log"; : > "$log"
 echo "ci-local: $name @ ${sha:0:12} — ${workflows[*]} (log: $log)"
+# act sets up every job of a matrix at once and clones each action into one shared cache directory per job;
+# two clones of the same action race ("lstat/remove .../actions-setup-python@<sha>/...: no such file"), and
+# neither --action-offline-mode nor --concurrent-jobs stops that setup-time clone. A workflow whose only job has
+# a matrix key listing literal values therefore runs once per value (`act -j <job> --matrix key:value`).
+matrix_splits() { # <workflow file> [job] -> "job<TAB>key:value" lines, or nothing
+  python3 - "$1" "${2:-}" <<'PY'
+import sys, yaml
+jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get("jobs") or {}
+sel = {k: v for k, v in jobs.items() if not sys.argv[2] or k == sys.argv[2]}
+if len(sel) != 1:
+    sys.exit()
+(jid, body), = sel.items()
+m = ((body or {}).get("strategy") or {}).get("matrix")
+for key, vals in (m.items() if isinstance(m, dict) else []):
+    if key in ("include", "exclude") or not isinstance(vals, list):
+        continue
+    values = [str(v) for v in vals if not isinstance(v, (dict, list))]
+    values += [str(i[key]) for i in m.get("include") or [] if isinstance(i, dict) and key in i]
+    values = list(dict.fromkeys(values))
+    if len(values) > 1:
+        print("\n".join(f"{jid}\t{key}:{v}" for v in values))
+    break
+PY
+}
+
 status=0
 for f in "${workflows[@]}"; do
-  echo "==> $f" | tee -a "$log"; part="$tmp/part.log"; jobarg=(); [[ "$f" == *#* ]] && jobarg=(-j "${f#*#}")
+  echo "==> $f" | tee -a "$log"; part="$tmp/part.log"; : > "$part"; jobarg=(); [[ "$f" == *#* ]] && jobarg=(-j "${f#*#}")
   prev=$status
-  if ! (cd "$tmp/src" && heavy-run --lock "$name-env" --lock ci-local-docker --label "ci-local $name ${sha:0:8}" -- \
-     act "${act_args[@]}" -W "${f%%#*}" ${jobarg[@]+"${jobarg[@]}"} --artifact-server-path "$state/artifacts/$sha" "${act_extra[@]}") 2>&1 | tee "$part"; then
-    status=1; echo "FAIL: $f" | tee -a "$part"
-    # act reports a failure when Docker is slow to delete a finished container ("running finally: context deadline
-    # exceeded (original error: <nil>)"). Every job succeeded then; the trap removes the leftover container.
-    if ! grep -q 'Job failed' "$part" && grep -q 'Job succeeded' "$part" &&
-       ! grep '^Error: ' "$part" | grep -vq 'running finally.*context deadline exceeded (original error: <nil>)'; then
-      status=$prev; echo "ci-local: $f passed (act only timed out removing a finished container)" | tee -a "$part"
+  runs=(); while IFS= read -r s; do [ -n "$s" ] && runs+=("$s"); done < <(matrix_splits "$tmp/src/${f%%#*}" "${jobarg[1]:-}")
+  [ ${#runs[@]} -gt 0 ] || runs=("")
+  for split in "${runs[@]}"; do
+    narrow=(${jobarg[@]+"${jobarg[@]}"}); one="$tmp/one.log"
+    [ -n "$split" ] && { narrow=(-j "${split%%$'\t'*}" --matrix "${split#*$'\t'}"); echo "--> matrix ${split#*$'\t'}" | tee -a "$part"; }
+    if ! (cd "$tmp/src" && heavy-run --lock "$name-env" --lock ci-local-docker --label "ci-local $name ${sha:0:8}" -- \
+       act "${act_args[@]}" -W "${f%%#*}" ${narrow[@]+"${narrow[@]}"} --artifact-server-path "$state/artifacts/$sha" "${act_extra[@]}") 2>&1 | tee "$one"; then
+      # act reports a failure when Docker is slow to delete a finished container ("running finally: context deadline
+      # exceeded (original error: <nil>)"). Every job succeeded then; the trap removes the leftover container.
+      if ! grep -q 'Job failed' "$one" && grep -q 'Job succeeded' "$one" &&
+         ! grep '^Error: ' "$one" | grep -vq 'running finally.*context deadline exceeded (original error: <nil>)'; then
+        echo "ci-local: $f passed (act only timed out removing a finished container)" | tee -a "$one"
+      else
+        status=1
+      fi
     fi
+    cat "$one" >> "$part"
+  done
+  if [ $status -ne $prev ]; then
+    echo "FAIL: $f" | tee -a "$part"
   elif ! grep -q 'Job succeeded' "$part"; then
     status=1; echo "FAIL: $f ran no job (trigger/branch filter or unsupported runner?)" | tee -a "$part"
   fi
