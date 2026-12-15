@@ -128,7 +128,7 @@ d = json.load(open(sys.argv[1]))["hooks"]
 # The hook reads $HOME/dotfiles. Give it a HOME whose dotfiles is this checkout,
 # whatever the checkout's directory is called (ci-local clones into `src`).
 import tempfile
-home = tempfile.mkdtemp()
+home = tempfile.mkdtemp(dir=os.path.dirname(sys.argv[1]))  # under $TMP, removed by the trap
 os.symlink(os.path.abspath(sys.argv[2]), os.path.join(home, "dotfiles"))
 env = dict(os.environ, HOME=home)
 guard = d["PreToolUse"][0]["hooks"][0]["command"]
@@ -245,7 +245,7 @@ subprocess.run(args + ['--check'], check=True, capture_output=True)
 # 4. Execute generated shell launcher against agy payloads + fail-closed failure modes.
 # Same as above: a HOME whose dotfiles is this checkout, whatever its directory name.
 import tempfile
-home = pathlib.Path(tempfile.mkdtemp())
+home = pathlib.Path(tempfile.mkdtemp(dir=tmp))  # under $TMP, removed by the trap
 (home / 'dotfiles').symlink_to(dot.resolve())
 env = dict(os.environ, HOME=str(home))
 for shell_cmd, want in (

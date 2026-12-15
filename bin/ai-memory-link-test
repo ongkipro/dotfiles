@@ -336,5 +336,6 @@ run; rc=$?
 check "manifest traversal is rejected" "$rc" "1"
 
 echo
+[ "$fails" -eq 0 ] && [ "$AS_ROOT" = 1 ] && { echo "ai-memory-link-test: all checked cases hold (PARTIAL: mode-dependent cases skipped as root)"; exit 0; }
 [ "$fails" -eq 0 ] && { echo "ai-memory-link-test: all cases hold"; exit 0; }
 echo "ai-memory-link-test: $fails case(s) failed"; exit 1

@@ -50,6 +50,7 @@ export function chromeCandidates() {
     for (const d of readdirSync(pw).filter((x) => x.startsWith("chromium-")).sort().reverse()) {
       c.push(
         join(pw, d, "chrome-linux64", "chrome"),
+        join(pw, d, "chrome-linux-arm64", "chrome"),
         join(pw, d, "chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"),
       );
     }
@@ -85,9 +86,11 @@ async function launch(bin) {
       "--mute-audio",
       "--password-store=basic",
       "--disable-extensions",
-      // Chrome refuses to start as root without --no-sandbox (containers and ci-local run as uid 0);
-      // a normal user keeps the sandbox.
-      ...(process.getuid?.() === 0 ? ["--no-sandbox"] : []),
+      // Chrome refuses to start as root without --no-sandbox. Only an explicit opt-in lifts it:
+      // UI_CDP_NO_SANDBOX=1, which ci-local's container image sets (the container is the sandbox). A root
+      // caller without it keeps refusing, since these commands also open caller-supplied URLs; a normal
+      // user keeps the sandbox.
+      ...(process.getuid?.() === 0 && process.env.UI_CDP_NO_SANDBOX === "1" ? ["--no-sandbox"] : []),
       "about:blank",
     ],
     { stdio: "ignore", detached: true },

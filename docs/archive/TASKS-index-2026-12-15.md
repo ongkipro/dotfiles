@@ -85,3 +85,17 @@ Moved from root `TASKS.md` after completion. Disk and tests win over this record
 - **Verification:** the write failure is injected, so the case passes for any uid.
 - **Escalation Conditions:** a fix needs `bin/codemap` changes.
 - **Result (2026-12-15):** PASS, run `RUN-20261215T104234Z-64a35b2b`; verified as uid 0 in the `ci-local` image. The four other suites failing under `ci-local` (root container: `ai-hooks-install`, `ai-memory-link`, `heavy-run`, `ci-local`) are unchanged since `50cb81ed` and pass on hosted CI.
+
+### TASK-243: ci-local passes on dotfiles
+
+- **Requirement:** REQ-LOCAL-CI-PARITY (owner 2026-12-15: perfect what is not done): `ci-local` never passed here; pushes still depend on hosted CI.
+- **Risk Level:** R2 (shared tooling: `heavy-run`, `ci-local`).
+- **Allowed Paths:** `TASKS.md`, `CHANGELOG.md`, `CODEMAP.md`, `bin/heavy-run`, `bin/heavy-run-test`, `bin/ci-local`, `bin/ci-local-test`, `bin/ai-memory-link-test`, `bin/ai-hooks-install-test`.
+- **Canonical Contract Owners:** `bin/ci-local`, `bin/heavy-run`.
+- **Accepted Invariants:** hosted CI stays green; a root-only skip is reported as PARTIAL, never as a pass.
+- **Non-Scope:** running act jobs as a non-root user.
+- **Regression Checks:** each touched suite, `ai-policy-lint`, hosted CI.
+- **Reopen Conditions:** `ci-local` fails on a clean HEAD for an environment reason.
+- **Verification:** `ci-local` writes a pass stamp for dotfiles HEAD.
+- **Escalation Conditions:** a fix needs a workflow change that alters hosted behaviour.
+- **Result (2026-12-16):** PASS, run `RUN-20261215T153247Z-ce4c5917` (the implementation run `RUN-20261215T132759Z-750ae2a0` ended FAIL only because HEAD moved while `ci-local` needed committed SHAs). First `ci-local` pass stamp on `1ca0f346`; the commit closing this task carries its own. Scope also covered `bin/_ui-cdp.mjs` and `bin/resume-brief-test`. Independent review (GPT-6.2 Sol) of `296c2fee..1ca0f346` and of the closing surface hardened `ci-local`: a matrix slice that runs no job fails, `--job` only narrows the CI jobs discovery kept, a caller's `--matrix` disables auto-splitting, a value an `include` sets keeps its own run, only act's exact cleanup-timeout line is forgiven, and `bin/_ui-cdp.mjs` drops Chrome's sandbox only as root with `UI_CDP_NO_SANDBOX=1`, which the `ci-local` image sets (`ci-local` passes it to no host job). Unverified: Playwright Chromium on a native ARM64 host.

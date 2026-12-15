@@ -18,11 +18,14 @@ die() { echo "ci-local: $*" >&2; exit 2; }
 # GitHub's runner image ships tools the act image lacks; a derived local image adds them: iproute2's `ss`,
 # PyYAML (ci-local itself and several suites import it), and a Chromium for browser suites (Playwright's,
 # pinned, which exists for amd64 and arm64 alike). The tag carries a hash of this recipe, so a changed
-# recipe builds a new image instead of reusing a stale one.
+# recipe builds a new image instead of reusing a stale one. Browser suites run Chrome as root in this
+# container: the image sets UI_CDP_NO_SANDBOX=1, so bin/_ui-cdp.mjs drops Chrome's own sandbox there (the
+# container is the sandbox); ci-local passes it to no job run on the host.
 CI_LOCAL_RECIPE='RUN apt-get update -qq \
  && apt-get install -y -qq --no-install-recommends iproute2 python3-yaml \
  && npx -y playwright@1.66.0 install --with-deps chromium \
- && rm -rf /var/lib/apt/lists/* /root/.npm'
+ && rm -rf /var/lib/apt/lists/* /root/.npm
+ENV UI_CDP_NO_SANDBOX=1'
 recipe_tag=$(printf '%s' "$CI_LOCAL_RECIPE" | sha256sum 2>/dev/null || printf '%s' "$CI_LOCAL_RECIPE" | shasum -a 256)
 recipe_tag=${recipe_tag:0:12}
 IMAGE_2404=${CI_LOCAL_IMAGE:-ci-local/ubuntu:act-24.04-$recipe_tag}
@@ -129,7 +132,6 @@ act_args=(-P "ubuntu-latest=$IMAGE_2404" -P "ubuntu-24.04=$IMAGE_2404" -P "ubunt
   # action clones; the per-value runs below handle that race.)
   --concurrent-jobs 1
   --env-file /dev/null --secret-file /dev/null --var-file /dev/null)
-[ -n "$job" ] && act_args+=(-j "$job")   # explicit --job wins over per-file job split
 
 if [ "$mode" = list ]; then
   for f in "${workflows[@]}"; do echo "$f"; done; exit 0
@@ -155,10 +157,13 @@ log="$state/logs/$sha.log"; : > "$log"
 echo "ci-local: $name @ ${sha:0:12} — ${workflows[*]} (log: $log)"
 # act sets up every job of a matrix at once and clones each action into one shared cache directory per job;
 # two clones of the same action race ("lstat/remove .../actions-setup-python@<sha>/...: no such file"), and
-# neither --action-offline-mode nor --concurrent-jobs stops that setup-time clone. A workflow whose only job has
-# a matrix key listing literal values therefore runs once per value (`act -j <job> --matrix key:value`).
-matrix_splits() { # <workflow file> [job] -> "job<TAB>key:value" lines, or nothing
-  python3 - "$1" "${2:-}" <<'PY'
+# neither --action-offline-mode nor --concurrent-jobs stops that setup-time clone. A selected job whose matrix
+# has a key listing literal values therefore runs once per value (`act -j <job> --matrix key:value`). Only
+# values the CLI can state faithfully (one-line strings, integers) split. A single-key `exclude` drops its
+# value unless an `include` sets it; a multi-key `exclude` on a value no `include` sets may empty that slice,
+# so the matrix runs unsplit, as does anything else.
+matrix_splits() { # <workflow file> <job or ""> -> "job<TAB>key:value" lines, or nothing
+  python3 - "$1" "$2" <<'PY'
 import sys, yaml
 jobs = (yaml.safe_load(open(sys.argv[1])) or {}).get("jobs") or {}
 sel = {k: v for k, v in jobs.items() if not sys.argv[2] or k == sys.argv[2]}
@@ -166,47 +171,71 @@ if len(sel) != 1:
     sys.exit()
 (jid, body), = sel.items()
 m = ((body or {}).get("strategy") or {}).get("matrix")
+faithful = lambda v: (isinstance(v, str) and "\n" not in v and v) or (isinstance(v, int) and not isinstance(v, bool))
 for key, vals in (m.items() if isinstance(m, dict) else []):
     if key in ("include", "exclude") or not isinstance(vals, list):
         continue
-    values = [str(v) for v in vals if not isinstance(v, (dict, list))]
-    values += [str(i[key]) for i in m.get("include") or [] if isinstance(i, dict) and key in i]
-    values = list(dict.fromkeys(values))
+    inc = [i[key] for i in m.get("include") or [] if isinstance(i, dict) and key in i]
+    if not all(faithful(v) for v in vals + inc):
+        break
+    exc = [x for x in m.get("exclude") or [] if isinstance(x, dict)]
+    kept = {str(v) for v in inc}   # an include always yields a combination with its value
+    if any(key in x and len(x) > 1 and str(x[key]) not in kept for x in exc):
+        break   # a multi-key exclusion may empty this value's slice; run unsplit rather than guess
+    gone = {str(x[key]) for x in exc if list(x) == [key]}
+    values = [v for v in dict.fromkeys(str(v) for v in vals + inc) if v not in gone or v in kept]
     if len(values) > 1:
         print("\n".join(f"{jid}\t{key}:{v}" for v in values))
     break
 PY
 }
 
-status=0
+cleanup_line='Error: Error occurred running finally: context deadline exceeded (original error: <nil>)'
+status=0; ran_any=0
 for f in "${workflows[@]}"; do
-  echo "==> $f" | tee -a "$log"; part="$tmp/part.log"; : > "$part"; jobarg=(); [[ "$f" == *#* ]] && jobarg=(-j "${f#*#}")
-  prev=$status
-  runs=(); while IFS= read -r s; do [ -n "$s" ] && runs+=("$s"); done < <(matrix_splits "$tmp/src/${f%%#*}" "${jobarg[1]:-}")
+  echo "==> $f" | tee -a "$log"; part="$tmp/part.log"; : > "$part"
+  # A FILE#JOB entry is a CI job discovery kept out of a deploy-bearing file: --job may only narrow to it, never
+  # replace it (that would run a skipped deploy job). Deploy jobs run only via an explicit --workflow.
+  if [[ "$f" == *#* ]]; then
+    sel=${f#*#}
+    if [ -n "$job" ] && [ "$job" != "$sel" ]; then echo "--> skipped: --job $job is not this file's CI job" | tee -a "$log"; continue; fi
+  else
+    sel=$job
+  fi
+  ran_any=1
+  jobarg=(); [ -n "$sel" ] && jobarg=(-j "$sel")
+  runs=()
+  own_matrix=0; for x in ${act_extra[@]+"${act_extra[@]}"}; do case $x in --matrix|--matrix=*) own_matrix=1 ;; esac; done
+  if [ $own_matrix -eq 0 ]; then   # a caller's own --matrix wins over auto-splitting
+    plan=$(matrix_splits "$tmp/src/${f%%#*}" "$sel") || die "cannot read the matrix of $f (needs python3 with PyYAML)"
+    while IFS= read -r s; do [ -n "$s" ] && runs+=("$s"); done <<<"$plan"
+  fi
   [ ${#runs[@]} -gt 0 ] || runs=("")
+  wf=0
   for split in "${runs[@]}"; do
-    narrow=(${jobarg[@]+"${jobarg[@]}"}); one="$tmp/one.log"
-    [ -n "$split" ] && { narrow=(-j "${split%%$'\t'*}" --matrix "${split#*$'\t'}"); echo "--> matrix ${split#*$'\t'}" | tee -a "$part"; }
+    narrow=(${jobarg[@]+"${jobarg[@]}"}); one="$tmp/one.log"; : > "$one"
+    [ -n "$split" ] && { narrow=(-j "${split%%$'\t'*}" --matrix "${split#*$'\t'}"); echo "--> matrix ${split#*$'\t'}" >> "$part"; }
     if ! (cd "$tmp/src" && heavy-run --lock "$name-env" --lock ci-local-docker --label "ci-local $name ${sha:0:8}" -- \
        act "${act_args[@]}" -W "${f%%#*}" ${narrow[@]+"${narrow[@]}"} --artifact-server-path "$state/artifacts/$sha" "${act_extra[@]}") 2>&1 | tee "$one"; then
-      # act reports a failure when Docker is slow to delete a finished container ("running finally: context deadline
-      # exceeded (original error: <nil>)"). Every job succeeded then; the trap removes the leftover container.
-      if ! grep -q 'Job failed' "$one" && grep -q 'Job succeeded' "$one" &&
-         ! grep '^Error: ' "$one" | grep -vq 'running finally.*context deadline exceeded (original error: <nil>)'; then
+      # act reports a failure when Docker is slow to delete a finished container ("running finally: context
+      # deadline exceeded (original error: <nil>)"). Only that exact error, after every job succeeded, passes.
+      if ! grep -q 'Job failed' "$one" && grep -q '🏁  Job succeeded' "$one" &&
+         grep -qx "$cleanup_line" "$one" && ! grep '^Error: ' "$one" | grep -vqx "$cleanup_line"; then
         echo "ci-local: $f passed (act only timed out removing a finished container)" | tee -a "$one"
       else
-        status=1
+        wf=1
       fi
     fi
+    # Every invocation must have run a job: a slice that ran none proves nothing.
+    grep -q '🏁  Job succeeded' "$one" || { [ $wf -eq 1 ] || echo "ci-local: ${split:-$f} ran no job (trigger/branch filter or unsupported runner?)" | tee -a "$one"; wf=1; }
     cat "$one" >> "$part"
   done
-  if [ $status -ne $prev ]; then
-    echo "FAIL: $f" | tee -a "$part"
-  elif ! grep -q 'Job succeeded' "$part"; then
-    status=1; echo "FAIL: $f ran no job (trigger/branch filter or unsupported runner?)" | tee -a "$part"
+  if [ $wf -ne 0 ]; then
+    status=1; echo "FAIL: $f" | tee -a "$part"
   fi
   cat "$part" >> "$log"
 done
+[ $ran_any -eq 1 ] || { echo "ci-local: no selected workflow has CI job '$job' (deploy jobs need --workflow)" >&2; exit 1; }
 if [ $status -eq 0 ]; then
   printf 'pass %s\nrepo %s\nworkflows %s\nat %s\nact %s\n' "$sha" "$name" "${workflows[*]}" "$(date -Is)" "$(act --version | awk '{print $3}')" > "$state/pass/$sha"
   echo "ci-local: PASS $sha"

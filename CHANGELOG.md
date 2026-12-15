@@ -4,6 +4,12 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-16 — `ci-local` passes on dotfiles (TASK-243)
+
+- `ci-local` had never passed here, so every push waited on hosted CI. Now it does: `heavy-run` uses a systemd scope only when the user manager reports running or degraded (a container prints `offline`), suites that depend on file modes report PARTIAL as root instead of failing, the hooks test no longer guesses its checkout from a directory name, and the derived act image carries PyYAML and a pinned Playwright Chromium, tagged by a hash of its recipe so a changed recipe rebuilds.
+- act races when one action is cloned for several matrix jobs at once, so `ci-local` runs one job at a time and a single-job matrix once per value; every value must run a job, a caller's `--matrix` turns the split off, and `--job` cannot select a deploy job that discovery skipped. `bin/_ui-cdp.mjs` drops Chrome's own sandbox only as root with `UI_CDP_NO_SANDBOX=1`, which the `ci-local` image sets; `ci-local` passes it to no job run on the host.
+- Evidence: `docs/archive/TASKS-index-2026-12-15.md` (TASK-243), run `RUN-20261215T153247Z-ce4c5917`, which records each independent review round (GPT-6.2 Sol).
+
 ## 2026-12-15 — One code map (`codemap`), skill index and router repair (TASK-237 to TASK-242)
 
 - **Skill index (TASK-237):** the hand-written per-skill notes in the map drifted from `SKILL.md` and are replaced by a link to the rendered `skills/local/README.md`, which the map gate now enforces. `codemap --find` also searches installed companion skills (`dot-eco`). 31 owned skills were never named by the `development-kit` router; all are routed now and `skill-map --check` fails on a gap. Codex 0.176+ lists skills by name only: `skill-check`'s premise is updated and `ai-doctor` warns until `[features] omit_skill_descriptions = false` is set.

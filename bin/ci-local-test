@@ -7,11 +7,14 @@ g() { git -C "$t/r" -c user.name=t -c user.email=t@example.invalid "$@"; }
 mkdir -p "$t/stub" "$t/r/.github/workflows"
 cat > "$t/stub/act" <<'EOF'
 #!/usr/bin/env bash
-w=""; j=""; m=""; while [ $# -gt 0 ]; do [ "$1" = -W ] && w=$2; [ "$1" = -j ] && j=" -j $2"; [ "$1" = --matrix ] && m=" --matrix $2"; shift; done
+w=""; j=""; m=""; while [ $# -gt 0 ]; do [ "$1" = -W ] && w=$2; [ "$1" = -j ] && j="$j -j $2"; [ "$1" = --matrix ] && m="$m --matrix $2"; case $1 in --matrix=*) m="$m --matrix ${1#--matrix=}" ;; esac; shift; done
 echo "act $w$j$m in $PWD" >> "$ACT_CALLS"
 [ "$(cat marker)" = committed ] || { echo "saw working tree, not the commit"; exit 1; }
 [ -d .git ] && git rev-parse -q --verify HEAD >/dev/null || { echo "no self-contained .git"; exit 1; }
-case "${ACT_MODE:-ok}" in ok) echo "🏁  Job succeeded" ;; fail) echo "Job failed"; exit 1 ;; none) : ;;
+[ -n "$m" ] && [ "${m# --matrix }" = "${ACT_NOJOB_MATRIX:-}" ] && exit 0   # this slice runs no job
+[ -n "$j" ] && ! grep -q "^  ${j##* -j }:" "$w" && exit 0   # like act: -j naming no job in the file runs none
+case "${ACT_MODE:-ok}" in ok) echo "🏁  Job succeeded" ;; okexit1) echo "🏁  Job succeeded"; exit 1 ;;
+  quoted) echo "🏁  Job succeeded"; echo "note: Error occurred running finally: context deadline exceeded (original error: <nil>) seen earlier"; exit 1 ;; fail) echo "Job failed"; exit 1 ;; none) : ;;
   slowrm) echo "🏁  Job succeeded"; echo "Error: Error occurred running finally: context deadline exceeded (original error: <nil>)"; exit 1 ;;
   slowrmfail) echo "🏁  Job succeeded"; echo "🏁  Job failed"; echo "Error: Job 'x' failed"; exit 1 ;; esac
 EOF
@@ -59,6 +62,72 @@ g add -A; g commit -qm matrix; : > "$t/calls"
 "$bin/ci-local" --workflow .github/workflows/matrix.yml >/dev/null
 for v in 3.9 3.12 3.11; do grep -q "act .github/workflows/matrix.yml -j test --matrix python-version:$v " "$t/calls" || { echo "matrix value $v not run on its own"; exit 1; }; done
 [ "$(grep -c 'matrix.yml' "$t/calls")" = 3 ] || { echo "matrix split ran the wrong number of times"; exit 1; }
+
+# Review findings (TASK-243): every slice must run a job; a nonzero exit needs the real cleanup diagnostic.
+g commit -q --allow-empty -m zero-job; s_m=$(g rev-parse HEAD)
+ACT_NOJOB_MATRIX=python-version:3.12 "$bin/ci-local" --workflow .github/workflows/matrix.yml >/dev/null 2>&1 \
+  && { echo "a matrix slice that ran no job passed"; exit 1; }
+! "$bin/ci-local" --status "$s_m" >/dev/null 2>&1 || { echo "a zero-job slice left a pass stamp"; exit 1; }
+ACT_MODE=okexit1 "$bin/ci-local" --workflow .github/workflows/ci.yml >/dev/null 2>&1 \
+  && { echo "a nonzero exit without the cleanup diagnostic passed"; exit 1; }
+# --job selects the matrix job of a multi-job workflow; a caller's own --matrix is not split again;
+# a value every exclude removes is not run.
+printf 'on: [push]\njobs:\n  lint:\n    runs-on: ubuntu-latest\n  test:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        py: ["3.9", "3.10", "3.12"]\n        exclude:\n          - py: "3.10"\n' > .github/workflows/multi.yml
+g add -A; g commit -qm multi; : > "$t/calls"
+"$bin/ci-local" --workflow .github/workflows/multi.yml --job test >/dev/null
+grep -q 'multi.yml -j test --matrix py:3.9 ' "$t/calls" && grep -q 'multi.yml -j test --matrix py:3.12 ' "$t/calls" \
+  && ! grep -q 'py:3.10' "$t/calls" || { echo "--job matrix split or exclude handling wrong: $(cat "$t/calls")"; exit 1; }
+: > "$t/calls"; "$bin/ci-local" --workflow .github/workflows/multi.yml --job test -- --matrix py:3.9 >/dev/null
+[ "$(grep -c 'multi.yml' "$t/calls")" = 1 ] || { echo "a caller --matrix was split again: $(cat "$t/calls")"; exit 1; }
+# Matrix discovery that cannot run says so instead of silently running unsplit.
+mkdir -p "$t/noyaml"; printf 'raise ImportError("no yaml")\n' > "$t/noyaml/yaml.py"
+out=$(PYTHONPATH="$t/noyaml" "$bin/ci-local" --workflow .github/workflows/multi.yml --job test 2>&1) \
+  && { echo "missing PyYAML did not fail"; exit 1; }
+grep -qi 'yaml' <<<"$out" || { echo "missing PyYAML gave no diagnostic: $out"; exit 1; }
+# Review round 2: --matrix=, multi-key excludes, one -j (explicit --job wins), exact cleanup line.
+: > "$t/calls"; "$bin/ci-local" --workflow .github/workflows/multi.yml --job test -- --matrix=py:3.12 >/dev/null
+[ "$(grep -c 'multi.yml' "$t/calls")" = 1 ] || { echo "--matrix= was split again: $(cat "$t/calls")"; exit 1; }
+printf 'on: [push]\njobs:\n  test:\n    runs-on: ubuntu-latest\n    strategy:\n      matrix:\n        os: [a, b]\n        node: [20, 22]\n        exclude:\n          - {os: a, node: 20}\n          - {os: a, node: 22}\n' > .github/workflows/multikey.yml
+g add -A; g commit -qm multikey; : > "$t/calls"
+"$bin/ci-local" --workflow .github/workflows/multikey.yml >/dev/null
+[ "$(grep -c 'multikey.yml' "$t/calls")" = 1 ] && ! grep -q 'multikey.yml.*--matrix' "$t/calls" \
+  || { echo "a multi-key exclude still split: $(cat "$t/calls")"; exit 1; }
+# Review round 5: development-spec-suite's shape. An expression axis, a multi-key exclude of the 3.9 row and
+# an include restoring 3.9 on another image: both values still run on their own (unsplit, act's clones race).
+cat > .github/workflows/specs.yml <<'YML'
+on: [push]
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: ${{ fromJSON(github.event_name == 'push' && '["ubuntu-latest"]' || '["ubuntu-latest","macos-latest"]') }}
+        python-version: ["3.9", "3.12"]
+        exclude:
+          - os: ubuntu-latest
+            python-version: "3.9"
+        include:
+          - os: ubuntu-24.04
+            python-version: "3.9"
+YML
+g add -A; g commit -qm specs; : > "$t/calls"
+"$bin/ci-local" --workflow .github/workflows/specs.yml >/dev/null
+[ "$(grep -c 'specs.yml' "$t/calls")" = 2 ] && grep -q 'specs.yml -j test --matrix python-version:3.9 ' "$t/calls" \
+  && grep -q 'specs.yml -j test --matrix python-version:3.12 ' "$t/calls" \
+  || { echo "an include-restored value did not keep its own run: $(cat "$t/calls")"; exit 1; }
+: > "$t/calls"; "$bin/ci-local" --workflow .github/workflows/multi.yml --job lint >/dev/null
+grep -q 'multi.yml -j lint in ' "$t/calls" || { echo "explicit --job not passed exactly once: $(cat "$t/calls")"; exit 1; }
+# Review round 3: --job narrows discovery's CI-only entries, never selects a skipped deploy job.
+: > "$t/calls"; "$bin/ci-local" --job ship >/dev/null 2>&1 && { echo "--job ship passed with no CI job named ship"; exit 1; }
+grep -q 'mixed.yml -j ship' "$t/calls" && { echo "--job ran mixed.yml's skipped deploy job: $(cat "$t/calls")"; exit 1; }
+mkdir -p "$t/r2/.github/workflows"; cp .github/workflows/mixed.yml "$t/r2/.github/workflows/"; echo committed > "$t/r2/marker"
+git -C "$t/r2" init -q -b main; git -C "$t/r2" add -A; git -C "$t/r2" -c user.name=t -c user.email=t@example.invalid commit -qm only-mixed
+: > "$t/calls"; out=$(cd "$t/r2" && "$bin/ci-local" --job ship 2>&1) && { echo "--job ship passed in a mixed-only repo"; exit 1; }
+grep -q "no selected workflow has CI job 'ship'" <<<"$out" && [ ! -s "$t/calls" ] \
+  || { echo "all-skipped --job gave no diagnostic or still called act: $out / $(cat "$t/calls")"; exit 1; }
+g commit -q --allow-empty -m quoted; s_q=$(g rev-parse HEAD)
+ACT_MODE=quoted "$bin/ci-local" --workflow .github/workflows/ci.yml >/dev/null 2>&1 && { echo "a quoted cleanup diagnostic passed"; exit 1; }
+! "$bin/ci-local" --status "$s_q" >/dev/null 2>&1 || { echo "a quoted cleanup diagnostic left a stamp"; exit 1; }
 
 # Pre-push hook: installs, refuses a foreign hook, skips stamped commits, runs CI for unstamped ones.
 "$bin/ci-local" --install-hook >/dev/null
