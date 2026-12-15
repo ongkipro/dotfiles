@@ -21,6 +21,64 @@ OUT="$(DOTFILES_DIR="$SCRATCH" bash "$CMD" --dry-run 2>&1)"; rc=$?
 [ ! -e "$SCRATCH/devices/$HOST.md" ] \
   && ok "--dry-run writes no device record" || bad "--dry-run created devices/$HOST.md"
 [ "$(git -C "$ROOT" status --porcelain | sort)" = "$(git -C "$ROOT" status --porcelain | sort)" ] || true
+# The page records which dotfiles commit the device runs, or says it cannot.
+printf '%s' "$OUT" | grep -qF '| Dotfiles | bukan repo Git |' \
+  && ok "a checkout without Git is recorded as such" || bad "no Dotfiles row for a non-Git checkout"
+git -C "$SCRATCH" init -q && git -C "$SCRATCH" add -A && git -C "$SCRATCH" -c user.email=t@t -c user.name=t commit -qm scratch
+sha="$(git -C "$SCRATCH" log -1 --format=%h)"; day="$(git -C "$SCRATCH" log -1 --format=%cs)"
+OUT_GIT="$(DOTFILES_DIR="$SCRATCH" bash "$CMD" --dry-run 2>&1)"
+printf '%s' "$OUT_GIT" | grep -qF "| Dotfiles | \`$sha\` · $day |" \
+  && ok "the page records the dotfiles commit and date" || bad "Dotfiles row wrong: $(printf '%s' "$OUT_GIT" | grep 'Dotfiles')"
+# Signed HEAD with log.showSignature: no signature text may reach the page.
+ssh-keygen -q -t ed25519 -N '' -C t@t -f "$TMP/signkey" >/dev/null 2>&1
+printf 't@t %s\n' "$(cat "$TMP/signkey.pub")" > "$TMP/allowed"
+git -C "$SCRATCH" config gpg.format ssh; git -C "$SCRATCH" config user.signingkey "$TMP/signkey.pub"
+git -C "$SCRATCH" config gpg.ssh.allowedSignersFile "$TMP/allowed"
+git -C "$SCRATCH" -c user.email=t@t -c user.name=t commit -q -S --allow-empty -m signed
+git -C "$SCRATCH" config log.showSignature true
+sha="$(git -C "$SCRATCH" log -1 --no-show-signature --format=%h)"; day="$(git -C "$SCRATCH" log -1 --no-show-signature --format=%cs)"
+git -C "$SCRATCH" log -1 --format=%h | grep -q 'Good "git" signature' \
+  || bad "fixture: log.showSignature produced no signature output to guard against"
+OUT_SIG="$(DOTFILES_DIR="$SCRATCH" bash "$CMD" --dry-run 2>&1)"
+printf '%s' "$OUT_SIG" | grep -qF "| Dotfiles | \`$sha\` · $day |" \
+  && ok "log.showSignature cannot leak into the row" || bad "signature setting changed the row: $(printf '%s' "$OUT_SIG" | grep 'Dotfiles')"
+# A non-Git copy nested inside another checkout is not that checkout.
+NEST="$SCRATCH/nested-copy"; mkdir -p "$NEST"; git -C "$ROOT" archive HEAD | tar -x -C "$NEST"
+OUT_NEST="$(DOTFILES_DIR="$NEST" bash "$CMD" --dry-run 2>&1)"
+printf '%s' "$OUT_NEST" | grep -qF '| Dotfiles | bukan repo Git |' \
+  && ok "a nested non-Git copy does not report its parent's commit" || bad "nested copy row: $(printf '%s' "$OUT_NEST" | grep 'Dotfiles')"
+EMPTY="$TMP/empty-repo"; mkdir -p "$EMPTY"; git -C "$ROOT" archive HEAD | tar -x -C "$EMPTY"; git -C "$EMPTY" init -q
+printf '%s' "$(DOTFILES_DIR="$EMPTY" bash "$CMD" --dry-run 2>&1)" | grep -qF '| Dotfiles | repo Git tanpa commit |' \
+  && ok "a repository without a commit says so" || bad "unborn repository row wrong"
+# GIT_DIR/GIT_WORK_TREE pointing elsewhere must not change the recorded commit.
+OTHER="$TMP/other"; mkdir -p "$OTHER"; git -C "$OTHER" init -q
+git -C "$OTHER" -c user.email=t@t -c user.name=t commit -q --allow-empty -m other
+other_sha="$(git -C "$OTHER" log -1 --format=%h)"
+OUT_ENV="$(GIT_DIR="$OTHER/.git" GIT_WORK_TREE="$SCRATCH" DOTFILES_DIR="$SCRATCH" bash "$CMD" --dry-run 2>&1)"
+printf '%s' "$OUT_ENV" | grep -qF "| Dotfiles | \`$sha\` · $day |" && ! printf '%s' "$OUT_ENV" | grep -qF "$other_sha" \
+  && ok "GIT_DIR/GIT_WORK_TREE cannot substitute another repository's commit" || bad "env override row: $(printf '%s' "$OUT_ENV" | grep 'Dotfiles')"
+# The codemap command row is ok only for a link to bin/codemap itself.
+codemap_row() { # target -> the row for a HOME whose ~/.local/bin/codemap links there
+  local h="$TMP/home-cm"; rm -rf "$h"; mkdir -p "$h/.local/bin"
+  [ -n "$1" ] && ln -s "$1" "$h/.local/bin/codemap"
+  HOME="$h" DOTFILES_DIR="$SCRATCH" bash "$CMD" --dry-run 2>&1 | grep '| command codemap |'
+}
+codemap_row "$SCRATCH/bin/codemap" | grep -qF '✅ ok' && ok "a link to bin/codemap is ok" || bad "canonical codemap link not ok"
+codemap_row "$SCRATCH/bin/system-map" | grep -qF 'menunjuk ke' && ok "a link through the system-map alias is flagged" || bad "alias-target codemap link reported ok"
+codemap_row "" | grep -qF 'belum ada' && ok "a missing codemap link is reported" || bad "missing codemap link not reported"
+codemap_row "$SCRATCH/bin/codemap/" | grep -qF 'menunjuk ke' && ok "a trailing-slash link to bin/codemap is not ok" || bad "trailing-slash codemap link reported ok"
+h="$TMP/home-cm"; rm -rf "$h"; mkdir -p "$h/.local/bin"; ln -s "$TMP/gone/bin/codemap" "$h/.local/bin/codemap"
+out_gone="$(HOME="$h" DOTFILES_DIR="$SCRATCH" bash "$CMD" --dry-run 2>&1)"; rc_gone=$?
+[ "$rc_gone" -eq 0 ] && printf '%s' "$out_gone" | grep '| command codemap |' | grep -qF 'menunjuk ke' \
+  && ok "a codemap link into a missing directory is a warning, not an abort" || bad "dangling codemap link: rc=$rc_gone"
+# ~/.local/bin itself a symlink: a relative `..` target resolves physically.
+SHARED="$TMP/opt/shared/commands"; mkdir -p "$SHARED" "$TMP/opt/dotfiles/bin"
+printf '#!/bin/sh\n' > "$TMP/opt/dotfiles/bin/codemap"; chmod +x "$TMP/opt/dotfiles/bin/codemap"
+h="$TMP/home-rel"; rm -rf "$h"; mkdir -p "$h/.local"; ln -s "$SHARED" "$h/.local/bin"
+ln -s "../../dotfiles/bin/codemap" "$SHARED/codemap"   # physically $TMP/opt/dotfiles/bin/codemap, not $SCRATCH
+cp -R "$SCRATCH" "$h/dotfiles"   # logically ~/.local/bin/../../dotfiles is this checkout
+HOME="$h" DOTFILES_DIR="$h/dotfiles" bash "$CMD" --dry-run 2>&1 | grep '| command codemap |' | grep -qF 'menunjuk ke' \
+  && ok "a relative link resolving outside this checkout is not ok" || bad "relative link through a symlinked ~/.local/bin reported ok"
 
 for section in '## Identitas' '## Hardware' '## AI CLI' '## Profil Claude Code' '## Symlink dotfiles'; do
   printf '%s' "$OUT" | grep -qF "$section" && ok "it emits $section" || bad "missing section $section"

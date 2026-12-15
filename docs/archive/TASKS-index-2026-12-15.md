@@ -57,3 +57,17 @@ Moved from root `TASKS.md` after completion. Disk and tests win over this record
 - **Verification:** `codemap --check` and `system-map --check` both pass; `codemap --find` from a project root uses its `CODEMAP.md`.
 - **Escalation Conditions:** a rename breaks another runtime's linking.
 - **Result (2026-12-15):** PASS, run `RUN-20261215T090538Z-db2f0f3b`; three independent review rounds (GPT-6.2 Sol), final APPROVE WITH NITS, nit applied. Follow-up: delete the `bin/system-map` alias once every device has run `dotsync`.
+
+### TASK-241: Device pages record the dotfiles version
+
+- **Requirement:** REQ-CODEMAP-NAME follow-up: deleting the `bin/system-map` alias needs proof that every device synced past `cdec077b`; device pages record no version.
+- **Risk Level:** R1.
+- **Allowed Paths:** `TASKS.md`, `bin/device-register`, `bin/device-register-test`, `CODEMAP.md`.
+- **Canonical Contract Owners:** `bin/device-register`.
+- **Accepted Invariants:** no secret or private path in the committed page; `--dry-run` writes nothing.
+- **Non-Scope:** deleting the alias; registering other devices.
+- **Regression Checks:** `device-register-test`, `ai-policy-lint`.
+- **Reopen Conditions:** a page shows a version the device did not have.
+- **Verification:** the Identitas table has a `Dotfiles` row with the short commit and date, or says the checkout is not a Git repository.
+- **Escalation Conditions:** the row would need network access.
+- **Result (2026-12-15):** PASS, run `RUN-20261215T095107Z-fb1e2e85`; four independent review rounds (GPT-6.2 Sol), final APPROVE WITH NITS, nit applied. Device pages also carry a `command codemap` row; the alias-removal rule in `CODEMAP.md` fails closed.

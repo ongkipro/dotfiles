@@ -26,6 +26,20 @@ HOST="$(hostname 2>/dev/null | cut -d. -f1)"
 [ -n "$HOST" ] || { echo "ERROR: hostname kosong." >&2; exit 1; }
 OUT="$DEVDIR/$HOST.md"
 TODAY="$(date +%Y-%m-%d)"
+# The dotfiles commit checked out at registration time: shows which devices
+# reached a change (e.g. before an alias such as bin/system-map is deleted).
+# Local only, no fetch. Only $DOT's own repository counts (git would otherwise
+# search upward into a parent checkout), and --no-show-signature keeps
+# signature output out of the committed page.
+# Repository-selection variables would point both probes at another checkout.
+dot_git() { env -u GIT_DIR -u GIT_WORK_TREE -u GIT_INDEX_FILE -u GIT_OBJECT_DIRECTORY \
+  -u GIT_COMMON_DIR -u GIT_NAMESPACE git -C "$DOT" "$@"; }
+DOT_TOP="$(dot_git rev-parse --show-toplevel 2>/dev/null)" || DOT_TOP=""
+if [ -z "$DOT_TOP" ] || [ "$(cd "$DOT_TOP" && pwd -P)" != "$(cd "$DOT" && pwd -P)" ]; then
+  DOT_REV="bukan repo Git"
+elif ! DOT_REV="$(dot_git log -1 --no-show-signature --format='`%h` · %cs' 2>/dev/null)" || [ -z "$DOT_REV" ]; then
+  DOT_REV="repo Git tanpa commit"
+fi
 
 have() { command -v "$1" >/dev/null 2>&1; }
 ver()  { have "$1" && "$1" --version 2>/dev/null | head -1 | tr -d '\r' || echo "-"; }
@@ -196,6 +210,25 @@ check_link "$HOME/.config/lazygit/config.yml" "lazygit"
 check_link "$HOME/.config/gh/config.yml"     "gh cli"
 check_link "$HOME/.tmux.conf"                "tmux"
 check_link "$HOME/.gitignore_global"         "gitignore global"
+# The codemap link must name bin/codemap itself: a link through the retiring
+# bin/system-map alias works today and breaks when the alias is deleted.
+CM_LINK="$HOME/.local/bin/codemap"
+if [ -L "$CM_LINK" ]; then
+  cm_target="$(readlink "$CM_LINK")"
+  case "$cm_target" in /*) ;; *) cm_target="$(dirname "$CM_LINK")/$cm_target" ;; esac
+  # cd -P: resolve each directory physically, so `..` in a relative target is
+  # taken after following a symlinked ~/.local/bin, not before. A dangling
+  # target directory is a warning row, never an abort.
+  cm_dir="$(cd -P "$(dirname "$cm_target")" 2>/dev/null && pwd -P)" || cm_dir=""
+  dot_bin="$(cd -P "$DOT/bin" 2>/dev/null && pwd -P)" || dot_bin=""
+  if [ -n "$cm_dir" ] && [ -n "$dot_bin" ] && [ "$cm_dir/$(basename "$cm_target")" = "$dot_bin/codemap" ] && [ -f "$CM_LINK" ] && [ -x "$CM_LINK" ]; then
+    LINK_ROWS+="| command codemap | \`~/.local/bin/codemap\` | ✅ ok |"$'\n'
+  else
+    LINK_ROWS+="| command codemap | \`~/.local/bin/codemap\` | ⚠️ menunjuk ke \`$(basename "$cm_target")\`, bukan bin/codemap — hapus link ini lalu jalankan \`dotsync\` |"$'\n'
+  fi
+else
+  LINK_ROWS+="| command codemap | \`~/.local/bin/codemap\` | — belum ada (jalankan \`dotsync\`) |"$'\n'
+fi
 
 # ── Kapasitas AI paralel (angka dibaca dari ai-capacity --json, bukan ditulis tangan) ──
 CAP_ROWS=""
@@ -251,6 +284,7 @@ read -r -d '' DOC <<EOF || true
 | Kernel | $KERNEL · $ARCH |
 | Service manager | $SERVICE_MGR |
 | Package manager | $PKG_MGR |
+| Dotfiles | $DOT_REV |
 
 ## Hardware
 
