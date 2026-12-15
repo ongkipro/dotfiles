@@ -125,7 +125,12 @@ cmp -s "$TMP/codex.json" "$TMP/codex1.json" || fail "codex install is not idempo
 python3 - "$TMP/codex.json" "$DOT" <<'PY' || fail "a generated Codex hook command does not run its script"
 import json, os, subprocess, sys
 d = json.load(open(sys.argv[1]))["hooks"]
-env = dict(os.environ, HOME=os.path.dirname(sys.argv[2].rstrip("/")) if sys.argv[2].rstrip("/").endswith("/dotfiles") else os.environ["HOME"])
+# The hook reads $HOME/dotfiles. Give it a HOME whose dotfiles is this checkout,
+# whatever the checkout's directory is called (ci-local clones into `src`).
+import tempfile
+home = tempfile.mkdtemp()
+os.symlink(os.path.abspath(sys.argv[2]), os.path.join(home, "dotfiles"))
+env = dict(os.environ, HOME=home)
 guard = d["PreToolUse"][0]["hooks"][0]["command"]
 payload = json.dumps({"turn_id": "t", "tool_name": "Bash", "tool_input": {"command": "git push --mirror origin"}})
 out = subprocess.run(["sh", "-c", guard], input=payload, capture_output=True, text=True, env=env, timeout=20).stdout
@@ -238,7 +243,11 @@ assert repaired['git-guard'].get('enabled', True) is not False
 subprocess.run(args + ['--check'], check=True, capture_output=True)
 
 # 4. Execute generated shell launcher against agy payloads + fail-closed failure modes.
-env = dict(os.environ, HOME=str(dot.parent) if dot.name == 'dotfiles' else os.environ['HOME'])
+# Same as above: a HOME whose dotfiles is this checkout, whatever its directory name.
+import tempfile
+home = pathlib.Path(tempfile.mkdtemp())
+(home / 'dotfiles').symlink_to(dot.resolve())
+env = dict(os.environ, HOME=str(home))
 for shell_cmd, want in (
     ('git push --force', 'deny'),
     ('git commit --amend', 'deny'),

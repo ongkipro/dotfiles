@@ -80,14 +80,25 @@ with tempfile.TemporaryDirectory(prefix='heavy-run-test.') as tmp:
     # Where a systemd user manager runs, the job lives in ai-heavy.slice with a low CPU weight.
     scope_env = dict(env); scope_env.pop('AI_HEAVY_NO_SCOPE', None)
     if shutil.which('systemctl') and shutil.which('systemd-run'):
-        probe = subprocess.run(['systemctl', '--user', 'is-system-running'], capture_output=True)
-        if probe.returncode in (0, 1):
+        probe = subprocess.run(['systemctl', '--user', 'is-system-running'], capture_output=True, text=True)
+        if probe.stdout.strip() in ('running', 'degraded'):
             r = subprocess.run([HEAVY, '--', 'sh', '-c', 'cat /proc/self/cgroup; cat /sys/fs/cgroup$(cut -d: -f3 /proc/self/cgroup)/cpu.weight'],
                                env=scope_env, capture_output=True, text=True, timeout=30)
             assert r.returncode == 0 and 'ai-heavy.slice' in r.stdout and r.stdout.split()[-1] == '20', (r.stdout, r.stderr)
     if Path('/proc/self/cgroup').exists():
         r = subprocess.run([HEAVY, '--', 'cat', '/proc/self/cgroup'], env=dict(env, AI_HEAVY_NO_SCOPE='1'), capture_output=True, text=True, timeout=30)
         assert r.returncode == 0 and 'ai-heavy.slice' not in r.stdout, r.stdout
+
+    # A container without a user bus: systemctl prints `offline` and exits 1 (as `degraded` does), and
+    # systemd-run cannot connect. The job must run unscoped instead of failing.
+    fake = Path(tmp) / 'nobus'; fake.mkdir()
+    (fake / 'systemctl').write_text('#!/bin/sh\necho offline\nexit 1\n')
+    (fake / 'systemd-run').write_text('#!/bin/sh\necho "Failed to connect to bus: No medium found" >&2\nexit 1\n')
+    for f in fake.iterdir():
+        f.chmod(0o755)
+    nobus = dict(scope_env, PATH=f"{fake}:{scope_env['PATH']}")
+    r = subprocess.run([HEAVY, '--', 'echo', 'unscoped'], env=nobus, capture_output=True, text=True, timeout=30)
+    assert r.returncode == 0 and r.stdout.strip() == 'unscoped', (r.returncode, r.stdout, r.stderr)
 
     # Timeout also stops a group member that ignores TERM, before the lock is released.
     ready = Path(tmp) / 'ready'

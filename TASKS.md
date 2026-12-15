@@ -8,6 +8,19 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-15](docs/archive/TASKS-in
 
 ## In progress
 
+### TASK-243: ci-local passes on dotfiles
+
+- **Requirement:** REQ-LOCAL-CI-PARITY (owner 2026-12-15: perfect what is not done): `ci-local` never passed here; pushes still depend on hosted CI.
+- **Risk Level:** R2 (shared tooling: `heavy-run`, `ci-local`).
+- **Allowed Paths:** `TASKS.md`, `CHANGELOG.md`, `CODEMAP.md`, `bin/heavy-run`, `bin/heavy-run-test`, `bin/ci-local`, `bin/ci-local-test`, `bin/ai-memory-link-test`, `bin/ai-hooks-install-test`.
+- **Canonical Contract Owners:** `bin/ci-local`, `bin/heavy-run`.
+- **Accepted Invariants:** hosted CI stays green; a root-only skip is reported as PARTIAL, never as a pass.
+- **Non-Scope:** running act jobs as a non-root user.
+- **Regression Checks:** each touched suite, `ai-policy-lint`, hosted CI.
+- **Reopen Conditions:** `ci-local` fails on a clean HEAD for an environment reason.
+- **Verification:** `ci-local` writes a pass stamp for dotfiles HEAD.
+- **Escalation Conditions:** a fix needs a workflow change that alters hosted behaviour.
+
 ### TASK-236: ai-doctor reports local Git identity overrides
 
 - **Requirement:** REQ-GIT-IDENTITY-DOCTOR (owner request 2026-12-09): a device check shows any repo-local `user.name`/`user.email` in `~/dotfiles` and `~/Projects`, so an override never goes unnoticed.

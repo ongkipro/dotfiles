@@ -180,6 +180,13 @@ def wait_notice(wait_file, meta, announced, what, holder):
     return announced
 
 
+def user_manager_running():
+    # Judge the printed state, not the exit code: `degraded` exits 1 like `offline`, and a container without a
+    # user bus prints `offline` (exit 1), where systemd-run then fails "Failed to connect to bus".
+    probe = subprocess.run(['systemctl', '--user', 'is-system-running'], capture_output=True, text=True)
+    return probe.stdout.strip() in ('running', 'degraded')
+
+
 def scoped(command):
     # Run the job in its own systemd user scope: low CPU weight (full speed when the machine is idle, yields to
     # agents and editors under contention) and a soft memory ceiling that throttles one job instead of pushing
@@ -187,7 +194,7 @@ def scoped(command):
     # process group survive. Absent systemd (CI, containers) or AI_HEAVY_NO_SCOPE=1, the command runs as is.
     if os.environ.get('AI_HEAVY_NO_SCOPE') or not shutil.which('systemd-run'):
         return command
-    if subprocess.run(['systemctl', '--user', 'is-system-running'], capture_output=True).returncode not in (0, 1):
+    if not user_manager_running():
         return command
     weight = os.environ.get('AI_HEAVY_CPU_WEIGHT', '20')
     memory_high = os.environ.get('AI_HEAVY_MEMORY_HIGH', '40%')

@@ -16,6 +16,10 @@ TMP="$(mktemp -d)"; TMP="$(cd "$TMP" && pwd -P)"; trap 'chmod -R u+rwX "$TMP" 2>
 fails=0
 say() { printf '  %-4s %s\n' "$1" "$2"; }
 mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1" 2>/dev/null; }
+# root ignores file modes, so a case that relies on them proves nothing as root
+# (ci-local runs suites as uid 0). Such a case is reported PARTIAL, never passed.
+AS_ROOT=0; [ "$(id -u)" = 0 ] && AS_ROOT=1
+skip_root() { say SKIP "$1"; echo "SKIP PARTIAL (root ignores file modes): $1"; }
 check() { if [ "$2" = "$3" ]; then say ok "$1"; else
   say FAIL "$1"; printf '       expected %q, got %q\n' "$3" "$2"; fails=$((fails + 1)); fi; }
 
@@ -83,8 +87,12 @@ new_home 5; run
 chmod 700 "$RT"; rm -f "$RT/MEMORY.md"
 parent="$(dirname "$RT")"; chmod 500 "$parent"
 run
-check "an unreplaceable directory is refused" "$(grep -c 'could not be replaced' "$TMP/out")" "1"
-check "that refusal keeps the symlink" "$([ -L "$DST" ] && echo yes || echo no)" "yes"
+if [ "$AS_ROOT" = 1 ]; then
+  skip_root "an unreplaceable directory is refused"
+else
+  check "an unreplaceable directory is refused" "$(grep -c 'could not be replaced' "$TMP/out")" "1"
+  check "that refusal keeps the symlink" "$([ -L "$DST" ] && echo yes || echo no)" "yes"
+fi
 chmod 700 "$parent"
 
 # M6: the refresh branch's closing `chmod 500` only matters when recovering a
@@ -129,8 +137,15 @@ ln -s "$H/dotfiles/config/ai/claude-home-memory" "$DST"
 run
 check "a legacy symlink into the source is migrated" \
   "$(readlink "$DST" | grep -c 'claude-home-bootstrap')" "1"
-check "the migrated bootstrap rejects an ambient write" \
-  "$(touch "$RT/ambient.md" 2>/dev/null && echo accepted || echo rejected)" "rejected"
+# The seal is mode 500 on the copy; that holds for any uid, the write refusal
+# it causes only for a non-root user.
+check "the migrated bootstrap is sealed" "$(mode "$RT")" "500"
+if [ "$AS_ROOT" = 1 ]; then
+  skip_root "the migrated bootstrap rejects an ambient write"
+else
+  check "the migrated bootstrap rejects an ambient write" \
+    "$(touch "$RT/ambient.md" 2>/dev/null && echo accepted || echo rejected)" "rejected"
+fi
 
 # 6. An unmanaged destination is never replaced.
 new_home 6; mkdir -p "$(dirname "$DST")"; printf 'mine\n' > "$DST"
