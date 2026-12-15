@@ -1,7 +1,7 @@
 # Device: `rich`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-11-10**
+> Terakhir diperbarui: **2026-12-15**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -11,9 +11,10 @@
 | Hostname | `rich` |
 | Device | **Dell Inc. OptiPlex 7050 · desktop** |
 | OS | Ubuntu 24.04.5 LTS |
-| Kernel | 7.0.0-42-generic · x86_64 |
+| Kernel | 7.0.0-44-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
+| Dotfiles | `488bc614` · 2026-12-15 |
 
 ## Hardware
 
@@ -22,15 +23,15 @@
 | CPU | Intel(R) Core(TM) i7-7700T CPU @ 2.90GHz (8 thread) |
 | RAM | 31.2 GB |
 | GPU | Intel Corporation HD Graphics 630 (rev 04) |
-| Disk (/) | 218G total, 59G free (72% used) |
+| Disk (/) | 218G total, 35G free (84% used) |
 
 ## AI CLI
 
 | CLI | Status | Path |
 |---|---|---|
-| `claude` | terpasang | ~/.local/share/mise/shims/claude |
-| `codex` | terpasang | ~/.local/share/mise/shims/codex |
-| `pi` | terpasang | ~/.local/bin/pi |
+| `claude` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/claude |
+| `codex` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/codex |
+| `pi` | terpasang | ~/.pi/agent/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | terpasang | ~/.local/bin/omp |
 
@@ -38,11 +39,11 @@
 
 | Tool | Versi |
 |---|---|
-| node | v24.22.1 |
-| pnpm | 12.15.0 |
-| bun | 1.4.4 |
+| node | v24.22.3 |
+| pnpm | 12.21.0 |
+| bun | 1.4.5 |
 | python3 | Python 3.12.3 |
-| mise | 2026.10.25 linux-x64 (2026-10-31) |
+| mise | 2026.12.5 linux-x64 (2026-12-07) |
 | git | git version 2.43.0 |
 
 ## Profil Claude Code
@@ -76,7 +77,7 @@
 | memori → agy | `~/.gemini/GEMINI.md` | ✅ ok |
 | memori → omp | `~/.omp/agent/AGENTS.md` | ✅ ok |
 | skills → shared runtime | `~/.agents/local-skills` | ✅ ok |
-| skills → claude | `~/.claude/skills` | ✅ ok (75 per-skill links) |
+| skills → claude | `~/.claude/skills` | ✅ ok (71 per-skill links) |
 | skills → pi | `~/.pi/agent/skills` | ✅ ok |
 | skills → agy | `~/.gemini/config/skills` | ✅ ok |
 | skills → omp | `~/.omp/agent/skills` | ✅ ok |
@@ -90,3 +91,4 @@
 | gh cli | `~/.config/gh/config.yml` | ✅ ok |
 | tmux | `~/.tmux.conf` | ✅ ok |
 | gitignore global | `~/.gitignore_global` | ✅ ok |
+| command codemap | `~/.local/bin/codemap` | ✅ ok |
