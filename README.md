@@ -164,7 +164,7 @@ Interactive shells run a background `dotsync autopull` (ff-only, clean `main`, t
 
 ```bash
 # Sync & health
-dotsync pull                    # ff-only pull + ai-memory-link + skill-update + ai-mcp-sync
+dotsync pull                    # ff-only pull + ai-memory-link + skill-update + ai-mcp-sync + Pi config + AI CLI hooks
 ai-doctor                       # read-only check of symlinks, contexts, hooks, skills, MCP
 dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|pi|omp|devin
 

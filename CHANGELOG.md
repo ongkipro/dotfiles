@@ -4,6 +4,10 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-16 — A pull rewires each device's AI CLI hooks (TASK-246)
+
+- `dotsync` (background autopull and `dotsync pull`) now also runs `ai-hooks-install` for each AI CLI already set up on the device (Claude Code, Codex, Antigravity, Devin), next to context, skills, MCP, and Pi config. A new hook such as `codemap-brief` therefore reaches every device on its next pull, with no agent action; no hook file is created for an absent CLI, a failed install fails the reconciliation by name, and Codex's one-time trust in `/hooks` stays manual. This replaces TASK-245's "run `ai-hooks-install` once per device".
+
 ## 2026-12-16 — `codemap` is active while development runs (TASK-245)
 
 - A fresh or cleared Claude Code or Codex session in a repository with a `CODEMAP.md` starts with `codemap --brief` (new `codemap-brief` SessionStart hook). Compact and resume get the map's check status and what the work since HEAD asks of it through `resume-brief`. Pi gets the brief as a prompt section from the tracked `codemap-brief.ts` extension, once per session. A direct `delivery-ledger start`, from any runtime, names the map on stderr (`ai-deliver` keeps its workers' ledger output to itself). All of it is read-only and capped, silent in a repository without a map or at `$HOME`, and a failing or slow `codemap` changes nothing else.

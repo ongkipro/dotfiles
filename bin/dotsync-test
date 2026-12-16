@@ -279,6 +279,25 @@ upstream "pi sync fails"; ap; rc=$?
 check "a failing pi-9router-restore fails the autopull" "$rc" "1"
 has_last "and names pi-9router-restore in the warning" "pi-9router-restore"
 rm -f "$P/bin/pi-9router-restore"; rm -rf "$HOME/.pi"
+# Hook wiring follows every pull too (TASK-246), only for runtimes set up here.
+printf '#!/usr/bin/env bash\necho "$*" >> "%s/hooks-ran"\n' "$TMP" > "$P/bin/ai-hooks-install"; chmod +x "$P/bin/ai-hooks-install"
+rm -f "$TMP/hooks-ran"
+upstream "auto hooks, no runtimes"; ap
+check "without a configured AI CLI autopull installs no hooks" "$([ -e "$TMP/hooks-ran" ] && echo ran || echo skipped)" "skipped"
+check "and creates no runtime config" "$([ -e "$HOME/.claude" ] || [ -e "$HOME/.codex" ] && echo created || echo none)" "none"
+mkdir -p "$HOME/.claude" "$HOME/.codex"; printf '{}\n' > "$HOME/.claude/settings.json"
+upstream "auto hooks"; ap
+check "after a fast-forward, autopull rewires Claude Code hooks" "$(grep -c -- "--runtime claude --settings $HOME/.claude/settings.json --dotfiles" "$TMP/hooks-ran")" "1"
+check "and Codex hooks" "$(grep -c -- "--runtime codex --settings $HOME/.codex/hooks.json --dotfiles" "$TMP/hooks-ran")" "1"
+check "but not Antigravity or Devin, which are not set up" "$(grep -cE -- '--runtime (agy|devin)' "$TMP/hooks-ran")" "0"
+mkdir -p "$HOME/.gemini/config" "$HOME/.config/devin"; printf '{}\n' > "$HOME/.config/devin/config.json"; rm -f "$TMP/hooks-ran"
+upstream "auto hooks all"; ap
+check "where Antigravity and Devin are set up, their hooks follow too" "$(grep -cE -- '--runtime (agy --settings '"$HOME"'/.gemini/config/hooks.json|devin) --dotfiles' "$TMP/hooks-ran")" "2"
+printf '#!/usr/bin/env bash\nexit 7\n' > "$P/bin/ai-hooks-install"
+upstream "hooks fail"; ap; rc=$?
+check "a failing ai-hooks-install fails the autopull" "$rc" "1"
+has_last "and names ai-hooks-install in the warning" "ai-hooks-install"
+rm -f "$P/bin/ai-hooks-install"; rm -rf "$HOME/.claude" "$HOME/.codex" "$HOME/.gemini" "$HOME/.config/devin"
 check "the lock is released after a run" "$([ -d "$XDG_STATE_HOME/dotsync/lock" ] && echo held || echo free)" "free"
 upstream "auto blocked"; h="$(head_p)"
 printf 'local untracked\n' > "$P/upstream.txt.tmp"; mv "$P/upstream.txt.tmp" "$P/blocker.txt"

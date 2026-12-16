@@ -184,8 +184,11 @@ working tree is this repository.
   `main`; commit and push still happen only on explicit request.
 - **Hooks bind only where wired.** `~/.claude/settings.json` is device-local, so
   hook wiring is reconciled from `config/ai/claude-hooks.json` by
-  `ai-hooks-install` (run it on a new device and after a settings reset;
-  `--check` reports drift, and `ai-doctor` runs it). `hooks/git-guard.sh` denies
+  `ai-hooks-install`: `install.sh` runs it on a new device, `dotsync` after
+  every pull for each AI CLI already set up there (TASK-246), and by hand after
+  a settings reset; `--check` reports drift, and `ai-doctor` runs it. A device
+  that pulls needs no agent action for hooks; Codex's one-time trust in `/hooks`
+  is the only manual step. `hooks/git-guard.sh` denies
   force-push and `--amend` and re-prompts mirror/prune, remote-branch deletion, and
   forced refspecs. It cannot see Git launched inside Lazygit, wrapped in another
   interpreter (`bash -c`), or via `$(which git)`. `hooks/memory-usage.sh` records

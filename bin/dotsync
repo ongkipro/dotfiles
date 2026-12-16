@@ -217,6 +217,35 @@ relink_runtimes() {
       failed=1
     fi
   fi
+  # Hook wiring follows config/ai/claude-hooks.json on every pull (TASK-246), so a
+  # new hook such as codemap-brief reaches each device without a manual step. Only
+  # runtimes already set up here are touched: no hook file is created for an
+  # absent CLI. Codex still asks to trust a new definition once in /hooks.
+  local hooks="$DOTFILES_ROOT/bin/ai-hooks-install" hooks_ok=1 hooks_ran=0
+  if [ -x "$hooks" ]; then
+    if [ -f "$HOME/.claude/settings.json" ]; then
+      hooks_ran=1
+      "$hooks" --runtime claude --settings "$HOME/.claude/settings.json" --dotfiles "$DOTFILES_ROOT" >/dev/null 2>&1 || hooks_ok=0
+    fi
+    if [ -d "$HOME/.codex" ]; then
+      hooks_ran=1
+      "$hooks" --runtime codex --settings "$HOME/.codex/hooks.json" --dotfiles "$DOTFILES_ROOT" >/dev/null 2>&1 || hooks_ok=0
+    fi
+    if [ -d "$HOME/.gemini/config" ]; then
+      hooks_ran=1
+      "$hooks" --runtime agy --settings "$HOME/.gemini/config/hooks.json" --dotfiles "$DOTFILES_ROOT" >/dev/null 2>&1 || hooks_ok=0
+    fi
+    if [ -f "$HOME/.config/devin/config.json" ]; then
+      hooks_ran=1
+      "$hooks" --runtime devin --dotfiles "$DOTFILES_ROOT" >/dev/null 2>&1 || hooks_ok=0
+    fi
+    if [ "$hooks_ok" -eq 0 ]; then
+      err "ai-hooks-install gagal — jalankan manual: ai-hooks-install (dan --runtime codex|agy|devin)"
+      failed=1
+    elif [ "$hooks_ran" -eq 1 ]; then
+      say "✓ Hook AI CLI di-sinkron ulang"
+    fi
+  fi
   return "$failed"
 }
 file_mtime() { stat -c %Y "$1" 2>/dev/null || stat -f %m "$1" 2>/dev/null || echo 0; }
@@ -295,7 +324,7 @@ cmd_autopull() {
     fi
     if ! relink_runtimes >/dev/null 2>&1 || [ "$eco_ok" -eq 0 ]; then
       write_notice "$state"
-      record "warn: up to date but runtime reconciliation failed; run dot-eco sync && ai-memory-link && dot-eco link && skill-update && ai-mcp-sync && pi-9router-restore"
+      record "warn: up to date but runtime reconciliation failed; run dot-eco sync && ai-memory-link && dot-eco link && skill-update && ai-mcp-sync && pi-9router-restore && ai-hooks-install"
       return 1
     fi
     # A still-pending action (e.g. an outdated dependency) is repeated each run until fixed.
@@ -316,7 +345,7 @@ cmd_autopull() {
     record "ok: pulled $before..$(git rev-parse --short HEAD)"
   else
     write_notice "$state" "$before..$(git rev-parse --short HEAD)"
-    record "warn: pulled $before..$(git rev-parse --short HEAD) but runtime reconciliation failed; run dot-eco sync && ai-memory-link && dot-eco link && skill-update && ai-mcp-sync && pi-9router-restore"
+    record "warn: pulled $before..$(git rev-parse --short HEAD) but runtime reconciliation failed; run dot-eco sync && ai-memory-link && dot-eco link && skill-update && ai-mcp-sync && pi-9router-restore && ai-hooks-install"
     return 1
   fi
 }

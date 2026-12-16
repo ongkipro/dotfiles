@@ -127,3 +127,17 @@ Moved from root `TASKS.md` after completion. Disk and tests win over this record
 - **Verification:** a fresh Claude Code or Codex session (hook), a compact or resume (`resume-brief`), a Pi session (extension), and `delivery-ledger start` each show the brief in a mapped fixture repository and nothing in an unmapped one.
 - **Escalation Conditions:** a runtime needs a new hook event or a change to its global configuration beyond the tracked hook manifest and Pi extension list.
 - **Result (2026-12-16):** PASS, run `RUN-20261215T181337Z-7d089fb4`. Review: round 1 by GPT-6.2 Sol (CHANGES REQUIRED, fixed); later rounds by Claude Fable 5.2, named by the owner when Sol hit its usage limit, although it shares the implementer's model family (`config/pi/README.md` pairs across families); scope expanded to `config/ai/runtime-commands.txt` so installers link the new `pi-extensions-test`, and to `bin/ai-doctor` so its Codex hook line names `codemap-brief`. Hooks, `resume-brief`, the ledger hint, and the Pi extension are proven by their tests with fake sessions; Codex dispatch of `startup` and `clear` rests on its source (`codex-rs/hooks/src/events/session_start.rs`), and openai/codex#23817 reports `/clear` not firing. Reach per device: `dotsync` applies the Pi extension; the Claude Code and Codex hook needs `ai-hooks-install` (and `--runtime codex`) once per device, and Codex asks to trust it in `/hooks`.
+
+### TASK-246: A pull rewires each device's AI CLI hooks
+
+- **Requirement:** REQ-CODEMAP-AUTO follow-up (owner 2026-12-16: after a pull on another device, its AI CLIs adapt): `dotsync` reconciled context, skills, MCP, and Pi, but not hooks, so TASK-245's session brief reached Claude Code and Codex only after a manual `ai-hooks-install`.
+- **Risk Level:** R2 (`dotsync` runs on every device).
+- **Allowed Paths:** `TASKS.md`, `CHANGELOG.md`, `CODEMAP.md`, `README.md`, `docs/**`, `config/ai/README.md`, `bin/dotsync`, `bin/dotsync-test`.
+- **Canonical Contract Owners:** `bin/dotsync` (post-pull reconciliation), `bin/ai-hooks-install` (hook wiring, unchanged).
+- **Accepted Invariants:** only runtimes already set up on the device are touched (no new config file where a runtime is absent); a failed hook install fails the reconciliation and names the command, like the other steps; Codex trust stays a manual step.
+- **Non-Scope:** retired `~/.claude-accounts` profiles (install.sh keeps wiring them); OMP and Pi hooks (none exist).
+- **Regression Checks:** `dotsync-test`, `ai-hooks-install-test`, `codemap --check`, `ai-policy-lint`.
+- **Reopen Conditions:** a pull leaves a configured runtime without the manifest's hooks, or creates a runtime config that was absent.
+- **Verification:** `dotsync-test` shows autopull wiring Claude Code and Codex only where their config exists and failing with a named warning when the install fails.
+- **Escalation Conditions:** the fix needs `ai-hooks-install` changes or touches a device file outside the hook configs.
+- **Result (2026-12-16):** PASS, run `RUN-20261216T034615Z-080bef65`. `dotsync` (autopull and `dotsync pull`) now runs `ai-hooks-install` for Claude Code, Codex, Antigravity, and Devin wherever that CLI's config already exists, so TASK-245's `codemap-brief` hook reaches other devices on their next pull; Codex's one-time trust in `/hooks` stays manual. Four mutations of `bin/dotsync` each fail `dotsync-test`. No independent review: the owner did not order one for this follow-up and the boundary did not require it.
