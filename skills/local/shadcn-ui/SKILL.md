@@ -1,7 +1,7 @@
 ---
 name: shadcn-ui
 description: >-
-  Add/customize shadcn/ui components via CLI in React (Next.js, Vite, React Router, TanStack, Astro islands): components.json, registries, forms, tables, charts. Not workflow, IA, or browser QA.
+  shadcn/ui CLI and React components: registries, presets, forms, tables, charts, chat UI and scripted AI SDK demos (@shadcn/helpers). Not provider setup, workflow or browser QA.
 ---
 
 # shadcn/ui
@@ -11,7 +11,10 @@ Components are copied into the project as source. The CLI reads
 yields different files elsewhere. Discover with the CLI; never recite
 component APIs, registry items, or flags from memory.
 
-**Minimum path for any task:** `shadcn info --json` → check installed →
+**Scripted chat or AI SDK helper:** [local chat guide](references/ai-sdk.md)
+first. No CLI initialization for a helper-only task.
+
+**Component changes:** `shadcn info --json` → check installed →
 `shadcn docs <component>` and read it → for anything missing, `add --dry-run`
 then `add` and review the files → compose per §5 → `ui-validation`. Read §3 only when touching tokens,
 §4 only when the project's `base` differs from the example you are adapting.
@@ -31,11 +34,10 @@ admin routes, or auto-detected).
 
 ## 1. Project context first
 
-Run the CLI through the project's package runner, chosen from the
-lockfile: `npx shadcn@latest`, `pnpm dlx shadcn@latest`, or
-`bunx --bun shadcn@latest`. Use only documented flags (`--help`); there is no
-`--package-manager` flag. `ui-validation`'s ban on `npx`/`dlx` for QA tooling
-does not apply to this code generator; do not extend the exception.
+Prefer the project's locked CLI through its package runner. Otherwise check
+the installed `shadcn --version` and `--help` or use an approved exact
+version with the project's runner. Do not silently upgrade or use a floating
+generator for reproducible diffs. This is not a QA runner.
 
 ```bash
 shadcn info --json      # project.*, config.*, preset, components (installed)
@@ -69,8 +71,8 @@ variant; which items exist; immutable), `tailwind.config` (`""` = v4),
 2. **Find**: `shadcn search @shadcn -q <term>` (registry arg is `@name` or
    `owner/repo`; `list` is an alias). **Registry must be explicit** — if the
    user did not name one, ask; never default on their behalf.
-3. **Read docs before writing**: `shadcn docs <component...>` returns doc,
-   example, and API URLs — fetch them. `shadcn view <item>` for uninstalled
+3. **Read docs before writing**: try `shadcn docs <component...>`. Missing
+   links are not missing items: check official docs and `shadcn view <item>` for
    registry metadata; `shadcn add <item> --dry-run | --diff [file] | --view
    [file]` for what would happen in this project.
 4. **Install**: `shadcn add <items>`. `add` installs the npm and registry
@@ -157,8 +159,7 @@ labelled.
   `Button` has no `isLoading` — compose `Spinner` + `data-icon` + `disabled`.
 - Icons in `Button`: `data-icon="inline-start|inline-end"`, no size classes;
   pass icons as objects, from `iconLibrary`.
-- Chat UI composes `MessageScroller`, `Message`, `Bubble`, `Attachment`,
-  `Marker`, `Trace` — no hand-rolled bubbles or scroll hooks.
+- Chat: see [composition, local transport and tests](references/ai-sdk.md).
 - Charts: `Chart` wraps Recharts; colors via bare `var(--chart-n)`; `min-h`
   on `ChartContainer`. Chart *selection* is `admin-dashboard`'s. Sidebar in
   Astro: `SidebarProvider` and consumers in one hydrated root. Theme toggle
@@ -192,7 +193,7 @@ of truth, and every added file is still reviewed.
   tokens only as `${ENV}` references resolved from `.env.local` — never
   committed, never printed.
 - The MCP does not change §5: identity lives in theme tokens, not per-component
-  `className`. 7 MCP tools in vendor `mcp.md`; use CLI for `info`.
+  `className`. Discover available tools at runtime; use CLI for `info`.
 
 ## References
 
@@ -211,4 +212,4 @@ of truth, and every added file is still reviewed.
   [Changelog](https://ui.shadcn.com/docs/changelog),
   [MCP](https://ui.shadcn.com/docs/mcp), vendor skill `shadcn-ui/ui`
   `skills/shadcn/` (MIT; `rules/*.md`, `cli.md`, `design-system.md`).
-  Checked 2026-12-07 on `shadcn@4.24.1`.
+  CLI and chat rules checked 2026-12-17 on `shadcn@4.24.1`.

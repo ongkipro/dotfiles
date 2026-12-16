@@ -16,7 +16,8 @@ caching, and server/client boundaries from the framework skill.
   screen touches (table → §4, chart/KPI → §3, orders/tenants/permissions →
   §5), then §7. Questions the brief leaves open (which status axis, what a
   KPI counts, data volume, timezone) go back to the owner; do not guess.
-- New dashboard family: §1 → §2 → the matching sections → §7.
+- New dashboard family or reference adoption: §1 → choose by job in
+  [reference patterns](references/reference-parity-patterns.md) → §2 → §7.
 - No `design/brief.md` + `DESIGN.md` yet: start with `ui-audit init`/`teardown`
   (references in `design-taste`); run `ui-audit check <url> --surface admin`
   (auto-detected when `design/admin-contract.json` or `Surface: admin` in
@@ -195,7 +196,9 @@ assuming a deploy target.
 
 Build or change → critique against the sections you used and fix →
 `ui-audit check <url> --surface admin --contract design/admin-contract.json` (390/1366/1536 floor + slop + geometry, or `ui-audit geometry`) exit 0 on every changed route → `ui-validation`
-browser proof → done.
+browser proof. For a material change, obtain independent visual acceptance
+of the actual renders. State route and state coverage; samples do not certify
+other routes. Never substitute an unverified reference for target evidence.
 
 | When | Reference |
 | --- | --- |
@@ -204,4 +207,5 @@ browser proof → done.
 | Project has no theme yet and needs a quiet starting point | clean-light-cms-baseline.md |
 | Building a URL-as-state table or feature-first Next admin from scratch | next-shadcn-starter-patterns.md |
 | Nav registry, RBAC, impersonation patterns from production admins | github-admin-patterns.md |
+| Choosing a component by job, adapting Volum, or sampling shared changes | reference-parity-patterns.md |
 | Checking where a number or rule came from | sources.md |

@@ -27,3 +27,60 @@ Moved from `TASKS.md` after completion. Disk and tests win over this record.
 - **Reopen Conditions:** lost owner, empty proof or incorrect project routing.
 - **Escalation Conditions:** production data or global configuration.
 - **Result:** PASS, run `RUN-20261216T133753Z-a59466b0`.
+
+### TASK-251: Cross-runtime navigation and recovery proof
+
+- **Requirement:** REQ-WORKFLOW-EVIDENCE: verify the full-stack example in CI, improve provenance, share map guidance and remove a stale device claim.
+- **Risk Level:** R3.
+- **Allowed Paths:** `TASKS.md`, `CODEMAP.md`, `docs/archive/TASKS-index-2026-12-17.md`, `config/ai/CORE.md`, `config/ai/context/*.md`, `config/ai/memory/environment-ai-runtimes.md`, `docs/adaptive-ai-system.md`, `docs/ai-execution-evaluation.md`, `bin/_workflow-execution.py`, `bin/ai-workflow-eval`, `bin/ai-workflow-eval-test`, `config/ai/evals/execution/browser.mjs`, `.github/workflows/core-runtime.yml`.
+- **Protected Paths:** `config/ai/CORE.md`, `.github/workflows/core-runtime.yml`.
+- **Canonical Contract Owners:** CORE, `ai-workflow-eval`, `ai-memory-link`.
+- **Accepted Invariants:** project-local lookup; synthetic loopback proof; no inference claims from reference tests.
+- **Non-Scope:** live providers, release, locked rules, global hooks.
+- **Regression Checks:** `ai-workflow-eval-test --browser`, `ai-memory-link --check`, `ai-memory-hygiene`, `ai-rule-lock check`, `ai-policy-lint`, `actionlint`, `codemap --check`, `git diff --check`.
+- **Reopen Conditions:** missing HTML, lost recovery or placeholder provenance passes.
+- **Escalation Conditions:** external calls, privileged runner or locked instruction changes.
+- **Result:** PASS, run `RUN-20261216T170341Z-82341316`.
+
+### TASK-252: Chamjo retirement
+
+- **Requirement:** REQ-CHAMJO: clear stale Chamjo and prevent false sync success.
+- **Risk Level:** R2.
+- **Allowed Paths:** `TASKS.md`, `bin/ai-mcp-sync-test`, `config/ai/mcp-servers.json`.
+- **Canonical Contract Owners:** `ai-mcp-sync`, MCP manifest.
+- **Accepted Invariants:** preserve active servers and unrelated settings.
+- **Non-Scope:** other devices, dashboard edits, credentials.
+- **Regression Checks:** `ai-mcp-sync --check`, `ai-mcp-sync-test`, `ai-policy-lint`, `codemap --check`, `git diff --check`.
+- **Reopen Conditions:** stale registration passes.
+- **Escalation Conditions:** other runtime drift or credential changes.
+- **Result:** PASS, run `RUN-20261216T183712Z-d45640a3`.
+
+### TASK-256: Reusable admin reference patterns
+
+The immutable run used TASK-253 before the device-module change on origin/main claimed that ID.
+
+- **Requirement:** REQ-ADMIN-PATTERNS: select presentation by operator job, keep evolving references scoped, and require observable interaction and visual evidence.
+- **Risk Level:** R3.
+- **Allowed Paths:** `TASKS.md`, `docs/archive/TASKS-index-2026-12-17.md`, `skills/local/admin-dashboard/SKILL.md`, `skills/local/admin-dashboard/references/dataviz-and-print-specs.md`, `skills/local/admin-dashboard/references/reference-parity-patterns.md`, `config/ai/evals/workflow-scenarios.json`.
+- **Protected Paths:** `skills/local/admin-dashboard/**`.
+- **Canonical Contract Owners:** `admin-dashboard`, `ai-workflow-eval`.
+- **Accepted Invariants:** one target contract; no invented actions or backend claims; no duplicate page index.
+- **Non-Scope:** application changes, provider calls, release. Volum documentation handoff is separate.
+- **Regression Checks:** `ai-workflow-eval-test`, `skill-check`, `skill-map --check`, `ai-policy-lint`, `codemap-test`, `codemap --check`, `git diff --check`.
+- **Reopen Conditions:** reference changes silently override target contracts or sampled routes imply whole-suite coverage.
+- **Escalation Conditions:** source changes in the reference repository or new dependencies.
+- **Result:** PASS, run `RUN-20261216T184547Z-15e7690c`.
+
+### TASK-254: shadcn chat and companion discovery
+
+- **Requirement:** REQ-SHADCN-CHAT: find chat helpers and installed dotads by name.
+- **Risk Level:** R3.
+- **Allowed Paths:** `TASKS.md`, `CODEMAP.md`, `bin/codemap`, `bin/codemap-test`, `skills/local/shadcn-ui/**`, `skills/local/README.md`, `config/ai/evals/workflow-scenarios.json`.
+- **Protected Paths:** `bin/codemap`.
+- **Canonical Contract Owners:** `shadcn-ui`, `codemap`.
+- **Accepted Invariants:** local fixtures only; sync queries keep their owner.
+- **Non-Scope:** global upgrades, live calls, application changes.
+- **Regression Checks:** `codemap-test`, `codemap --check`, `skill-check`, `ai-workflow-eval-test`, `ai-policy-lint`, `git diff --check`.
+- **Reopen Conditions:** routing or transport regression.
+- **Escalation Conditions:** provider access or persistent installs.
+- **Result:** PASS, run `RUN-20261216T190137Z-18864b16`.

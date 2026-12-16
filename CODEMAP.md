@@ -50,6 +50,7 @@ Each line answers one question with the page that owns it.
 - [Find a project's reference card](config/ai/project-memory/MEMORY.md): the one index of project memory.
 - [Find which skill owns a domain](skills/local/README.md): rendered domain map of owned skills (`skill-map`).
 - [UI/UX](skills/local/development-kit/SKILL.md): choose the workflow, visual direction and browser evidence owners by surface and change size.
+- [shadcn AI SDK chat](skills/local/shadcn-ui/SKILL.md): local scripted conversations with `@shadcn/helpers/ai-sdk`, `createChat` and `useChat`; not provider integration.
 - [Volum-admin dashboard starter template](skills/local/admin-dashboard/SKILL.md): starting a new admin UI from `ongkipro/volum-admin` (volumadmin); use the admin visual contract, not demo auth or data.
 - [Add, update, or expose a skill](skills/agents-bin/skill-update): links `skills/local` into every runtime; check with [`skill-check`](skills/agents-bin/skill-check).
 - [See what is queued or next](TASKS.md): the sole executable task queue and its contracts.
@@ -139,7 +140,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Device profiles | [`devices/`](devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 21 | linked from this page |
-| AI control files | [`config/ai/`](config/ai/) | 35 | linked from this page |
+| AI control files | [`config/ai/`](config/ai/) | 41 | linked from this page |
 | Runtime references | [`config/omp/`](config/omp/) | 31 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
@@ -227,6 +228,9 @@ Central repository for AI behavior, context distribution, and safety guards.
 - [`config/ai/hooks/codemap-brief.test.sh`](config/ai/hooks/codemap-brief.test.sh): Sandboxed regression check for the codemap-brief hook, including failing, missing, and hanging `codemap`.
 
 ### 3.4 Evaluation Fixtures (`config/ai/evals/`)
+
+- [Cross-repository navigation benchmark](config/ai/evals/navigation-benchmark.py): compare explicit dotfiles, dotads and Volum source ownership queries, not live account data.
+- **Local chat browser fixture:** [instructions](config/ai/evals/chat/README.md), [runner](config/ai/evals/chat/browser.mjs), [demo](config/ai/evals/chat/demo.jsx), [packages](config/ai/evals/chat/package.json), [lock](config/ai/evals/chat/package-lock.json): synthetic SDK streaming, stop, error and retry without a live provider.
 - [`workflow-scenarios.json`](config/ai/evals/workflow-scenarios.json): Decision-eval scenarios graded by `ai-workflow-eval`.
 - **Local execution fixture:** [`README.md`](config/ai/evals/execution/README.md), [`app.py`](config/ai/evals/execution/app.py), [`index.html`](config/ai/evals/execution/index.html), [`browser.mjs`](config/ai/evals/execution/browser.mjs): synthetic loopback app an agent repairs during execution evals; fake sessions, never production auth.
 

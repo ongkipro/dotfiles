@@ -231,6 +231,10 @@ python3 -c 'import yaml' 2>/dev/null \
   || echo "• SKIP PyYAML path: PyYAML absent, the unshimmed runs below exercise the fallback"
 find_with competitor --json > "$TMP/companions.json" 2>&1
 check_companions "every matching companion skill is listed once, decoded, with its real path"
+companion "$C" dotads 'description: Advertising operations.'
+printf '\n## Quick find\n\n- [Sync dotads](bin/tool): synchronize companion repositories.\n' >> "$FIX/CODEMAP.md"
+[ "$(find_with dotads --limit 1 | head -1)" = "$C/dotads/SKILL.md" ] || fail "exact companion name lost to sync"
+[ "$(find_with sync dotads --limit 1 | head -1)" = "bin/tool" ] || fail "qualified sync request lost to companion"
 mkdir -p "$TMP/noyaml"; printf 'raise ImportError("no yaml")\n' > "$TMP/noyaml/yaml.py"
 PYTHONPATH="$TMP/noyaml" find_with competitor --json > "$TMP/companions.json" 2>&1
 check_companions "companion descriptions decode without PyYAML"
@@ -280,6 +284,8 @@ for query, owner in [
     ("uiux admin", "admin-product-ux"), ("uiux admin dashboard", "admin-dashboard"),
     ("volum-admin", "admin-dashboard"), ("volum admin", "admin-dashboard"),
     ("volumadmin", "admin-dashboard"), ("starting template dashboard admin", "admin-dashboard"),
+    ("shadcn ai sdk", "shadcn-ui"), ("@shadcn/helpers/ai-sdk", "shadcn-ui"),
+    ("createChat", "shadcn-ui"), ("shadcn chat", "shadcn-ui"),
     ("uiux keyboard", "ui-validation"), ("codebasenavigation", "codebase-navigation"),
     ("develomentkit", "development-kit"), ("cek uiux papan ketik", "ui-validation"),
     ("tolong rapikan tampilan halaman depan", "design-taste"),
