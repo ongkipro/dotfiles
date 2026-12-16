@@ -55,6 +55,7 @@
       "args": [
         "mcp"
       ],
+      "module": "dottask",
       "description": "dottask team app stdio MCP (tasks, projects, DAG flow, IDR ledger); device token via secrets-env, sole write path for operational data"
     }
   },

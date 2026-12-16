@@ -87,10 +87,18 @@ def state_dir(home: Path) -> Path:
     return home / ".local" / "state" / "dot-eco"
 
 
-def local_config_path(home: Path) -> Path:
+def local_config_path(home: Path, for_write: bool = False) -> Path:
     override = os.environ.get("DOT_ECO_LOCAL_CONFIG", "").strip()
     if override:
-        return Path(override).expanduser().resolve()
+        raw = Path(override).expanduser()
+        # `missing/../x` reads as absent through the kernel but resolve() writes to x.
+        # With a reachable parent both reach the same file; otherwise refuse.
+        if ".." in raw.parts and not raw.parent.is_dir():
+            raise EcoError("Device ecosystem config override DOT_ECO_LOCAL_CONFIG has '..' under an unreachable directory")
+        # Read via absolute() so a dangling link stays visible to load_local_config;
+        # an override link that passed that check is written through to its target.
+        path = raw.absolute()
+        return path.resolve() if for_write else path
     return home / ".config" / "ai-local" / "ecosystem.json"
 
 
@@ -218,14 +226,31 @@ def load_ecosystem(dotfiles: Path, home: Path) -> dict[str, Any]:
 
 def load_local_config(home: Path) -> dict[str, Any]:
     path = local_config_path(home)
+    # Only a genuinely absent file means "no opt-in". Anything present but unreadable
+    # (directory, dangling link, a parent that is a file or a dangling link, no
+    # permission) must fail: callers such as ai-mcp-sync would otherwise remove an
+    # enabled module's MCP server.
+    try:
+        path.lstat()
+    except FileNotFoundError:
+        dangling = next((p for p in path.parents if p.is_symlink() and not p.exists()), None)
+        if dangling is None:
+            return {}
+        raise EcoError(f"Device ecosystem config {path} is behind a dangling link: {dangling}")
+    except OSError as exc:
+        raise EcoError(f"Device ecosystem config {path} cannot be read: {exc}") from exc
     if not path.is_file():
-        return {}
+        raise EcoError(f"Device ecosystem config {path} exists but is not a readable file")
     try:
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise EcoError(f"Cannot parse device ecosystem config {path}: {exc}") from exc
     if not isinstance(data, dict):
         raise EcoError(f"Device ecosystem config {path} must be a JSON object")
+    for key in ("enabledProfiles", "enabledModules", "disabledModules"):
+        value = data.get(key, [])
+        if not (isinstance(value, list) and all(isinstance(v, str) for v in value)):
+            raise EcoError(f"Device ecosystem config {path}: {key} must be a list of strings")
     return data
 
 
@@ -469,8 +494,12 @@ def git_state(checkout: Path) -> dict[str, Any]:
         return {"present": True, "isGit": False}
     branch = run_git(["symbolic-ref", "--short", "HEAD"], cwd=checkout, timeout=10)
     head = run_git(["rev-parse", "--short", "HEAD"], cwd=checkout, timeout=10)
-    dirty_wt = run_git(["diff", "--quiet"], cwd=checkout, timeout=10).returncode != 0
-    dirty_idx = run_git(["diff", "--cached", "--quiet"], cwd=checkout, timeout=10).returncode != 0
+    # Read-only: without this, a stat-dirty file makes `git diff` rewrite .git/index
+    # (GIT_OPTIONAL_LOCKS=0 does not stop it); status/doctor and ai-mcp-sync --check
+    # promise to write nothing.
+    no_refresh = ["-c", "diff.autoRefreshIndex=false"]
+    dirty_wt = run_git([*no_refresh, "diff", "--quiet"], cwd=checkout, timeout=10).returncode != 0
+    dirty_idx = run_git([*no_refresh, "diff", "--cached", "--quiet"], cwd=checkout, timeout=10).returncode != 0
     return {
         "present": True,
         "isGit": True,
@@ -1027,9 +1056,12 @@ def cmd_toggle(eco: dict[str, Any], home: Path, mod_name: str, enable: bool) -> 
         enabled.discard(mod_name)
     cfg["enabledModules"] = sorted(enabled)
     cfg["disabledModules"] = sorted(disabled)
-    atomic_write_json(local_config_path(home), cfg)
+    target = local_config_path(home, for_write=True)
+    atomic_write_json(target, cfg)
     action = "enabled" if enable else "disabled"
-    print(f"dot-eco: {action} {mod_name} in {local_config_path(home)}")
+    print(f"dot-eco: {action} {mod_name} in {target}")
+    # Module-gated MCP servers (config/ai/mcp-servers.json "module") follow this toggle.
+    print("dot-eco: apply with: dot-eco sync && dot-eco link && ai-mcp-sync")
     return 0
 
 

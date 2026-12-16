@@ -35,6 +35,12 @@ evidence outrank anything written here; where this file and `TASKS.md` disagree,
 - **Device pages (TASK-241):** `device-register` records the dotfiles commit and whether `~/.local/bin/codemap` links `bin/codemap`, so the alias removal is decidable. `codemap-test` holds as root (TASK-242).
 - Evidence: `docs/research/skill-index-review-2026-12-15.md`, `docs/archive/TASKS-index-2026-12-15.md`; every task passed independent review (GPT-6.2 Sol) and hosted CI.
 
+## 2026-12-14 — Opt-in MCP servers follow the device's module choice (TASK-253)
+
+- A server in `config/ai/mcp-servers.json` may name a dot-eco module (`"module": "dottask"`). `ai-mcp-sync` asks `dot-eco status --json` and installs it only where that module is enabled; elsewhere it removes the entry it would have written (same command or URL) from each runtime's user scope, keeping a foreign same-name entry and Claude project scopes. If module state cannot be read, gated entries are left as they are and the sync fails. A `Device modules` line reports the decision, and `dot-eco enable|disable` prints the follow-up command.
+- `dot-eco` now refuses a device opt-in file (`~/.config/ai-local/ecosystem.json`, or `DOT_ECO_LOCAL_CONFIG`) that is present but unreadable (a directory, a dangling link, behind a parent that is a file or a dangling link) or whose `enabledProfiles`/`enabledModules`/`disabledModules` are not lists of strings (`null` included), instead of silently falling back to the default profile (a string `"enabledModules": "dottask"` used to become a set of characters). Only a genuinely absent file means "not opted in". Every `dot-eco` command, and therefore `dotsync`, reports the broken file until it is fixed.
+- `dottask` is the first gated server: devices that never opted in (the default `workstation` profile) no longer start an MCP server that fails at launch with "repo CLI not found". **A device that uses the local `dottask mcp` runs `dot-eco enable dottask` once**, then `ai-mcp-sync`, or the next `dotsync pull` removes it there.
+
 ## 2026-12-14 — Pi starts on Gemini 4 Neon xhigh
 
 - Owner choice: the tracked Pi baseline (`config/pi/settings.json`) now starts on `google-ai-ultra/gemini-4-neon` at `xhigh` thinking and lists the Google AI Ultra Gemini 4 Neon/Carbon/Hydrogen rows in `enabledModels`. Restore still keeps a device's own default and skips Ultra rows where that provider is not authenticated. OMP keeps its empty tracked reference; its `default: google-ai-ultra/gemini-4-neon:xhigh` stays a device choice in `~/.omp/agent/config.yml`.

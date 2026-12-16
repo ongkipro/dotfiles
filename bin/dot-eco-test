@@ -169,7 +169,9 @@ class DotEcoTests(unittest.TestCase):
         # 6. disabling module prunes owned command link cleanly while preserving user files
         user_bin = self.home / ".local" / "bin" / "my-personal-tool"
         write_exec(user_bin, "#!/bin/sh\necho mine\n")
-        self.assertEqual(self.run_eco("disable", "dotads").returncode, 0)
+        r = self.run_eco("disable", "dotads")
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("ai-mcp-sync", r.stdout)  # gated MCP servers follow the toggle
         self.assertEqual(self.run_eco("link").returncode, 0)
         self.assertFalse(linked.exists() or linked.is_symlink())
         self.assertTrue(user_bin.is_file())
@@ -239,6 +241,121 @@ class DotEcoTests(unittest.TestCase):
         self.assertIn("NOTICE:", r.stdout)
         r_strict = self.run_eco("sync", "--strict")
         self.assertNotEqual(r_strict.returncode, 0)
+
+    def test_unreadable_or_mistyped_local_config_fails_instead_of_defaulting(self) -> None:
+        # ai-mcp-sync removes a gated MCP server when its module reads as disabled, so a
+        # present-but-broken opt-in file must fail, never fall back to default profiles.
+        self.write_eco_manifest({
+            "team": {"repo": "https://example.test/team.git", "profiles": ["team"], "autoClone": False},
+        })
+        cfg = self.home / ".config" / "ai-local" / "ecosystem.json"
+        cfg.parent.mkdir(parents=True, exist_ok=True)
+
+        def enabled() -> bool:
+            r = self.run_eco("status", "--json")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return json.loads(r.stdout)["modules"][0]["enabled"]
+
+        self.assertFalse(enabled())  # absent file: default profiles, a real "not opted in"
+        cfg.write_text(json.dumps({"enabledModules": ["team"], "disabledModules": []}), encoding="utf-8")
+        self.assertTrue(enabled())
+
+        def expect_refused(label: str, env_extra: dict[str, str] | None = None) -> None:
+            for args in (("status", "--json"), ("enable", "team")):
+                r = self.run_eco(*args, env_extra=env_extra)
+                self.assertEqual(r.returncode, 1, f"{label} {args}: {r.stdout}{r.stderr}")
+                self.assertIn("ecosystem config", r.stderr, label)
+
+        broken = {
+            "directory": lambda: cfg.mkdir(),
+            "dangling link": lambda: cfg.symlink_to(self.tmp / "missing.json"),
+            "modules as string": lambda: cfg.write_text('{"enabledModules": "team"}', encoding="utf-8"),
+            "disabled as string": lambda: cfg.write_text('{"disabledModules": "x"}', encoding="utf-8"),
+            "profile item type": lambda: cfg.write_text('{"enabledProfiles": [1]}', encoding="utf-8"),
+            "modules null": lambda: cfg.write_text('{"enabledModules": null}', encoding="utf-8"),
+            "disabled null": lambda: cfg.write_text('{"disabledModules": null}', encoding="utf-8"),
+            "profiles null": lambda: cfg.write_text('{"enabledProfiles": null}', encoding="utf-8"),
+        }
+        for label, make in broken.items():
+            if cfg.is_symlink() or cfg.is_file():
+                cfg.unlink()
+            elif cfg.is_dir():
+                cfg.rmdir()
+            make()
+            expect_refused(label)
+        cfg.rmdir() if cfg.is_dir() else cfg.unlink()
+
+        # A parent that is a regular file, or a dangling link, is unreadable, not absent.
+        ai_local = cfg.parent
+        ai_local.rmdir()
+        ai_local.write_text("not a directory", encoding="utf-8")
+        expect_refused("parent is a file")
+        ai_local.unlink()
+        ai_local.symlink_to(self.tmp / "missing-dir")
+        expect_refused("parent is a dangling link")
+        ai_local.unlink()
+        self.assertFalse(enabled())  # truly absent again: default profiles
+
+        # The env override keeps a dangling link visible instead of resolving it away.
+        link = self.tmp / "override.json"
+        link.symlink_to(self.tmp / "missing-override.json")
+        expect_refused("dangling override", {"DOT_ECO_LOCAL_CONFIG": str(link)})
+
+        # A valid override link still works both ways: read through, toggles written to
+        # its target, and the link itself left in place.
+        real = self.tmp / "real-override.json"
+        real.write_text("{}", encoding="utf-8")
+        link.unlink()
+        link.symlink_to(real)
+        env = {"DOT_ECO_LOCAL_CONFIG": str(link)}
+        for args, want in ((("enable", "team"), True), (("disable", "team"), False)):
+            r = self.run_eco(*args, env_extra=env)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertTrue(link.is_symlink(), args)
+            st = self.run_eco("status", "--json", env_extra=env)
+            self.assertEqual(st.returncode, 0, st.stderr)
+            self.assertEqual(json.loads(st.stdout)["modules"][0]["enabled"], want, args)
+        self.assertEqual(json.loads(real.read_text(encoding="utf-8"))["disabledModules"], ["team"])
+
+        # `missing/../file` would read as absent but write to `file`: refused, and the
+        # real opt-in file is left byte-for-byte as it was.
+        real.write_text(json.dumps({"enabledModules": ["team"], "enabledProfiles": ["x"]}), encoding="utf-8")
+        kept = real.read_bytes()
+        dotted = {"DOT_ECO_LOCAL_CONFIG": str(self.tmp / "missing" / ".." / "real-override.json")}
+        expect_refused("dot-dot override", dotted)
+        r = self.run_eco("disable", "team", env_extra=dotted)
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertEqual(real.read_bytes(), kept)
+        # Through a directory that exists, `..` reaches one file for read and write (as HEAD).
+        (self.tmp / "existing").mkdir()
+        through = {"DOT_ECO_LOCAL_CONFIG": str(self.tmp / "existing" / ".." / "real-override.json")}
+        st = self.run_eco("status", "--json", env_extra=through)
+        self.assertEqual(st.returncode, 0, st.stderr)
+        self.assertTrue(json.loads(st.stdout)["modules"][0]["enabled"])
+        r = self.run_eco("disable", "team", env_extra=through)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        after = json.loads(real.read_text(encoding="utf-8"))
+        self.assertEqual((after["disabledModules"], after["enabledProfiles"]), (["team"], ["x"]))
+
+    def test_status_never_rewrites_a_checkout_index(self) -> None:
+        # status/doctor are read-only, and ai-mcp-sync --check runs status: a stat-dirty
+        # tracked file must not make `git diff` refresh .git/index, yet real edits still count.
+        work, bare = init_bare_module_remote(
+            self.tmp, "dotads", {"schemaVersion": 1, "name": "dotads", "commands": []}, {"note.txt": ("a\n", False)},
+        )
+        self.write_eco_manifest({"dotads": {"repo": str(bare), "profiles": ["workstation"], "devEnvOverride": "DOTADS_REPO"}})
+        env = {"DOTADS_REPO": str(work)}
+        note, index = work / "note.txt", work / ".git" / "index"
+        st = note.stat()
+        os.utime(note, ns=(st.st_atime_ns, st.st_mtime_ns + 5_000_000_000))
+        before = index.read_bytes()
+        r = self.run_eco("status", "--json", env_extra=env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertFalse(json.loads(r.stdout)["modules"][0]["dirty"])
+        self.assertEqual(index.read_bytes(), before, "status rewrote .git/index")
+        note.write_text("b\n", encoding="utf-8")
+        r = self.run_eco("status", "--json", env_extra=env)
+        self.assertTrue(json.loads(r.stdout)["modules"][0]["dirty"])
 
     def test_env_override_uses_dev_checkout_and_skips_autopull(self) -> None:
         dev_dir = self.tmp / "dev-dotads"

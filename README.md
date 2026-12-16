@@ -219,7 +219,7 @@ ai-doctor --self-test           # full offline regression suite (matches GitHub 
 
 Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · Skill CLIs: `skill-list`, `skill-open`, `skill-new`, `skill-check`, `skill-update`, `skill-remove`, `skill-map`, `skill-upstream`.
 
-**Global MCP Servers ([`config/ai/mcp-servers.json`](config/ai/mcp-servers.json)):** `playwright` (headless Chrome QA, unsafe eval hidden) · `astro-docs` (official docs search) · `context7` (versioned library docs, keyless) · `ai-memory` (`memory_route`, `memory_recall`) · `dottask` (task DAG & IDR ledger via `secrets-env`).
+**Global MCP Servers ([`config/ai/mcp-servers.json`](config/ai/mcp-servers.json)):** `playwright` (headless Chrome QA, unsafe eval hidden) · `astro-docs` (official docs search) · `context7` (versioned library docs, keyless) · `ai-memory` (`memory_route`, `memory_recall`) · `dottask` (task DAG & IDR ledger via `secrets-env`; opt-in, installed only where the `dottask` dot-eco module is enabled).
 
 </details>
 

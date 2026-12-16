@@ -621,6 +621,9 @@ LEDGER_BINDING_EXACT_RUNS = {
     # The Mengantar skill rebuild started as TASK-209 on rich while another device had taken TASK-209 for the Pi managed
     # install, and TASK-211 then went to FigCraft on dot. The work is TASK-212 (archived); the ledger is append-only, so the run keeps its first label.
     "RUN-20261111T100402Z-964dfe7e.jsonl": ("TASK-209", "REQ-MENGANTAR-OFFICIAL"),
+    # The MCP module gate ran as TASK-237 on ongkis-MacBook-Air while another device took TASK-237 for the skill index.
+    # The work is TASK-253 (archived 2026-12-14); the ledger is append-only, so the run keeps its first label.
+    "RUN-20261214T095258Z-73ea38f5.jsonl": ("TASK-237", "REQ-MCP-MODULE-GATE"),
 }
 
 

@@ -124,7 +124,10 @@ into `~/.local/bin`, and runs any declared offline `postPullHook` such as
 `dotads-reconcile`. Companion skills are aggregated into the unified skill farm
 (`~/.local/share/dot/skills`) by `skill-update` so every AI runtime discovers
 them without polluting `skills/local/`. `dotsync doctor` prints the ecosystem
-state.
+state. A global MCP server that names a module (`"module": "dottask"` in
+`config/ai/mcp-servers.json`) follows the same opt-in: `ai-mcp-sync` installs it
+only where `dot-eco status` reports the module enabled and removes its own entry
+elsewhere, so a device that never opted in does not start a server it cannot run.
 
 Runtime and development stay separate: daily commands and skills always run
 from the managed mirror, so a half-finished edit in a development checkout

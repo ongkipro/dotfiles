@@ -14,6 +14,12 @@ and their device-local "paths" (relative to $HOME; the last component may be a
 glob) are deleted, so a cleanup done
 on one device reaches every device on its next sync.
 
+A server with "module": "<name>" belongs to an opt-in dot-eco companion module.
+It is installed only where `dot-eco status --json` reports that module enabled;
+elsewhere the entry this tool would have written (same command or URL) is
+removed from each runtime's user scope, and a foreign same-name entry is kept.
+If module state cannot be read, gated entries stay untouched and the run fails.
+
 Usage:
   ai-mcp-sync             install or repair missing MCP servers; remove retired ones
   ai-mcp-sync --check     report status, write nothing, non-zero if drift
@@ -25,6 +31,7 @@ import argparse
 import json
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -50,7 +57,11 @@ def load_manifest(dotfiles: Path) -> dict:
         raise FileNotFoundError(f"Manifest not found: {manifest_path}")
     with manifest_path.open("r", encoding="utf-8") as f:
         data = json.load(f)
-    return data.get("mcpServers", {})
+    servers = data.get("mcpServers", {})
+    for name, spec in servers.items():
+        if "module" in spec and not (isinstance(spec["module"], str) and spec["module"].strip()):
+            raise ValueError(f"server {name}: module must be a non-empty string")
+    return servers
 
 
 def load_retired(dotfiles: Path) -> dict:
@@ -71,6 +82,31 @@ def load_retired(dotfiles: Path) -> dict:
             if any(c in part for part in parts[:-1] for c in "*?["):
                 raise ValueError(f"retired path for {name} may glob only its last component: {rel!r}")
     return retired
+
+
+def module_states(dotfiles: Path, home: Path) -> dict[str, bool]:
+    """Per-device enablement of dot-eco modules; dot-eco is the only owner of that rule."""
+    dot_eco = Path(__file__).resolve().parent / "dot-eco"
+    proc = subprocess.run(
+        [str(dot_eco), "--dotfiles", str(dotfiles), "--home", str(home), "status", "--json"],
+        stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=60, check=False,
+    )
+    if proc.returncode != 0:
+        raise ValueError(f"dot-eco status exited {proc.returncode}")
+    states = {}
+    for m in json.loads(proc.stdout)["modules"]:
+        # Only a real boolean decides; anything else must not read as "disabled".
+        if not (isinstance(m["name"], str) and isinstance(m["enabled"], bool)):
+            raise ValueError(f"dot-eco status: malformed module entry {m!r}")
+        states[m["name"]] = m["enabled"]
+    return states
+
+
+def owned_entry(current, spec: dict) -> bool:
+    """True when an existing entry is the one this tool writes for spec."""
+    if not isinstance(current, dict): return False
+    return bool((spec.get("command") and current.get("command") == spec["command"])
+                or (spec.get("url") and current.get("url") == spec["url"]))
 
 
 def linked_ancestor(home: Path, rel: str) -> Path | None:
@@ -145,7 +181,7 @@ def managed_spec(spec: dict, claude=False, pi=False) -> dict:
     return result
 
 
-def sync_json(target: Path, manifest: dict, check_only: bool, claude=False, pi=False, retired=()) -> tuple[bool, str]:
+def sync_json(target: Path, manifest: dict, check_only: bool, claude=False, pi=False, retired=(), absent=None) -> tuple[bool, str]:
     data = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
     servers = data.setdefault("mcpServers", {})
     changed = not target.exists()
@@ -159,6 +195,11 @@ def sync_json(target: Path, manifest: dict, check_only: bool, claude=False, pi=F
             if name in scope:
                 del scope[name]
                 changed = True
+    # A disabled module's server leaves only the user scope this tool writes.
+    for name, spec in (absent or {}).items():
+        if owned_entry(servers.get(name), spec):
+            del servers[name]
+            changed = True
     for name, spec in manifest.items():
         current = servers.get(name, {})
         needed = managed_spec(spec, claude=claude, pi=pi)
@@ -171,22 +212,22 @@ def sync_json(target: Path, manifest: dict, check_only: bool, claude=False, pi=F
     return True, "updated"
 
 
-def sync_claude(home: Path, manifest: dict, check_only: bool, retired=()) -> tuple[bool, str]:
+def sync_claude(home: Path, manifest: dict, check_only: bool, retired=(), absent=None) -> tuple[bool, str]:
     if not (home / ".claude.json").exists() and not (home / ".claude").exists():
         return True, "skipped (Claude Code not configured on this device)"
-    return sync_json(home / ".claude.json", manifest, check_only, claude=True, retired=retired)
+    return sync_json(home / ".claude.json", manifest, check_only, claude=True, retired=retired, absent=absent)
 
 
-def sync_antigravity(home: Path, manifest: dict, check_only: bool, retired=()) -> tuple[bool, str]:
+def sync_antigravity(home: Path, manifest: dict, check_only: bool, retired=(), absent=None) -> tuple[bool, str]:
     if not (home / ".gemini").exists():
         return True, "skipped (Antigravity not configured on this device)"
-    return sync_json(home / ".gemini/config/mcp_config.json", manifest, check_only, retired=retired)
+    return sync_json(home / ".gemini/config/mcp_config.json", manifest, check_only, retired=retired, absent=absent)
 
 
-def sync_devin(home: Path, manifest: dict, check_only: bool, retired=()) -> tuple[bool, str]:
+def sync_devin(home: Path, manifest: dict, check_only: bool, retired=(), absent=None) -> tuple[bool, str]:
     if not (home / ".config" / "devin").exists():
         return True, "skipped (Devin CLI not configured on this device)"
-    return sync_json(home / ".config/devin/mcp_config.json", manifest, check_only, retired=retired)
+    return sync_json(home / ".config/devin/mcp_config.json", manifest, check_only, retired=retired, absent=absent)
 
 
 def toml_value(value):
@@ -201,7 +242,7 @@ def toml_value(value):
     raise ValueError("unsupported TOML value")
 
 
-def sync_codex(home: Path, manifest: dict, check_only: bool, retired=()) -> tuple[bool, str]:
+def sync_codex(home: Path, manifest: dict, check_only: bool, retired=(), absent=None) -> tuple[bool, str]:
     import copy
     import tomllib
     if not (home / ".codex").exists():
@@ -223,6 +264,7 @@ def sync_codex(home: Path, manifest: dict, check_only: bool, retired=()) -> tupl
             servers[name] = {**{k: v for k, v in current.items() if k not in incompatible}, **needed}
             changed.append(name)
     dropped = [name for name in retired if name in servers]
+    dropped += [name for name, spec in (absent or {}).items() if owned_entry(servers.get(name), spec)]
     for name in dropped: del servers[name]
     if not changed and not dropped: return True, "in sync"
     if check_only: return False, "drift detected"
@@ -254,10 +296,30 @@ def sync_codex(home: Path, manifest: dict, check_only: bool, retired=()) -> tupl
     return True, "updated"
 
 
-def sync_json_mcp(target_dir: Path, runtime_name: str, manifest: dict, check_only: bool, pi=False, retired=()) -> tuple[bool, str]:
+def sync_json_mcp(target_dir: Path, runtime_name: str, manifest: dict, check_only: bool, pi=False, retired=(), absent=None) -> tuple[bool, str]:
     if not target_dir.parent.exists():
         return True, f"skipped ({runtime_name} not configured on this device)"
-    return sync_json(target_dir / "mcp.json", manifest, check_only, pi=pi, retired=retired)
+    return sync_json(target_dir / "mcp.json", manifest, check_only, pi=pi, retired=retired, absent=absent)
+
+
+def plan_modules(dotfiles: Path, home: Path, manifest: dict) -> tuple[dict, dict, tuple[bool, str] | None]:
+    """Split module-gated servers into installed/removed; unknown state touches neither."""
+    gated = {name: spec["module"] for name, spec in manifest.items() if "module" in spec}
+    if not gated:
+        return manifest, {}, None
+    try:
+        states = module_states(dotfiles, home)
+    except (OSError, ValueError, TypeError, KeyError, subprocess.SubprocessError) as exc:
+        active = {n: s for n, s in manifest.items() if n not in gated}
+        return active, {}, (False, f"module state unreadable ({type(exc).__name__}: {exc}); left unchanged: {', '.join(sorted(gated))}")
+    unknown = sorted({m for m in gated.values() if m not in states})
+    if unknown:
+        raise ValueError(f"module not declared in config/dot-ecosystem.json: {', '.join(unknown)}")
+    active = {n: s for n, s in manifest.items() if n not in gated or states[gated[n]]}
+    absent = {n: s for n, s in manifest.items() if n in gated and not states[gated[n]]}
+    notes = [f"{n} on ({m} enabled)" if states[m] else f"{n} off ({m} not enabled here; to install: dot-eco enable {m})"
+             for n, m in sorted(gated.items())]
+    return active, absent, (True, "; ".join(notes))
 
 
 def main() -> int:
@@ -272,19 +334,22 @@ def main() -> int:
         manifest = load_manifest(dotfiles)
         retired = load_retired(dotfiles)
         home = get_home(args.home)
+        manifest, absent, modules = plan_modules(dotfiles, home, manifest)
     except Exception as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 2
 
     runtimes = [
-        ("Claude Code", lambda: sync_claude(home, manifest, args.check, retired)),
-        ("Antigravity", lambda: sync_antigravity(home, manifest, args.check, retired)),
-        ("Codex CLI", lambda: sync_codex(home, manifest, args.check, retired)),
-        ("OMP", lambda: sync_json_mcp(home / ".omp" / "agent", "OMP", manifest, args.check, retired=retired)),
-        ("Pi", lambda: sync_json_mcp(home / ".pi" / "agent", "Pi", manifest, args.check, pi=True, retired=retired)),
-        ("Devin CLI", lambda: sync_devin(home, manifest, args.check, retired)),
+        ("Claude Code", lambda: sync_claude(home, manifest, args.check, retired, absent)),
+        ("Antigravity", lambda: sync_antigravity(home, manifest, args.check, retired, absent)),
+        ("Codex CLI", lambda: sync_codex(home, manifest, args.check, retired, absent)),
+        ("OMP", lambda: sync_json_mcp(home / ".omp" / "agent", "OMP", manifest, args.check, retired=retired, absent=absent)),
+        ("Pi", lambda: sync_json_mcp(home / ".pi" / "agent", "Pi", manifest, args.check, pi=True, retired=retired, absent=absent)),
+        ("Devin CLI", lambda: sync_devin(home, manifest, args.check, retired, absent)),
         ("Retired files", lambda: remove_retired_paths(home, retired, args.check)),
     ]
+    if modules:
+        runtimes.insert(0, ("Device modules", lambda: modules))
 
     all_ok = True
     for name, runner in runtimes:

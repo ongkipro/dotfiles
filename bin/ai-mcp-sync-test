@@ -12,6 +12,8 @@ trap 'rm -rf "$TMP"' EXIT
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
+# Module enablement is read through dot-eco; keep the real device's opt-in out.
+unset DOT_ECO_LOCAL_CONFIG DOT_ECO_REPOS_ROOT XDG_DATA_HOME
 run_sync() { "$SYNC" --dotfiles "$DOT" --home "$TMP" "$@"; }
 
 # 1. Manifest must be valid JSON
@@ -67,6 +69,21 @@ check(json.load(open(f"{home}/.omp/agent/mcp.json"))["mcpServers"]["astro-docs"]
 check(json.load(open(f"{home}/.pi/agent/mcp.json"))["mcpServers"]["astro-docs"], "pi")
 check(json.load(open(f"{home}/.config/devin/mcp_config.json"))["mcpServers"]["astro-docs"], "devin")
 check(tomllib.load(open(f"{home}/.codex/config.toml", "rb"))["mcp_servers"]["astro-docs"], "codex")
+PY
+
+# 7c. The shipped manifest gates dottask on its opt-in dot-eco module: a
+# sandbox device that never opted in gets every other server but not dottask.
+python3 - "$TMP" "$DOT" <<'PY' || fail "dottask MCP not gated on the dottask dot-eco module"
+import json, sys, tomllib
+home, dot = sys.argv[1:]
+spec = json.load(open(f"{dot}/config/ai/mcp-servers.json"))["mcpServers"]["dottask"]
+assert spec["module"] == "dottask"
+assert "dottask" in json.load(open(f"{dot}/config/dot-ecosystem.json"))["modules"]
+for rel in (".claude.json", ".gemini/config/mcp_config.json", ".omp/agent/mcp.json", ".pi/agent/mcp.json", ".config/devin/mcp_config.json"):
+    servers = json.load(open(f"{home}/{rel}"))["mcpServers"]
+    assert "dottask" not in servers and "ai-memory" in servers, rel
+servers = tomllib.load(open(f"{home}/.codex/config.toml", "rb"))["mcp_servers"]
+assert "dottask" not in servers and "ai-memory" in servers
 PY
 
 # 8. Check --check reports in-sync
@@ -181,6 +198,122 @@ assert run().returncode==0 and run('--check').returncode==0
 assert tomllib.loads((home/'.codex/config.toml').read_text())['mcp_servers']['remote']=={'url':'https://example.test/mcp','tool_timeout_sec':42}
 assert json.loads((home/'.pi/agent/mcp.json').read_text())['mcpServers']['remote']['args']==['bridge']
 print('ai-mcp-sync-test: retired servers, retired paths, symlink safety, path guard PASS')
+PY
+
+# Module-gated servers ("module"): installed only where dot-eco reports the
+# module enabled; elsewhere only the entry this tool writes leaves the user
+# scope; foreign same-name entries and Claude project scopes survive; unreadable
+# module state leaves gated entries untouched and fails; bad declarations exit 2.
+python3 - "$SYNC" "$TMP" <<'PY'
+import json,os,subprocess,sys,tomllib
+from pathlib import Path
+sync=Path(sys.argv[1]); root=Path(sys.argv[2])/'gate'; dot=root/'dot'; (dot/'config/ai').mkdir(parents=True)
+manifest=dot/'config/ai/mcp-servers.json'
+TEAM={'command':'team-cmd','args':['mcp'],'module':'teammod'}
+REMOTE={'command':'npx','args':['bridge'],'url':'https://example.test/mcp','module':'teammod'}
+def write_manifest(**extra):
+    manifest.write_text(json.dumps({'mcpServers':{'free':{'command':'f'},'team':TEAM,'remote':REMOTE,**extra}}))
+write_manifest()
+(dot/'config/dot-ecosystem.json').write_text(json.dumps({'schemaVersion':1,'defaultProfiles':['workstation'],
+    'modules':{'teammod':{'repo':'https://example.test/team.git','profiles':['team'],'autoClone':False}}}))
+home=root/'home'; eco=home/'.config/ai-local/ecosystem.json'; eco.parent.mkdir(parents=True)
+json_rts=['.claude.json','.gemini/config/mcp_config.json','.omp/agent/mcp.json','.pi/agent/mcp.json','.config/devin/mcp_config.json']
+managed={'team':{'command':'team-cmd','args':['mcp'],'env':{}},'remote':{'command':'npx','args':['bridge'],'env':{}}}
+for rel in json_rts:
+    p=home/rel; p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_text(json.dumps({'keep':1,'mcpServers':dict(managed)}))
+(home/'.claude').mkdir()
+c=json.loads((home/'.claude.json').read_text()); c['projects']={'/p':{'mcpServers':{'team':{'command':'team-cmd'}}}}; (home/'.claude.json').write_text(json.dumps(c))
+foreign={'command':'my-own-team','args':['x']}
+o=json.loads((home/'.omp/agent/mcp.json').read_text()); o['mcpServers']['team']=foreign; (home/'.omp/agent/mcp.json').write_text(json.dumps(o))
+(home/'.codex').mkdir()
+(home/'.codex/config.toml').write_text('model = "keep"\n[mcp_servers.team]\ncommand = "team-cmd"\nargs = ["mcp"]\n[mcp_servers.remote]\nurl = "https://example.test/mcp"\n')
+env={k:v for k,v in os.environ.items() if k not in ('DOT_ECO_LOCAL_CONFIG','DOT_ECO_REPOS_ROOT','XDG_DATA_HOME')}
+cmd=[str(sync),'--dotfiles',str(dot),'--home',str(home)]
+run=lambda *a: subprocess.run(cmd+list(a),capture_output=True,text=True,env=env)
+def servers(rel):
+    if rel.endswith('.toml'): return tomllib.loads((home/rel).read_text()).get('mcp_servers',{})
+    return json.loads((home/rel).read_text())['mcpServers']
+all_rts=json_rts+['.codex/config.toml']
+# A. Not opted in (default profile only): drift first (and --check writes nothing), then removal.
+seed={rel:(home/rel).read_bytes() for rel in all_rts}
+r=run('--check'); assert r.returncode==1 and 'dot-eco enable teammod' in r.stdout, r.stdout
+assert all((home/rel).read_bytes()==b for rel,b in seed.items()), '--check wrote to a runtime config'
+r=run(); assert r.returncode==0, r.stdout+r.stderr
+assert 'team off' in r.stdout and 'remote off' in r.stdout, r.stdout
+assert run('--check').returncode==0
+for rel in all_rts:
+    s=servers(rel); assert s['free']['command']=='f', rel; assert 'remote' not in s, rel
+    assert ('team' not in s) if rel!='.omp/agent/mcp.json' else (s['team']==foreign), (rel, s)
+assert json.loads((home/'.claude.json').read_text())['projects']['/p']['mcpServers']=={'team':{'command':'team-cmd'}}, 'project scope must survive'
+assert json.loads((home/'.pi/agent/mcp.json').read_text())['keep']==1
+assert tomllib.loads((home/'.codex/config.toml').read_text())['model']=='keep'
+before={rel:(home/rel).read_bytes() for rel in all_rts}
+assert run().returncode==0 and all((home/rel).read_bytes()==b for rel,b in before.items()), 'second run must be a no-op'
+# B. Opt in through enabledModules: installed in every runtime, never carrying the gate key.
+eco.write_text(json.dumps({'enabledModules':['teammod']}))
+assert run('--check').returncode==1
+r=run(); assert r.returncode==0 and 'team on' in r.stdout, r.stdout
+assert run('--check').returncode==0
+for rel in json_rts:
+    s=servers(rel); assert s['team']['command']=='team-cmd' and s['remote']['args']==['bridge'], rel
+    assert 'module' not in s['team'] and 'module' not in s['remote'], rel
+s=servers('.codex/config.toml'); assert s['remote']=={'url':'https://example.test/mcp'} and s['team']['command']=='team-cmd' and 'module' not in s['team'], s
+# C. dot-eco owns precedence: a matching profile enables, disabledModules wins over it.
+eco.write_text(json.dumps({'enabledProfiles':['workstation','team'],'disabledModules':['teammod']}))
+r=run(); assert r.returncode==0 and 'team off' in r.stdout, r.stdout
+assert all('team' not in servers(rel) and 'remote' not in servers(rel) for rel in all_rts)
+eco.write_text(json.dumps({'enabledProfiles':['team']}))
+r=run(); assert r.returncode==0 and 'team on' in r.stdout, r.stdout
+assert all('team' in servers(rel) for rel in all_rts)
+# D. Unreadable module state (broken JSON, a directory, a dangling link, wrong types):
+# gated entries untouched, ungated ones still synced, run fails. None of these is "no opt-in".
+team_before={rel:servers(rel)['team'] for rel in all_rts}
+def broken(kind):
+    if eco.is_symlink() or eco.is_file(): eco.unlink()
+    elif eco.is_dir(): eco.rmdir()
+    if kind=='json': eco.write_text('{broken')
+    elif kind=='dir': eco.mkdir()
+    elif kind=='dangling': eco.symlink_to(root/'missing.json')
+    elif kind=='modules-string': eco.write_text(json.dumps({'enabledModules':'teammod'}))
+    elif kind=='profiles-items': eco.write_text(json.dumps({'enabledProfiles':[1]}))
+    elif kind=='modules-null': eco.write_text(json.dumps({'enabledModules':None}))
+for kind in ('json','dir','dangling','modules-string','profiles-items','modules-null'):
+    broken(kind)
+    p=json.loads((home/'.pi/agent/mcp.json').read_text()); p['mcpServers'].pop('free',None); (home/'.pi/agent/mcp.json').write_text(json.dumps(p))
+    r=run(); assert r.returncode==1 and 'module state unreadable' in r.stdout, (kind, r.stdout+r.stderr)
+    assert servers('.pi/agent/mcp.json')['free']['command']=='f', (kind, 'ungated servers must still sync')
+    assert all(servers(rel)['team']==team_before[rel] for rel in all_rts), (kind, 'gated entries changed on unreadable state')
+    assert run('--check').returncode==1, kind
+broken('none'); eco.write_text('{}')
+# D2. Malformed dot-eco output is unreadable too: a non-boolean "enabled" never means disabled.
+stubbed=root/'stub'; (stubbed/'bin').mkdir(parents=True)
+(stubbed/'bin/ai-mcp-sync').write_bytes(sync.read_bytes()); (stubbed/'bin/ai-mcp-sync').chmod(0o755)
+for out in ('{"modules":[{"name":"teammod","enabled":null}]}','{"modules":[{"name":"teammod","enabled":"false"}]}','{"modules":[{"name":"teammod"}]}','not json'):
+    (stubbed/'bin/dot-eco').write_text('#!/bin/sh\ncat <<\'EOF\'\n'+out+'\nEOF\n'); (stubbed/'bin/dot-eco').chmod(0o755)
+    r=subprocess.run([str(stubbed/'bin/ai-mcp-sync'),'--dotfiles',str(dot),'--home',str(home)],capture_output=True,text=True,env=env)
+    assert r.returncode==1 and 'module state unreadable' in r.stdout, (out, r.stdout+r.stderr)
+    assert all(servers(rel)['team']==team_before[rel] for rel in all_rts), (out, 'gated entries changed on malformed dot-eco output')
+# D3. A foreign same-name entry survives in every runtime (command and, for Codex, URL differ),
+# and is not drift.
+hf=root/'foreign'; (hf/'.claude').mkdir(parents=True); (hf/'.codex').mkdir()
+for rel in json_rts:
+    p=hf/rel; p.parent.mkdir(parents=True,exist_ok=True)
+    p.write_text(json.dumps({'mcpServers':{'team':{'command':'my-own-team'},'remote':{'command':'my-bridge'}}}))
+(hf/'.codex/config.toml').write_text('[mcp_servers.team]\ncommand = "my-own-team"\n[mcp_servers.remote]\nurl = "https://mine.test/mcp"\n')
+cmdf=[str(sync),'--dotfiles',str(dot),'--home',str(hf)]
+assert subprocess.run(cmdf,capture_output=True,text=True,env=env).returncode==0
+assert subprocess.run(cmdf+['--check'],capture_output=True,text=True,env=env).returncode==0, 'a foreign entry must not count as drift'
+for rel in json_rts:
+    s=json.loads((hf/rel).read_text())['mcpServers']; assert s['team']=={'command':'my-own-team'} and s['remote']=={'command':'my-bridge'}, (rel, s)
+s=tomllib.loads((hf/'.codex/config.toml').read_text())['mcp_servers']; assert s['team']=={'command':'my-own-team'} and s['remote']=={'url':'https://mine.test/mcp'}, s
+# E. Bad declarations are configuration errors.
+write_manifest(ghost={'command':'g','module':'nosuch'}); r=run()
+assert r.returncode==2 and 'not declared in config/dot-ecosystem.json: nosuch' in r.stderr, r.stderr
+for bad in ('', ' ', 7, None, ['teammod']):
+    write_manifest(ghost={'command':'g','module':bad}); r=run()
+    assert r.returncode==2 and 'ghost: module must be a non-empty string' in r.stderr, (bad, r.stderr)
+print('ai-mcp-sync-test: module-gated servers (opt-in, removal, foreign/project-scope safety, unreadable state, bad declarations) PASS')
 PY
 
 # The shipped manifest retires FigCraft and keeps its paths inside $HOME.

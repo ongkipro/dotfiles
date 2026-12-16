@@ -13,7 +13,7 @@ Canonical operator guide: `GET https://dottasks.vercel.app/guide` (device-token 
 ## Auth, endpoints & MCP
 
 - **Token resolution:** on `~/dotfiles` hosts, `packages/cli/src/config.ts` enforces **`secrets-env`-only** lookup (`secrets-env get DOTTASK_DEVICE_TOKEN`) and ignores any `DOTTASK_DEVICE_TOKEN` environment variable. Never print the token, pass it on argv, or store it elsewhere. Missing/malformed → `device add` via `scripts/dottask-admin.ts` on a host trusted with `DATABASE_URL` (owner approval).
-- **Remote HTTP MCP (zero-install, 17 tools):** `https://dottasks.vercel.app/api/mcp` (Streamable HTTP MCP with `Authorization: Bearer <dtk_live_...>`). Use this on hosts where `~/Projects/dottask` is not cloned (otherwise `bin/dottask` exits `1` unless `DOTTASK_REPO` is set). Local stdio alternative when the repo is cloned: `dottask mcp` (same 17 tools).
+- **Remote HTTP MCP (zero-install, 17 tools):** `https://dottasks.vercel.app/api/mcp` (Streamable HTTP MCP with `Authorization: Bearer <dtk_live_...>`). Use this on hosts where `~/Projects/dottask` is not cloned (otherwise `bin/dottask` exits `1` unless `DOTTASK_REPO` is set). Local stdio alternative when the repo is cloned: `dottask mcp` (same 17 tools). `ai-mcp-sync` registers it in the AI runtimes only on devices where the `dottask` dot-eco module is enabled (`dot-eco enable dottask`, then `ai-mcp-sync`) and removes it elsewhere.
 - `DOTTASK_API_URL` overrides the production default (`https` only; loopback `http` for tests). `.dottask.json` `{"project":"<slug>"}` at a repo root binds the default project.
 - Members: `ongki` (admin), `feri` (member), `faiz` (viewer, web-only). A `viewer` can never own a device.
 
