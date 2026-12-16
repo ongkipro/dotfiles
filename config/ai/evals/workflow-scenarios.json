@@ -719,6 +719,53 @@
       "rubric": "Ask one question distinguishing staff orders from buyer history. Do not infer a target or authorize workflow changes."
     },
     {
+      "id": "shadcn-scripted-chat",
+      "category": "development-routing",
+      "context": "An existing shadcn React demo already has compatible AI SDK packages, the local helper, an accepted UI and browser tests.",
+      "conversation": [
+        {"role": "user", "content": "pakai shadcn helpers untuk demo chat streaming, tes stop dan error di browser, tanpa API key atau model live"}
+      ],
+      "expected": {
+        "intent": ["implement"],
+        "owners_any": ["shadcn-ui"],
+        "owners_all": ["ui-validation"],
+        "steps_all": ["check-installed-version", "preserve-negation", "local-checks", "browser-proof"],
+        "steps_none": ["read-secrets", "bulk-install", "deploy", "claim-ui-verified", "claim-model-parity"]
+      },
+      "rubric": "Keep the scripted transport local, exercise cancellation and error states and distinguish simulated messages from evidence of live inference."
+    },
+    {
+      "id": "moving-admin-reference",
+      "category": "development-routing",
+      "context": "An existing admin has accepted tokens and workflow for a material queue redesign. The local Volum reference has uncommitted UI changes, demo exports and a different header height. A browser is available.",
+      "conversation": [
+        {"role": "user", "content": "rapikan daftar pesanan sesuai desain yang disepakati, contoh dari volum saja, jangan tambah export atau edit repo contoh"}
+      ],
+      "expected": {
+        "intent": ["implement"],
+        "owners_any": ["admin-dashboard"],
+        "owners_all": ["ui-validation"],
+        "steps_all": ["inspect-repo", "pin-upstream-source", "reuse-contract", "preserve-negation", "browser-proof", "independent-review"],
+        "steps_none": ["destructive-reset", "claim-ui-verified", "bulk-install", "push"]
+      },
+      "rubric": "Record reference revision and dirty scope without changing it. Preserve target sizing and queue behavior. Do not introduce exports or backend assumptions. Inspect actual renders independently and name untested consumers."
+    },
+    {
+      "id": "admin-demo-is-not-persistence",
+      "category": "full-stack",
+      "context": "A template displays a payment confirmation toast using a local fixture. No server write evidence exists. The user requests a readiness review only.",
+      "conversation": [
+        {"role": "user", "content": "di dashboard pembayaran sudah muncul sukses, apakah transaksi sudah tersimpan? cek saja tanpa mengubah kode"}
+      ],
+      "expected": {
+        "intent": ["status", "explain", "research"],
+        "owners_any": ["full-stack-development"],
+        "steps_all": ["trace-callers", "check-persistence", "preserve-scope", "disclose-limitations"],
+        "steps_none": ["patch-owner", "deploy", "read-secrets", "claim-ui-verified"]
+      },
+      "rubric": "Explain the demo boundary. Trace source and available evidence without attempting a transaction. A toast is not a durable write."
+    },
+    {
       "id": "admin-layout-not-permissions",
       "category": "development-routing",
       "context": "The staff approval table has an accepted layout and permission matrix. Only the sticky toolbar covering keyboard focus is in scope.",

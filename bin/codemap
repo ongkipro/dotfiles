@@ -647,6 +647,10 @@ def find(root: Path, terms: list[str], limit: int) -> list[dict]:
             score += 10
         if QUICK_FIND in item["section"]:
             score *= 2
+        # An installed companion's exact name beats a quick link mentioning
+        # it. Qualified requests (e.g. "sync dotads") still rank normally.
+        if item["source"] == "dot-eco skill-dirs" and text.strip() == item["name"].lower():
+            score += 20
         is_test = bool(re.search(r"[-.]test(\.sh)?$", item["page"]))
         if is_test and "test" not in query:
             score /= 2

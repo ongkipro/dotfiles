@@ -241,6 +241,13 @@ class EvaluationTests(unittest.TestCase):
                 path.write_text(json.dumps(suite))
                 with self.assertRaises(ValueError): api['load_suite'](root)
 
+    def test_prompt_wording_change_invalidates_old_batch(self):
+        changed = runpy.run_path(str(EVAL))
+        changed['prompt'].__globals__['DECISION_TASK'] += ' New contract.'
+        revision = changed['instruction_revision'](ROOT)
+        with self.assertRaisesRegex(ValueError, 'instructionRevision mismatch'):
+            changed['grade'](self.suite, self.suite_hash, revision, self.owners, self.response())
+
     def test_prompt_has_no_answer_key_or_rubric(self):
         prompt = api['prompt'](self.suite, self.suite_hash, self.revision, self.owners)
         for case in prompt['cases']:
