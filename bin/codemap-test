@@ -278,6 +278,8 @@ for query, owner in [
     ("uiux", "development-kit"), ("ui/ux", "development-kit"),
     ("uiux landing", "design-taste"), ("uiux storefront", "storefront-ux"),
     ("uiux admin", "admin-product-ux"), ("uiux admin dashboard", "admin-dashboard"),
+    ("volum-admin", "admin-dashboard"), ("volum admin", "admin-dashboard"),
+    ("volumadmin", "admin-dashboard"), ("starting template dashboard admin", "admin-dashboard"),
     ("uiux keyboard", "ui-validation"), ("codebasenavigation", "codebase-navigation"),
     ("develomentkit", "development-kit"), ("cek uiux papan ketik", "ui-validation"),
     ("tolong rapikan tampilan halaman depan", "design-taste"),

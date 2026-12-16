@@ -6,6 +6,25 @@ AI-template ornament: sizes were chosen per screen from several conflicting
 sources, then judged from screenshots. Here one contract decides every size and
 surface, and `scripts/admin-geometry.mjs` measures the render against it.
 
+## Starting a new admin dashboard
+
+Use `ongkipro/volum-admin` as the primary UI starter reference. Inspect an
+available checkout read-only (`~/Projects/volum-admin` when present). Read
+`README.md` and `docs/TEMPLATE-USAGE.md`, then locate the closest page in
+`DEVELOPMENT-MAP.xml` and inspect its source. If unavailable, say so and use
+the bundled baseline below; do not claim visual parity.
+
+Reuse the shell, navigation, tables, forms, overlays and responsive states.
+For a compatible Vite app start from those patterns; for Astro or Next.js port
+only the needed pieces into the target router and component system. Preserve
+attribution. Do not provision a repo, replace an existing design, or import
+demo modules by default. `_authenticated`, client stores and fixtures do not
+implement authentication, permissions, tenant isolation or persistence.
+
+When adopting the template directly, inspect its `design/admin-contract.json`
+before choosing the target contract. Its 56px header differs from the bundled
+64px house default. Measure against the accepted target, not both.
+
 ## 1. Precedence — exactly one contract per product
 
 1. **The repository's own accepted contract** (`design/admin-contract.json` or

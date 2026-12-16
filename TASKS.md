@@ -4,35 +4,21 @@ Updated: 2026-12-16
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-15](docs/archive/TASKS-index-2026-12-15.md): TASK-237 to TASK-246).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-16](docs/archive/TASKS-index-2026-12-16.md): TASK-247 and TASK-248).
 
 ## In progress
 
-### TASK-248: Diagnose local runtime gates
+### TASK-249: Admin starter discovery and CI verification
 
-- **Requirement:** REQ-RUNTIME-GATE-HEALTH: diagnose nested tests and native routing.
+- **Requirement:** REQ-ADMIN-STARTER-CI: route new admin dashboards to the volum-admin reference and repair the observed CI test ordering failure.
 - **Risk Level:** R2.
-- **Allowed Paths:** `bin/heavy-run-test`, `bin/omp-runtime-report`, `bin/omp-runtime-report-test`.
-- **Canonical Contract Owners:** `heavy-run`, `omp-runtime-report`.
-- **Accepted Invariants:** inherit cgroup when unscoped; fail missing providers separately from models.
-- **Non-Scope:** config, credentials, inference, services.
-- **Regression Checks:** `heavy-run-test`, `omp-runtime-report-test`, `omp-effective-routing-test`, `git diff --check`.
-- **Reopen Conditions:** false scope failure or routing pass.
-- **Escalation Conditions:** changing providers.
-
-### TASK-247: Find skill owners and scope UI evidence
-
-- **Requirement:** REQ-CODEMAP-SKILL-ROUTES: skill discovery and UI proof.
-- **Risk Level:** R3.
-- **Protected Paths:** None; independent review required for the accepted dirty baseline.
-- **Allowed Paths:** `TASKS.md`, `CODEMAP.md`, `bin/codemap`, `bin/codemap-test`, `skills/local/README.md`, `skills/local/development-kit/SKILL.md`, `skills/local/codebase-navigation/SKILL.md`, `skills/local/design-taste/SKILL.md`, `skills/local/ui-validation/SKILL.md`, `bin/ai-workflow-eval`, `bin/ai-workflow-eval-test`, `config/ai/evals/workflow-scenarios.json`, `bin/design-tools-test`, `skills/local/admin-dashboard/assets/clean-light-cms/index.html`.
-- **Canonical Contract Owners:** `codemap`, `development-kit`, `ui-validation`.
-- **Accepted Invariants:** compact names rank owners first; handle Indonesian and mixed jobs. Browser proof for edits, independent visual review for redesigns.
-- **Visual Contract:** compact CMS article list: 390px stacked rows and keyboard drawer, 768-1024px rail, desktop table. Reject clipping or hidden focus.
-- **Non-Scope:** rollout beyond pilot, hooks.
-- **Regression Checks:** `codemap-test`, `codemap --check`, `skill-map --check`, `skill-check`, `git diff --check`, `ai-workflow-eval-test`, `design-tools-test`, `ui-audit check`, `ai-policy-lint`.
-- **Reopen Conditions:** ranking or browser proof regresses.
-- **Escalation Conditions:** cross-repo edits.
+- **Allowed Paths:** `TASKS.md`, `docs/archive/TASKS-index-2026-12-16.md`, `CODEMAP.md`, `bin/codemap-test`, `bin/ai-deliver-test`, `skills/local/admin-dashboard/references/admin-visual-contract.md`, `skills/local/development-kit/SKILL.md`.
+- **Canonical Contract Owners:** `admin-dashboard`, `development-kit`, `ai-deliver-test`.
+- **Accepted Invariants:** target conventions win; the starter is UI only. Verify blocked then approved runs without ordering random IDs.
+- **Non-Scope:** template edits, provisioning, workflow or ledger semantics.
+- **Regression Checks:** `codemap-test`, `ai-deliver-test`, `ai-policy-lint`, `codemap --check`, `git diff --check`.
+- **Reopen Conditions:** starter misroutes or review recovery fails.
+- **Escalation Conditions:** changes to another repository or release gates.
 
 ### TASK-233: Memory staleness audit and refresh
 

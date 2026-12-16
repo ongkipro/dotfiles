@@ -443,13 +443,17 @@ def _():
     r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"})
     s = f.state()
     expect(r.returncode == 1 and s["tasks"]["TASK-1"]["kind"] == "review", s["tasks"]["TASK-1"])
+    blocked = s["tasks"]["TASK-1"]["runId"]
+    expect(f.runs_for("TASK-1") == ["BLOCKED"], f.runs_for("TASK-1"))
     f.reviews("CHANGES", "APPROVE")
     r = f.resume("--reviewer", "exec", "--reviewer-exec", str(f.reviewer))
     s = f.state()
     t = s["tasks"]["TASK-1"]
     expect(r.returncode == 0 and t["status"] == "COMPLETED", r.stdout + r.stderr)
     expect(any("requested changes" in x for x in t["feedback"]), t["feedback"])
-    expect(f.runs_for("TASK-1") == ["BLOCKED", "PASS"], f.runs_for("TASK-1"))
+    # Run names have second precision and a random suffix, not a chronological order.
+    expect(t["runId"] != blocked and sorted(f.runs_for("TASK-1")) == ["BLOCKED", "PASS"],
+           f.runs_for("TASK-1"))
     # Review-only blockers are re-verified, not rewritten: one attempt before, one after CHANGES.
     expect(len(f.invocations("TASK-1")) == 2, f.invocations())
 

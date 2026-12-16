@@ -132,9 +132,10 @@ constraints, or when the contract cannot resolve the change.
    owner.
    Define actor, job, journey, screens, states, permissions, recovery, content,
    and responsive outcomes.
-3. **Presentation:** admin/data-dense UI uses `admin-dashboard`; marketing,
-   public, portfolio, and campaign UI uses `design-taste`; storefront visual
-   direction uses `design-taste` after `storefront-ux`.
+3. **Presentation:** `admin-dashboard` owns admin UI. For a new dashboard
+   start with `volum-admin` as a UI reference, not a backend. Keep existing
+   project conventions. Public visuals use `design-taste`; storefronts
+   use `storefront-ux` before `design-taste`.
 4. **Visual system:** record accepted tokens, typography, density, shape,
    themes, component behavior, accessibility, and brand/white-label boundaries
    in the existing design artifact. In a suite these belong to

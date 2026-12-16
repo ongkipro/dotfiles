@@ -50,6 +50,7 @@ Each line answers one question with the page that owns it.
 - [Find a project's reference card](config/ai/project-memory/MEMORY.md): the one index of project memory.
 - [Find which skill owns a domain](skills/local/README.md): rendered domain map of owned skills (`skill-map`).
 - [UI/UX](skills/local/development-kit/SKILL.md): choose the workflow, visual direction and browser evidence owners by surface and change size.
+- [Volum-admin dashboard starter template](skills/local/admin-dashboard/SKILL.md): starting a new admin UI from `ongkipro/volum-admin` (volumadmin); use the admin visual contract, not demo auth or data.
 - [Add, update, or expose a skill](skills/agents-bin/skill-update): links `skills/local` into every runtime; check with [`skill-check`](skills/agents-bin/skill-check).
 - [See what is queued or next](TASKS.md): the sole executable task queue and its contracts.
 - [Know the current state](STATUS.md): status authority; memory never overrides it.
@@ -144,7 +145,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Research records | [`docs/research/`](docs/research/) | 8 | linked from this page |
 | Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
 | Device reports | [`docs/device-reports/`](docs/device-reports/) | 21 | count only |
-| Archived task records | [`docs/archive/`](docs/archive/) | 75 | count only |
+| Archived task records | [`docs/archive/`](docs/archive/) | 76 | count only |
 
 <!-- codemap:inventory:end -->
 
