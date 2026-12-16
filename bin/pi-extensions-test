@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# pi-extensions-test — checks the tracked Pi extensions without starting Pi.
+#
+# Node strips the TypeScript types (22.6+); the Pi package is imported only as
+# types, so no Pi install and no model call is needed. Covered today:
+# config/pi/extensions/codemap-brief.ts (TASK-245). agy-compaction.ts calls
+# Pi's compact() against a live model and is verified over Pi's RPC instead.
+set -uo pipefail
+ROOT="${DOTFILES_DIR:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}"
+EXT="$ROOT/config/pi/extensions/codemap-brief.ts"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+TMP="$(cd "$TMP" && pwd -P)"
+printf '[user]\n\tname = t\n\temail = t@example.invalid\n' > "$TMP/gitconfig"
+export GIT_CONFIG_GLOBAL="$TMP/gitconfig" GIT_CONFIG_NOSYSTEM=1
+
+if ! command -v node >/dev/null 2>&1; then
+  echo "pi-extensions-test: SKIP PARTIAL (node unavailable)"; exit 0
+fi
+if ! node --experimental-strip-types -e '' >/dev/null 2>&1; then
+  echo "pi-extensions-test: SKIP PARTIAL (this node cannot strip TypeScript types)"; exit 0
+fi
+
+# Fixtures: a mapped repository, an unmapped one, one whose map is a symlink,
+# and a mapped repository standing at HOME.
+map() { # map <dir>: a small project map, rendered by the real codemap
+  printf '# Map\n\n<!-- codemap:coverage\n*\n!*.md\n-->\n\n%s\n%s\n\n## Quick find\n\n- [Start here](a.txt): the one file.\n' \
+    "<!-- codemap:inventory:start (rendered by codemap; do not edit) -->" "<!-- codemap:inventory:end -->" > "$1/CODEMAP.md"
+  python3 "$ROOT/bin/codemap" --root "$1" >/dev/null
+}
+for d in mapped unmapped linked home "sib " sib; do
+  mkdir -p "$TMP/$d"; git -C "$TMP/$d" init -q; printf 'x\n' > "$TMP/$d/a.txt"
+done
+map "$TMP/mapped"; map "$TMP/home"; map "$TMP/sib"; ln -s "$TMP/home" "$TMP/home-link"
+mkdir -p "$TMP/slowdot/bin"
+printf 'import signal, time\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)\ntime.sleep(30)\n' > "$TMP/slowdot/bin/codemap"
+map "$TMP/linked"; mv "$TMP/linked/CODEMAP.md" "$TMP/linked-map.md"; ln -s "$TMP/linked-map.md" "$TMP/linked/CODEMAP.md"
+
+cat > "$TMP/check.mjs" <<'JS'
+import assert from "node:assert/strict";
+import { renameSync } from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+const [extPath, tmp, dot] = process.argv.slice(2);
+const ext = await import(pathToFileURL(extPath).href);
+const mapped = join(tmp, "mapped");
+const results = [];
+const check = async (name, fn) => { try { await fn(); results.push(`ok   ${name}`); } catch (e) { results.push(`FAIL ${name}: ${e.message}`); } };
+
+await check("a mapped repository gets the brief", async () =>
+  assert.match(await ext.codemapBrief(mapped, dot), /^Code map: CODEMAP\.md of mapped, \d+ entries/));
+await check("an unmapped repository gets nothing", async () =>
+  assert.equal(await ext.codemapBrief(join(tmp, "unmapped"), dot), ""));
+await check("a symlinked map is not followed", async () =>
+  assert.equal(await ext.codemapBrief(join(tmp, "linked"), dot), ""));
+await check("a missing codemap gives nothing", async () =>
+  assert.equal(await ext.codemapBrief(mapped, join(tmp, "no-dotfiles")), ""));
+await check("a repository at HOME reached through a symlinked HOME gives nothing", async () => {
+  const saved = process.env.HOME; process.env.HOME = join(tmp, "home-link");
+  try { assert.equal(await ext.codemapBrief(join(tmp, "home"), dot), ""); } finally { process.env.HOME = saved; }
+});
+await check("an unmapped root ending in a space does not borrow its sibling's map", async () =>
+  assert.equal(await ext.codemapBrief(join(tmp, "sib "), dot), ""));
+await check("a codemap that ignores SIGTERM is still cut off at the deadline", async () => {
+  const start = Date.now();
+  assert.equal(await ext.codemapBrief(mapped, join(tmp, "slowdot")), "");
+  assert.ok(Date.now() - start < 9000, `took ${Date.now() - start} ms`);
+});
+await check("outside a repository gives nothing", async () =>
+  assert.equal(await ext.codemapBrief(tmp, dot), ""));
+await check("a repository at HOME gives nothing, even with a map", async () => {
+  const saved = process.env.HOME; process.env.HOME = join(tmp, "home");
+  try { assert.equal(await ext.codemapBrief(join(tmp, "home"), dot), ""); } finally { process.env.HOME = saved; }
+});
+
+const handlers = {};
+ext.default({ on: (name, fn) => { handlers[name] = fn; } });
+const run = async () => { const e = { systemPromptOptions: { cwd: mapped, sections: {} } }; await handlers.before_agent_start(e, {}); return e.systemPromptOptions.sections; };
+await check("the extension registers session_start and before_agent_start", async () =>
+  assert.ok(handlers.session_start && handlers.before_agent_start));
+await handlers.session_start({ reason: "startup" }, {});
+const first = await run();
+await check("the first run gets a codemap section", async () => assert.match(first.codemap ?? "", /^Code map:/));
+renameSync(join(mapped, "CODEMAP.md"), join(mapped, "CODEMAP.moved"));
+const second = await run();
+await check("later runs reuse the session's brief (no prompt re-patch)", async () => assert.equal(second.codemap, first.codemap));
+await handlers.session_start({ reason: "new" }, {});
+const third = await run();
+await check("a new session recomputes it", async () => assert.equal(third.codemap, undefined));
+console.log(results.map((r) => `  ${r}`).join("\n"));
+process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
+JS
+
+if DOTFILES_DIR="$ROOT" node --experimental-strip-types --no-warnings "$TMP/check.mjs" "$EXT" "$TMP" "$ROOT"; then
+  echo "pi-extensions-test: PASS"
+else
+  echo "pi-extensions-test: FAIL" >&2; exit 1
+fi

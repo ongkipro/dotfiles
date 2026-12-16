@@ -107,7 +107,7 @@ Rules that hold by absence; the code rarely states them.
 - Each collection has one index; no second list of the same members exists.
 - Recall and harvest are advisory: they cite and propose, never apply canonical changes.
 - Each runtime keeps its own execution and provider configuration; the shared core only sets policy.
-- Canonical hooks are wired for Claude Code, Codex, Antigravity (`agy` — `git-guard`), and Devin CLI (`git-guard`, blocks instead of asking); Codex also requires trust of the exact definitions. OMP and Pi rely on policy text.
+- Canonical hooks are wired for Claude Code, Codex, Antigravity (`agy` — `git-guard`), and Devin CLI (`git-guard`, blocks instead of asking); Codex also requires trust of the exact definitions. OMP relies on policy text; Pi has tracked extensions instead (compaction model, code-map brief).
 
 ### Inventory
 
@@ -125,12 +125,12 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Kelola memory | [`config/ai/project-memory-kelola/`](config/ai/project-memory-kelola/) | 16 | [`MEMORY.md`](config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](skills/local/) | 68 | [`README.md`](skills/local/README.md) |
 | Commands | [`bin/`](bin/) | 71 | linked from this page |
-| Command tests | [`bin/`](bin/) | 85 | linked from this page |
+| Command tests | [`bin/`](bin/) | 86 | linked from this page |
 | Device profiles | [`devices/`](devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 21 | linked from this page |
-| AI control files | [`config/ai/`](config/ai/) | 33 | linked from this page |
-| Runtime references | [`config/omp/`](config/omp/) | 30 | linked from this page |
+| AI control files | [`config/ai/`](config/ai/) | 35 | linked from this page |
+| Runtime references | [`config/omp/`](config/omp/) | 31 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
 | Registry indexes | [`devices/`](devices/) | 1 | linked from this page |
@@ -184,7 +184,7 @@ Central repository for AI behavior, context distribution, and safety guards.
 - [`config/ai/memory-hygiene.json`](config/ai/memory-hygiene.json):
   **Function:** Memory budget, scope, privacy-marker, stale-claim, authority, and duplicate/conflict rules; link and secret checks have separate owners.
 - [`config/ai/claude-hooks.json`](config/ai/claude-hooks.json):
-  **Function:** Canonical Claude Code hook declarations, adapted for Codex and Antigravity (`agy` `git-guard`) by `ai-hooks-install`: `PreToolUse` git-guard, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore.
+  **Function:** Canonical Claude Code hook declarations, adapted for Codex and Antigravity (`agy` `git-guard`) by `ai-hooks-install`: `PreToolUse` git-guard, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore (compact, resume) and codemap-brief (startup, clear).
 - [`config/ai/claude-home-memory/MEMORY.md`](config/ai/claude-home-memory/MEMORY.md):
   **Function:** Read-only bootstrap for Claude sessions started at `$HOME` to prevent accidental auto-memory clutter in dotfiles.
 
@@ -213,6 +213,8 @@ Central repository for AI behavior, context distribution, and safety guards.
 - [`config/ai/hooks/git-guard.test.sh`](config/ai/hooks/git-guard.test.sh): Regression check for `git-guard.sh`; run after touching the guard.
 - [`config/ai/hooks/session-restore.sh`](config/ai/hooks/session-restore.sh): Injects a bounded repository-state brief after compact/resume; `STATUS.md`, `TASKS.md`, and delivery evidence must be rechecked.
 - [`config/ai/hooks/session-restore.test.sh`](config/ai/hooks/session-restore.test.sh): Sandboxed regression check for the session-restore hook.
+- [`config/ai/hooks/codemap-brief.sh`](config/ai/hooks/codemap-brief.sh): On a fresh or cleared session in a repository with a `CODEMAP.md`, injects `codemap --brief` (find code first, Quick find, check status, changes since HEAD); silent without a map or at `$HOME`, capped, fails open.
+- [`config/ai/hooks/codemap-brief.test.sh`](config/ai/hooks/codemap-brief.test.sh): Sandboxed regression check for the codemap-brief hook, including failing, missing, and hanging `codemap`.
 
 ### 3.4 Evaluation Fixtures (`config/ai/evals/`)
 - [`workflow-scenarios.json`](config/ai/evals/workflow-scenarios.json): Decision-eval scenarios graded by `ai-workflow-eval`.
@@ -230,7 +232,7 @@ OMP runs upstream-native; installers link none of these files.
 - [`config/pi/README.md`](config/pi/README.md): Optional Pi setup; Pi is a standalone fallback CLI, not an OMP prerequisite.
 - **Pi files:** [`settings.json`](config/pi/settings.json), [`models.template.json`](config/pi/models.template.json), [`pi-fff.json`](config/pi/pi-fff.json), [`pi-lsp.json`](config/pi/pi-lsp.json): the shared Pi stack (package set and version pins, `reviewer`/`oracle` subagent overrides, prompt directory, model cycling list, rewind retention) that `pi-9router-restore` applies on every device after each `dotsync` pull, the machine-local model template, the FFF opt-out of `$HOME` indexing, and the `pi-lsp` language-server routes.
 - **Pi prompt templates:** [`prompts/review.md`](config/pi/prompts/review.md): `/review`, a cross-family `reviewer` subagent run loaded through `prompts` in `settings.json`.
-- **Pi extensions:** [`extensions/agy-compaction.ts`](config/pi/extensions/agy-compaction.ts): routes Pi's compaction summary to an Antigravity model (`PI_COMPACT_MODEL`, `off` disables) and falls back to Pi's default compaction on any failure.
+- **Pi extensions:** [`extensions/agy-compaction.ts`](config/pi/extensions/agy-compaction.ts): routes Pi's compaction summary to an Antigravity model (`PI_COMPACT_MODEL`, `off` disables) and falls back to Pi's default compaction on any failure. [`extensions/codemap-brief.ts`](config/pi/extensions/codemap-brief.ts): gives a session's first run in a repository with a `CODEMAP.md` the `codemap --brief` as a `codemap` prompt section, once per session; tested by [`pi-extensions-test`](bin/pi-extensions-test) without starting Pi.
 
 ## 4. Durable Memory Dictionary (`config/ai/memory/`)
 
@@ -340,7 +342,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-workflow-eval`](bin/ai-workflow-eval) (+ [`test`](bin/ai-workflow-eval-test)): Portable decision evals with guidance-read labels, plus an explicit local execution fixture; never certifies model reliability.
 
 ### 7.2 Delivery Ledger, Safety Gates & Testing
-- [`delivery-ledger`](bin/delivery-ledger) (+ [`test`](bin/delivery-ledger-test)): Repository-local run evidence and resume ledger: boundaries, verification, review, and finish; `STATUS.md` stays the state authority.
+- [`delivery-ledger`](bin/delivery-ledger) (+ [`test`](bin/delivery-ledger-test)): Repository-local run evidence and resume ledger: boundaries, verification, review, and finish; `start` names the code map on stderr when the repository keeps one; `STATUS.md` stays the state authority.
 - [`project-check`](bin/project-check) (+ [`test`](bin/project-check-test)): Discovers and runs a repository's own checks: exit 0 verified, 1 failed, 2 unverified; `--changed`, `--full`, `--ui` modes.
 - [`diff-risk`](bin/diff-risk) (+ [`test`](bin/diff-risk-test)): Classifies code diffs into risk tiers (R0 to R4).
 - [`mutation-sweep`](bin/mutation-sweep) (+ [`test`](bin/mutation-sweep-test)): Stubs each `bin/<name>` that has a test and reports any test that still passes with its subject gone.
@@ -350,7 +352,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`release-manifest`](bin/release-manifest) (+ [`test`](bin/release-manifest-test)): Validates the repository-local `RELEASE.md` (exit 0 valid, 1 invalid, 2 missing evidence).
 - [`rollback-check`](bin/rollback-check) (+ [`test`](bin/rollback-check-test)): Verifies safety of rollbacks and rollback scripts.
 - [`migration-risk`](bin/migration-risk) (+ [`test`](bin/migration-risk-test)): Audits database migration scripts for destructive operations.
-- [`resume-brief`](bin/resume-brief) (+ [`test`](bin/resume-brief-test)): Answers "where am I?" from repository state alone when resuming work; `--json` gives the same task states to programs.
+- [`resume-brief`](bin/resume-brief) (+ [`test`](bin/resume-brief-test)): Answers "where am I?" from repository state alone when resuming work, including the code map's check status and what the work since HEAD asks of it when the repository keeps a `CODEMAP.md`; `--json` gives the same task states to programs.
 - [`ai-deliver`](bin/ai-deliver) (+ [`test`](bin/ai-deliver-test)): Persistent objective supervisor: runs bound tasks through one worker at a time, retries, recovers crashed or timed-out workers, and completes only on ledger PASS plus integration.
 - [`delivery-benchmark`](bin/delivery-benchmark) (+ [`test`](bin/delivery-benchmark-test)): Evidence-driven delivery telemetry and advisory routing comparisons.
 - [`delivery-skill-usage`](bin/delivery-skill-usage) (+ [`test`](bin/delivery-skill-usage-test)): Immutable skill-attribution evidence for finished delivery runs.

@@ -44,15 +44,19 @@ def main():
     source = payload.get("source", "")
     if not os.path.isdir(cwd):
         return
-    top = run(["git", "rev-parse", "--show-toplevel"], cwd).strip()
+    out = run(["git", "rev-parse", "--show-toplevel"], cwd)
+    # Only Git's newline goes: a root ending in a space must not become its sibling.
+    top = out[:-1] if out.endswith("\n") else out
     if not top or os.path.realpath(top) == os.path.realpath(os.path.expanduser("~")):
         return
 
     parts = []
     dot = os.environ.get("DOTFILES_DIR", os.path.expanduser("~/dotfiles"))
     brief_bin = os.path.join(dot, "bin", "resume-brief")
-    if (os.path.isfile(os.path.join(top, "TASKS.md")) or os.path.isdir(os.path.join(top, ".delivery"))) \
-            and os.access(brief_bin, os.X_OK):
+    codemap_md = os.path.join(top, "CODEMAP.md")
+    mapped = os.path.isfile(codemap_md) and not os.path.islink(codemap_md)  # TASK-245
+    if (os.path.isfile(os.path.join(top, "TASKS.md")) or os.path.isdir(os.path.join(top, ".delivery"))
+            or mapped) and os.access(brief_bin, os.X_OK):
         # The brief re-verifies every ledger run before trusting it; on a repo
         # with ~180 MB of run evidence that alone took ~3.4 s, so the plain 4 s
         # step cap silently dropped the brief (TASK-207). It may use most of the

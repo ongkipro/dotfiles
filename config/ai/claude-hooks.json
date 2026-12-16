@@ -52,6 +52,22 @@
           }
         ]
       }
+    },
+    {
+      "id": "codemap-brief",
+      "event": "SessionStart",
+      "match": "(?:exec|bash|sh|python3)\\s[^\\n]*codemap\\-brief\\.sh|codemap\\-brief\\.sh[\\s\\S]*\\bexec\\b",
+      "why": "Code map orientation (TASK-245). A fresh or cleared session in a repository that keeps a CODEMAP.md starts with `codemap --brief`: find code before scanning the tree, the map's Quick find, whether it is current, and what changed since HEAD. Compact and resume get its check status and changes through session-restore (resume-brief). Read-only, capped, fails open; silent without a map and at HOME.",
+      "entry": {
+        "matcher": "startup|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "c=\"$HOME/dotfiles/config/ai/hooks/codemap-brief.sh\"; [ -x \"$c\" ] && exec \"$c\" || exit 0",
+            "timeout": 10
+          }
+        ]
+      }
     }
   ]
 }

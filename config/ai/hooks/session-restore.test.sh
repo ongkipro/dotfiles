@@ -36,6 +36,24 @@ printf '# Tasks\n' > "$R/TASKS.md"
 OUT="$(DOT="$DOT" hook "{\"cwd\":\"$R\",\"source\":\"resume\"}")"
 grep -q "RESUME BRIEF stub for $R" <<<"$OUT" && ok "uses resume-brief when TASKS.md exists" || bad "resume-brief not used"
 
+# A mapped repository without TASKS.md or .delivery/ also gets resume-brief,
+# which carries the code map (TASK-245).
+M="$TMP/mapped"; mkdir -p "$M"; git -C "$M" init -q -b main; printf '# Map\n' > "$M/CODEMAP.md"
+OUT="$(DOT="$DOT" hook "{\"cwd\":\"$M\",\"source\":\"resume\"}")"
+grep -q "RESUME BRIEF stub for $M" <<<"$OUT" && ok "uses resume-brief when only CODEMAP.md exists" || bad "mapped repository fell back: $OUT"
+SIB="$TMP/sib"; cp -R "$M" "$SIB"; mkdir -p "$SIB "; git -C "$SIB " init -q -b main
+OUT="$(DOT="$DOT" hook "{\"cwd\":\"$SIB \",\"source\":\"resume\"}")"
+! grep -q "stub for $SIB" <<<"$OUT" && grep -qx "Repository: $SIB " <<<"$OUT" \
+  && ok "an unmapped root ending in a space is briefed as itself, not as its mapped sibling" || bad "sibling root: $OUT"
+REAL="$(cd "$(dirname "$0")/../../.." && pwd)"
+SLOW="$TMP/slowdot"; mkdir -p "$SLOW/bin"
+for f in resume-brief delivery-ledger focus; do [ -f "$REAL/bin/$f" ] && cp "$REAL/bin/$f" "$SLOW/bin/$f"; done
+printf '#!/usr/bin/env python3\nimport signal, time\nsignal.signal(signal.SIGTERM, signal.SIG_IGN)\ntime.sleep(30)\n' > "$SLOW/bin/codemap"; chmod +x "$SLOW/bin/codemap"
+printf '# Tasks\n' > "$M/TASKS.md"
+start=$(date +%s); OUT="$(DOT="$SLOW" hook "{\"cwd\":\"$M\",\"source\":\"compact\"}")"; took=$(( $(date +%s) - start ))
+grep -q 'RESUME BRIEF — mapped' <<<"$OUT" && ! grep -q 'Code map:' <<<"$OUT" && [ "$took" -lt 8 ] \
+  && ok "a hanging codemap costs the brief nothing but its own lines (${took}s)" || bad "hanging codemap: ${took}s $OUT"
+
 # Output is capped.
 printf '#!/bin/sh\nyes x | head -c 20000\n' > "$DOT/bin/resume-brief"
 OUT="$(DOT="$DOT" hook "{\"cwd\":\"$R\",\"source\":\"compact\"}")"

@@ -45,7 +45,8 @@
     "~/dotfiles/config/pi/prompts"
   ],
   "extensions": [
-    "~/dotfiles/config/pi/extensions/agy-compaction.ts"
+    "~/dotfiles/config/pi/extensions/agy-compaction.ts",
+    "~/dotfiles/config/pi/extensions/codemap-brief.ts"
   ],
   "rewind": {
     "retention": {

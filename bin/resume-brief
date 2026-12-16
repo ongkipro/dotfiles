@@ -20,6 +20,7 @@ import re
 import runpy
 import subprocess
 import sys
+import time
 from datetime import datetime
 
 
@@ -374,6 +375,55 @@ def brief_json(repo):
     return out, 0
 
 
+CODE_MAP_WAIT = 1.0  # seconds from launch; session-restore kills the whole brief at 8
+
+
+def start_code_map(repo):
+    """Launch `codemap --brief` for a repository that keeps a CODEMAP.md
+    (TASK-245), so it runs while the brief's own header is gathered. Nothing
+    at $HOME, for a symlinked map, or without the tool."""
+    tool = pathlib.Path(__file__).resolve().with_name("codemap")
+    page = repo / "CODEMAP.md"
+    try:
+        if (not tool.is_file() or page.is_symlink() or not page.is_file()
+                or repo == pathlib.Path.home().resolve()):
+            return None
+        return subprocess.Popen([sys.executable, str(tool), "--root", str(repo), "--brief"],
+                                text=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                stdin=subprocess.DEVNULL)
+    except (OSError, RuntimeError):
+        return None
+
+
+def code_map(proc, deadline):
+    """Where code lives, whether the map is current, and what the work since
+    HEAD asks of it (HEAD is the task base while a bounded run is open). The
+    Quick find line is left to `codemap --find`. A map not ready by the
+    deadline, or a failing codemap, adds nothing: the rest of the brief must
+    never wait on it."""
+    if proc is None:
+        return []
+    try:
+        out, _ = proc.communicate(timeout=max(0.05, deadline - time.monotonic()))
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        proc.communicate()
+        return []
+    if proc.returncode != 0:
+        return []
+    lines = [l for l in out.splitlines() if l.strip() and not l.startswith("Quick find:")]
+    return [""] + lines if lines else []
+
+
+def toplevel(repo):
+    """The Git root exactly: only Git's newline is removed, so a root ending in
+    a space is not mistaken for a sibling without one."""
+    r = subprocess.run(["git", "-C", str(repo), "rev-parse", "--show-toplevel"], text=True,
+                       stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+    out = r.stdout
+    return (out[:-1] if out.endswith("\n") else out) if r.returncode == 0 else ""
+
+
 def main():
     args = sys.argv[1:]
     as_json = "--json" in args
@@ -391,12 +441,14 @@ def main():
             return 2
         print(json.dumps(data, indent=2, sort_keys=True))
         return code
-    top = git(repo, "rev-parse", "--show-toplevel")
+    top = toplevel(repo)
     if not top:
         print(f"resume-brief: {repo} is not a git repository", file=sys.stderr)
         return 2
     repo = pathlib.Path(top).resolve()
     delivery = repo / ".delivery"
+    mapping = start_code_map(repo)
+    mapping_deadline = time.monotonic() + CODE_MAP_WAIT
 
     print(f"RESUME BRIEF — {repo.name}")
     print(f"HEAD: {git(repo, 'log', '--oneline', '-1') or '(no commits)'}")
@@ -410,6 +462,7 @@ def main():
                 print(f"  preserve: {'; '.join(claim['preserve']) or '(use repository contracts)'}")
         except (OSError, ValueError, KeyError, TypeError) as exc:
             print(f'Focus: UNVERIFIED — {exc}', file=sys.stderr)
+            code_map(mapping, 0)  # reap the map child; its lines are not needed
             return 2
     # Porcelain v1 is "XY<space>PATH", but a staged rename and an unmerged entry
     # both shift what follows; lstrip after the two status columns handles every
@@ -419,6 +472,8 @@ def main():
     print(f"Worktree: {'clean' if not dirty else f'{len(dirty)} path(s) dirty'}")
     for line in dirty[:8]:
         print(f"  {line}")
+    for line in code_map(mapping, mapping_deadline):
+        print(line)
 
     if not delivery.is_dir():
         print("\nNo delivery ledger in this repository; resume authority is Git state only.")

@@ -4,6 +4,12 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-16 — `codemap` is active while development runs (TASK-245)
+
+- A fresh or cleared Claude Code or Codex session in a repository with a `CODEMAP.md` starts with `codemap --brief` (new `codemap-brief` SessionStart hook). Compact and resume get the map's check status and what the work since HEAD asks of it through `resume-brief`. Pi gets the brief as a prompt section from the tracked `codemap-brief.ts` extension, once per session. A direct `delivery-ledger start`, from any runtime, names the map on stderr (`ai-deliver` keeps its workers' ledger output to itself). All of it is read-only and capped, silent in a repository without a map or at `$HOME`, and a failing or slow `codemap` changes nothing else.
+- Devices: `dotsync` applies the Pi extension; Claude Code and Codex need `ai-hooks-install` (and `--runtime codex`) once, and Codex asks to trust the new hook in `/hooks`. Codex's hook sources include `startup` and `clear` (`codex-rs/hooks/src/events/session_start.rs`); openai/codex#23817 reports the hook not firing after `/clear`, and no live Codex session was run here.
+- Evidence: `docs/archive/TASKS-index-2026-12-15.md` (TASK-245), `config/ai/hooks/codemap-brief.test.sh`, `bin/pi-extensions-test`.
+
 ## 2026-12-16 — `codemap` is correct and cheap to consult (TASK-244)
 
 - A project map's inventory lists members per coverage pattern only, so a ledger run or a new file under a linked module no longer makes a current map stale; `--check` reports the file coverage instead. Inside a Git repository without a map, every mode stops with "not adopted" rather than reading the dotfiles map, which a check would have passed for that repository; outside any repository, or in a stray one at `$HOME`, the dotfiles map is still used.

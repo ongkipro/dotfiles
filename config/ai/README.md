@@ -190,7 +190,13 @@ working tree is this repository.
   forced refspecs. It cannot see Git launched inside Lazygit, wrapped in another
   interpreter (`bash -c`), or via `$(which git)`. `hooks/memory-usage.sh` records
   only which memory files were routed and their byte counts, and fails open.
-  Claude Code and Codex share the canonical hooks; Codex wiring uses
+  `hooks/codemap-brief.sh` gives a fresh or cleared session in a repository with
+  a `CODEMAP.md` the `codemap --brief` orientation; compact and resume get the
+  map's check status and changes through `session-restore` and `resume-brief`
+  (no Quick find; only when `codemap` answers within a second) (TASK-245). Pi gets it
+  from `config/pi/extensions/codemap-brief.ts`, and a direct `delivery-ledger
+  start` names the map on stderr in any runtime (`ai-deliver` does not forward
+  it to its workers). Claude Code and Codex share the canonical hooks; Codex wiring uses
   `ai-hooks-install --runtime codex`. Codex also requires trusting each exact
   hook definition through `/hooks` in an interactive session. Antigravity (`agy`)
   wires `hooks/git-guard.sh` (`PreToolUse` on `run_command`) into

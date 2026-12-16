@@ -4,7 +4,7 @@ Updated: 2026-12-16
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-15](docs/archive/TASKS-index-2026-12-15.md): TASK-237 to TASK-244).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-15](docs/archive/TASKS-index-2026-12-15.md): TASK-237 to TASK-245).
 
 ## In progress
 

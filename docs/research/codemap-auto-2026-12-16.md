@@ -98,14 +98,20 @@ are third-party and unverified.
 
 ## Reach per runtime
 
-Today Claude Code and Codex run one SessionStart hook here, `session-restore`,
-on compact and resume. TASK-245 plans the rest: `resume-brief` (and through it
-that hook) printing `codemap --brief`, a startup and clear hook for Claude Code
-and Codex, and a hint from `delivery-ledger start`. Antigravity, Pi, and OMP
-have no session hook wired here; they would reach the map through the project's
-`AGENTS.md` pointer and those shared commands. No repository under
-`~/Projects` had a map on 2026-12-16; `codemap --audit ~/Projects` lists them,
-and adding a map to a project is the owner's decision per repository.
+Wired by TASK-245. Claude Code and Codex: `session-restore` on compact and
+resume prints `resume-brief`, which now carries the map's check status and what
+the work since HEAD asks of it; the new `codemap-brief` hook prints the full
+brief on startup and clear. Pi: the tracked `codemap-brief.ts` extension adds
+the brief as a prompt section once per session. A direct `delivery-ledger
+start`, in any runtime, names the map on stderr when a task starts in a mapped
+repository (`ai-deliver` keeps its workers' ledger output to itself). Codex's
+hook sources include `startup` and `clear` (its
+`codex-rs/hooks/src/events/session_start.rs`); openai/codex#23817 reports the
+hook not firing after `/clear`, and no live Codex session was run here. Antigravity and OMP have no session hook here; they reach the map
+through the project's `AGENTS.md` pointer, `resume-brief`, and the ledger. No
+repository under `~/Projects` had a map on 2026-12-16; `codemap --audit
+~/Projects` lists them, and adding a map to a project is the owner's decision
+per repository.
 
 ## Not verified
 

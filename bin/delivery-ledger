@@ -581,7 +581,27 @@ def cmd_start(repo: Path, a) -> int:
     data.update({"activeRun": run_id, "activeTask": a.task, "requirement": a.requirement, "risk": a.risk, "job": a.job, "capability": a.capability, "worker": a.worker, "model": a.model, "provider": a.provider, "reasoningEffort": a.reasoning_effort})
     save_current(repo, data)
     print(f"delivery-ledger: STARTED {run_id}")
+    codemap_hint(repo)
     return OK
+
+
+def codemap_hint(repo: Path) -> None:
+    """One advisory line on stderr when the repository keeps a code map
+    (TASK-245): a direct start, from any runtime, names the map, including the
+    runtimes without a session hook (ai-deliver keeps its workers' ledger output
+    to itself). stdout, the exit code, and the evidence are unchanged; a map that
+    is a symlink, or one at $HOME, is not announced."""
+    try:
+        if sys.stderr is None or repo.resolve() == Path.home().resolve():
+            return  # with stderr closed, print() would fall back to stdout
+        if not stat.S_ISREG(os.lstat(repo / "CODEMAP.md").st_mode):
+            return
+        print("delivery-ledger: CODEMAP.md maps this repository: locate code with "
+              "`codemap --find <terms>`; before finishing, re-read what `codemap --changed` "
+              "names, add the paths it lists, and record `codemap --check` as a check.",
+              file=sys.stderr)
+    except (OSError, ValueError, RuntimeError):
+        pass  # advisory only: the run is already started and recorded
 
 
 def cmd_record(repo: Path, a) -> int:

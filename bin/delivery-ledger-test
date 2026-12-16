@@ -919,4 +919,37 @@ python3 "$DL" --repo "$SAME" review-boundary --reviewer separate-agent --reviewe
 python3 "$DL" --repo "$SAME" finish --result PASS >/dev/null || fail "same-route reviewer must permit R3 completion"
 python3 "$DL" --repo "$SAME" verify >/dev/null || fail "completed same-route R3 review must verify"
 
+# TASK-245: a run start names the code map on stderr when the repository keeps
+# one; stdout stays the one STARTED line, and without a map (or with a
+# symlinked one) nothing is added.
+CMR="$(make_boundary_repo codemap-hint)"
+printf '# Map\n' > "$CMR/CODEMAP.md"; git -C "$CMR" add CODEMAP.md; git -C "$CMR" commit -qm map
+out="$(python3 "$DL" --repo "$CMR" start --task TASK-CM --requirement REQ-CM --risk R1 --worker w --model m --provider p --reasoning-effort high --allow 'src/**' 2>"$TMP/cm-err")" \
+  || fail "start in a mapped repository failed"
+grep -qx 'delivery-ledger: STARTED RUN-[0-9TZ]*-[0-9a-f]*' <<<"$out" && [ "$(wc -l <<<"$out")" -eq 1 ] \
+  || fail "start stdout changed with a code map: $out"
+grep -q 'CODEMAP.md maps this repository: locate code with `codemap --find <terms>`' "$TMP/cm-err" \
+  || fail "start did not name the code map: $(cat "$TMP/cm-err")"
+NMR="$(make_boundary_repo codemap-none)"
+python3 "$DL" --repo "$NMR" start --task TASK-NM --requirement REQ-NM --risk R1 --worker w --model m --provider p --reasoning-effort high --allow 'src/**' >/dev/null 2>"$TMP/nm-err" \
+  || fail "start in an unmapped repository failed"
+! grep -q 'CODEMAP' "$TMP/nm-err" || fail "start announced a code map that does not exist"
+LMR="$(make_boundary_repo codemap-link)"
+printf '# Map\n' > "$TMP/outside-map.md"; ln -s "$TMP/outside-map.md" "$LMR/CODEMAP.md"
+git -C "$LMR" add CODEMAP.md; git -C "$LMR" commit -qm link
+python3 "$DL" --repo "$LMR" start --task TASK-LM --requirement REQ-LM --risk R1 --worker w --model m --provider p --reasoning-effort high --allow 'src/**' >/dev/null 2>"$TMP/lm-err" \
+  || fail "start with a symlinked map failed"
+! grep -q 'CODEMAP' "$TMP/lm-err" || fail "start announced a symlinked code map"
+CSR="$(make_boundary_repo codemap-closed-stderr)"
+printf '# Map\n' > "$CSR/CODEMAP.md"; git -C "$CSR" add CODEMAP.md; git -C "$CSR" commit -qm map
+out="$(python3 "$DL" --repo "$CSR" start --task TASK-CS --requirement REQ-CS --risk R1 --worker w --model m --provider p --reasoning-effort high --allow 'src/**' 2>&-)" \
+  || fail "start with stderr closed failed after the run was recorded"
+grep -qx 'delivery-ledger: STARTED RUN-[0-9TZ]*-[0-9a-f]*' <<<"$out" && [ "$(wc -l <<<"$out")" -eq 1 ] \
+  || fail "with stderr closed the hint reached stdout: $out"
+HMR="$(make_boundary_repo codemap-home)"
+printf '# Map\n' > "$HMR/CODEMAP.md"; git -C "$HMR" add CODEMAP.md; git -C "$HMR" commit -qm map
+HOME="$HMR" python3 "$DL" --repo "$HMR" start --task TASK-HM --requirement REQ-HM --risk R1 --worker w --model m --provider p --reasoning-effort high --allow 'src/**' >/dev/null 2>"$TMP/hm-err" \
+  || fail "start in a repository at HOME failed"
+! grep -q 'CODEMAP' "$TMP/hm-err" || fail "start announced a code map at HOME"
+
 echo 'delivery-ledger-test: PASS'

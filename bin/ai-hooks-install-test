@@ -32,6 +32,9 @@ run >/dev/null || fail "install into a missing settings file should succeed"
   || fail "git-guard hook not installed into a fresh settings file"
 [ "$(jq_get "d['hooks']['UserPromptSubmit'][0]['hooks'][0]['command'].count('memory-usage.sh')")" = "1" ] \
   || fail "memory-usage hook not installed into a fresh settings file"
+[ "$(jq_get "sorted((g['matcher'], 'codemap-brief.sh' in g['hooks'][0]['command']) for g in d['hooks']['SessionStart'])")" \
+  = "[('compact|resume', False), ('startup|clear', True)]" ] \
+  || fail "SessionStart is not session-restore on compact|resume plus codemap-brief on startup|clear"
 
 # --- idempotency: a second run changes nothing -------------------------------
 cp "$TMP/settings.json" "$TMP/first.json"
@@ -111,6 +114,8 @@ cmds = [h for ev in d.values() for g in ev for h in g["hooks"]]
 assert any("git-guard.sh" in h["command"] for h in d["PreToolUse"][0]["hooks"])
 assert any("memory-usage.sh" in h["command"] for h in d["UserPromptSubmit"][0]["hooks"])
 assert any("session-restore.sh" in h["command"] for h in d["SessionStart"][0]["hooks"])
+starts = {g.get("matcher"): g for g in d["SessionStart"]}
+assert any("codemap-brief.sh" in h["command"] for h in starts["startup|clear"]["hooks"]), starts
 assert all(h["command"].startswith("export AI_HOOK_RUNTIME=codex; ") for h in cmds)
 assert all("if" not in h for h in cmds)
 PY
@@ -138,6 +143,17 @@ assert '"permissionDecision":"deny"' in out.replace(" ", ""), out
 payload = json.dumps({"turn_id": "t", "tool_name": "Bash", "tool_input": {"command": "git status"}})
 out = subprocess.run(["sh", "-c", guard], input=payload, capture_output=True, text=True, env=env, timeout=20).stdout
 assert out.strip() == "", out
+# The startup hook runs its script and returns the code-map brief for a mapped repository.
+brief = next(h["command"] for g in d["SessionStart"] if g.get("matcher") == "startup|clear" for h in g["hooks"])
+repo = tempfile.mkdtemp(dir=os.path.dirname(sys.argv[1]))
+subprocess.run(["git", "init", "-q", repo], check=True)
+open(os.path.join(repo, "a.txt"), "w").write("a\n")
+open(os.path.join(repo, "CODEMAP.md"), "w").write(
+    "# Map\n\n<!-- codemap:coverage\n*\n!*.md\n-->\n\n<!-- codemap:inventory:start (rendered by codemap; "
+    "do not edit) -->\n<!-- codemap:inventory:end -->\n\n- [a.txt](a.txt): a file.\n")
+out = subprocess.run(["sh", "-c", brief], input=json.dumps({"cwd": repo, "source": "startup"}),
+                     capture_output=True, text=True, env=env, timeout=30).stdout
+assert "[codemap-brief] Code map: CODEMAP.md of" in out, out
 PY
 
 # A missing/non-executable guard must produce a denial, including after an
