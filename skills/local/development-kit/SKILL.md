@@ -27,7 +27,8 @@ conversation continuity, or authorized dotfiles improvement, read
 ## 1. Resolve authority before work
 
 1. Inspect repository instructions, existing product/spec/design/runtime
-   documents, `TASKS.md`, code, tests, and status evidence. Disk wins.
+   documents, `TASKS.md`, code, tests, and status evidence. If mapped, start
+   with `codemap --find <terms>`; confirm the owner in code and callers. Disk wins.
 2. If no repository exists, stage accepted planning under
    `~/Documents/work/prd/<slug>/`; promote it only through `project-init` after
    explicit development authorization.
@@ -109,14 +110,10 @@ persona to make a design brief look complete.
 
 ## 3. Route experience work before visual code
 
-Every maintained browser-visible surface needs an accepted experience contract
-proportional to risk before the first visual edit:
-
-For bounded maintenance, reuse the accepted screen behavior, tokens, and
-references. Record the small delta inline and run browser validation; fresh
-reference research or a redesign handoff is needed only when direction, behavior,
-or a material constraint changes. Escalate if the existing contract cannot
-resolve the change.
+Before editing UI, check the accepted behavior, tokens and references.
+For bounded maintenance, record the delta inline and go to `ui-validation`.
+Use the full path for new screens, changed direction, behavior or material
+constraints, or when the contract cannot resolve the change.
 
 1. **Reference discovery:** for a new surface or material redesign, inspect the
    repository first, then research a small, relevant set of professional
@@ -146,14 +143,13 @@ resolve the change.
 5. **Implementation:** route to the installed framework owner and `shadcn-ui`
    only for React-capable component mapping. A component library does not
    supply product workflow or visual direction.
-6. **Evidence:** the visual owner (`design-taste` or `admin-dashboard`)
-   critiques the build; its findings and `ui-audit check <url>` fails are fixed first; then `ui-validation` opens the real page, exercises the
-   critical path, and inspects narrow and wide layouts. A build or screenshot
-   alone is insufficient.
+6. **Evidence:** hand `ui-validation` the changed route, actor, action,
+   expected state and recovery, affected widths and accepted direction.
+   For new or materially changed screens, fix the visual owner's critique
+   and `ui-audit check` failures, then verify the flow and obtain a separate
+   independent visual verdict. A build or screenshot alone is insufficient.
 
-Small changes may keep this contract inline in the accepted task. Create or
-extend a durable design/UX artifact only when decisions must be shared across
-screens or sessions.
+Persist design decisions only when shared across screens or sessions.
 
 For a suite-backed product, a complete UI planning handoff contains both
 `17-UX-FLOWS-SCREEN-CONTRACTS.md` (what users do and how screens behave) and

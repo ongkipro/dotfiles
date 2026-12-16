@@ -8,7 +8,11 @@ description: >-
 
 When the repository has `CODEMAP.md` (its curated table of contents of the
 code), ask it first: `codemap --find <terms>` names the owning path
-and its rule. Then use `rg`, definitions, imports, and callers. For a bounded
+and its rule. Check that the returned path belongs to the current repository.
+No map, tool, or relevant hit? Search the repository directly; a miss is not
+proof the code is absent. In dotfiles, use the skill slug or qualify `uiux`
+with the surface or job (`landing`, `admin`, `storefront`, `keyboard`).
+Then use `rg`, definitions, imports, and callers. For a bounded
 lookup, stop there. Use a graph when relationships across modules are costly to reconstruct,
 or the user explicitly asks for Graphify. No graph is required for ordinary edits.
 For shipped binaries, Electron `.asar` bundles, minified web bundles without

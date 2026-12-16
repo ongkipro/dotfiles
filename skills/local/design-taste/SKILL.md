@@ -6,20 +6,15 @@ description: >-
 
 # Design Taste — public frontend
 
-A page is good when its reader understands the offer, trusts it, and can act.
-Every visual decision traces to the reader's task, the real content, or an
-inspected reference. If none of those explains a choice, drop it.
-
-Paths below are relative to this skill's directory
-(`~/dotfiles/skills/local/design-taste/`). "Owner" = the client whose site it
-is. Read only this file up front; open a reference file when a step names it.
+Ground each choice in the reader's task, real content or an inspected
+reference. "Owner" means the client. Open references only as needed.
 
 **Pick the path first:**
-- Small change inside an accepted system (spacing, a component, copy slot):
-  preserve the system, do it, run §5. Nothing else.
-- New page or redesign: §1 → §2–§4 → §5.
+- Small accepted edit: `ui-validation` §2 on affected views and states;
+  both widths if layout can shift.
+- New page, changed hierarchy, direction or primary journey: §1–§5.
 
-No `design/brief.md` + `DESIGN.md` yet: run `ui-audit init` → `ui-audit teardown <urls>` → `DESIGN.md` (`ui-audit validate`); run `ui-audit check <url>` before calling the UI done.
+New direction, no contract: `ui-audit init` before discovery.
 
 ## 1. Before any visual edit (new page or redesign)
 
@@ -173,10 +168,10 @@ as the house baseline (WCAG 2.2 minimum is 24 px). Checklist:
    inspect the images.
    A build or an overflow number is not a look.
 2. Critique against §3 and the recorded direction; fix; re-render.
-3. `ui-audit check` (floor + template signals), then `ui-audit compare <url>
-   --ref design/refs/<host>` and an independent verdict on the sheets (owner
-   or a model that did not build the page; `ui-validation` §4). Your own
-   critique is step 2, never the verdict.
+3. Run `ui-audit validate` for the `DESIGN.md` contract and `ui-audit check <url>`
+   (floor + template signals). For references run `ui-audit compare <url>
+   --ref design/refs/<host>`. The owner or a non-builder reviews the sheets
+   or, without references, the renders against the direction (`ui-validation` §4).
 4. `ui-validation` for behavior, keyboard, states, both themes.
 5. Report behavior and visual acceptance separately: PASS / REVISE /
    UNVERIFIED, naming who gave the visual verdict. Not rendered, not opened,

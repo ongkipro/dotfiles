@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory(prefix='heavy-run-test.') as tmp:
     assert run('--lock', 'db-o', '--wait-max', '3', '--', 'true').returncode == 0
 
     # Where a systemd user manager runs, the job lives in ai-heavy.slice with a low CPU weight.
-    scope_env = dict(env); scope_env.pop('AI_HEAVY_NO_SCOPE', None)
+    scope_env = dict(env, AI_HEAVY_CPU_WEIGHT='20'); scope_env.pop('AI_HEAVY_NO_SCOPE', None)
     if shutil.which('systemctl') and shutil.which('systemd-run'):
         probe = subprocess.run(['systemctl', '--user', 'is-system-running'], capture_output=True, text=True)
         if probe.stdout.strip() in ('running', 'degraded'):
@@ -86,8 +86,10 @@ with tempfile.TemporaryDirectory(prefix='heavy-run-test.') as tmp:
                                env=scope_env, capture_output=True, text=True, timeout=30)
             assert r.returncode == 0 and 'ai-heavy.slice' in r.stdout and r.stdout.split()[-1] == '20', (r.stdout, r.stderr)
     if Path('/proc/self/cgroup').exists():
-        r = subprocess.run([HEAVY, '--', 'cat', '/proc/self/cgroup'], env=dict(env, AI_HEAVY_NO_SCOPE='1'), capture_output=True, text=True, timeout=30)
-        assert r.returncode == 0 and 'ai-heavy.slice' not in r.stdout, r.stdout
+        # Under heavy-run the parent is already scoped. Opting out must not move the child.
+        inherited = Path('/proc/self/cgroup').read_text()
+        r = run('--', 'cat', '/proc/self/cgroup')
+        assert r.returncode == 0 and r.stdout == inherited, (inherited, r.stdout, r.stderr)
 
     # A container without a user bus: systemctl prints `offline` and exits 1 (as `degraded` does), and
     # systemd-run cannot connect. The job must run unscoped instead of failing.

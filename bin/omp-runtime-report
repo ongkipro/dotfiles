@@ -69,6 +69,8 @@ def main() -> int:
               "validasi selector dilewati")
 
     problems: list[str] = []
+    providers = {provider for provider, _ in models}
+    missing_providers: dict[str, int] = {}
 
     def describe(label: str, selector: str, visual: bool) -> str:
         provider, slash, model_id = selector.partition("/")
@@ -82,6 +84,9 @@ def main() -> int:
         model = models.get((provider, model_id))
         if not have_registry:
             return "-"
+        if provider not in providers:
+            missing_providers[provider] = missing_providers.get(provider, 0) + 1
+            return "PROVIDER TIDAK ADA"
         if model is None:
             problems.append(f"{label}: {selector} tidak ada di registry perangkat ini")
             return "TIDAK ADA"
@@ -124,6 +129,9 @@ def main() -> int:
             continue
         print(f"  {label:<42} {json.dumps(entry.get('value'))}")
 
+    for provider, count in sorted(missing_providers.items()):
+        problems.append(f"Provider {provider} tidak ada di registry perangkat ini ({count} selector). "
+                        "Cek katalog dengan `omp models --kind all` sebelum mengubah rute.")
     if problems:
         print(f"\nMASALAH ({len(problems)}):")
         for item in problems:

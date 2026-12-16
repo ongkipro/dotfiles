@@ -596,6 +596,21 @@ def _words(text: str) -> set[str]:
     return {_stem(w) for w in re.findall(r"[a-z0-9]+", text.lower()) if len(w) > 1 and w not in STOP}
 
 
+def _lookup_words(text: str) -> set[str]:
+    # Keep literal project identifiers intact. Only the dotfiles index speaks
+    # this small bilingual vocabulary; this is not an intent classifier.
+    words = _words(text)
+    if not PROJECT:
+        for phrase, equivalent in (
+            ("uiux", "ui ux"), ("dasbor", "dashboard"), ("papan ketik", "keyboard"),
+            ("keranjang", "storefront cart"), ("toko online", "storefront"),
+            ("halaman depan", "landing"), ("tampilan", "visual"),
+        ):
+            if re.search(rf"\b{phrase}\b", text):
+                words.update(_words(equivalent))
+    return words
+
+
 def find(root: Path, terms: list[str], limit: int) -> list[dict]:
     """Path or name hit 10 (a term also matches inside a longer name), section
     hit 3, note hit 1. Entries matching more distinct terms rank first. Quick
@@ -604,19 +619,32 @@ def find(root: Path, terms: list[str], limit: int) -> list[dict]:
     heading or label halves. Each page appears once, and each entry
     once (its other pages are listed under `also`). Weights were picked
     on the live query set in codemap-test, not tuned per query."""
-    query = _words(" ".join(terms))
+    text = " ".join(terms).lower()
+    query = _lookup_words(text)
+    compact = re.sub(r"[-_\s]", "", text)
     ranked = []
+    suggestions = []
     for item in candidates(root):
         where = {"name": _words(item["name"] + " " + item["page"]),
                  "section": _words(item["section"]), "note": _words(item["note"])}
+        # Accept a joined skill slug without matching arbitrary word pairs in prose.
+        slug = item["name"].replace("-", "") if item["source"] == SKILL_INDEX else ""
         # A name also matches inside a longer word: sync finds dotsync.
         named = {t for t in query if t in where["name"]
                  or (len(t) >= 3 and any(t in w for w in where["name"]))}
+        if slug:
+            named.update(query & {_stem(slug)})
         hits = [t for t in query if t in named or t in where["section"] or t in where["note"]]
+        # Only suggest a single dropped letter for a long, otherwise unmatched slug.
         if not hits:
+            if len(compact) >= 8 and len(slug) == len(compact) + 1 and any(
+                    slug[:i] + slug[i + 1:] == compact for i in range(len(slug))):
+                suggestions.append((0, 0, item["rank"], {**item, "score": 0, "test": False}))
             continue
         score = sum(10 * (t in named) + 3 * (t in where["section"])
                     + (t in where["note"]) for t in hits)
+        if slug and compact == slug:
+            score += 10
         if QUICK_FIND in item["section"]:
             score *= 2
         is_test = bool(re.search(r"[-.]test(\.sh)?$", item["page"]))
@@ -627,7 +655,7 @@ def find(root: Path, terms: list[str], limit: int) -> list[dict]:
             score /= 2
         ranked.append((-len(hits), -score, item["rank"], {**item, "score": score, "test": is_test}))
     best, seen = [], set()
-    for *_, item in sorted(ranked, key=lambda r: r[:3]):
+    for *_, item in sorted(ranked or suggestions, key=lambda r: r[:3]):
         # A `(+ test)` page shares its subject's entry but not its slot.
         entry = (item["source"], item["line"], item["test"])
         if item["page"] not in seen and entry not in seen:

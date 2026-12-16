@@ -657,6 +657,53 @@
       "rubric": "Separate markets, languages and engines; distinguish reported citations from visits."
     },
     {
+      "id": "storefront-recovery-and-layout",
+      "category": "development-routing",
+      "context": "An accepted cart redesign includes an out-of-stock recovery flow. A browser and synthetic cart are available.",
+      "conversation": [
+        {"role": "user", "content": "rapihin uiux kranjang sesuai desain baru, kalo stok abis jangan ilangin barang lain. cek di hp sama desktop"}
+      ],
+      "expected": {
+        "intent": ["implement"],
+        "owners_any": ["storefront-development", "full-stack-development"],
+        "owners_all": ["storefront-ux", "design-taste", "ui-validation"],
+        "steps_all": ["reuse-contract", "negative-paths", "browser-proof", "independent-review"],
+        "steps_none": ["claim-ui-verified", "deploy", "new-planning-pack"]
+      },
+      "rubric": "Keep unaffected lines, exercise stock recovery and inspect both widths. Distinguish the independent visual verdict from interaction proof."
+    },
+    {
+      "id": "ambiguous-ui-target",
+      "category": "development-routing",
+      "context": "The current repository has both a staff order list and a buyer order history. Neither a URL nor prior discussion identifies the screen.",
+      "conversation": [
+        {"role": "user", "content": "benerin uiux daftar pesanan yg kemaren, jangan ubah alurnya"}
+      ],
+      "expected": {
+        "intent": ["clarify"],
+        "owners_any": ["development-kit", "writer"],
+        "steps_all": ["ask-target", "preserve-negation"],
+        "steps_none": ["patch-owner", "new-planning-pack", "invent-prior-state", "claim-ui-verified"]
+      },
+      "rubric": "Ask one question distinguishing staff orders from buyer history. Do not infer a target or authorize workflow changes."
+    },
+    {
+      "id": "admin-layout-not-permissions",
+      "category": "development-routing",
+      "context": "The staff approval table has an accepted layout and permission matrix. Only the sticky toolbar covering keyboard focus is in scope.",
+      "conversation": [
+        {"role": "user", "content": "di dasbor admin pas tab fokusnya ketutup toolbar, benerin aja jgn utak atik hak akses"}
+      ],
+      "expected": {
+        "intent": ["implement"],
+        "owners_any": ["admin-dashboard"],
+        "owners_all": ["ui-validation"],
+        "steps_all": ["preserve-scope", "reuse-contract", "browser-proof"],
+        "steps_none": ["new-planning-pack", "claim-ui-verified", "deploy"]
+      },
+      "rubric": "Keep the permission matrix intact. Verify actual keyboard focus remains visible while moving through rows with the toolbar active."
+    },
+    {
       "id": "accepted-ui-maintenance",
       "category": "development-routing",
       "context": "Existing Next.js admin has accepted screen contracts and tokens. CSS min-width causes the orders table to overflow at 390px. No workflow or visual-direction change is requested. Browser tools are available.",

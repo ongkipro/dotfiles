@@ -272,6 +272,23 @@ mapper, root = sys.argv[1:3]
 loader = importlib.machinery.SourceFileLoader("system_map", mapper)
 module = importlib.util.module_from_spec(importlib.util.spec_from_loader("system_map", loader))
 loader.exec_module(module)
+module.configure(Path(root))
+for query, owner in [
+    ("developmentkit", "development-kit"), ("development-kit", "development-kit"),
+    ("uiux", "development-kit"), ("ui/ux", "development-kit"),
+    ("uiux landing", "design-taste"), ("uiux storefront", "storefront-ux"),
+    ("uiux admin", "admin-product-ux"), ("uiux admin dashboard", "admin-dashboard"),
+    ("uiux keyboard", "ui-validation"), ("codebasenavigation", "codebase-navigation"),
+    ("develomentkit", "development-kit"), ("cek uiux papan ketik", "ui-validation"),
+    ("tolong rapikan tampilan halaman depan", "design-taste"),
+    ("rapikan uiux tabel dasbor admin", "admin-dashboard"),
+    ("cek uiux keranjang di hp", "storefront-ux"), ("uiux toko online", "storefront-ux"),
+]:
+    hits = module.find(Path(root), query.split(), 1)
+    assert hits and hits[0]["page"] == f"skills/local/{owner}/SKILL.md", (query, hits)
+mixed = module.find(Path(root), ["uiux halaman depan dan papan ketik"], 2)
+assert {h["name"] for h in mixed} == {"ui-validation", "design-taste"}, mixed
+assert not module.find(Path(root), ["develomntkit"], 1)
 rows = [line.split("\t") for line in """
 memory routing	config/ai/memory-router.json
 approval gates	config/ai/CORE.md
@@ -389,8 +406,9 @@ out="$(pmap --check 2>&1)"; rc=$?
   || fail "codemap coverage wrong: $out"
 entry '- [package.json](package.json): scripts and dependencies.'
 entry '- [src](src): application source.'
-entry '- [src/app](src/app): routes and pages; server components by default.'
+entry '- [src/app](src/app): landing pages and routes; server components by default.'
 entry '- [src/lib](src/lib): database access; every query goes through db.ts.'
+pmap --find halaman depan >/dev/null 2>&1; [ $? -eq 1 ] || fail "dotfiles aliases leaked into a project"
 pmap >/dev/null
 out="$(pmap --check 2>&1)" && ok "codemap: a complete map passes" || fail "complete codemap failed: $out"
 grep -q '^| `\*` | 2 |$' "$P/CODEMAP.md" && grep -q '^| `src/\*` | 2 |$' "$P/CODEMAP.md" && ! grep -q '| `apps/\*` |' "$P/CODEMAP.md" \

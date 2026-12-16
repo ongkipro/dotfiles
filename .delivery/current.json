@@ -1,23 +1,14 @@
 {
   "activeRun": null,
-  "lastCheckpoint": {
-    "eventId": "64fdd708903f477facf4fa07e211695f",
-    "head": "a34a9947715fb419233a84083ca8c3ab2b2e993f",
-    "note": "Handoff 2026-12-16: TASK-243 to TASK-246 PASS and pushed with green CI; open owner decisions and checks are in STATUS.md (Handoff). The 99ribu-cf CODEMAP pilot is uncommitted in ~/Projects/.worktrees/99ribu-cf/codemap (branch codemap) on rich; Codex needs a one-time /hooks trust for codemap-brief per device.",
-    "runId": null,
-    "state": "READY",
-    "time": "2026-12-16T06:28:28Z",
-    "type": "checkpoint"
-  },
   "lastRun": {
-    "finishedAt": "2026-12-16T03:49:20Z",
+    "finishedAt": "2026-12-16T12:38:51Z",
     "result": "PASS",
-    "runId": "RUN-20261216T034615Z-080bef65"
+    "runId": "RUN-20261216T115721Z-16ea9daf"
   },
-  "observedHead": "a34a9947715fb419233a84083ca8c3ab2b2e993f",
+  "observedHead": "edd769fd539eb006370cb62c82354a3d01ad97ab",
   "observedState": "READY",
   "project": "dotfiles",
   "schemaVersion": 1,
   "statusAuthority": "STATUS.md",
-  "updatedAt": "2026-12-16T06:28:28Z"
+  "updatedAt": "2026-12-16T12:38:51Z"
 }

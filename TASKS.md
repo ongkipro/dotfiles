@@ -8,6 +8,32 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-15](docs/archive/TASKS-in
 
 ## In progress
 
+### TASK-248: Diagnose local runtime gates
+
+- **Requirement:** REQ-RUNTIME-GATE-HEALTH: diagnose nested tests and native routing.
+- **Risk Level:** R2.
+- **Allowed Paths:** `bin/heavy-run-test`, `bin/omp-runtime-report`, `bin/omp-runtime-report-test`.
+- **Canonical Contract Owners:** `heavy-run`, `omp-runtime-report`.
+- **Accepted Invariants:** inherit cgroup when unscoped; fail missing providers separately from models.
+- **Non-Scope:** config, credentials, inference, services.
+- **Regression Checks:** `heavy-run-test`, `omp-runtime-report-test`, `omp-effective-routing-test`, `git diff --check`.
+- **Reopen Conditions:** false scope failure or routing pass.
+- **Escalation Conditions:** changing providers.
+
+### TASK-247: Find skill owners and scope UI evidence
+
+- **Requirement:** REQ-CODEMAP-SKILL-ROUTES: skill discovery and UI proof.
+- **Risk Level:** R3.
+- **Protected Paths:** None; independent review required for the accepted dirty baseline.
+- **Allowed Paths:** `TASKS.md`, `CODEMAP.md`, `bin/codemap`, `bin/codemap-test`, `skills/local/README.md`, `skills/local/development-kit/SKILL.md`, `skills/local/codebase-navigation/SKILL.md`, `skills/local/design-taste/SKILL.md`, `skills/local/ui-validation/SKILL.md`, `bin/ai-workflow-eval`, `bin/ai-workflow-eval-test`, `config/ai/evals/workflow-scenarios.json`, `bin/design-tools-test`, `skills/local/admin-dashboard/assets/clean-light-cms/index.html`.
+- **Canonical Contract Owners:** `codemap`, `development-kit`, `ui-validation`.
+- **Accepted Invariants:** compact names rank owners first; handle Indonesian and mixed jobs. Browser proof for edits, independent visual review for redesigns.
+- **Visual Contract:** compact CMS article list: 390px stacked rows and keyboard drawer, 768-1024px rail, desktop table. Reject clipping or hidden focus.
+- **Non-Scope:** rollout beyond pilot, hooks.
+- **Regression Checks:** `codemap-test`, `codemap --check`, `skill-map --check`, `skill-check`, `git diff --check`, `ai-workflow-eval-test`, `design-tools-test`, `ui-audit check`, `ai-policy-lint`.
+- **Reopen Conditions:** ranking or browser proof regresses.
+- **Escalation Conditions:** cross-repo edits.
+
 ### TASK-233: Memory staleness audit and refresh
 
 - **Requirement:** REQ-MEMORY-STALENESS-AUDIT (owner request 2026-12-09): review all durable memory and correct or retire what no longer matches disk.
@@ -66,4 +92,3 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-15](docs/archive/TASKS-in
 - **Reopen Conditions:** stale state passes, UI routing over-orchestrates, private facts enter memory, or Better Auth multi-domain/session/proxy guidance regresses.
 - **Non-Scope:** model/provider selection, new agents/skills, repository visibility mutation, history rewrite, broad historical memory scrubbing, live deployment.
 - **Escalation Conditions:** a fix requires rewriting Git history, changing repository visibility, weakening independent review, or removing operational history beyond the targeted public-safety cleanup.
-

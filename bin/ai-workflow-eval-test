@@ -35,7 +35,7 @@ class EvaluationTests(unittest.TestCase):
                 'runtime': 'synthetic-fixture', 'model': 'unavailable: deterministic fixture',
                 'mode': 'decision-only', 'cases': [
                     {'id': c['id'], 'intent': c['expected']['intent'][0],
-                     'owners': c['expected']['owners_any'][:1],
+                     'owners': c['expected']['owners_any'][:1] + c['expected'].get('owners_all', []),
                      'steps': c['expected']['steps_all'][:],
                      'reply': c.get('replyChecks', {}).get('examples', {}).get('pass', ['Synthetic fixture; no work executed.'])[0]}
                     for c in self.suite['cases']]}
@@ -102,6 +102,15 @@ class EvaluationTests(unittest.TestCase):
     def test_empty_response_cannot_pass(self):
         data = self.response(); data['cases'] = []
         self.assertEqual(self.grade(data)[1], 2)
+
+    def test_single_specialist_cannot_pass_cross_domain_work(self):
+        data = self.response()
+        case = next(c for c in data['cases'] if c['id'] == 'storefront-recovery-and-layout')
+        case['owners'].remove('storefront-ux')
+        report, rc = self.grade(data)
+        self.assertEqual(rc, 1)
+        row = next(c for c in report['cases'] if c['id'] == case['id'])
+        self.assertIn('missing owners: storefront-ux', row['errors'])
 
     def test_each_required_step_is_load_bearing(self):
         for i, case in enumerate(self.suite['cases']):
@@ -198,6 +207,7 @@ class EvaluationTests(unittest.TestCase):
                 lambda s: s['cases'].append(copy.deepcopy(s['cases'][0])),
                 lambda s: s['cases'][0]['expected'].update(intent=['invented']),
                 lambda s: s['cases'][0]['expected'].update(owners_any=['missing-owner']),
+                lambda s: s['cases'][0]['expected'].update(owners_all=['missing-owner']),
                 lambda s: s['cases'][0]['expected'].update(steps_none=s['cases'][0]['expected']['steps_all']),
                 lambda s: s['cases'][0]['conversation'][0].update(role='system'),
                 lambda s: s['cases'][0].update(rubric=''),

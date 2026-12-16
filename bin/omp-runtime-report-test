@@ -52,6 +52,15 @@ grep -q 'live request' "$TMP/ok.out" || fail "registry checks must not imply liv
 # A non-visual model in a non-visual role is fine and must not be flagged.
 grep -q 'MASALAH' "$TMP/ok.out" && fail "task on a text-only model is not a problem"
 
+# One absent provider can invalidate both a primary and its fallback.
+sed 's|p/seer|missing/seer|g; s|p/blind|p/unknown|g' "$TMP/ok.json" > "$TMP/missing.json"
+make_omp "$TMP/bin-missing" "$TMP/missing.json" "$TMP/models.json"
+set +e; PATH="$TMP/bin-missing:$PATH" "$REPORT" > "$TMP/missing.out" 2>&1; rc=$?; set -e
+[ "$rc" -eq 1 ] || fail "missing providers must fail"
+grep -q 'Provider missing .* (3 selector)' "$TMP/missing.out" || fail "group missing provider routes"
+grep -q 'role.task: p/unknown:high tidak ada' "$TMP/missing.out" || fail "keep missing model distinct"
+grep -q 'MASALAH (2)' "$TMP/missing.out" || fail "report each root cause once"
+
 # A visual role that cannot see. This is the live defect on the Mac: its `vision`
 # fallback takes no image, so a failed visual primary falls back to a model that
 # is blind, and nothing else anywhere reports it.

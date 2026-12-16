@@ -19,6 +19,72 @@ for suite in "$SCRIPTS/test-ui-ref.sh" "$ROOT/skills/local/admin-dashboard/scrip
     exit 1
   fi
 done
+if [ "$partial" -eq 0 ]; then
+  node --input-type=module - "$ROOT" <<'JS'
+import assert from 'node:assert/strict';
+import { writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
+const root = pathToFileURL(process.argv[2] + '/');
+const { withBrowser } = await import(new URL('bin/_ui-cdp.mjs', root));
+const url = new URL('skills/local/admin-dashboard/assets/clean-light-cms/index.html', root).href;
+await withBrowser(async ({ send, once }) => {
+  const evaluate = async expression => {
+    const { result, exceptionDetails } = await send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
+    assert.ok(!exceptionDetails, expression);
+    return result.value;
+  };
+  const key = async (key, windowsVirtualKeyCode) => {
+    for (const type of ['keyDown', 'keyUp'])
+      await send('Input.dispatchKeyEvent', { type, key, windowsVirtualKeyCode,
+        text: key === 'Enter' && type === 'keyDown' ? '\r' : '' });
+  };
+  const resize = width => send('Emulation.setDeviceMetricsOverride', {
+    width, height: width < 768 ? 844 : 900, deviceScaleFactor: 1, mobile: width < 768
+  });
+  for (const width of [390, 768, 1024, 1366, 1536]) {
+    await send('Emulation.setTouchEmulationEnabled', { enabled: width <= 1024 });
+    await resize(width);
+    const loaded = once('Page.loadEventFired', 8000);
+    await send('Page.navigate', { url });
+    assert.ok(await loaded);
+    assert.ok(await evaluate(`['html', '.table-container'].every(s => {
+      const el = document.querySelector(s); return el.scrollWidth <= el.clientWidth;
+    })`), `overflow at ${width}`);
+    if (process.env.CMS_CAPTURE_PREFIX) {
+      const { data } = await send('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(`${process.env.CMS_CAPTURE_PREFIX}-${width}.png`, data, { encoding: 'base64', flag: 'wx' });
+    }
+    assert.ok(await evaluate(`getComputedStyle(document.querySelector('h1')).fontSize === '20px'
+      && getComputedStyle(document.querySelector('main')).padding === '16px'
+      && getComputedStyle(document.querySelector('.table-container')).borderInlineStartWidth === '0px'
+      && getComputedStyle(document.querySelector('.table-container')).borderRadius === '0px'`), `compact layout at ${width}`);
+    if (width <= 1024) {
+      assert.ok(await evaluate(`matchMedia('(pointer: coarse)').matches &&
+        [...document.querySelectorAll('button, input, .nav-item')].filter(el => el.offsetWidth)
+          .every(el => Math.min(el.offsetWidth, el.offsetHeight) >= 44)`), `touch controls at ${width}`);
+    }
+    await key('Tab', 9);
+    if (width === 390) {
+      assert.equal(await evaluate('document.activeElement.id'), 'hamburger-btn');
+      await key('Enter', 13);
+      assert.ok(await evaluate(`document.activeElement.matches('.close-nav') && document.querySelector('.main-wrapper').inert`));
+      await key('Tab', 9);
+      assert.ok(await evaluate(`document.activeElement.matches('.nav-item')`));
+      await key('Escape', 27);
+      assert.ok(await evaluate(`document.activeElement.matches('#hamburger-btn[aria-expanded=false]')`));
+      await key('Enter', 13);
+      await resize(1366);
+      await evaluate('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve(true))))');
+      assert.ok(await evaluate(`!document.querySelector('.main-wrapper').inert && !document.querySelector('#sidebar').inert`));
+    } else {
+      assert.equal(await evaluate(`document.querySelector('#sidebar').offsetWidth`), width <= 1024 ? 48 : 240);
+      assert.ok(await evaluate(`document.activeElement.matches('.nav-item')`));
+    }
+  }
+  console.log('CMS: mobile drawer keyboard, resize, desktop navigation and table fit PASS');
+});
+JS
+fi
 if [ "$partial" -ne 0 ] && [ "${DESIGN_TEST_REQUIRE_FULL:-0}" = 1 ]; then
   echo 'FAIL: full design-tool coverage required.' >&2
   exit 1

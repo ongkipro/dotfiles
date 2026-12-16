@@ -1,7 +1,7 @@
 ---
 name: ui-validation
 description: >-
-  Real-browser QA after UI edits (Playwright/browser tool): narrow/wide viewports, keyboard, states, hydration, themes. Not visual direction (design-taste), admin IA, or perf (web-perf).
+  Real-browser QA after UI/UX edits (Playwright/browser tool): narrow/wide viewports, keyboard, states, hydration, themes. Not visual direction (design-taste), admin IA, or perf (web-perf).
 ---
 
 # UI Validation

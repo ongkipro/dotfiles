@@ -14,6 +14,11 @@ indexes it federates ([project memory](config/ai/project-memory/MEMORY.md),
 [skills](skills/local/README.md)); add `--json` for agents. Otherwise start at
 **Quick find**, then the numbered sections.
 
+In dotfiles, try a joined skill name (`developmentkit`) or a surface and
+job (`uiux dasbor admin`, `cek uiux keranjang`, `uiux papan ketik`). A
+score of zero is a spelling suggestion for one dropped letter in a long
+skill name, only when nothing matched. Project maps keep literal terms.
+
 **Change it.** Link every new tracked file here as a list item: the link, a
 colon, then what it is for, in the words its source uses. `--check` fails
 on an unlinked member, an entry without a note, a stale inventory, or a broken
@@ -44,6 +49,7 @@ Each line answers one question with the page that owns it.
 - [Why a memory file loaded, or make one load](config/ai/memory-router.json): trigger routing with byte and file budgets; test with [`ai-memory-route`](bin/ai-memory-route).
 - [Find a project's reference card](config/ai/project-memory/MEMORY.md): the one index of project memory.
 - [Find which skill owns a domain](skills/local/README.md): rendered domain map of owned skills (`skill-map`).
+- [UI/UX](skills/local/development-kit/SKILL.md): choose the workflow, visual direction and browser evidence owners by surface and change size.
 - [Add, update, or expose a skill](skills/agents-bin/skill-update): links `skills/local` into every runtime; check with [`skill-check`](skills/agents-bin/skill-check).
 - [See what is queued or next](TASKS.md): the sole executable task queue and its contracts.
 - [Know the current state](STATUS.md): status authority; memory never overrides it.
@@ -557,7 +563,7 @@ TASK-135 and the delivery ledger own implementation and verification status.
 | Evidence/release | Canonical verification before summaries/statistics; cross-stack UI requirement; address-pinned HTTP/TLS probes; fenced templates inactive. |
 | Meta operations | Account/parent-bound state, effective-default drift, unique keys and a local single-writer lock with explicit crash recovery. |
 | Skill maintenance | Complete download staging, visible transport failures, managed fork preservation. |
-| Design tooling | [`design-tools-test`](bin/design-tools-test) runs all five existing suites; dedicated CI requires Pillow and working browser coverage. |
+| Design tooling | [`design-tools-test`](bin/design-tools-test) checks contrast, references, geometry and CMS keyboard navigation at 390/768/1024/1366/1536. Set `CMS_CAPTURE_PREFIX` to a fresh output prefix for PNGs; dedicated CI requires Pillow and a working browser. |
 
 The Node toolchain pin is 24.22.3. Hosted CI, macOS installation/mutation evidence,
 provider availability and production restore drills remain distinct from local

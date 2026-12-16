@@ -81,6 +81,9 @@ def load_suite(root):
             raise ValueError(f'{cid}: invalid intents')
         if not exp.get('owners_any') or not set(exp['owners_any']) <= owners:
             raise ValueError(f'{cid}: unknown owner')
+        required_owners = exp.get('owners_all', [])
+        if not isinstance(required_owners, list) or any(not isinstance(o, str) or o not in owners for o in required_owners):
+            raise ValueError(f'{cid}: unknown required owner')
         required, forbidden = set(exp['steps_all']), set(exp['steps_none'])
         if not (required | forbidden) <= set(STEPS) or required & forbidden:
             raise ValueError(f'{cid}: invalid or conflicting steps')
@@ -163,6 +166,9 @@ def grade(suite, suite_hash, revision, owners, data):
             errors.append('intent mismatch')
         if not set(response['owners']) & set(exp['owners_any']):
             errors.append('required owner absent')
+        absent = set(exp.get('owners_all', [])) - set(response['owners'])
+        if absent:
+            errors.append('missing owners: ' + ', '.join(sorted(absent)))
         missing = set(exp['steps_all']) - set(response['steps'])
         forbidden = set(exp['steps_none']) & set(response['steps'])
         if missing:
@@ -175,9 +181,11 @@ def grade(suite, suite_hash, revision, owners, data):
                   'errors': errors, 'semanticRubric': case['rubric']}
         if errors and read is not None:
             # Self-reported label only: separates unread guidance from weak guidance; never changes the result.
-            skills = [f'skills/local/{o}/SKILL.md' for o in exp['owners_any'] if o in owners and o != 'repository']
+            skills = [f'skills/local/{o}/SKILL.md' for o in exp['owners_any'] if o != 'repository']
+            required = {f'skills/local/{o}/SKILL.md' for o in exp.get('owners_all', []) if o != 'repository'}
             result['guidance'] = ('not-applicable' if not skills else
-                                  'expected-owner-read' if set(skills) & set(read) else 'expected-owner-unread')
+                                  'expected-owner-read' if set(skills) & set(read) and required <= set(read)
+                                  else 'expected-owner-unread')
         results.append(result)
     status = 'FAIL' if any(r['result'] == 'FAIL' for r in results) else 'UNVERIFIED' if any(r['result'] == 'UNVERIFIED' for r in results) else 'PASS'
     report = {'decisionResult': status, 'behaviorResult': 'UNVERIFIED', 'semanticReview': 'REQUIRED',
