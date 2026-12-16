@@ -86,7 +86,7 @@
       ]
     },
     "chamjo": {
-      "reason": "Removed 2026-12-03: startup timed out on every launch. Paths are its mcp-remote OAuth state (md5 of the server URL).",
+      "reason": "Retired 2026-12-03 after startup timeouts. Keep this entry so sync detects stale registrations on other devices.",
       "paths": [
         ".mcp-auth/mcp-remote-v1/be1076702a721e46598be90930c1bdb7_*"
       ]

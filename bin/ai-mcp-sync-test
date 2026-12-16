@@ -186,3 +186,18 @@ PY
 # The shipped manifest retires FigCraft and keeps its paths inside $HOME.
 python3 -c "import json; r=json.load(open('$DOT/config/ai/mcp-servers.json'))['retiredMcpServers']; assert '.local/bin/figcraft-mcp' in r['figcraft']['paths']" \
   || fail "manifest no longer retires figcraft"
+
+# Without a retirement entry, a stale user server looks like an unmanaged extra.
+python3 - "$TMP/.claude.json" <<'PY'
+import json, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+data = json.loads(path.read_text())
+data["mcpServers"]["chamjo"] = {"type": "http", "url": "https://example.invalid"}
+path.write_text(json.dumps(data))
+PY
+if run_sync --check >/dev/null 2>&1; then fail "stale Chamjo was reported in sync"; fi
+run_sync >/dev/null
+run_sync --check >/dev/null
+python3 -c 'import json,sys; assert "chamjo" not in json.load(open(sys.argv[1]))["mcpServers"]' "$TMP/.claude.json" \
+  || fail "Chamjo was not retired"

@@ -8,6 +8,18 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-in
 
 ## In progress
 
+### TASK-252: Chamjo retirement
+
+- **Requirement:** REQ-CHAMJO: clear stale Chamjo and prevent false sync success.
+- **Risk Level:** R2.
+- **Allowed Paths:** `TASKS.md`, `bin/ai-mcp-sync-test`, `config/ai/mcp-servers.json`.
+- **Canonical Contract Owners:** `ai-mcp-sync`, MCP manifest.
+- **Accepted Invariants:** preserve active servers and unrelated settings.
+- **Non-Scope:** other devices, dashboard edits, credentials.
+- **Regression Checks:** `ai-mcp-sync --check`, `ai-mcp-sync-test`, `ai-policy-lint`, `codemap --check`, `git diff --check`.
+- **Reopen Conditions:** stale registration passes.
+- **Escalation Conditions:** other runtime drift or credential changes.
+
 ### TASK-251: Cross-runtime navigation and recovery proof
 
 - **Requirement:** REQ-WORKFLOW-EVIDENCE: verify the full-stack example in CI, improve provenance, share map guidance and remove a stale device claim.
