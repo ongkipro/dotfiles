@@ -12,8 +12,11 @@ and its rule. Check that the returned path belongs to the current repository.
 No map, tool, or relevant hit? Search the repository directly; a miss is not
 proof the code is absent. In dotfiles, use the skill slug or qualify `uiux`
 with the surface or job (`landing`, `admin`, `storefront`, `keyboard`).
-Then use `rg`, definitions, imports, and callers. For a bounded
-lookup, stop there. Use a graph when relationships across modules are costly to reconstruct,
+For a cross-layer change, follow one concrete path from the entry point to
+its direct imports, consumer and nearest behavioral test. Check the current
+source even if a popular shared module ranks higher. Map ownership is not
+review approval. If the map misses a path, use `rg` and record the gap.
+For a bounded lookup, stop there. Use a graph when relationships across modules are costly to reconstruct,
 or the user explicitly asks for Graphify. No graph is required for ordinary edits.
 For shipped binaries, Electron `.asar` bundles, minified web bundles without
 repository source, `.har`/`.saz` captures, Android `.apk`s, or `.sqlite`

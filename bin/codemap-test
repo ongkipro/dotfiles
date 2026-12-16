@@ -290,6 +290,12 @@ for query, owner in [
     assert hits and hits[0]["page"] == f"skills/local/{owner}/SKILL.md", (query, hits)
 mixed = module.find(Path(root), ["uiux halaman depan dan papan ketik"], 2)
 assert {h["name"] for h in mixed} == {"ui-validation", "design-taste"}, mixed
+for query in ("test security", "uji keamanan", "test scurity"):
+    pages = {h["page"] for h in module.find(Path(root), query.split(), 2)}
+    assert pages == {f"skills/local/{s}/SKILL.md" for s in ("application-security", "testing-engineering")}, (query, pages)
+for query, target in [("dotmap", "bin/codemap"), ("security-check-test", "bin/security-check-test"),
+                      ("test", "skills/local/testing-engineering/SKILL.md")]:
+    assert module.find(Path(root), [query], 1)[0]["page"] == target, query
 assert not module.find(Path(root), ["develomntkit"], 1)
 rows = [line.split("\t") for line in """
 memory routing	config/ai/memory-router.json
@@ -411,6 +417,7 @@ entry '- [src](src): application source.'
 entry '- [src/app](src/app): landing pages and routes; server components by default.'
 entry '- [src/lib](src/lib): database access; every query goes through db.ts.'
 pmap --find halaman depan >/dev/null 2>&1; [ $? -eq 1 ] || fail "dotfiles aliases leaked into a project"
+pmap --find dotmap >/dev/null 2>&1; [ $? -eq 1 ] || fail "dotfiles Quick find leaked into a project"
 pmap >/dev/null
 out="$(pmap --check 2>&1)" && ok "codemap: a complete map passes" || fail "complete codemap failed: $out"
 grep -q '^| `\*` | 2 |$' "$P/CODEMAP.md" && grep -q '^| `src/\*` | 2 |$' "$P/CODEMAP.md" && ! grep -q '| `apps/\*` |' "$P/CODEMAP.md" \

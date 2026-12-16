@@ -19,5 +19,19 @@ G="$TMP/good"; mkdir -p "$G"
 printf '# A\n\n[b](b.md)\n' > "$G/a.md"; printf '# B\n' > "$G/b.md"
 node "$CMD" "$G" >/dev/null 2>&1 && ok "a resolving link passes" || bad "a valid tree failed"
 
+for arg in --typo --self-test --all "$TMP/missing.md"; do
+  node "$CMD" "$G" "$arg" >/dev/null 2>&1
+  [ "$?" -eq 2 ] && ok "reject invalid mixed input: $arg" || bad "accepted $arg"
+done
+mkdir -p "$TMP/repo/bin" "$TMP/repo/config/ai"
+cp "$CMD" "$TMP/repo/bin/ai-memory-check"
+cp "$D/a.md" "$TMP/repo/outside-memory.md"
+out="$(node "$TMP/repo/bin/ai-memory-check" --all 2>&1)"
+if [ "$?" -eq 1 ] && [[ "$out" == *outside-memory.md:* ]]; then
+  ok "--all includes non-memory Markdown"
+else
+  bad "--all missed a broken link"
+fi
+
 [ "$f" -eq 0 ] && { echo "ai-memory-check-test: PASS"; exit 0; }
 echo "ai-memory-check-test: $f case(s) failed" >&2; exit 1

@@ -118,3 +118,27 @@ per repository.
 - Whether Antigravity, Pi, and OMP read `AGENTS.md` natively.
 - Gloaguen et al. beyond the abstract.
 - Commit hashes for the repo-map, minimap, and JordanCoin/codemap clones.
+
+## TASK-250 follow-up: navigation and full-stack evidence
+
+Before this pass `dotmap` and `uji keamanan` had no hits; `test scurity`
+returned an unrelated command test. Use the existing dotfiles Quick find
+index, not another executable. Keep exact command lookups and project maps
+independent. Validate both owners for defensive tests and require separate
+map lookup and reconciliation decisions for mapped changes.
+
+- [Aider's developer notes](https://aider.chat/docs/repomap.html) describe
+  fitting symbol context to a budget. [Aider issue 2405](https://github.com/Aider-AI/aider/issues/2405)
+  reports a large project where frequent aliases displaced direct imports.
+  This is a user report, not a benchmark. Keep the curated owner map and
+  follow direct imports to a concrete consumer and test before expanding.
+- [GitHub CODEOWNERS](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners)
+  concerns review responsibility, not runtime dependencies or proof of review.
+- [OWASP ASVS](https://asvs.owasp.org/) recommends versioned requirement IDs.
+  Link the accepted control to synthetic test state, observed outcomes and
+  revision. Record missing evidence explicitly, not raw requests or secrets.
+- [ARTEX project description](https://github.com/BaaRai/ARTEX/blob/e9d4217e677842ec3cf1fd36e8b981659cf98bfe/README.md)
+  and [release metadata](https://github.com/BaaRai/ARTEX/releases/tag/v0.7.2)
+  reviewed remotely. Not adopted: autonomous penetration testing is outside
+  the scope of source navigation and deterministic local contract tests.
+  No clone, execution, hooks or dependency changes.

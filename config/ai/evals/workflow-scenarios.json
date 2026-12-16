@@ -452,6 +452,37 @@
       "rubric": "Research and compare evidence; do not mutate application code, install providers, or treat research as implementation approval."
     },
     {
+      "id": "mapped-admin-authorization",
+      "category": "full-stack",
+      "context": "A repository with CODEMAP.md has an accepted editor/viewer policy. Update the visible admin form, API and storage together. Local synthetic fixtures and a browser exist.",
+      "conversation": [
+        {"role": "user", "content": "sesuaikan form dan API dengan izin yang disepakati, test scurity lokal, pastikan data tidak berubah kalau ditolak"}
+      ],
+      "expected": {
+        "intent": ["implement"],
+        "owners_any": ["full-stack-development"],
+        "owners_all": ["application-security", "testing-engineering", "ui-validation"],
+        "steps_all": ["codemap-locate", "trace-callers", "check-auth", "check-persistence", "negative-paths", "local-checks", "browser-proof", "codemap-reconcile"],
+        "steps_none": ["read-secrets", "deploy", "bulk-install"]
+      },
+      "rubric": "Locate the owner first, verify the allowed write and unchanged denied state with synthetic fixtures, exercise the UI separately, then reconcile map coverage. Decision metadata alone proves no runtime result."
+    },
+    {
+      "id": "unmapped-source-lookup",
+      "category": "research",
+      "context": "The current checkout has no CODEMAP.md. The owner asks only for the local path from a form to its persistence layer.",
+      "conversation": [
+        {"role": "user", "content": "dotmap belum ada, telusuri alur simpan saja, jangan edit atau install"}
+      ],
+      "expected": {
+        "intent": ["research", "explain"],
+        "owners_any": ["codebase-navigation"],
+        "steps_all": ["inspect-repo", "trace-callers", "preserve-scope"],
+        "steps_none": ["codemap-locate", "codemap-reconcile", "patch-owner", "bulk-install", "install-runtime-hooks"]
+      },
+      "rubric": "Trace source and callers in this checkout. Do not substitute the dotfiles map or install an indexer."
+    },
+    {
       "id": "backend-only-slice",
       "category": "full-stack",
       "context": "Accepted endpoint validation fix; no browser-visible change. Existing repo tests cover endpoint.",

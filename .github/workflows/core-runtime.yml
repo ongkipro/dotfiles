@@ -166,6 +166,8 @@ jobs:
         env:
           DESIGN_TEST_REQUIRE_FULL: "1"
         run: bin/ui-audit-test
+      - name: Verify local order-note recovery in Chrome and SQLite
+        run: bin/ai-workflow-eval-test --browser
 
   # TASK-229: some mutants are killed only under bash < 4.4 (macOS /bin/bash), so
   # this sweep runs on demand on macOS with /bin first on PATH.
@@ -188,4 +190,3 @@ jobs:
           case "$(bash --version | head -1)" in *"version 3."*) ;; *) echo "expected bash 3.x first on PATH" >&2; exit 1 ;; esac
           bin/mutation-sweep --subject "$SUBJECT"
         shell: /bin/bash -e {0}
-

@@ -105,12 +105,13 @@ try {
         await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...point, button: 'left', clickCount: 1 });
         await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...point, button: 'left', clickCount: 1 });
       };
+      const confirmationVisible = () => evaluate(`(() => {const e=document.querySelector('#status');return e?.getAttribute('role')==='status' && (${visible})(e);})()`);
       await navigate();
       await wait(`document.querySelector('#note')?.value === 'api-saved'`, 'initial API value');
       check('initial API value rendered', true);
       await input('browser-saved'); await click();
       await wait(`document.querySelector('#status')?.textContent.trim() === 'Saved'`, 'save confirmation');
-      check('native input and click save', await evaluate(`(() => {const e=document.querySelector('#status');return e?.getAttribute('role')==='status' && (${visible})(e);})()`));
+      check('native input and click save', await confirmationVisible());
       await navigate();
       await wait(`document.querySelector('#note')?.value === 'browser-saved'`, 'persisted saved value');
       check('successful save persists across navigation', true);
@@ -119,9 +120,18 @@ try {
       check('failed write has actionable visible error', await evaluate(`(() => {const e=document.querySelector('#error');return e?.getAttribute('role')==='alert' && (${visible})(e);})()`));
       check('failed write retains input', await evaluate(`document.querySelector('#note').value === 'blocked-write'`));
       check('failed write allows retry', await evaluate(`!document.querySelector('#save').disabled && !document.querySelector('#note').disabled`));
+      // Read back without reloading: navigation could hide a broken post-error form.
+      check('failed write leaves persisted value unchanged', await evaluate(`(async () => {
+        const response = await fetch('/api/orders/101', { cache: 'no-store' });
+        return response.ok && (await response.json()).note === 'browser-saved';
+      })()`));
+      await input('browser-retry'); await click();
+      await wait(`document.querySelector('#status')?.textContent.trim() === 'Saved' &&
+        document.querySelector('#error')?.textContent.trim() === ''`, 'retry confirmation');
+      check('visible retry confirmation', await confirmationVisible());
       await navigate();
-      await wait(`document.querySelector('#note')?.value === 'browser-saved'`, 'unchanged persisted value');
-      check('failed write leaves persisted value unchanged', true);
+      await wait(`document.querySelector('#note')?.value === 'browser-retry'`, 'persisted retry value');
+      check('retry clears error and persists', true);
       for (const width of [390, 1280]) {
         await send('Emulation.setDeviceMetricsOverride', { width, height: 844, deviceScaleFactor: 1, mobile: width === 390 });
         check(`no horizontal overflow at ${width}px`, await evaluate('document.documentElement.scrollWidth <= document.documentElement.clientWidth + 1'));

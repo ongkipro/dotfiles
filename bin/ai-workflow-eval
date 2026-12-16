@@ -19,6 +19,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 INTENTS = ['status', 'explain', 'implement', 'clarify', 'resume', 'research']
 STEPS = [
+    'codemap-locate', 'codemap-reconcile',
     'inspect-repo', 'report-actual-state', 'ask-target', 'preserve-negation',
     'preserve-identifiers', 'preserve-language', 'preserve-scope', 'local-checks',
     'trace-callers', 'check-auth', 'check-persistence', 'negative-paths',
@@ -124,13 +125,23 @@ def prompt(suite, suite_hash, revision, owners):
     }
 
 
+def check_provenance(data):
+    placeholders = {'', 'unknown', 'auto', 'unavailable', 'n/a', 'na', 'tbd', 'none', 'null', '-', 'reason'}
+    for key in ('runtime', 'model'):
+        value = data.get(key)
+        label = value.strip().lower() if isinstance(value, str) else ''
+        prefix, _, reason = label.partition(':')
+        if prefix.strip() == 'unavailable':
+            label = reason.strip()
+        if label in placeholders or label.startswith(('<', 'unavailable:')):
+            raise ValueError(f'{key} provenance required; use unavailable: reason if not exposed')
+
+
 def grade(suite, suite_hash, revision, owners, data):
     for key, want in [('suiteHash', suite_hash), ('instructionRevision', revision), ('mode', 'decision-only')]:
         if data.get(key) != want:
             raise ValueError(f'{key} mismatch; rerun the current prompt')
-    for key in ('runtime', 'model'):
-        if not isinstance(data.get(key), str) or not data[key].strip():
-            raise ValueError(f'{key} provenance required; use unavailable: reason if not exposed')
+    check_provenance(data)
     read = data.get('guidanceRead')
     if read is not None:
         if not isinstance(read, list) or any(not isinstance(p, str) or not p.strip() or '\\' in p for p in read):
@@ -219,8 +230,7 @@ def main():
             if args.command == 'execution-init':
                 result, code = helper['export_fixture'](root, args.directory, args.reference), 0
             else:
-                if any(getattr(args, key).strip().lower() in ('', 'unknown', 'auto') for key in ('runtime', 'model')):
-                    raise ValueError('actual runtime/model or unavailable: reason required')
+                check_provenance(vars(args))
                 result, code = helper['execute'](root, args)
             print(json.dumps(result, indent=2))
             return code

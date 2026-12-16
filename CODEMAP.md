@@ -53,6 +53,9 @@ Each line answers one question with the page that owns it.
 - [Volum-admin dashboard starter template](skills/local/admin-dashboard/SKILL.md): starting a new admin UI from `ongkipro/volum-admin` (volumadmin); use the admin visual contract, not demo auth or data.
 - [Add, update, or expose a skill](skills/agents-bin/skill-update): links `skills/local` into every runtime; check with [`skill-check`](skills/agents-bin/skill-check).
 - [See what is queued or next](TASKS.md): the sole executable task queue and its contracts.
+- [Find code with codemap](bin/codemap): `dotmap` is a search term, not another executable. Start with `codemap --find`, then verify callers in source.
+- [Application security](skills/local/application-security/SKILL.md): test the defensive contract (uji keamanan, scurity); verify allowed and denied outcomes.
+- [Regression testing](skills/local/testing-engineering/SKILL.md): turn accepted security contracts into local fixtures and state assertions (uji keamanan, scurity).
 - [Know the current state](STATUS.md): status authority; memory never overrides it.
 - [Start, scope, or finish a task run](docs/task-change-boundary.md): ledger boundary contract enforced by [`delivery-ledger`](bin/delivery-ledger).
 - [Run an authorized objective to verified completion](docs/ai-deliver.md): [`ai-deliver`](bin/ai-deliver) works the accepted task graph unattended; the ledger still decides PASS.
@@ -145,7 +148,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Research records | [`docs/research/`](docs/research/) | 8 | linked from this page |
 | Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
 | Device reports | [`docs/device-reports/`](docs/device-reports/) | 21 | count only |
-| Archived task records | [`docs/archive/`](docs/archive/) | 76 | count only |
+| Archived task records | [`docs/archive/`](docs/archive/) | 77 | count only |
 
 <!-- codemap:inventory:end -->
 
@@ -335,7 +338,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-recall`](bin/ai-recall) (+ [`test`](bin/ai-recall-test)): Refreshes a private SQLite FTS5 index of selected contracts and verified historical evidence, returning advisory source citations.
 - [`ai-schedule`](bin/ai-schedule) (+ [`test`](bin/ai-schedule-test)): Manages explicit offline `repo-status` and `dotads-validate` jobs, foreground ticks/loop, private history, and isolated failures; no service or real job is installed automatically.
 - [`ai-memory-access`](bin/ai-memory-access) (+ [`test`](bin/ai-memory-access-test)): Routes a request to the smallest relevant memory files and records privacy-minimal usage telemetry.
-- [`ai-memory-check`](bin/ai-memory-check) (+ [`test`](bin/ai-memory-check-test)): Verifies markdown links across all memory files.
+- [`ai-memory-check`](bin/ai-memory-check) (+ [`test`](bin/ai-memory-check-test)): Verifies Markdown links in canonical memory by default, explicit paths, or the repository with `--all`.
 - [`ai-memory-hygiene`](bin/ai-memory-hygiene) (+ [`test`](bin/ai-memory-hygiene-test)): Checks memory budgets, scope, privacy markers, volatile or stale claims, authority conflicts, and duplicate/conflicting content. Routing coverage belongs to `ai-policy-lint`; secret scanning to `security-check`.
 - [`ai-memory-lifecycle`](bin/ai-memory-lifecycle) (+ [`test`](bin/ai-memory-lifecycle-test)): Analyzes memory access logs to recommend file retention or pruning.
 - [`ai-memory-link`](bin/ai-memory-link) (+ [`test`](bin/ai-memory-link-test)): Renders and links native contexts; reconciles manifest command links and prunes only dangling repository-owned links, including the first upgrade from older sync code.

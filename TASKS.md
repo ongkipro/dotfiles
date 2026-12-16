@@ -1,24 +1,25 @@
 # Tasks — dotfiles
 
-Updated: 2026-12-16
+Updated: 2026-12-17
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-16](docs/archive/TASKS-index-2026-12-16.md): TASK-247 and TASK-248).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249 and TASK-250).
 
 ## In progress
 
-### TASK-249: Admin starter discovery and CI verification
+### TASK-251: Cross-runtime navigation and recovery proof
 
-- **Requirement:** REQ-ADMIN-STARTER-CI: route new admin dashboards to the volum-admin reference and repair the observed CI test ordering failure.
-- **Risk Level:** R2.
-- **Allowed Paths:** `TASKS.md`, `docs/archive/TASKS-index-2026-12-16.md`, `CODEMAP.md`, `bin/codemap-test`, `bin/ai-deliver-test`, `skills/local/admin-dashboard/references/admin-visual-contract.md`, `skills/local/development-kit/SKILL.md`.
-- **Canonical Contract Owners:** `admin-dashboard`, `development-kit`, `ai-deliver-test`.
-- **Accepted Invariants:** target conventions win; the starter is UI only. Verify blocked then approved runs without ordering random IDs.
-- **Non-Scope:** template edits, provisioning, workflow or ledger semantics.
-- **Regression Checks:** `codemap-test`, `ai-deliver-test`, `ai-policy-lint`, `codemap --check`, `git diff --check`.
-- **Reopen Conditions:** starter misroutes or review recovery fails.
-- **Escalation Conditions:** changes to another repository or release gates.
+- **Requirement:** REQ-WORKFLOW-EVIDENCE: verify the full-stack example in CI, improve provenance, share map guidance and remove a stale device claim.
+- **Risk Level:** R3.
+- **Allowed Paths:** `TASKS.md`, `CODEMAP.md`, `docs/archive/TASKS-index-2026-12-17.md`, `config/ai/CORE.md`, `config/ai/context/*.md`, `config/ai/memory/environment-ai-runtimes.md`, `docs/adaptive-ai-system.md`, `docs/ai-execution-evaluation.md`, `bin/_workflow-execution.py`, `bin/ai-workflow-eval`, `bin/ai-workflow-eval-test`, `config/ai/evals/execution/browser.mjs`, `.github/workflows/core-runtime.yml`.
+- **Protected Paths:** `config/ai/CORE.md`, `.github/workflows/core-runtime.yml`.
+- **Canonical Contract Owners:** CORE, `ai-workflow-eval`, `ai-memory-link`.
+- **Accepted Invariants:** project-local lookup; synthetic loopback proof; no inference claims from reference tests.
+- **Non-Scope:** live providers, release, locked rules, global hooks.
+- **Regression Checks:** `ai-workflow-eval-test --browser`, `ai-memory-link --check`, `ai-memory-hygiene`, `ai-rule-lock check`, `ai-policy-lint`, `actionlint`, `codemap --check`, `git diff --check`.
+- **Reopen Conditions:** missing HTML, lost recovery or placeholder provenance passes.
+- **Escalation Conditions:** external calls, privileged runner or locked instruction changes.
 
 ### TASK-233: Memory staleness audit and refresh
 

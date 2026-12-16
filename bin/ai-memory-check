@@ -228,24 +228,33 @@ function selfTest() {
   }
 }
 
-if (process.argv.includes("--self-test")) {
+const requested = process.argv.slice(2);
+if (requested.length === 1 && requested[0] === "--self-test") {
   selfTest();
   process.exit(0);
 }
 
-const requested = process.argv.slice(2);
-const entries = requested.length
-  ? requested.map((entry) => path.resolve(entry))
-  : [
-      path.join(repoRoot, "README.md"),
-      path.join(repoRoot, "config", "ai"),
-    ];
-const files = canonicalMarkdownFiles(entries);
-const corpus = canonicalMarkdownFiles([
+const all = requested.length === 1 && requested[0] === "--all";
+if (!all && requested.some((entry) => entry.startsWith("-") || !entry.trim())) {
+  console.error("Usage: ai-memory-check [--all | --self-test | PATH ...]");
+  process.exit(2);
+}
+const defaults = [
   path.join(repoRoot, "README.md"),
   path.join(repoRoot, "config", "ai"),
-]);
-const result = scan(files, canonicalMarkdownFiles([...corpus, ...files]));
+];
+const entries = all ? [repoRoot] : requested.map((entry) => path.resolve(entry));
+const files = new Set();
+for (const entry of entries.length ? entries : defaults) {
+  const selected = canonicalMarkdownFiles([entry]);
+  if (!selected.length) {
+    console.error(`ai-memory-check: no Markdown files found: ${entry}`);
+    process.exit(2);
+  }
+  for (const file of selected) files.add(file);
+}
+const corpus = entries.length ? canonicalMarkdownFiles(defaults) : [];
+const result = scan([...files].sort(), [...new Set([...corpus, ...files])].sort());
 
 for (const issue of result.issues) {
   const source = path.relative(repoRoot, issue.file) || issue.file;
@@ -259,4 +268,4 @@ if (result.issues.length > 0) {
   process.exit(1);
 }
 
-console.log(`ai-memory-check: OK (${files.length} file(s), ${result.checked} link(s) checked)`);
+console.log(`ai-memory-check: OK (${files.size} file(s), ${result.checked} link(s) checked)`);

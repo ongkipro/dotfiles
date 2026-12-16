@@ -72,7 +72,7 @@
 - There is no Pi-owned image-generation path in tracked settings. Use the active
   runtime's available image-generation capability; report a missing capability
   instead of installing a gateway.
-- **Claude Code**: local MCP `chrome-devtools` for the `web-perf` skill; its browser path is device-local (`rich`: `--headless --executablePath /usr/bin/google-chrome`, verified 2026-09-15 — an earlier note said `chromium-browser`). A read-only permission allowlist + a secret deny-rule are in `~/.claude/settings.json`.
+- **Claude Code**: `web-perf` can use `chrome-devtools` MCP. Browser paths and permission settings are device-local. Verify the active runtime's available tools and browser before claiming coverage; do not infer either from a different machine.
 - **Supabase CLI**: the house DB stack = PostgreSQL + Drizzle ORM + better-auth, self-hosted via Coolify. Don't adopt Supabase for new projects unless explicitly requested. The `~/.supabase/` folder **DOES NOT EXIST on Mac** (the old note saying "EXISTS but leftover/empty" is wrong for this machine). The `supabase-stack` skill is kept for reference and explicit Supabase projects.
 
 ## Pi catalog sync, psql via mise, `cuan` hardware

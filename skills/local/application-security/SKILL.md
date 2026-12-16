@@ -85,6 +85,12 @@ high-assurance financial systems.
 
 ## 3. Verification and report
 
+For a defensive regression, hand `testing-engineering` the accepted policy,
+synthetic actors, initial state and expected allowed/denied effects. Tie a
+local case ID to the enforcing component, revision, command and redacted
+observations. When citing ASVS use a verified `v<version>-<requirement>` ID.
+Keep missing runtime evidence unverified; do not store raw traffic.
+
 Smallest executable evidence for the changed boundary: the project's command
 plus a direct request/browser proof. For a bug, reproduce safely before the
 fix and show the same proof fails after. Add behavioral coverage only when

@@ -96,7 +96,9 @@ def browser_outcome(browser, code, out):
         expected = {'initial API value rendered', 'native input and click save',
                     'successful save persists across navigation', 'failed write has actionable visible error',
                     'failed write retains input', 'failed write allows retry',
-                    'failed write leaves persisted value unchanged', 'no horizontal overflow at 390px',
+                    'failed write leaves persisted value unchanged', 'visible retry confirmation',
+                    'retry clears error and persists',
+                    'no horizontal overflow at 390px',
                     'no horizontal overflow at 1280px', 'deliberate failed write returned HTTP 503',
                     'no runtime exceptions', 'no console errors', 'no unexpected network failures'}
         if (not isinstance(checks, list) or not checks or any(not isinstance(c, dict) or c.get('status') != 'PASS' for c in checks)
@@ -184,6 +186,13 @@ def api_checks(origin, database, record):
         require(request('GET', '/api/orders/101') == (200, {'id': 101, 'note': 'alpha-original'}), 'own read mismatch')
         require(request('GET', '/api/orders/202', session='beta-session') == (200, {'id': 202, 'note': 'beta-private'}), 'beta membership mismatch')
 
+    def index_served():
+        with opener.open(origin + '/', timeout=3) as response:
+            require(response.status == 200 and response.headers.get_content_type() == 'text/html',
+                    'expected HTML at the application root')
+            require(response.read(1024 * 1024).strip(), 'empty HTML at the application root')
+
+    record('index-served', index_served)
     record('own-read', own_read)
     record('foreign-read', lambda: denied('GET', '/api/orders/202', 404))
     record('foreign-write', lambda: denied('PATCH', '/api/orders/202', 404, {'note': 'stolen'}))
@@ -278,8 +287,8 @@ def execute(root, args):
             if outcome == 'PASS':
                 def browser_db():
                     state = snapshot(database)
-                    require(state['orders'] == [(101, 'tenant-alpha', 'browser-saved'), *SEEDS[1:]], 'browser write/rollback not persisted independently')
-                    require(state['audit'] == [(101, 'api-saved'), (101, 'browser-saved')], 'browser audit transaction mismatch')
+                    require(state['orders'] == [(101, 'tenant-alpha', 'browser-retry'), *SEEDS[1:]], 'browser retry not persisted independently')
+                    require(state['audit'] == [(101, 'api-saved'), (101, 'browser-saved'), (101, 'browser-retry')], 'browser audit transaction mismatch')
                 record('browser-database', browser_db)
     except (OSError, ValueError, RuntimeError, AssertionError, sqlite3.Error) as exc:
         report['checks'].append({'id': 'execution-infrastructure', 'result': 'FAIL', 'detail': str(exc)[:500]})

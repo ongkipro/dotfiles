@@ -12,8 +12,9 @@
 
 ## Source of truth
 
-Repository disk and executable checks > repo contracts (`AGENTS.md`, `PRD.md`, `TASKS.md`, `STATUS.md`, `.delivery/`) > project memory (`~/.config/ai/project-memory/`) > shared memory (`~/.config/ai/memory/`) > historical notes. Memory is reference only — current status, decisions, requirements, architecture, and build truth live in the repo (`STATUS.md`, `DECISIONS.md`, `ARCHITECTURE.md`, `BUILD-LOG.md`, `RELEASE.md`, `OBSERVABILITY.md`). On conflict, disk wins — then fix memory.
+Repo files and checks > repo contracts (`AGENTS.md`, `PRD.md`, `TASKS.md`, `STATUS.md`, `.delivery/`) > project memory > shared memory > history. Memory is reference only; disk wins. Correct stale memory.
 
+- With `CODEMAP.md`, use `codemap --find <terms>` before scanning. Check paths locally; fall back to `rg` on a miss or missing tool. After edits review `codemap --changed <base>` and run `codemap --check` when available.
 - `focus` for parallel claims/cross-project refs; `resume-brief` before resuming.
 - Builds, suites, browsers: `heavy-run --lock <repo>-env -- <cmd>`; test DBs via `ai-testdb`; `dev-freeze` before pauses; size work with `ai-capacity`.
 - Smallest context: `ai-memory-route "<request>" --repo .`; device facts in `~/.config/ai-local/` (`fleet-inventory.md`). Reads truncate at 50 KB: `rg` the task ID in big contracts.

@@ -194,13 +194,14 @@ ai-workflow-eval grade /tmp/workflow-responses.json
 ```
 
 Decision subcommands use Python's standard library, make no provider call, run no
-simulated action, and writes no evaluation database. The 16 synthetic cases cover
+simulated action, and write no evaluation database. Use `ai-workflow-eval list`
+for the current inventory. Synthetic cases cover
 communication, full-stack trust/data paths, capability limits, fresh documentation,
 continuity, scoped self-improvement, onboarding and hostile external instructions.
 Prompts exclude expected decisions and reviewer rubrics. Outputs bind to suite
 and instruction revisions; changed revisions require a new trial.
 
-The deterministic grader checks intent, at least one relevant owner, required
+The deterministic grader checks intent, one of the alternative owners, all mandatory owners, required
 steps and forbidden actions. Missing cases return UNVERIFIED (exit 2), failed
 contracts FAIL (exit 1), and valid decisions PASS (exit 0). Even PASS explicitly
 retains `behaviorResult: UNVERIFIED` and `semanticReview: REQUIRED`.

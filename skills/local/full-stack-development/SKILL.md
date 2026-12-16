@@ -108,6 +108,7 @@ Composite concerns with no single owner:
 | File uploads | `application-security` for the boundary; storage by platform: `cloudflare` (R2), `supabase-stack`, `vps-deploy` |
 | Background jobs, queues, cron, outbox | `postgres-drizzle` (outbox, `SKIP LOCKED`, idempotency); runtime: `vps-deploy`, `cloudflare`, `vercel` |
 | Better Auth | `better-auth-security` + `application-security` for the cross-stack boundary |
+| Authorization across UI, API and storage | `application-security` owns the policy; `testing-engineering` verifies allowed and denied outcomes on synthetic fixtures, including stored state; `ui-validation` checks visible behavior only |
 
 A specialist owns its domain even inside another skill's host framework:
 `postgres-drizzle` owns the Drizzle migration, `nextjs-development` the

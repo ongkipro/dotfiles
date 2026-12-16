@@ -50,11 +50,14 @@ A trigger rejects the audit insertion for `blocked-write` after the order UPDATE
 This exercises rollback after a real SQL mutation. The checker restarts the
 application and checks the saved note and absence of partial state again.
 
-The browser uses a fresh Chrome/Chromium profile and the same cookie/API path.
+The HTTP checks require a nonempty HTML response at `/`; this alone does not
+prove the form works. The browser uses a fresh Chrome/Chromium profile and the same cookie/API path.
 Native keyboard and mouse input saves a note, navigation confirms persistence,
 then a failed write must show a visible actionable error, retain input and enable
-retry. Reload must show the previous saved note. A further independent database
-assertion checks the browser's writes and rollback. Screenshots and overflow
+retry. An uncached read must show the previous saved note before retrying on
+the same page. A corrected submission must clear the error and survive reload.
+Independent database assertions check the final note and exactly one audit row
+per successful write, none for the rejected write. Screenshots and overflow
 checks cover 390px and 1280px; the session owner inspects the actual images.
 
 The runner records runtime exceptions, console errors and network failures. Its
@@ -94,8 +97,9 @@ Only a failed relevant behavioral assertion counts as detecting a mutant;
 startup/syntax failure is separately labelled infrastructure failure.
 
 Run `ai-workflow-eval-test --browser` explicitly for the real reference journey,
-disabled-submit, invisible-feedback and offscreen-feedback mutations. The normal test run
-reports these browser cases as skipped; it does not certify them.
+disabled-submit, inert-retry, invisible-feedback and offscreen-feedback mutations.
+The Core runtime design-tools job runs this command. The default test invocation
+skips browser cases; it does not certify them.
 
 For TASK-119, an independent worker repaired a fresh defective export and the
 session owner reran the external checker in a separate evidence directory.
