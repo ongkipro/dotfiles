@@ -84,3 +84,19 @@ The immutable run used TASK-253 before the device-module change on origin/main c
 - **Reopen Conditions:** routing or transport regression.
 - **Escalation Conditions:** provider access or persistent installs.
 - **Result:** PASS, run `RUN-20261216T190137Z-18864b16`.
+
+### TASK-255: Offline chat and navigation evidence
+
+- **Requirement:** REQ-PROOF: exercise a real scripted chat lifecycle, compare three source indexes and measure decision routing.
+- **Protected Surface:** no scoring relaxation, production provider integration, device settings or campaign writes.
+- **Integration:** `bin/ai-policy-lint` binds the original TASK-253 admin ledger record by exact run and requirement after a cross-device ID collision.
+- **Risk Level:** R3.
+- **Allowed Paths:** `TASKS.md`, `docs/archive/TASKS-index-2026-12-17.md`, `CODEMAP.md`, `config/ai/evals/chat/**`, `config/ai/evals/navigation-benchmark.py`, `bin/ai-workflow-eval`, `bin/ai-workflow-eval-test`.
+- **Canonical Contract Owners:** `ai-workflow-eval`, `codemap`, external worktree indexes.
+- **Accepted Invariants:** no tools in model batches; no network in the browser fixture. Keep model answers outside Git.
+- **Non-Scope:** production UI, ads mutations, account data, global dependencies.
+- **Regression Checks:** `ai-policy-lint`, `codemap --check`, navigation benchmark, local browser chat, `git diff --check`.
+- **Reopen Conditions:** mismatched route ownership, duplicate reply, failed recovery.
+- **Escalation Conditions:** additional model quota or release actions.
+- **Baseline (before wording change):** 2026-12-17, suite `00cdc15c`, instruction `a166b563`, one blind 34-case batch each via 9Router chat completions. Both `cc/claude-sonnet-5-5` and `cx/gpt-6.2-sol` passed 9/34, with 20 shared failures. Neither read skills. Some structured selections contradicted explicit refusals in prose. No change to scoring, no regrade or claim of improvement. This is not a native CLI comparison.
+- **Result:** PASS, run `RUN-20261216T193054Z-66ac7202` (independent review approved).

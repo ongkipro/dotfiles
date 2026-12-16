@@ -4,24 +4,22 @@ Updated: 2026-12-17
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249 through TASK-252, TASK-254 and TASK-256).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249 through TASK-252, TASK-254 through TASK-256).
 
 ## In progress
 
-### TASK-255: Offline chat and navigation evidence
+### TASK-257: Device-local runtime MCP exceptions
 
-- **Requirement:** REQ-PROOF: exercise a real scripted chat lifecycle, compare three source indexes and measure decision routing.
-- **Protected Surface:** no scoring relaxation, production provider integration, device settings or campaign writes.
-- **Integration:** `bin/ai-policy-lint` binds the original TASK-253 admin ledger record by exact run and requirement after a cross-device ID collision.
+- **Requirement:** REQ-MCP-LOCAL-KEEP: reconcile a device-scoped exception file with upstream module gating without weakening retirement elsewhere.
 - **Risk Level:** R3.
-- **Allowed Paths:** `TASKS.md`, `docs/archive/TASKS-index-2026-12-17.md`, `CODEMAP.md`, `config/ai/evals/chat/**`, `config/ai/evals/navigation-benchmark.py`, `bin/ai-workflow-eval`, `bin/ai-workflow-eval-test`.
-- **Canonical Contract Owners:** `ai-workflow-eval`, `codemap`, external worktree indexes.
-- **Accepted Invariants:** no tools in model batches; no network in the browser fixture. Keep model answers outside Git.
-- **Non-Scope:** production UI, ads mutations, account data, global dependencies.
-- **Regression Checks:** `ai-policy-lint`, `codemap --check`, navigation benchmark, local browser chat, `git diff --check`.
-- **Reopen Conditions:** mismatched route ownership, duplicate reply, failed recovery.
-- **Escalation Conditions:** additional model quota or release actions.
-- **Baseline (before wording change):** 2026-12-17, suite `00cdc15c`, instruction `a166b563`, one blind 34-case batch each via 9Router chat completions. Both `cc/claude-sonnet-5-5` and `cx/gpt-6.2-sol` passed 9/34, with 20 shared failures. Neither read skills. Some structured selections contradicted explicit refusals in prose. No change to scoring, no regrade or claim of improvement. This is not a native CLI comparison.
+- **Allowed Paths:** `TASKS.md`, `docs/archive/TASKS-index-2026-12-17.md`, `bin/ai-mcp-sync`, `bin/ai-mcp-sync-test`, `.delivery/current.json`, `.delivery/runs/`.
+- **Protected Paths:** `bin/ai-mcp-sync`.
+- **Canonical Contract Owners:** `ai-mcp-sync`, `application-security`.
+- **Accepted Invariants:** `~/.config/ai-local/mcp-keep.json` is device-local and applies only to retired server names in the runtimes it explicitly names; malformed keep files fail closed; retired paths are still removed; module-gated active servers, foreign same-name entries, and other runtimes are unchanged.
+- **Non-Scope:** running sync against the real home, changing active MCP manifests or credentials, deleting Chamjo, synchronizing other devices, or changing runtime settings outside the disposable test home.
+- **Regression Checks:** `ai-mcp-sync-test`, `ai-policy-lint`, `git diff --check`.
+- **Reopen Conditions:** a keep exception leaks to another runtime, blocks retired-path cleanup, or masks module-state failure.
+- **Escalation Conditions:** real-device synchronization or changes to secrets, MCP endpoints, hook installation, or runtime registration.
 
 ### TASK-233: Memory staleness audit and refresh
 
