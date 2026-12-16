@@ -4,6 +4,11 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-17 — Pi compacts the 1M-window models at about 300K context
+
+- Measured over a week of Pi sessions on ongkis-MacBook-Air: context reached a median 123K and a p90 715K tokens per call, and Opus 5.5 turns took a median 5.6s under 100K, 10.0s at 100-300K, 12.8s at 300-600K and 17.1s above 600K (Fable 5.2 alike). Pi compacts only near the window (`contextWindow - 16384`), so long sessions ran most of their turns at the slow end.
+- `config/pi/settings.json` now carries `compaction.modelOverrides` for the daily 1M-window rows (`cc/` Opus, Sonnet, Fable; `cx/` GPT-6.2 Sol, GPT-6.3/6.2 Astra; Google AI Ultra Gemini 4 Neon), each `reserveTokens` = catalog window - 300K. `pi-9router-restore` adds the block where a device has no `compaction` key; `pi-9router-restore-test` fails when an override names a model outside `enabledModels`.
+
 ## 2026-12-16 — A pull rewires each device's AI CLI hooks (TASK-246)
 
 - `dotsync` (background autopull and `dotsync pull`) now also runs `ai-hooks-install` for each AI CLI already set up on the device (Claude Code, Codex, Antigravity, Devin), next to context, skills, MCP, and Pi config. A new hook such as `codemap-brief` therefore reaches every device on its next pull, with no agent action; no hook file is created for an absent CLI, a failed install fails the reconciliation by name, and Codex's one-time trust in `/hooks` stays manual. This replaces TASK-245's "run `ai-hooks-install` once per device".

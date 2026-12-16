@@ -48,6 +48,17 @@
     "~/dotfiles/config/pi/extensions/agy-compaction.ts",
     "~/dotfiles/config/pi/extensions/codemap-brief.ts"
   ],
+  "compaction": {
+    "modelOverrides": {
+      "9router-fantastico/cc/claude-opus-5-5": { "reserveTokens": 700000 },
+      "9router-fantastico/cc/claude-sonnet-5-5": { "reserveTokens": 700000 },
+      "9router-fantastico/cc/claude-fable-5-2": { "reserveTokens": 700000 },
+      "9router-fantastico/cx/gpt-6.2-sol": { "reserveTokens": 750000 },
+      "9router-fantastico/cx/gpt-6.3-astra": { "reserveTokens": 750000 },
+      "9router-fantastico/cx/gpt-6.2-astra": { "reserveTokens": 750000 },
+      "google-ai-ultra/gemini-4-neon": { "reserveTokens": 748576 }
+    }
+  },
   "rewind": {
     "retention": {
       "maxSnapshots": 2000,

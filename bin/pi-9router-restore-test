@@ -115,6 +115,8 @@ for required in ("npm:cc-safety-net", "npm:@narumitw/pi-plan-mode", "npm:pi-rewi
         raise SystemExit(f"tracked Pi seed lost {required}")
 if not settings.get("rewind", {}).get("retention"):
     raise SystemExit("rewind snapshots must stay bounded by retention")
+if set(settings.get("compaction", {}).get("modelOverrides", {})) - set(settings["enabledModels"]):
+    raise SystemExit("a compaction override names a model outside enabledModels (typo or retired row)")
 if not all(m.split("/", 1)[0] in {"9router-fantastico", "google-ai-ultra"} for m in settings["enabledModels"]):
     raise SystemExit("tracked enabledModels must contain only 9router-fantastico or google-ai-ultra rows")
 if set(settings["subagents"]["agentOverrides"]) != {"reviewer", "oracle", "scout", "researcher", "evidence-auditor"}:
@@ -161,7 +163,7 @@ printf '%s\n' '{"defaultProvider":"local","defaultModel":"preserve"}' > "$FAKE_H
 # replaces the device's (an unpinned tracked entry keeps the device's pin);
 # extra packages, other keys and the file mode are kept, and a re-run adds nothing.
 seed_backup="$(cat "$FAKE_DOT/config/pi/settings.json")"
-printf '%s\n' '{"defaultProvider":"fixture","hideThinkingBlock":true,"defaultThinkingLevel":"medium","enabledModels":["model-a","model-b"],"packages":["npm:pi-subagents","npm:@scope/tool@2.0.0","npm:new-pkg"],"rewind":{"retention":{"maxSnapshots":5}}}' > "$FAKE_DOT/config/pi/settings.json"
+printf '%s\n' '{"defaultProvider":"fixture","hideThinkingBlock":true,"defaultThinkingLevel":"medium","enabledModels":["model-a","model-b"],"packages":["npm:pi-subagents","npm:@scope/tool@2.0.0","npm:new-pkg"],"rewind":{"retention":{"maxSnapshots":5}},"compaction":{"modelOverrides":{"p/big":{"reserveTokens":700000}}}}' > "$FAKE_DOT/config/pi/settings.json"
 printf '%s\n' '{"defaultProvider":"local","quietStartup":true,"enabledModels":["model-a","model-a"],"packages":["npm:pi-subagents","npm:pi-subagents@0.84.0","npm:@scope/tool","npm:local-only","npm:local-only"]}' > "$FAKE_HOME/.pi/agent/settings.json"
 chmod 600 "$FAKE_HOME/.pi/agent/settings.json"
 run_restore
@@ -173,6 +175,7 @@ assert s["defaultProvider"] == "local" and s["quietStartup"] is True, s
 assert s["hideThinkingBlock"] is True and s["defaultThinkingLevel"] == "medium", s
 assert s["enabledModels"] == ["model-a", "model-b"], s["enabledModels"]
 assert s["rewind"]["retention"]["maxSnapshots"] == 5, s
+assert s["compaction"]["modelOverrides"]["p/big"]["reserveTokens"] == 700000, s
 PY
 [ "$(stat -c %a "$FAKE_HOME/.pi/agent/settings.json" 2>/dev/null || stat -f %Lp "$FAKE_HOME/.pi/agent/settings.json")" = 600 ]
 before_rerun="$(cksum < "$FAKE_HOME/.pi/agent/settings.json")"

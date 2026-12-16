@@ -105,8 +105,15 @@ and GPT (`cx/`: GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 
   in full and tool output is already collapsed by default, `Ctrl+O`), the package set below
   (`pi-subagents` and `pi-lsp` stay pinned to their verified versions), and a
   bounded `rewind.retention`. Theme and startup
-  output stay at Pi's defaults; compaction token thresholds
-  are Pi's defaults, and the summary runs on agy (`agy-compaction.ts`, below)
+  output stay at Pi's defaults. `compaction.modelOverrides` makes the daily
+  1M-window models (`cc/` Opus, Sonnet, Fable; `cx/` GPT-6.2/6.3; Gemini 4 Neon)
+  compact at about 300K context instead of near 1M: measured over a week of
+  sessions on ongkis-MacBook-Air (2026-12-17), Opus turns took a median 5.6s
+  under 100K context, 12.8s at 300-600K, and 17.1s above 600K. Each
+  `reserveTokens` is the catalog window minus 300K; a catalog that shrinks a
+  window to 300K or less would make that model compact every turn, so update
+  the override with the catalog. Restore adds the block only where a device has
+  no `compaction` key. The summary runs on agy (`agy-compaction.ts`, below)
   with the active model as fallback. The provider label
   preserves existing Pi authentication. Authenticate that provider through Pi
   before using it; a second label does not inherit its key.
