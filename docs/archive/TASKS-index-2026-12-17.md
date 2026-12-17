@@ -114,3 +114,16 @@ The immutable run used TASK-253 before the device-module change on origin/main c
 - **Reopen Conditions:** a keep exception leaks to another runtime, blocks retired-path cleanup, or masks module-state failure.
 - **Escalation Conditions:** real-device synchronization or changes to secrets, MCP endpoints, hook installation, or runtime registration.
 - **Result:** PASS, run `RUN-20261216T205709Z-6a4a5b8a` (independent review approved).
+
+### TASK-258: CI test database image source
+
+- **Requirement:** REQ-CI-TESTDB-PULL: avoid Docker Hub limits in CI.
+- **Risk Level:** R2.
+- **Allowed Paths:** `TASKS.md`, `.github/workflows/core-runtime.yml`, `.delivery/**`.
+- **Accepted Invariants:** same `postgres:17` index digest (`453e9d90`, 2026-12-17); no secret, permission, action or local default change.
+- **Non-Scope:** local defaults, other workflows, weakening `ai-testdb-test`.
+- **Regression Checks:** `actionlint`, mirrored `ai-testdb-test`, policy lint, hosted CI.
+- **Canonical Contract Owners:** `github-actions`, `ai-testdb`.
+- **Reopen Conditions:** mirror digest drift or hosted rate limits.
+- **Escalation Conditions:** credentials or a registry account.
+- **Result:** PASS, run `RUN-20261217T055928Z-efd2ae3b`; hosted Core runtime green on PR #5 and #6 (2026-12-17).

@@ -4,21 +4,24 @@ Updated: 2026-12-17
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249 through TASK-252, TASK-254 through TASK-257).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249 through TASK-252, TASK-254 through TASK-258).
 
 ## In progress
 
-### TASK-258: CI test database image source
+### TASK-259: Fast, precise delivery that meets expectations
 
-- **Requirement:** REQ-CI-TESTDB-PULL: avoid Docker Hub limits in CI.
-- **Risk Level:** R2.
-- **Allowed Paths:** `TASKS.md`, `.github/workflows/core-runtime.yml`, `.delivery/**`.
-- **Accepted Invariants:** same `postgres:17` index digest (`453e9d90`, 2026-12-17); no secret, permission, action or local default change.
-- **Non-Scope:** local defaults, other workflows, weakening `ai-testdb-test`.
-- **Regression Checks:** `actionlint`, mirrored `ai-testdb-test`, policy lint, hosted CI.
-- **Canonical Contract Owners:** `github-actions`, `ai-testdb`.
-- **Reopen Conditions:** mirror digest drift or hosted rate limits.
-- **Escalation Conditions:** credentials or a registry account.
+- **Requirement:** REQ-FAST-LANE (owner 2026-12-17): development must be fast, precise and accurate, and the result must match what the owner expected. Keep safety for risky changes; remove process overhead from routine ones. No metrics program.
+- **Risk Level:** R3 (changes review and boundary gates). **Status:** planned, discussion open.
+- **Evidence:** 355 runs: 49% reviewed; last 30 days 33% BLOCKED (mostly procedural), 2 reruns median, p75 35 min. Devin loaded three core renders; skill text ~64 KB. ETH AGENTS.md study: context files cut success, +20% cost.
+- **Phases:** (1) expectation lock: before editing, restate goal, limits and done-when as checks or visible results; ask only when a reading changes the outcome; finish by showing each done-when met; (2) fast lane default for R0-R2 in dotfiles/dotads: implement, run the touched checks once on the final diff, commit; no ledger or review; (3) strict lane only for auth, money, migrations, secrets, CI/deploy, guard hooks, data-loss device ops; (4) size caps at R2, docs-only never R3; scope expansion and accepted dirty paths recorded, not reviewed; (5) one review pass, diff-only packet, cheaper model; (6) one runtime loads one render; trim `CORE.md`, move musts to hooks; (7) `heavy-run` per-repo capacity.
+- **Allowed Paths:** `TASKS.md`, `bin/diff-risk*`, `bin/delivery-ledger*`, `bin/heavy-run*`, `bin/ai-memory-link*`, `config/ai/**`, `docs/task-change-boundary.md`, `skills/local/cross-cli/**`, `skills/local/development-kit/**`.
+- **Protected Paths:** `bin/delivery-ledger`, `bin/diff-risk`, `config/ai/hooks/**`.
+- **Canonical Contract Owners:** `delivery-ledger`, `diff-risk`, `ai-memory-link`.
+- **Accepted Invariants:** sensitive classes stay R3+ with independent review; git-guard and secret rules unchanged; no global installs without approval.
+- **Non-Scope:** other project repos, model provider changes, dotads.
+- **Regression Checks:** `diff-risk-test`, `delivery-ledger-test`, `ai-policy-lint`, a test that sensitive paths still require review.
+- **Reopen Conditions:** a sensitive change ships unreviewed, a routine change is blocked by procedure, or a result misses its agreed done-when.
+- **Escalation Conditions:** removing a hook, weakening secret/destructive gates, or installing tools system-wide.
 
 ### TASK-233: Memory staleness audit and refresh
 
