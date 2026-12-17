@@ -24,3 +24,26 @@
 - ⚠️ **Old commits (before 2026-07-13) still carry the old email** — not rewritten (already pushed; a rewrite = destructive).
 - ⚠️ **Local overrides can appear unnoticed** (on `rich`, 2026-12-09: `~/dotfiles` and seven `~/Projects` repos had local `user.name`/`user.email` equal to the global value; source unknown). `ai-doctor` lists them (section 1); audit by hand with `git config --local --get-regexp '^user\.(name|email)$'`; unset an override only when it equals the global identity, and ask the owner about one that differs. Setting identity or global Git config needs approval (CORE System-wide gate).
 - **Credential helper is per host** (`credential.https://github.com.helper`), written by `gh auth setup-git`; the `gh` path in it is machine-specific (`home/gitconfig` is `merge=ours`). It was once set to the absolute path `/home/ongki/.local/bin/gh` which DOES NOT EXIST → every `git push` failed with `could not read Username`. If a push fails with that message: run `gh auth setup-git`.
+
+
+---
+
+
+## Lesson: Dotfiles-linked MCP servers fail when ~/dotfiles leaves main
+
+### Symptom
+Several MCP servers whose commands link into ~/dotfiles/bin fail at runtime start with spawn ENOENT
+
+### Root cause
+~/dotfiles was on a detached HEAD at an old commit (a git checkout of a stash parent), so the bin targets of ~/.local/bin links did not exist; the live runtime reads the working tree directly
+
+### Durable invariant
+The ~/dotfiles working tree serves live commands, skills and context, so it stays on main; inspect history with git show or a separate worktree, never by checking out an old commit in place
+
+### Fix
+With a clean tree and no commits on the detached HEAD, git switch main restores every link; then reconnect MCP in each runtime
+
+### Regression check
+git -C ~/dotfiles symbolic-ref --short HEAD prints main, and find ~/.local/bin -type l ! -exec test -e {} \; -print prints nothing
+
+> Promoted from a reviewed local candidate on 2026-12-17.
