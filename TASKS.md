@@ -4,22 +4,21 @@ Updated: 2026-12-17
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249 through TASK-252, TASK-254 through TASK-256).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249 through TASK-252, TASK-254 through TASK-257).
 
 ## In progress
 
-### TASK-257: Device-local runtime MCP exceptions
+### TASK-258: CI test database image source
 
-- **Requirement:** REQ-MCP-LOCAL-KEEP: reconcile a device-scoped exception file with upstream module gating without weakening retirement elsewhere.
-- **Risk Level:** R3.
-- **Allowed Paths:** `TASKS.md`, `docs/archive/TASKS-index-2026-12-17.md`, `bin/ai-mcp-sync`, `bin/ai-mcp-sync-test`, `.delivery/current.json`, `.delivery/runs/`.
-- **Protected Paths:** `bin/ai-mcp-sync`.
-- **Canonical Contract Owners:** `ai-mcp-sync`, `application-security`.
-- **Accepted Invariants:** `~/.config/ai-local/mcp-keep.json` is device-local and applies only to retired server names in the runtimes it explicitly names; malformed keep files fail closed; retired paths are still removed; module-gated active servers, foreign same-name entries, and other runtimes are unchanged.
-- **Non-Scope:** running sync against the real home, changing active MCP manifests or credentials, deleting Chamjo, synchronizing other devices, or changing runtime settings outside the disposable test home.
-- **Regression Checks:** `ai-mcp-sync-test`, `ai-policy-lint`, `git diff --check`.
-- **Reopen Conditions:** a keep exception leaks to another runtime, blocks retired-path cleanup, or masks module-state failure.
-- **Escalation Conditions:** real-device synchronization or changes to secrets, MCP endpoints, hook installation, or runtime registration.
+- **Requirement:** REQ-CI-TESTDB-PULL: avoid Docker Hub limits in CI.
+- **Risk Level:** R2.
+- **Allowed Paths:** `TASKS.md`, `.github/workflows/core-runtime.yml`, `.delivery/**`.
+- **Accepted Invariants:** same `postgres:17` index digest (`453e9d90`, 2026-12-17); no secret, permission, action or local default change.
+- **Non-Scope:** local defaults, other workflows, weakening `ai-testdb-test`.
+- **Regression Checks:** `actionlint`, mirrored `ai-testdb-test`, policy lint, hosted CI.
+- **Canonical Contract Owners:** `github-actions`, `ai-testdb`.
+- **Reopen Conditions:** mirror digest drift or hosted rate limits.
+- **Escalation Conditions:** credentials or a registry account.
 
 ### TASK-233: Memory staleness audit and refresh
 

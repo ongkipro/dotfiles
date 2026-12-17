@@ -100,3 +100,17 @@ The immutable run used TASK-253 before the device-module change on origin/main c
 - **Escalation Conditions:** additional model quota or release actions.
 - **Baseline (before wording change):** 2026-12-17, suite `00cdc15c`, instruction `a166b563`, one blind 34-case batch each via 9Router chat completions. Both `cc/claude-sonnet-5-5` and `cx/gpt-6.2-sol` passed 9/34, with 20 shared failures. Neither read skills. Some structured selections contradicted explicit refusals in prose. No change to scoring, no regrade or claim of improvement. This is not a native CLI comparison.
 - **Result:** PASS, run `RUN-20261216T193054Z-66ac7202` (independent review approved).
+
+### TASK-257: Device-local runtime MCP exceptions
+
+- **Requirement:** REQ-MCP-LOCAL-KEEP: reconcile a device-scoped exception file with upstream module gating without weakening retirement elsewhere.
+- **Risk Level:** R3.
+- **Allowed Paths:** `TASKS.md`, `docs/archive/TASKS-index-2026-12-17.md`, `bin/ai-mcp-sync`, `bin/ai-mcp-sync-test`, `.delivery/current.json`, `.delivery/runs/`.
+- **Protected Paths:** `bin/ai-mcp-sync`.
+- **Canonical Contract Owners:** `ai-mcp-sync`, `application-security`.
+- **Accepted Invariants:** `~/.config/ai-local/mcp-keep.json` is device-local and applies only to retired server names in the runtimes it explicitly names; malformed keep files fail closed; retired paths are still removed; module-gated active servers, foreign same-name entries, and other runtimes are unchanged.
+- **Non-Scope:** running sync against the real home, changing active MCP manifests or credentials, deleting Chamjo, synchronizing other devices, or changing runtime settings outside the disposable test home.
+- **Regression Checks:** `ai-mcp-sync-test`, `ai-policy-lint`, `git diff --check`.
+- **Reopen Conditions:** a keep exception leaks to another runtime, blocks retired-path cleanup, or masks module-state failure.
+- **Escalation Conditions:** real-device synchronization or changes to secrets, MCP endpoints, hook installation, or runtime registration.
+- **Result:** PASS, run `RUN-20261216T205709Z-6a4a5b8a` (independent review approved).
