@@ -152,31 +152,33 @@ constraints, or when the contract cannot resolve the change.
 
 Persist design decisions only when shared across screens or sessions.
 
-For a suite-backed product, a complete UI planning handoff contains both
-`17-UX-FLOWS-SCREEN-CONTRACTS.md` (what users do and how screens behave) and
-`10-DESIGN-SYSTEM-WHITELABEL.md` (what the product looks and feels like). For a
-standalone product, the accepted `DESIGN.md` may combine those sections when
-that remains one coherent source. Completeness is proportional: do not generate
-empty documents for concerns that are absent.
+For a suite-backed product, UI planning hands off
+`17-UX-FLOWS-SCREEN-CONTRACTS.md` and `10-DESIGN-SYSTEM-WHITELABEL.md`;
+standalone products may combine them in `DESIGN.md`. Keep completeness
+proportional: skip empty docs for absent concerns.
 
-Reject generic AI composition unless the job genuinely requires it: repeated
-equal cards, cards nested in framed cards, excessive containers, uniform large
-rounding, decorative badges, default bento grids, and KPI/chart shells without
-an operator decision. Use hierarchy, whitespace, dividers, type, tables,
-lists, split panes, timelines, and progressive disclosure according to the job.
+Reject generic AI composition unless the job requires it: repeated equal cards,
+nested framed cards, excessive containers, uniform large rounding, decorative
+badges, default bento grids, and KPI/chart shells without a decision. Use
+hierarchy, whitespace, dividers, type, tables, lists, split panes, timelines,
+and progressive disclosure.
 
 ## 4. Hand accepted work to delivery
 
-Once behavior and required contracts are accepted, `full-stack-development`
-owns cross-layer sequencing and invokes only the activated specialists. A
-single settled concern routes directly to its specialist. Apply these gates:
+Once behavior and contracts are accepted, `full-stack-development` owns
+cross-layer sequencing and invokes activated specialists; a single concern
+routes straight to its specialist:
 
-`intent -> accepted contract -> UX/visual acceptance when visible -> implementation -> focused automated checks -> real runtime/browser proof -> independent review when risk requires -> release evidence`
+- **Fast lane (`R0`–`R2` default):** short expectation lock before non-trivial
+  edits -> implement -> run touched checks once on final diff (plus
+  `ui-validation` if browser-visible) -> show each `done-when` met; no ledger or
+  review; commit/push only when asked.
+- **Strict lane (`R3`–`R4`/protected):**
+  `intent -> contract -> UX/visual -> implement -> checks -> runtime/browser proof -> 1 diff-only review pass -> release evidence`
 
-Independent review of risky work uses a separate capable reviewer through
-`cross-cli` or the runtime's native review lane. Same model/provider is eligible;
-vendor diversity is useful when it adds perspective, not a prerequisite.
-The parent owns integration and verification; self-review is not independent.
+Strict-lane (`R3`/`R4`) review uses a separate capable reviewer (`cross-cli` or
+native review lane: diff-only packet, smaller/cheaper capable model by default;
+same vendor eligible). The parent owns integration/verification; never self-review.
 
 For a skill or AI-workflow change, define the new capability scenarios and the
 existing regression scenarios before claiming improvement. Prefer executable,

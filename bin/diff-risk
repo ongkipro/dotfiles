@@ -32,6 +32,7 @@ PATH_RULES = [
     (r"(?:^|/)(?:package\.json|pyproject\.toml|go\.mod|Cargo\.toml|composer\.json)$", "Dependency / Build Manifest", "R2"),
     (r"(?:^|/)(?:pnpm-lock\.yaml|package-lock\.json|yarn\.lock|bun\.lockb?|Cargo\.lock|composer\.lock)$", "Dependency Lockfile", "R2"),
     (r"(?:^|/)(?:\.github/workflows/|(?:deploy(?:ment)?|dns|infrastructure|infra)(?:[-_/.]|$)|release(?:[-_.](?:config|workflow)|/))|(?:docker|terraform|coolify|k8s|kubernetes|nginx|caddy|vultr|wrangler)", "CI / Infrastructure / Deployment", "R3"),
+    (r"(?:^|/)(?:config/ai/hooks/|config/ai/(?:locked-rules|claude-hooks)\.json$|config/ai/(?:CORE|AGENTS|adapters/[^/]+|context/[^/]+)\.md$|bin/(?:delivery-ledger|diff-risk|ai-hooks-install|ai-rule-lock|ai-policy-lint|ai-memory-link|production-gate|ai-deliver|dotsync|vps-pgdump)$|install(?:-macos)?\.sh$)", "Guard Hook / Control Plane / Data-Loss Device Op", "R3"),
     # `minimumRisk` R0 is deliberate: this class is a capability/verification
     # signal, not a correctness-severity one. A Hero.tsx edit is not inherently
     # riskier than average code, so it must not compete with auth/payment/schema
@@ -44,7 +45,17 @@ PATH_RULES = [
     (r"^(?!.*(?:^|/)api/)(?:.*\.(?:tsx|jsx|vue|svelte|astro|liquid)$|.*(?:^|/)(?:components|pages|app|views|sections|snippets)/)", "Browser-Visible UI / Frontend", "R0"),
 ]
 
-DOC_EXTENSIONS = {".md", ".txt", ".rst", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif"}
+# Prose docs/skills/images never trip filename-keyword risk rules, while .txt (e.g. secrets.txt) and control docs remain sensitive.
+PROSE_DOC_EXTENSIONS = {".md", ".rst", ".png", ".jpg", ".jpeg", ".svg", ".webp", ".gif"}
+DOC_EXTENSIONS = PROSE_DOC_EXTENSIONS | {".txt"}
+CONTROL_DOC_RE = re.compile(r"(?:^|/)config/ai/(?:CORE|AGENTS|adapters/[^/]+|context/[^/]+)\.md$", re.IGNORECASE)
+LANE_MAP = {
+    "R0": ("fast lane (no ledger/review)", "single CLI"),
+    "R1": ("fast lane (no ledger/review)", "single CLI"),
+    "R2": ("fast lane (no ledger/review)", "single CLI"),
+    "R3": ("strict lane (independent review)", "separate reviewer (diff-only, 1 pass)"),
+    "R4": ("strict lane (independent review)", "separate senior reviewer"),
+}
 
 
 def git(args: list[str], cwd: Path, stdin: str | None = None) -> subprocess.CompletedProcess[str]:
@@ -93,7 +104,10 @@ def path_findings(files: list[str]) -> tuple[str, list[dict[str, str]]]:
     flagged: list[dict[str, str]] = []
     path_risk = "R0"
     for path in files:
+        prose_doc = Path(path).suffix.lower() in PROSE_DOC_EXTENSIONS and not CONTROL_DOC_RE.search(path)
         for pattern, label, minimum in PATH_RULES:
+            if prose_doc and minimum != "R0":
+                continue
             if re.search(pattern, path, re.IGNORECASE):
                 flagged.append({"path": path, "reason": label, "minimumRisk": minimum})
                 if RISK_ORDER[minimum] > RISK_ORDER[path_risk]:
@@ -101,30 +115,35 @@ def path_findings(files: list[str]) -> tuple[str, list[dict[str, str]]]:
     return path_risk, flagged
 
 
+def classify_size(files: list[str], path_risk: str, total: int | None = None) -> tuple[str, str]:
+    """Classify change-set size, capping non-sensitive edits at R2 and keeping docs below R3."""
+    doc_only = bool(files) and all(
+        Path(path).suffix.lower() in DOC_EXTENSIONS and not CONTROL_DOC_RE.search(path)
+        for path in files
+    )
+    if not files:
+        msg = "No changed or untracked files detected." if total is not None else "No task-owned paths supplied."
+        return "R0", msg
+    if doc_only and path_risk == "R0":
+        if len(files) <= 5:
+            return "R0", "Small documentation or static-asset change set."
+        return "R1", f"Documentation or static-asset change set ({len(files)} files)."
+    detail = f"({len(files)} files, {total} tracked line changes)" if total is not None else f"({len(files)} files)"
+    if len(files) > 3 or (total is not None and total > 150):
+        return "R2", f"Moderate-to-large change set capped at R2 {detail}."
+    return "R1", f"Bounded change set {detail}."
+
+
 def analyze_paths(files: list[str]) -> dict:
     """Classify task-owned paths when a dirty baseline makes whole-tree diff unsafe."""
     files = sorted(dict.fromkeys(files))
     path_risk, flagged = path_findings(files)
-    if not files:
-        size_risk, rationale = "R0", "No task-owned paths supplied."
-    elif len(files) > 10:
-        size_risk, rationale = "R3", f"Large explicit change surface ({len(files)} files)."
-    elif len(files) > 3:
-        size_risk, rationale = "R2", f"Moderate explicit change surface ({len(files)} files)."
-    else:
-        size_risk, rationale = "R1", f"Bounded explicit change surface ({len(files)} files)."
+    size_risk, rationale = classify_size(files, path_risk)
     risk = max((size_risk, path_risk), key=lambda value: RISK_ORDER[value])
     if path_risk != "R0" and RISK_ORDER[path_risk] >= RISK_ORDER[size_risk]:
         labels = sorted({entry["reason"] for entry in flagged if entry["minimumRisk"] == path_risk})
         rationale = f"Sensitive path class requires at least {path_risk}: {', '.join(labels)}."
-    lane_map = {
-        "R0": ("volume / cheap-dev", "@smol"),
-        "R1": ("volume / cheap-dev", "@task"),
-        "R2": ("precision lane", "@slow"),
-        "R3": ("precision + independent review", "@slow / @advisor-xhigh"),
-        "R4": ("judgment lane / architect review", "@advisor-max / @architect"),
-    }
-    lane, role = lane_map[risk]
+    lane, role = LANE_MAP[risk]
     return {
         "risk": risk, "rationale": rationale, "baseRef": None,
         "resolvedBase": None, "dirtyWorkingTree": None,
@@ -194,33 +213,14 @@ def analyze_diff(repo: Path, base_ref: str | None = None) -> dict:
     total = added + deleted + untracked_lines
 
     path_risk, flagged = path_findings(files)
-
-    doc_only = bool(files) and all(Path(path).suffix.lower() in DOC_EXTENSIONS for path in files)
-
-    if not files:
-        size_risk, rationale = "R0", "No changed or untracked files detected."
-    elif doc_only and len(files) <= 5 and path_risk == "R0":
-        size_risk, rationale = "R0", "Small documentation or static-asset change set."
-    elif len(files) > 10 or total > 500:
-        size_risk, rationale = "R3", f"Large change set ({len(files)} files, {total} tracked line changes)."
-    elif len(files) > 3 or total > 150:
-        size_risk, rationale = "R2", f"Moderate change set ({len(files)} files, {total} tracked line changes)."
-    else:
-        size_risk, rationale = "R1", f"Bounded change set ({len(files)} files, {total} tracked line changes)."
+    size_risk, rationale = classify_size(files, path_risk, total=total)
 
     risk = max((size_risk, path_risk), key=lambda value: RISK_ORDER[value])
     if path_risk != "R0" and RISK_ORDER[path_risk] >= RISK_ORDER[size_risk]:
         labels = sorted({entry["reason"] for entry in flagged if entry["minimumRisk"] == path_risk})
         rationale = f"Sensitive path class requires at least {path_risk}: {', '.join(labels)}."
 
-    lane_map = {
-        "R0": ("volume / cheap-dev", "@smol"),
-        "R1": ("volume / cheap-dev", "@task"),
-        "R2": ("precision lane", "@slow"),
-        "R3": ("precision + independent review", "@slow / @advisor-xhigh"),
-        "R4": ("judgment lane / architect review", "@advisor-max / @architect"),
-    }
-    lane, role = lane_map[risk]
+    lane, role = LANE_MAP[risk]
 
     return {
         "risk": risk, "rationale": rationale, "baseRef": base_ref,

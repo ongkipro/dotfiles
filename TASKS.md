@@ -1,6 +1,6 @@
 # Tasks — dotfiles
 
-Updated: 2026-12-17
+Updated: 2026-12-18
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
@@ -10,18 +10,17 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-in
 
 ### TASK-259: Fast, precise delivery that meets expectations
 
-- **Requirement:** REQ-FAST-LANE (owner 2026-12-17): development must be fast, precise and accurate, and the result must match what the owner expected. Keep safety for risky changes; remove process overhead from routine ones. No metrics program.
-- **Risk Level:** R3 (changes review and boundary gates). **Status:** planned, discussion open.
-- **Evidence:** 355 runs: 49% reviewed; last 30 days 33% BLOCKED (mostly procedural), 2 reruns median, p75 35 min. Devin loaded three core renders; skill text ~64 KB. ETH AGENTS.md study: context files cut success, +20% cost.
-- **Phases:** (1) expectation lock: before editing, restate goal, limits and done-when as checks or visible results; ask only when a reading changes the outcome; finish by showing each done-when met; (2) fast lane default for R0-R2 in dotfiles/dotads: implement, run the touched checks once on the final diff, commit; no ledger or review; (3) strict lane only for auth, money, migrations, secrets, CI/deploy, guard hooks, data-loss device ops; (4) size caps at R2, docs-only never R3; scope expansion and accepted dirty paths recorded, not reviewed; (5) one review pass, diff-only packet, cheaper model; (6) one runtime loads one render; trim `CORE.md`, move musts to hooks; (7) `heavy-run` per-repo capacity.
-- **Allowed Paths:** `TASKS.md`, `bin/diff-risk*`, `bin/delivery-ledger*`, `bin/heavy-run*`, `bin/ai-memory-link*`, `config/ai/**`, `docs/task-change-boundary.md`, `skills/local/cross-cli/**`, `skills/local/development-kit/**`.
-- **Protected Paths:** `bin/delivery-ledger`, `bin/diff-risk`, `config/ai/hooks/**`.
+- **Requirement:** REQ-FAST-LANE (2026-12-18): fast, accurate delivery matching expectations without metrics; cut routine overhead, keep strict gates on sensitive paths.
+- **Risk Level:** R3 (gates, hooks, policy). **Status:** active (2026-12-18).
+- **Phases:** (1) expectation lock before non-trivial edits + done-when proof; (2) fast lane R0-R2 (dotfiles): check once, no ledger/review, commit only when asked; (3) strict lane: auth, money, migrations, secrets, CI/deploy, hooks, data-loss ops, control-plane files; (4) `diff-risk` R2 size cap, prose docs never R3, routine expansion/dirty/R2 recorded without review; (5) 1 diff-only review pass; (6) 1 render/runtime, trim `CORE.md`, hook Git gates; (7) `heavy-run` per-repo cap.
+- **Allowed Paths:** `TASKS.md`, `bin/diff-risk*`, `bin/delivery-ledger*`, `bin/heavy-run*`, `bin/ai-memory-link*`, `config/ai/**`, `docs/task-change-boundary.md`, `skills/local/cross-cli/**`, `skills/local/development-kit/**`, `skills/local/writer/references/working-brief.md`.
+- **Protected Paths:** `bin/delivery-ledger`, `bin/diff-risk`, `config/ai/hooks/**`, `config/ai/CORE.md`.
 - **Canonical Contract Owners:** `delivery-ledger`, `diff-risk`, `ai-memory-link`.
 - **Accepted Invariants:** sensitive classes stay R3+ with independent review; git-guard and secret rules unchanged; no global installs without approval.
-- **Non-Scope:** other project repos, model provider changes, dotads.
-- **Regression Checks:** `diff-risk-test`, `delivery-ledger-test`, `ai-policy-lint`, a test that sensitive paths still require review.
-- **Reopen Conditions:** a sensitive change ships unreviewed, a routine change is blocked by procedure, or a result misses its agreed done-when.
-- **Escalation Conditions:** removing a hook, weakening secret/destructive gates, or installing tools system-wide.
+- **Non-Scope:** other project repos, model provider changes, dotads, metrics programs.
+- **Regression Checks:** `diff-risk-test`, `delivery-ledger-test`, `heavy-run-test`, `ai-memory-link-test`, `ai-memory-link --check`, `git-guard.test.sh`, `ai-policy-lint`, `git diff --check`, `ai-memory-route` (TASKS.md routable).
+- **Reopen Conditions:** sensitive change ships unreviewed, routine change blocked, or done-when missed.
+- **Escalation Conditions:** weakening hooks/secret/destructive gates, or system-wide installs.
 
 ### TASK-233: Memory staleness audit and refresh
 

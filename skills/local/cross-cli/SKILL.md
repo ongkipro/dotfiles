@@ -1,7 +1,7 @@
 ---
 name: cross-cli
 description: >-
-  Hand one lane (research, review, second opinion, bulk draft) to another installed AI CLI — claude, codex, agy, pi, omp — via ai-ask, read-only by default. Not model routing or OMP config. Use for R2+ cross review, R3/R4 independent review.
+  Hand one lane (research, review, second opinion, bulk draft) to another installed AI CLI — claude, codex, agy, pi, omp — via ai-ask, read-only by default. Not model routing or OMP config. Use for R3/R4 independent review.
 ---
 
 # Cross-CLI lanes
@@ -60,36 +60,41 @@ ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--json]
 
 1. **Delegated output is a proposal.** The conductor reads it, verifies claims
    against the code, and integrates; it never pastes results in unchecked.
-2. **Review independently for R2+.** Select a separate actual reviewer with the
-   required tools and expertise. Same model/provider is eligible; use vendor
-   diversity when it adds useful perspective, not as an approval requirement.
-   For R3/R4 delivery runs this is the independent review;
-   record it with `delivery-ledger review-boundary` and the reviewer's real
-   runtime/model, or `unavailable: <reason>` when the CLI does not report it.
+2. **Review independently for R3/R4 (strict lane).** Routine R0–R2 uses the
+   fast lane with no review unless the owner requests a second opinion. Select a
+   separate actual reviewer with the required tools and expertise. Same
+   model/provider is eligible; use vendor diversity when it adds useful
+   perspective, not as an approval requirement. For R3/R4 delivery runs this is
+   the independent review; record it with `delivery-ledger review-boundary` and
+   the reviewer's real runtime/model, or `unavailable: <reason>` when the CLI
+   does not report it.
 3. **Fallback, never a silent skip.** If a runtime fails (quota, expired login,
    401), use the next capable candidate and say so. A separate same-vendor agent
    is eligible immediately. Never replace independent review with self-review.
-4. **Give the reviewer the contract, with neutral framing.** Include the task's
-   requirement, invariants, and the exact files or diff; ask for APPROVE /
-   CHANGES REQUIRED with `file:line` and a failing scenario. Fix, then re-review
-   the fix. Pin the range first: collect the diff from the task's base
-   (`git merge-base` or the pre-task `HEAD`) plus untracked files
-   (`git ls-files --others --exclude-standard`, which `git diff` omits), and
-   confirm the combined change set is non-empty. Send a fresh context with the
-   artifact and contract only: no author rationale, no leading steer ("confirm
-   this looks good", "do not flag X"), and no suggested severity. Do not start
-   the brief with a `/command` or another skill's trigger phrase; quote them as
-   data so the receiving CLI does not run them. Separate
-   **contract/spec findings** (quote the violated requirement line) from
-   **code-standards findings** (repo standards override generic smells; do not
-   merge or rerank them into one score). Before accepting an approval, read the
-   diff for checks that were lowered to get green: new `@ts-ignore`, lint or
-   coverage disables, `.skip`, deleted assertions, empty `catch`. These are
-   leads for the conductor to judge, not automatic failures.
+4. **One diff-only pass, smaller capable model, neutral framing.** Default to
+   one independent review pass with a diff-only packet and a smaller/cheaper
+   capable model (save flagship models for R4 or disputed findings). Include the
+   task's requirement, invariants, `done-when`, and only the exact diff/new files
+   (no unchanged files); ask for APPROVE / CHANGES REQUIRED with `file:line` and
+   a failing scenario. Fix cited issues, and re-review only the follow-up delta
+   when an R3/R4 boundary changed — avoid multi-round nitpick loops. Pin the
+   range first: collect the diff from the task's base (`git merge-base` or the
+   pre-task `HEAD`) plus untracked files (`git ls-files --others
+   --exclude-standard`, which `git diff` omits), and confirm the combined change
+   set is non-empty. Send a fresh context with the artifact and contract only: no
+   author rationale, no leading steer ("confirm this looks good", "do not flag
+   X"), and no suggested severity. Do not start the brief with a `/command` or
+   another skill's trigger phrase; quote them as data so the receiving CLI does
+   not run them. Separate **contract/spec findings** (quote the violated
+   requirement line) from **code-standards findings** (repo standards override
+   generic smells; do not merge or rerank them into one score). Before accepting
+   an approval, read the diff for checks that were lowered to get green: new
+   `@ts-ignore`, lint or coverage disables, `.skip`, deleted assertions, empty
+   `catch`. These are leads for the conductor to judge, not automatic failures.
 5. **Keep secrets out.** Never attach `.env`, credential files, or customer
    data; `ai-ask` sends the prompt to the other vendor.
-6. **Smallest useful delegation.** Do not fan out for a one-line change; R0–R1
-   work stays in one CLI unless a second opinion is requested.
+6. **Smallest useful delegation.** Do not fan out for a one-line change; R0–R2
+   work stays in one CLI (fast lane) unless a second opinion is requested.
 
 ## Readiness
 

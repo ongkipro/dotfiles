@@ -82,4 +82,107 @@ excluded = {'src/pages/api/webhook.ts', 'pages/api/foo.tsx', 'src/app/api/route.
 assert not any(x['path'] in excluded for x in ui), ui
 PY
 
+# Size cap at R2 for non-sensitive code (both explicit paths and large line diffs).
+"$DR" --json $(printf -- '--path src/m%02d.ts ' $(seq 1 12)) "$TMP" > cap-paths.json
+python3 - <<'PY'
+import json
+with open('cap-paths.json') as f: data = json.load(f)
+assert data['risk'] == 'R2', data
+assert 'fast lane' in data['recommendedLane'], data
+PY
+
+BIG="$TMP/big-repo"
+mkdir -p "$BIG/src"
+git -C "$BIG" init -q
+git -C "$BIG" config user.email test@example.invalid
+git -C "$BIG" config user.name test
+printf 'base\n' > "$BIG/src/a.py"
+git -C "$BIG" add . && git -C "$BIG" commit -qm base
+python3 - "$BIG" <<'PY'
+import sys
+from pathlib import Path
+Path(sys.argv[1], 'src', 'a.py').write_text('x = 1\n' * 650)
+PY
+"$DR" --json "$BIG" > cap-diff.json
+python3 - <<'PY'
+import json
+with open('cap-diff.json') as f: data = json.load(f)
+assert data['totalLineChanges'] >= 650, data
+assert data['risk'] == 'R2', data
+assert 'fast lane' in data['recommendedLane'], data
+PY
+
+# Prose docs-only never reach R3 even with sensitive keywords or > 5 files.
+"$DR" --json \
+  --path docs/auth-guide.md \
+  --path skills/local/better-auth-security/SKILL.md \
+  --path docs/secret-notes.md \
+  "$TMP" > docs-small.json
+python3 - <<'PY'
+import json
+with open('docs-small.json') as f: data = json.load(f)
+assert data['risk'] == 'R0', data
+assert data['flaggedReasons'] == [], data
+PY
+
+"$DR" --json $(printf -- '--path docs/page-%d.md ' $(seq 1 8)) "$TMP" > docs-many.json
+python3 - <<'PY'
+import json
+with open('docs-many.json') as f: data = json.load(f)
+assert data['risk'] == 'R1', data
+PY
+
+# Sensitive .txt files remain protected at R3/R4.
+"$DR" --json --path auth/session.txt "$TMP" > txt-auth.json
+"$DR" --json --path secrets.txt "$TMP" > txt-sec.json
+python3 - <<'PY'
+import json
+assert json.load(open('txt-auth.json'))['risk'] == 'R3'
+assert json.load(open('txt-sec.json'))['risk'] == 'R4'
+PY
+
+# Guard hooks, control-plane policy/gate files, and data-loss device ops stay R3+; test siblings stay R1.
+for p in \
+  config/ai/hooks/git-guard.sh \
+  config/ai/CORE.md \
+  config/ai/adapters/codex.md \
+  config/ai/context/claude.md \
+  config/ai/locked-rules.json \
+  config/ai/claude-hooks.json \
+  bin/delivery-ledger \
+  bin/diff-risk \
+  bin/ai-hooks-install \
+  bin/ai-rule-lock \
+  bin/ai-policy-lint \
+  bin/ai-memory-link \
+  bin/production-gate \
+  bin/ai-deliver \
+  bin/dotsync \
+  bin/vps-pgdump \
+  install.sh \
+  install-macos.sh; do
+  "$DR" --json --path "$p" "$TMP" > strict.json
+  python3 - "$p" <<'PY'
+import json, sys
+data = json.load(open('strict.json'))
+assert data['risk'] == 'R3', (sys.argv[1], data)
+assert 'strict lane' in data['recommendedLane'], (sys.argv[1], data)
+PY
+done
+
+"$DR" --json --path bin/secrets-env "$TMP" > r4-bin.json
+python3 - <<'PY'
+import json
+assert json.load(open('r4-bin.json'))['risk'] == 'R4'
+PY
+
+for p in bin/delivery-ledger-test bin/diff-risk-test bin/ai-policy-lint-test bin/ai-memory-link-test bin/ai-deliver-test; do
+  "$DR" --json --path "$p" "$TMP" > test-sib.json
+  python3 - "$p" <<'PY'
+import json, sys
+data = json.load(open('test-sib.json'))
+assert data['risk'] == 'R1', (sys.argv[1], data)
+PY
+done
+
 echo "diff-risk-test: PASS"

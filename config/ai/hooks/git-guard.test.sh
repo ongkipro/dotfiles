@@ -58,11 +58,39 @@ allow	git push origin main -m Bump version +1
 allow	git push origin release/1.0+build.5
 allow	git push git+ssh://host/repo main
 ask	git push -o some.opt=x origin +main:main
+deny	git commit --trailer "Co-Authored-By: Claude <a@b>"
+deny	git commit -m "fix: x" -m "Co-Authored-By: Claude <a@b>"
+deny	git commit -m "fix: x\n\nCo-Authored-By: Claude <a@b>"
+deny	git commit -m "fix: x\n\nGenerated-By: AI <a@b>"
+deny	git commit -am "Co-Authored-By: Claude <a@b>"
+deny	git commit -m "fix: x" -m "Assisted-By: Claude <a@b>"
+deny	git commit -m "fix: x\n\nAssisted-By: Claude <a@b>"
+allow	git commit -am "fix: block Co-Authored-By trailers"
+allow	git commit -m "fix: block Co-Authored-By trailers"
+allow	git commit -m "docs: mention Co-Authored-By: rule inline"
+ask	git reset --hard
+ask	git reset --hard HEAD~1
+allow	git reset --soft HEAD~1
+allow	git reset HEAD file.txt
+ask	git clean -fd
+ask	git clean -fdx
+ask	git clean --force
+allow	git clean -n
+allow	git clean -nd
+ask	git stash drop
+ask	git stash drop stash@{0}
+ask	git stash clear
+allow	git stash list
+allow	git stash pop
+ask	git -C ~ add -A
+ask	git -C "$HOME" add .
+allow	git -C /tmp/repo add -A
 CASES
 )
 
 # A mention is not an invocation: none of these may trip the guard.
 mentions=$(cat <<'CASES'
+allow	echo "Co-Authored-By: x"
 allow	echo git push --force
 allow	grep -n "git commit --amend" notes.md
 allow	git commit -m "mentions git push --force in the message"
@@ -184,6 +212,58 @@ rm -rf "$EMPTYBIN" "$NOPARSE"
 # TMPDIR to /tmp, so the failure needs every temp directory to be unwritable.
 got=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"exec","tool_input":{}}' | AI_HOOK_RUNTIME=devin "$guard" | jq -r '.decision')
 [ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  devin payload without a command got $got" >&2; }
+
+# Heredoc commit message carrying an AI-attribution trailer must still be denied.
+heredoc_cmd=$(printf 'git commit -F - <<'"'"'EOF'"'"'\nfix: body\n\nCo-Authored-By: Claude <a@b>\nEOF')
+got=$(jq -nc --arg c "$heredoc_cmd" '{tool_name:"Bash",tool_input:{command:$c}}' | "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
+[ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  heredoc Co-Authored-By trailer got $got" >&2; }
+
+for delim in '"EOF"' '\EOF'; do
+  q_heredoc=$(printf 'git commit -F - <<%s\nfix: body\n\nCo-Authored-By: Claude <a@b>\nEOF' "$delim")
+  got=$(jq -nc --arg c "$q_heredoc" '{tool_name:"Bash",tool_input:{command:$c}}' | "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
+  [ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  heredoc <<$delim Co-Authored-By got $got" >&2; }
+done
+
+tab_heredoc=$(printf 'git commit -F - <<-'"'"'EOF'"'"'\n\tfix: body\n\n\tCo-Authored-By: Claude <a@b>\n\tEOF')
+got=$(jq -nc --arg c "$tab_heredoc" '{tool_name:"Bash",tool_input:{command:$c}}' | "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
+[ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  tab-stripped <<-'EOF' Co-Authored-By got $got" >&2; }
+
+subshell_heredoc=$(printf 'git commit -m "$(cat <<'"'"'EOF'"'"'\nfix: body\n\nCo-Authored-By: Claude <a@b>\nEOF\n)"')
+got=$(jq -nc --arg c "$subshell_heredoc" '{tool_name:"Bash",tool_input:{command:$c}}' | "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
+[ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  subshell heredoc Co-Authored-By got $got" >&2; }
+
+# Literal-newline multi-line -m/-am commit messages carrying AI-attribution trailers must be denied.
+for ml_cmd in \
+  "$(printf 'git commit -m "fix: title\n\nCo-Authored-By: Claude <a@b>"')" \
+  "$(printf 'git commit -am "fix: title\n\nCo-Authored-By: Claude <a@b>"')" \
+  "$(printf 'git commit -m "fix: title\n\nAssisted-By: Claude <a@b>"')"; do
+  got=$(jq -nc --arg c "$ml_cmd" '{tool_name:"Bash",tool_input:{command:$c}}' | "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
+  [ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  multiline commit trailer got $got" >&2; }
+done
+
+# Payload cwd=$HOME makes git add -A and git -C . add -A prompt; cwd=/tmp/repo or explicit -C /tmp/repo allows it.
+got=$(jq -nc --arg cwd "$HOME" '{tool_name:"Bash",cwd:$cwd,tool_input:{command:"git add -A"}}' | "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
+[ "$got" = ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  git add -A in HOME cwd got $got" >&2; }
+got=$(jq -nc --arg cwd "$HOME" '{tool_name:"Bash",cwd:$cwd,tool_input:{command:"git -C . add -A"}}' | "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
+[ "$got" = ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  git -C . add -A in HOME cwd got $got" >&2; }
+out=$(jq -nc '{tool_name:"Bash",cwd:"/tmp/repo",tool_input:{command:"git add -A"}}' | "$guard")
+[ -z "$out" ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  git add -A in /tmp/repo cwd was blocked: $out" >&2; }
+out=$(jq -nc --arg cwd "$HOME" '{tool_name:"Bash",cwd:$cwd,tool_input:{command:"git -C /tmp/repo add -A"}}' | "$guard")
+[ -z "$out" ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  git -C /tmp/repo add -A from HOME cwd was blocked: $out" >&2; }
+
+# Non-commit heredocs (single- or double-quoted) before git commit must not cause a false-positive trailer denial.
+for noncommit_heredoc in \
+  "$(printf 'cat <<'"'"'EOF'"'"' > notes.md\nCo-Authored-By: Claude <a@b>\nEOF\ngit commit -m "docs: add example"')" \
+  "$(printf 'cat <<"EOF" > notes.md\nCo-Authored-By: Claude <a@b>\nEOF\ngit commit -m "docs"')"; do
+  out=$(jq -nc --arg c "$noncommit_heredoc" '{tool_name:"Bash",tool_input:{command:$c}}' | "$guard")
+  [ -z "$out" ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  non-commit heredoc tripped git commit trailer check: $out" >&2; }
+done
+
+# Non-Claude runtimes convert destructive ask gates into deny/block.
+got=$(printf '%s' 'git reset --hard' | jq -Rc '{tool_name:"Bash",tool_input:{command:.}}' | AI_HOOK_RUNTIME=codex "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
+[ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  codex reset --hard got $got" >&2; }
+got=$(devin_payload 'git clean -fd' | AI_HOOK_RUNTIME=devin "$guard" | jq -r '.decision')
+[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  devin clean -fd got $got" >&2; }
 
 printf 'git-guard: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

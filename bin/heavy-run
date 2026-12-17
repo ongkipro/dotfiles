@@ -3,6 +3,7 @@
 
 Two kernel flock() levels, released automatically when the holder dies (no stale locks):
   pool slots     at most N heavy jobs at once on this machine (default max(2, cores/4));
+  repo slots     --repo-slots N (or AI_HEAVY_REPO_SLOTS[_<REPO>]) caps concurrent jobs per git repo;
   named locks    --lock NAME is exclusive across every terminal and project, e.g. one test database.
 Light work (editing, git, typecheck of one file) never needs this; it exists so a second full suite or build
 waits its turn instead of halving everyone's speed and corrupting a shared test database.
@@ -30,7 +31,7 @@ NAME = re.compile(r'^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$')
 
 def state_dir():
     root = Path(os.environ.get('AI_HEAVY_DIR') or Path.home() / '.local/state/ai-heavy')
-    for sub in ('locks', 'slots', 'wait'):
+    for sub in ('locks', 'slots', 'repos', 'wait'):
         (root / sub).mkdir(parents=True, exist_ok=True, mode=0o700)
     return root
 
@@ -47,13 +48,54 @@ def capacity_value(name):
     return None
 
 
+def parse_slot_limit(value, label):
+    if not value.isdigit() or not 1 <= int(value) <= 64:
+        raise SystemExit(f'{label} must be 1-64')
+    return int(value)
+
+
 def default_slots():
     value = os.environ.get('AI_HEAVY_SLOTS') or capacity_value('AI_HEAVY_SLOTS')
     if value:
-        if not value.isdigit() or not 1 <= int(value) <= 64:
-            raise SystemExit('AI_HEAVY_SLOTS must be 1-64')
-        return int(value)
+        return parse_slot_limit(value, 'AI_HEAVY_SLOTS')
     return max(2, (os.cpu_count() or 4) // 4)
+
+
+def detect_repo():
+    try:
+        res = subprocess.run(['git', 'rev-parse', '--git-common-dir'], cwd=os.getcwd(),
+                             capture_output=True, text=True, timeout=2, check=False)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if res.returncode != 0 or not res.stdout.strip():
+        return None
+    common = Path(os.path.realpath(res.stdout.strip()))
+    raw = common.parent.name if common.name == '.git' else common.name
+    if raw.endswith('.git'):
+        raw = raw[:-4]
+    repo = re.sub(r'[^A-Za-z0-9._-]', '-', raw)
+    repo = re.sub(r'^[^A-Za-z0-9]+', '', repo)[:64]
+    return repo if repo and NAME.match(repo) else None
+
+
+def repo_env_key(repo):
+    return 'AI_HEAVY_REPO_SLOTS_' + re.sub(r'[^A-Za-z0-9]+', '_', repo).upper().strip('_')
+
+
+def resolve_repo_limit(repo, cli_slots):
+    if cli_slots is not None:
+        if not 1 <= cli_slots <= 64:
+            raise SystemExit('--repo-slots must be 1-64')
+        if not repo:
+            raise SystemExit('--repo-slots requires --repo or running inside a git repository')
+        return cli_slots
+    if not repo:
+        return None
+    for key in (repo_env_key(repo), 'AI_HEAVY_REPO_SLOTS'):
+        value = os.environ.get(key) or capacity_value(key)
+        if value:
+            return parse_slot_limit(value, key)
+    return None
 
 
 def alive(pid):
@@ -98,14 +140,39 @@ def who(meta):
     return f"{meta.get('label') or meta.get('cmd', '?')} (pid {meta.get('pid')}, {meta.get('cwd', '?')}, {age}s)"
 
 
-def status(root, slots):
-    out = {'slots': [], 'locks': [], 'waiting': [], 'pool_size': slots}
+def status(root, slots, repo=None, repo_slots=None):
+    out = {'slots': [], 'locks': [], 'repos': {}, 'waiting': [], 'pool_size': slots}
     for i in range(slots):
         path = root / 'slots' / f'{i}.lock'
         out['slots'].append({'slot': i, 'busy': held(path), 'holder': read_meta(root / 'slots' / f'{i}.json') if held(path) else None})
     for path in sorted((root / 'locks').glob('*.lock')):
         busy = held(path)
         out['locks'].append({'lock': path.stem, 'busy': busy, 'holder': read_meta(path.with_suffix('.json')) if busy else None})
+    repos_dir = root / 'repos'
+    if repos_dir.is_dir():
+        for d in sorted(repos_dir.iterdir()):
+            if not d.is_dir():
+                continue
+            lock_files = sorted(
+                d.glob('*.lock'),
+                key=lambda p: (0, int(p.stem)) if p.stem.isdigit() else (1, p.stem),
+            )
+            rows = []
+            for path in lock_files:
+                is_busy = held(path)
+                slot_id = int(path.stem) if path.stem.isdigit() else path.stem
+                rows.append({'slot': slot_id, 'busy': is_busy, 'holder': read_meta(path.with_suffix('.json')) if is_busy else None})
+            busy_count = sum(1 for r in rows if r['busy'])
+            if busy_count or (d.name == repo and repo_slots is not None):
+                limit = repo_slots if (d.name == repo and repo_slots is not None) else resolve_repo_limit(d.name, None)
+                if limit is None:
+                    limit = next(
+                        (r['holder'].get('repo_slots') for r in rows if r['busy'] and r['holder'] and r['holder'].get('repo_slots')),
+                        None,
+                    )
+                out['repos'][d.name] = {'limit': limit, 'busy': busy_count, 'slots': rows}
+    if repo and repo_slots is not None and repo not in out['repos']:
+        out['repos'][repo] = {'limit': repo_slots, 'busy': 0, 'slots': []}
     for path in sorted((root / 'wait').glob('*.json')):
         meta = read_meta(path)
         if meta and alive(int(meta.get('pid', 0))):
@@ -115,8 +182,8 @@ def status(root, slots):
     return out
 
 
-def print_status(root, slots, as_json):
-    data = status(root, slots)
+def print_status(root, slots, as_json, repo=None, repo_slots=None):
+    data = status(root, slots, repo=repo, repo_slots=repo_slots)
     if as_json:
         print(json.dumps(data, indent=2))
         return
@@ -127,17 +194,27 @@ def print_status(root, slots, as_json):
     for lk in data['locks']:
         if lk['busy']:
             print(f"  lock {lk['lock']}: {who(lk['holder'])}")
+    for rname, rinfo in data['repos'].items():
+        lim = rinfo['limit'] if rinfo['limit'] is not None else '?'
+        print(f"  repo {rname}: {rinfo['busy']}/{lim} slots busy")
+        for s in rinfo['slots']:
+            if s['busy']:
+                print(f"    slot {s['slot']}: {who(s['holder'])}")
     for w in data['waiting']:
         print(f"  waiting: {who(w)} for {', '.join(w.get('wants', []))}")
 
 
-def acquire(root, slots, names, wait_max, label):
-    meta = {'pid': os.getpid(), 'label': label, 'cwd': os.getcwd(), 'started': time.time(), 'wants': [f'lock:{n}' for n in names] + ['slot']}
+def acquire(root, slots, names, wait_max, label, repo=None, repo_slots=None):
+    wants = [f'lock:{n}' for n in names]
+    if repo and repo_slots:
+        wants.append(f'repo:{repo}')
+    wants.append('slot')
+    meta = {'pid': os.getpid(), 'label': label, 'cwd': os.getcwd(), 'started': time.time(), 'wants': wants}
     wait_file = root / 'wait' / f'{os.getpid()}.json'
     deadline = None if wait_max is None else time.time() + wait_max
     fds, files, announced = [], [], 0.0
     try:
-        # Fixed order (sorted named locks, then a pool slot) so two waiters can never deadlock each other.
+        # Fixed order (sorted named locks, optional per-repo slot, then a pool slot) so waiters never deadlock.
         for name in sorted(names):
             path = root / 'locks' / f'{name}.lock'
             while True:
@@ -150,13 +227,31 @@ def acquire(root, slots, names, wait_max, label):
                 if deadline and time.time() > deadline:
                     raise TimeoutError(f'lock {name} busy')
                 time.sleep(0.5)
+        repo_slot = None
+        if repo and repo_slots:
+            repo_dir = root / 'repos' / repo
+            repo_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+            while True:
+                for i in range(repo_slots):
+                    fd = try_lock(repo_dir / f'{i}.lock')
+                    if fd is not None:
+                        fds.append(fd)
+                        files.append(repo_dir / f'{i}.json')
+                        repo_slot = i
+                        break
+                if repo_slot is not None:
+                    break
+                announced = wait_notice(wait_file, meta, announced, f'repo {repo} slot', None)
+                if deadline and time.time() > deadline:
+                    raise TimeoutError(f'repo {repo} capacity ({repo_slots}) full')
+                time.sleep(0.5)
         while True:
             for i in range(slots):
                 fd = try_lock(root / 'slots' / f'{i}.lock')
                 if fd is not None:
                     fds.append(fd)
                     files.append(root / 'slots' / f'{i}.json')
-                    return fds, files, i
+                    return fds, files, i, repo_slot
             announced = wait_notice(wait_file, meta, announced, 'a pool slot', None)
             if deadline and time.time() > deadline:
                 raise TimeoutError('pool full')
@@ -269,6 +364,8 @@ def group_has_live_members(pgid):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('--lock', action='append', default=[], metavar='NAME', help='exclusive named lock (repeatable), e.g. 99ribu-test-db')
+    parser.add_argument('--repo', metavar='NAME', help='repo key for per-repo concurrency cap (default: detected from git common dir)')
+    parser.add_argument('--repo-slots', type=int, metavar='N', help='max concurrent heavy jobs for this repo (1-64; overrides AI_HEAVY_REPO_SLOTS[_<REPO>])')
     parser.add_argument('--label', help='what this job is, shown to other terminals')
     parser.add_argument('--nice', type=int, default=10, help='CPU niceness for the job (default 10, keeps interactive work responsive)')
     parser.add_argument('--timeout', type=int, help='kill the job after N seconds')
@@ -277,9 +374,13 @@ def main():
     parser.add_argument('--json', action='store_true')
     parser.add_argument('command', nargs=argparse.REMAINDER)
     args = parser.parse_args()
+    if args.repo is not None and not NAME.match(args.repo):
+        parser.error(f'invalid repo name {args.repo!r}')
+    repo = args.repo if args.repo is not None else detect_repo()
+    repo_slots = resolve_repo_limit(repo, args.repo_slots)
     root, slots = state_dir(), default_slots()
     if args.status:
-        print_status(root, slots, args.json)
+        print_status(root, slots, args.json, repo=repo, repo_slots=repo_slots)
         return 0
     command = args.command[1:] if args.command[:1] == ['--'] else args.command
     if not command:
@@ -289,24 +390,37 @@ def main():
             parser.error(f'invalid lock name {name!r}')
     names = sorted(set(args.lock))
     if os.environ.get('AI_HEAVY_HELD'):
-        # Inside a heavy job: run directly only if the outer job already holds every requested lock. Taking a new
-        # lock here could deadlock against the fixed acquisition order, so a missing lock is an error.
-        held = set(filter(None, os.environ.get('AI_HEAVY_LOCKS', '').split(',')))
-        missing = [name for name in names if name not in held]
+        # Inside a heavy job: run directly only if the outer job already holds every requested lock and repo slot.
+        held_locks = set(filter(None, os.environ.get('AI_HEAVY_LOCKS', '').split(',')))
+        missing = [name for name in names if name not in held_locks]
         if missing:
             print(f"heavy-run: nested call needs lock(s) {', '.join(missing)} that the outer job does not hold; "
                   f"add --lock {' --lock '.join(missing)} to the outer heavy-run", file=sys.stderr)
             return 2
+        if repo and repo_slots and os.environ.get('AI_HEAVY_REPO_HELD', '') != repo:
+            print(f"heavy-run: nested call needs repo slot {repo} that the outer job does not hold; "
+                  f"pass --repo {repo} to the outer heavy-run", file=sys.stderr)
+            return 2
         os.execvp(command[0], command)
     try:
-        fds, files, slot = acquire(root, slots, names, args.wait_max, args.label)
+        fds, files, slot, repo_slot = acquire(root, slots, names, args.wait_max, args.label, repo=repo, repo_slots=repo_slots)
     except TimeoutError as error:
         print(f'heavy-run: not started, {error}', file=sys.stderr)
         return EX_TEMPFAIL
     meta = {'pid': os.getpid(), 'label': args.label, 'cmd': ' '.join(command)[:160], 'cwd': os.getcwd(), 'started': time.time()}
+    if repo:
+        meta['repo'] = repo
+    if repo_slot is not None:
+        meta['repo_slots'] = repo_slots
     for path in files:
         path.write_text(json.dumps(meta))
     env = dict(os.environ, AI_HEAVY_HELD='1', AI_HEAVY_SLOT=str(slot), AI_HEAVY_LOCKS=','.join(names))
+    if repo_slot is not None:
+        env['AI_HEAVY_REPO_HELD'] = repo
+        env['AI_HEAVY_REPO_SLOT'] = str(repo_slot)
+    else:
+        env.pop('AI_HEAVY_REPO_HELD', None)
+        env.pop('AI_HEAVY_REPO_SLOT', None)
     command = scoped(command)
     # pass_fds: the job keeps the locks even if this wrapper is killed with SIGKILL; they free when the job exits.
     child = subprocess.Popen(command, env=env, pass_fds=fds, start_new_session=True,

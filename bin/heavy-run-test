@@ -12,8 +12,13 @@ import time
 ROOT = Path(__file__).resolve().parent.parent
 HEAVY = str(ROOT / 'bin/heavy-run')
 with tempfile.TemporaryDirectory(prefix='heavy-run-test.') as tmp:
-    env = dict(os.environ, AI_HEAVY_DIR=str(Path(tmp) / 'state'), AI_HEAVY_SLOTS='1', AI_HEAVY_NO_SCOPE='1')
-    env.pop('AI_HEAVY_HELD', None)
+    test_home = Path(tmp) / 'home'
+    test_home.mkdir()
+    base_env = {
+        k: v for k, v in os.environ.items()
+        if not k.startswith('AI_HEAVY_REPO_SLOTS') and k not in ('AI_HEAVY_HELD', 'AI_HEAVY_REPO_HELD', 'AI_HEAVY_REPO_SLOT')
+    }
+    env = dict(base_env, HOME=str(test_home), AI_HEAVY_DIR=str(Path(tmp) / 'state'), AI_HEAVY_SLOTS='1', AI_HEAVY_NO_SCOPE='1')
 
     def run(*args, **kw):
         return subprocess.run([HEAVY, *args], env=env, capture_output=True, text=True, timeout=30, **kw)
@@ -127,4 +132,75 @@ with tempfile.TemporaryDirectory(prefix='heavy-run-test.') as tmp:
     # Invalid lock names and a missing command are refused.
     assert run('--lock', '../x', '--', 'true').returncode == 2
     assert run().returncode == 2
+
+    # Per-repo capacity limits concurrency within one repo without starving another.
+    holder = start('--repo', 'alpha', '--repo-slots', '1', '--label', 'alpha-job', '--', 'sleep', '8')
+    for _ in range(100):
+        st = json.loads(run('--status', '--json').stdout)
+        if st.get('repos', {}).get('alpha', {}).get('busy') == 1:
+            break
+        time.sleep(0.1)
+    else:
+        raise AssertionError('alpha repo slot never became busy')
+    assert st['repos']['alpha']['limit'] == 1, st
+    assert run('--repo', 'alpha', '--repo-slots', '1', '--wait-max', '1', '--', 'true').returncode == 75
+    assert run('--repo', 'beta', '--repo-slots', '1', '--wait-max', '3', '--', 'true').returncode == 0
+    holder.terminate(); holder.wait(timeout=10)
+    st_after = json.loads(run('--repo', 'alpha', '--repo-slots', '1', '--status', '--json').stdout)
+    assert st_after['repos']['alpha']['busy'] == 0, st_after
+
+    # Per-repo env and capacity.env overrides (AI_HEAVY_REPO_SLOTS_<REPO> beats AI_HEAVY_REPO_SLOTS).
+    cap_dir = test_home / '.config/ai-local'
+    cap_dir.mkdir(parents=True)
+    (cap_dir / 'capacity.env').write_text('AI_HEAVY_REPO_SLOTS=1\nAI_HEAVY_REPO_SLOTS_MY_APP=2\n')
+    h1 = start('--repo', 'my-app', '--', 'sleep', '8')
+    h2 = start('--repo', 'my-app', '--', 'sleep', '8')
+    for _ in range(100):
+        st = json.loads(run('--status', '--json').stdout)
+        if st.get('repos', {}).get('my-app', {}).get('busy') == 2:
+            break
+        time.sleep(0.1)
+    else:
+        raise AssertionError('my-app did not reach 2 busy repo slots')
+    assert run('--repo', 'my-app', '--wait-max', '1', '--', 'true').returncode == 75
+    h1.terminate(); h2.terminate(); h1.wait(timeout=10); h2.wait(timeout=10)
+    (cap_dir / 'capacity.env').unlink()
+
+    # Git common-dir auto-detection shares the same repo slot between main checkout and linked worktree.
+    repo_dir = Path(tmp) / 'sample-repo'
+    wt_dir = Path(tmp) / 'sample-repo-wt'
+    repo_dir.mkdir()
+    subprocess.run(['git', 'init', '-q'], cwd=repo_dir, check=True)
+    subprocess.run(['git', 'config', 'user.email', 'test@example.invalid'], cwd=repo_dir, check=True)
+    subprocess.run(['git', 'config', 'user.name', 'test'], cwd=repo_dir, check=True)
+    (repo_dir / 'README.md').write_text('hi\n')
+    subprocess.run(['git', 'add', '.'], cwd=repo_dir, check=True)
+    subprocess.run(['git', 'commit', '-qm', 'init'], cwd=repo_dir, check=True)
+    subprocess.run(['git', 'worktree', 'add', '-q', str(wt_dir), '-b', 'wt'], cwd=repo_dir, check=True)
+    wt_env = dict(env, AI_HEAVY_REPO_SLOTS='1')
+    holder = subprocess.Popen([HEAVY, '--', 'sleep', '8'], cwd=repo_dir, env=wt_env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+    for _ in range(100):
+        st = json.loads(subprocess.run([HEAVY, '--status', '--json'], cwd=wt_dir, env=wt_env, capture_output=True, text=True, timeout=30).stdout)
+        if st.get('repos', {}).get('sample-repo', {}).get('busy') == 1:
+            break
+        time.sleep(0.1)
+    else:
+        raise AssertionError('sample-repo slot never became busy')
+    r = subprocess.run([HEAVY, '--wait-max', '1', '--', 'true'], cwd=wt_dir, env=wt_env, capture_output=True, text=True, timeout=30)
+    assert r.returncode == 75, (r.returncode, r.stderr)
+    holder.terminate(); holder.wait(timeout=10)
+
+    # Nested calls succeed when the outer job holds the same repo slot, and fail when it needs a different one.
+    r = run('--repo', 'alpha', '--repo-slots', '1', '--', HEAVY, '--repo', 'alpha', '--repo-slots', '1', '--', 'echo', 'same-repo')
+    assert r.returncode == 0 and r.stdout.strip() == 'same-repo', (r.returncode, r.stdout, r.stderr)
+    r = run('--repo', 'alpha', '--repo-slots', '1', '--', HEAVY, '--repo', 'beta', '--repo-slots', '1', '--', 'echo', 'WRONG-REPO')
+    assert r.returncode == 2 and 'WRONG-REPO' not in r.stdout and 'beta' in r.stderr, (r.returncode, r.stdout, r.stderr)
+
+    # Invalid repo arguments and missing git repo with --repo-slots are refused.
+    assert run('--repo', '../bad', '--', 'true').returncode == 2
+    assert run('--repo', 'alpha', '--repo-slots', '0', '--', 'true').returncode != 0
+    assert run('--repo', 'alpha', '--repo-slots', '65', '--', 'true').returncode != 0
+    nongit = Path(tmp) / 'nongit'; nongit.mkdir()
+    r = subprocess.run([HEAVY, '--repo-slots', '1', '--', 'true'], cwd=nongit, env=env, capture_output=True, text=True, timeout=30)
+    assert r.returncode != 0, r
 print('heavy-run-test: ok')

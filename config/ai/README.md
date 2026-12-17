@@ -46,7 +46,10 @@ agy opens only `~/.gemini/GEMINI.md` and probes `~/.gemini/AGENTS.md` and
 `~/.gemini/antigravity-cli/{AGENTS,GEMINI}.md` are never read; `ai-memory-link`
 removes them when they are dotfiles-managed links and leaves anything else alone.
 `~/AGENTS.md` must remain absent because it would duplicate the policy for every
-session below the home directory.
+session below the home directory; `ai-memory-link` also removes dotfiles-managed
+duplicate/shadow links (`~/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.pi/agent/AGENTS.md`,
+`~/.agents/AGENTS.md`, etc.), warns on unmanaged shadow files, and warns if
+Devin's `read_config_from` would load more than one core render.
 
 To change policy: edit `CORE.md` (only if nearly every session in every runtime
 needs it) or one adapter, run `ai-memory-link`, and commit the source together
@@ -189,8 +192,9 @@ working tree is this repository.
   a settings reset; `--check` reports drift, and `ai-doctor` runs it. A device
   that pulls needs no agent action for hooks; Codex's one-time trust in `/hooks`
   is the only manual step. `hooks/git-guard.sh` denies
-  force-push and `--amend` and re-prompts mirror/prune, remote-branch deletion, and
-  forced refspecs. It cannot see Git launched inside Lazygit, wrapped in another
+  force-push, `--amend`, and `Co-Authored-By`/AI-attribution commit trailers, and
+  re-prompts destructive refspecs, `git reset --hard`, `git clean -f`,
+  `git stash drop/clear`, and `git add -A/.` from `HOME`. It cannot see Git launched inside Lazygit, wrapped in another
   interpreter (`bash -c`), or via `$(which git)`. `hooks/memory-usage.sh` records
   only which memory files were routed and their byte counts, and fails open.
   `hooks/codemap-brief.sh` gives a fresh or cleared session in a repository with

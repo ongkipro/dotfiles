@@ -79,8 +79,11 @@ Open questions: <only an ambiguity that changes the target, scope, or
   first; ask the owner only what those cannot settle, one question naming both
   readings. "Ask when unclear" as a general instruction over-asks on some
   models and never asks on others.
-- **The brief stays internal** for work the model does itself. Show it only
-  when the owner asks what was understood, or as the body of a handoff.
+- **The brief stays internal** for work the model does itself; show it verbatim
+  only when the owner asks or as a handoff body. Before **non-trivial edits**,
+  surface a short **expectation lock** in the owner's language (goal, limits,
+  `done-when` as checks or visible results), ask only when a reading changes the
+  outcome, and close by showing each `done-when` met.
 
 ### Handing the brief to another model
 

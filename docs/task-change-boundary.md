@@ -6,7 +6,12 @@ higher-risk changes from reaching `PASS` silently.
 
 ## Contract and flow
 
-For every R1-R4 run, `delivery-ledger start` requires at least one `--allow`
+**Two delivery lanes (REQ-FAST-LANE):**
+
+- **Fast lane (default for `R0`–`R2` routine work in dotfiles):** lock expectations, implement, and run the touched checks once on the final diff; no `delivery-ledger` run or independent review is required; commit only on explicit user request.
+- **Strict lane (`R3`–`R4` or protected/sensitive surfaces):** auth, money, migrations, secrets, CI/deploy, guard hooks, data-loss device ops, and control-plane policy/gate files (`config/ai/{CORE,AGENTS,adapters/*,context/*}.md`, `config/ai/{locked-rules,claude-hooks}.json`, `bin/{delivery-ledger,diff-risk,ai-hooks-install,ai-rule-lock,ai-policy-lint,ai-memory-link,production-gate,ai-deliver,dotsync,vps-pgdump}`, `install*.sh`) — use `delivery-ledger` below and obtain one diff-only independent review pass.
+
+For every strict-lane or ledger-bounded R1-R4 run, `delivery-ledger start` requires at least one `--allow`
 pattern. It records the resolved base HEAD, declared risk, allowed and protected
 patterns, and a content fingerprint for every tracked or untracked dirty path in
 the initial `run_started` event. `.delivery/` is excluded because the ledger is
@@ -51,7 +56,9 @@ If an allowed pattern overlaps initial dirty work, start returns `BLOCKED` as an
 error. Continue only after reviewing the exact file and repeating an explicit
 `--accept-dirty '<path-or-pattern>'`. This records permission to continue; it
 does not relabel the existing work as task-owned. Any later fingerprint change
-to that path remains `PREEXISTING` and requires review.
+to that path remains recorded under `PREEXISTING` (`touchedPreexisting`), and
+requires independent review only if a protected surface is touched or effective
+risk reaches `R3`/`R4`.
 
 ## Final surface classification
 
@@ -96,10 +103,12 @@ scope dependency. Every named verification must exist as a passing
 
 `diff-risk` remains the only sensitive-path classifier. Its explicit-path mode
 classifies only task-owned paths, so unrelated initial dirty work cannot inflate
-or hide task risk. Effective risk is the maximum of declared risk, diff risk,
-protected-surface risk, and accepted-expansion risk. Protected changes, accepted
-expansions, touched accepted dirty paths, risk escalation, and every R3/R4 result
-require independent review:
+or hide task risk. `diff-risk` caps size-based risk at `R2` and never promotes
+prose docs-only changes to `R3`. Effective risk is the maximum of declared risk,
+diff risk, protected-surface risk, and accepted-expansion risk. Protected changes
+and every `R3`/`R4` result require independent review; routine verified scope
+expansions, accepted dirty overlaps, and `R1`→`R2` escalations are recorded in
+the report without forcing review:
 
 ```bash
 delivery-ledger --repo . record --check auth-regression --status PASS
@@ -168,7 +177,7 @@ No child patch is auto-applied by OMP.
 | Result | Exit | Meaning |
 |---|---:|---|
 | `PASS` | 0 | Actual changes are allowed and the effective risk needs no additional review. |
-| `REVIEW_REQUIRED` | 2 | The change is explainable, but protected/expanded/R3+ or accepted dirty work requires independent approval. |
+| `REVIEW_REQUIRED` | 2 | The change is explainable, but protected paths or `R3`/`R4` effective risk require independent approval. |
 | `FAIL` | 1 | HEAD moved, an unknown object changed, user work was touched without acceptance, scope expansion is unexplained, or required verification is missing. |
 | `BLOCKED` | 1 at start | Initial dirty work overlaps the required surface without an explicit safe continuation. |
 
@@ -283,11 +292,14 @@ task contract, not proof that every possible risk was tested.
 ## Agent obligations
 
 This is the canonical statement the shared AI core points to; it used to be
-always-loaded prose in `config/ai/AGENTS.md`. Every R1-R4 run captures its base
-HEAD and pre-existing dirty paths, declares its allowed change surface, and passes
-the final boundary check before `DONE`. Unexplained out-of-scope, protected,
-higher-risk, or touched user changes fail or require explicit expansion,
-verification, and independent review. A `PASS` run that changed a
+always-loaded prose in `config/ai/AGENTS.md`. Routine `R0`–`R2` work uses the
+fast lane without a ledger run. Every strict-lane or ledger-bounded run captures
+its base HEAD and pre-existing dirty paths, declares its allowed change surface,
+and passes the final boundary check before `DONE`. Unexplained out-of-scope or
+unaccepted user changes fail; protected changes and `R3`/`R4` effective risk
+require verification and one diff-only independent review pass (while routine
+verified scope expansions, accepted dirty overlaps, and `R1`→`R2` escalations
+are recorded without forcing review). A `PASS` run that changed a
 browser-rendered surface must record `ui-validation` (enforced from observed paths
 by `delivery-skill-usage`), and a passing check older than the last edit no longer
 justifies `PASS`.
@@ -304,7 +316,8 @@ justifies `PASS`.
   remain governed by repository ignore and security policy.
 - Worktree fingerprints distinguish initial user content from later content but
   do not attribute individual lines when both user and task edits share one
-  accepted dirty file. Such overlap always requires review.
+  accepted dirty file; such overlap stays flagged as `PREEXISTING` and requires
+  review whenever a protected path is touched or effective risk is `R3`/`R4`.
 - HEAD must remain fixed during a bounded run. Commit after the run finishes;
   otherwise start a fresh run against the new HEAD.
 - Patterns deliberately use case-sensitive POSIX repository paths on Linux and

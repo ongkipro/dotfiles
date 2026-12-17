@@ -1042,16 +1042,10 @@ def evaluate_boundary(repo: Path, events: list[dict]) -> dict:
     head_moved = current_head != boundary.get("baseHead")
     unaccepted_touched = [path for path in touched_preexisting if path not in accepted_dirty]
     review_reasons = []
-    if used_expansions:
-        review_reasons.append("accepted scope expansion")
     if protected:
         review_reasons.append("protected surface touched")
-    if touched_preexisting:
-        review_reasons.append("accepted pre-existing dirty path changed")
     if RISK_ORDER[effective_risk] >= RISK_ORDER["R3"]:
         review_reasons.append("effective risk requires independent review")
-    if RISK_ORDER[effective_risk] > RISK_ORDER[boundary["declaredRisk"]]:
-        review_reasons.append("risk escalated above declared floor")
 
     failures = []
     if head_moved:

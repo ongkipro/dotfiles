@@ -455,7 +455,7 @@ d=json.load(open(sys.argv[1])); assert d['result']=='PASS',d; assert d['preexist
 PY
 python3 "$DL" --repo "$B3" finish --result PASS >/dev/null
 
-# Dirty overlap blocks by default; explicit continuation stays detectable and review-gated.
+# Dirty overlap blocks by default; routine R1 continuation is recorded without review, while protected overlap stays review-gated.
 B4="$(make_boundary_repo boundary-dirty-overlap)"
 printf 'pre-existing\n' >> "$B4/src/feature.txt"
 set +e; python3 "$DL" --repo "$B4" start --task TASK-B4 --requirement REQ-B4 --risk R1 --worker developer --model test --provider test-provider --reasoning-effort high --allow 'src/**' >/dev/null 2>&1; rc=$?; set -e
@@ -463,11 +463,27 @@ set +e; python3 "$DL" --repo "$B4" start --task TASK-B4 --requirement REQ-B4 --r
 python3 "$DL" --repo "$B4" start --task TASK-B4 --requirement REQ-B4 --risk R1 --worker developer --model test --provider test-provider --reasoning-effort high --allow 'src/**' --accept-dirty 'src/feature.txt' >/dev/null
 printf 'task continuation\n' >> "$B4/src/feature.txt"
 python3 "$DL" --repo "$B4" record --check unit --status PASS >/dev/null
-set +e; python3 "$DL" --repo "$B4" check-boundary --json > "$TMP/b4.json"; rc=$?; set -e
-[ "$rc" -eq 2 ] || fail "changed accepted dirty overlap must require review"
-grep -q '"classification": "PREEXISTING"' "$TMP/b4.json" || fail "touched pre-existing path was not classified"
-python3 "$DL" --repo "$B4" review-boundary --reviewer independent-reviewer --reviewer-model review-model --reviewer-provider review-provider --reviewer-reasoning high >/dev/null
+python3 "$DL" --repo "$B4" check-boundary --json > "$TMP/b4.json"
+python3 - "$TMP/b4.json" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d['result']=='PASS',d
+assert d['reviewReasons']==[],d
+assert d['touchedPreexisting']==['src/feature.txt'],d
+assert any(x['path']=='src/feature.txt' and x['classification']=='PREEXISTING' for x in d['taskOwnedChanges']),d
+PY
 python3 "$DL" --repo "$B4" finish --result PASS >/dev/null
+
+B4S="$(make_boundary_repo boundary-dirty-protected)"
+printf 'pre-existing\n' >> "$B4S/auth/session.txt"
+python3 "$DL" --repo "$B4S" start --task TASK-B4S --requirement REQ-B4S --risk R1 --worker developer --model test --provider test-provider --reasoning-effort high --allow 'auth/**' --protect 'auth/**' --accept-dirty 'auth/session.txt' >/dev/null
+printf 'task continuation\n' >> "$B4S/auth/session.txt"
+python3 "$DL" --repo "$B4S" record --check unit --status PASS >/dev/null
+set +e; python3 "$DL" --repo "$B4S" check-boundary --json > "$TMP/b4s.json"; rc=$?; set -e
+[ "$rc" -eq 2 ] || fail "changed accepted dirty overlap on protected path must require review"
+grep -q '"classification": "PREEXISTING"' "$TMP/b4s.json" || fail "touched pre-existing protected path was not classified"
+python3 "$DL" --repo "$B4S" review-boundary --reviewer independent-reviewer --reviewer-model review-model --reviewer-provider review-provider --reviewer-reasoning high >/dev/null
+python3 "$DL" --repo "$B4S" finish --result PASS >/dev/null
 
 # Child runs at R1-R4 must carry resolved routing provenance too — the
 # parent's guard means nothing if the paralleled worker's route is unrecorded.
@@ -543,6 +559,53 @@ set +e; python3 "$DL" --repo "$B7R" check-boundary --json > "$TMP/b7r.json"; rc=
 grep -q 'scope expansion lacks' "$TMP/b7r.json" && fail "resolved expansion verification still reported missing"
 python3 "$DL" --repo "$B7R" review-boundary --reviewer integration-reviewer --reviewer-model review-model --reviewer-provider review-provider --reviewer-reasoning high >/dev/null
 python3 "$DL" --repo "$B7R" finish --result PASS >/dev/null
+
+# Routine R1 scope expansion with passing verification is recorded in acceptedExpansions without forcing review.
+B7L="$(make_boundary_repo boundary-expansion-routine)"
+python3 "$DL" --repo "$B7L" start --task TASK-B7L --requirement REQ-B7L --risk R1 --worker developer --model test --provider test-provider --reasoning-effort high --allow 'src/**' >/dev/null
+printf 'extra doc\n' >> "$B7L/docs/old.txt"
+python3 "$DL" --repo "$B7L" expand-scope --path 'docs/old.txt' --reason 'REQ-B7L criterion 2 updates the companion doc' --required-by 'REQ-B7L criterion 2' --risk R1 --verification doc-check >/dev/null
+python3 "$DL" --repo "$B7L" record --check doc-check --status PASS >/dev/null
+python3 "$DL" --repo "$B7L" check-boundary --json > "$TMP/b7l.json"
+python3 - "$TMP/b7l.json" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d['result']=='PASS',d
+assert d['reviewReasons']==[],d
+assert d['acceptedExpansions']==['docs/old.txt'],d
+PY
+python3 "$DL" --repo "$B7L" finish --result PASS >/dev/null
+
+# R1 -> R2 size escalation passes without review; R1 -> R3 hook escalation requires review.
+BESC="$(make_boundary_repo boundary-escalation)"
+python3 "$DL" --repo "$BESC" start --task TASK-BESC --requirement REQ-BESC --risk R1 --worker developer --model test --provider test-provider --reasoning-effort high --allow 'src/**' >/dev/null
+for f in a.ts b.ts c.ts d.ts; do printf 'export const x = 1;\n' > "$BESC/src/$f"; done
+python3 "$DL" --repo "$BESC" record --check unit --status PASS >/dev/null
+python3 "$DL" --repo "$BESC" check-boundary --json > "$TMP/besc.json"
+python3 - "$TMP/besc.json" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d['result']=='PASS',d
+assert d['effectiveRisk']=='R2',d
+assert d['reviewReasons']==[],d
+PY
+python3 "$DL" --repo "$BESC" finish --result PASS >/dev/null
+
+BESC3="$(make_boundary_repo boundary-escalation-r3)"
+mkdir -p "$BESC3/config/ai/hooks"
+python3 "$DL" --repo "$BESC3" start --task TASK-BESC3 --requirement REQ-BESC3 --risk R1 --worker developer --model test --provider test-provider --reasoning-effort high --allow 'config/**' >/dev/null
+printf '#!/bin/sh\n' > "$BESC3/config/ai/hooks/git-guard.sh"
+python3 "$DL" --repo "$BESC3" record --check guard-test --status PASS >/dev/null
+set +e; python3 "$DL" --repo "$BESC3" check-boundary --json > "$TMP/besc3.json"; rc=$?; set -e
+[ "$rc" -eq 2 ] || fail "R1 -> R3 hook escalation must require review"
+python3 - "$TMP/besc3.json" <<'PY'
+import json,sys
+d=json.load(open(sys.argv[1]))
+assert d['effectiveRisk']=='R3',d
+assert 'effective risk requires independent review' in d['reviewReasons'],d
+PY
+python3 "$DL" --repo "$BESC3" review-boundary --reviewer guard-reviewer --reviewer-model review-model --reviewer-provider review-provider --reviewer-reasoning high >/dev/null
+python3 "$DL" --repo "$BESC3" finish --result PASS >/dev/null
 
 # A check whose latest record is FAIL makes the boundary FAIL, never PASS, even when it is not a
 # required check and no expansion names it.

@@ -271,6 +271,35 @@ check "an unmanaged target symlink is backed up by content" \
   "$(cat "$H"/.claude/CLAUDE.md.bak.* 2>/dev/null)" "hand-written rules"
 check "the user's original file survives" "$(cat "$TMP/own-claude.md")" "hand-written rules"
 
+# Duplicate/shadow instruction cleanup and Devin read_config_from guard.
+ctx_home 9
+mkdir -p "$H/.gemini" "$H/.pi/agent" "$H/.agents" "$H/.config/devin"
+ln -s "$H/.config/ai/AGENTS.md" "$H/AGENTS.md"
+ln -s "$H/.config/ai/CORE.md" "$H/.gemini/AGENTS.md"
+ln -s "$H/.config/ai/context/pi.md" "$H/.pi/agent/AGENTS.md"
+ln -s "$H/.config/ai/context/codex.md" "$H/.agents/AGENTS.md"
+printf 'custom claude\n' > "$H/CLAUDE.md"
+printf '{"read_config_from":{"claude":true,"codex":true}}\n' > "$H/.config/devin/config.json"
+devin_before="$(cat "$H/.config/devin/config.json")"
+run; rc=$?
+check "duplicate cleanup and devin check exit cleanly" "$rc" "0"
+check "managed duplicate ~/AGENTS.md is removed" "$([ -L "$H/AGENTS.md" ] && echo kept || echo removed)" "removed"
+check "managed duplicate ~/.gemini/AGENTS.md is removed" "$([ -L "$H/.gemini/AGENTS.md" ] && echo kept || echo removed)" "removed"
+check "managed duplicate ~/.pi/agent/AGENTS.md is removed" "$([ -L "$H/.pi/agent/AGENTS.md" ] && echo kept || echo removed)" "removed"
+check "managed duplicate ~/.agents/AGENTS.md is removed" "$([ -L "$H/.agents/AGENTS.md" ] && echo kept || echo removed)" "removed"
+check "duplicate removals are reported" "$(grep -c '^removed duplicate:' "$TMP/out")" "4"
+check "unmanaged ~/CLAUDE.md is preserved" "$(cat "$H/CLAUDE.md")" "custom claude"
+check "unmanaged ~/CLAUDE.md emits a warning" "$(grep -c 'WARNING: .*CLAUDE\.md' "$TMP/out")" "1"
+check "devin read_config_from warns on claude and codex" \
+  "$(grep -c 'WARNING: Devin read_config_from.*claude.*codex' "$TMP/out")" "1"
+check "devin config.json is never modified" "$(cat "$H/.config/devin/config.json")" "$devin_before"
+printf '{"read_config_from":{"claude":false}}\n' > "$H/.config/devin/config.json"
+run; rc=$?
+check "clean devin read_config_from emits no warning" "$(grep -c 'Devin read_config_from' "$TMP/out")" "0"
+printf '[]\n' > "$H/.config/devin/config.json"
+run; rc=$?
+check "non-object devin config emits a warning without crashing" "$(grep -c 'WARNING: Devin config is not a JSON object' "$TMP/out")" "1"
+
 # Command migrations run through the existing relink entry point, including the
 # first pull executed by a device's older dotsync process.
 new_home commands
