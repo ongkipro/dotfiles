@@ -32,6 +32,20 @@ payslips, and A6/100×150mm thermal waybills).
     at breakpoints) rather than scaling one wide static `viewBox` down to narrow
     screens, which shrinks `<text>` axis/tick labels below the `12px` floor.
 
+### Recharts & Inline SVG Runtime Guardrails
+
+- **Responsive sizing:** allow the parent to shrink and provide measurable
+  height or aspect ratio. A 225px example is not a product token. Verify
+  nonzero chart bounds after resize and after opening a hidden tab or overlay.
+- **Reusable SVGs:** scope gradient, clip and mask IDs to each instance.
+  Render the same chart twice, close one instance and check the other's fill,
+  labels and contrast on each supported theme.
+- **Financial series:** derive currency, precision, separators and abbreviation
+  from the accepted reporting locale. For Indonesian rupiah do not import a
+  USD axis from the reference. Fit the longest localized negative tick and
+  expose the exact value and unit in an accessible detail or table. Distinguish
+  zero, missing values and refunds; do not change stored amounts for display.
+
 ### Direct Labels, Legends & Secondary Non-Color Cues
 
 - **1 Series**: no legend; the card title and subtitle state the metric and unit.

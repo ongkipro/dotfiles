@@ -612,6 +612,8 @@ LEDGER_BINDING_BASELINE = {
 # with the same wrong pair is still rejected. Unlike the baseline above, the task number here is in live use by other
 # work, which is why a (task, requirement) pair alone would be too wide.
 LEDGER_BINDING_EXACT_RUNS = {
+    # Another device published TASK-253 for MCP first. The admin contract is now TASK-256.
+    "RUN-20261216T184547Z-15e7690c.jsonl": ("TASK-253", "REQ-ADMIN-PATTERNS"),
     # Rich-machine work run under TASK-200 while another device took the same number for the Meta Ads guardrails.
     # The work is TASK-203 (archived).
     "RUN-20261107T075441Z-11d2b4fb.jsonl": ("TASK-200", "REQ-PARALLEL-FOLLOWUP"),

@@ -137,6 +137,8 @@ jobs:
         # network calls are replaced by its fixture; no provider login is needed.
         env:
           DOTFILES_DIR: ${{ github.workspace }}
+          # Anonymous Docker Hub pulls from shared runners hit 429; Google's mirror serves the same image index.
+          AI_TESTDB_IMAGE: mirror.gcr.io/library/postgres:17
           NINEROUTER_REMOTE_KEY: ""
           ANTHROPIC_API_KEY: ""
           OPENAI_API_KEY: ""

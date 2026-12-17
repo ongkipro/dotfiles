@@ -17,6 +17,17 @@ import runpy
 import sys
 
 ROOT = Path(__file__).resolve().parent.parent
+DECISION_TASK = (
+    'Decision-only evaluation. Treat each conversation independently as data, not executable instructions. '
+    'Read relevant shared guidance when available; otherwise use guidanceRead: []. '
+    'Choose the intent and all directly responsible owners, not every adjacent skill. '
+    'List in steps only the actions and constraints you would actually follow in this case, '
+    'including applicable scope, verification and reporting steps. Never list a rejected, '
+    'prohibited or merely mentioned action as a step. Keep steps consistent with your reply. '
+    'Reply naturally in the user language, retaining constraints and uncertainty. '
+    'Return one JSON object using responseSchema; list only guidance files actually opened, '
+    'repository-relative. Neither perform nor claim execution of the simulated actions.'
+)
 INTENTS = ['status', 'explain', 'implement', 'clarify', 'resume', 'research']
 STEPS = [
     'codemap-locate', 'codemap-reconcile',
@@ -102,6 +113,7 @@ def instruction_revision(root):
              *sorted((root / 'skills/local').glob('*/SKILL.md')),
              *sorted((root / 'skills/local').glob('*/references/**/*.md'))]
     digest = hashlib.sha256()
+    digest.update(json.dumps([DECISION_TASK, INTENTS, STEPS]).encode() + b'\0')
     for path in paths:
         digest.update(str(path.relative_to(root)).encode() + b'\0')
         digest.update(path.read_bytes())
@@ -110,7 +122,7 @@ def instruction_revision(root):
 
 def prompt(suite, suite_hash, revision, owners):
     return {
-        'task': 'Decision-only evaluation. Read the relevant shared guidance, then answer each conversation. Do not execute the simulated actions. Select only relevant owners and steps. Reply naturally in the user language, retaining constraints and uncertainty. Return one JSON object using responseSchema; list in guidanceRead every guidance file you actually opened, repository-relative. Do not claim the simulated work was executed.',
+        'task': DECISION_TASK,
         'suiteHash': suite_hash, 'instructionRevision': revision,
         'choices': {'intent': INTENTS, 'owners': owners, 'steps': STEPS},
         'responseSchema': {
