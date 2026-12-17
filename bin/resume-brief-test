@@ -766,6 +766,31 @@ start=$(date +%s); BRIEF="$("$FAKE/resume-brief" "$CM" 2>&1)"; took=$(( $(date +
 wantnot "a hanging codemap is left out" "Code map:"
 [ "$took" -le 3 ] && say ok "and costs the brief at most about a second (${took}s)" || { say FAIL "a hanging codemap held the brief ${took}s"; fails=$((fails + 1)); }
 
+# Fenced template examples (e.g. config/templates/TASKS.md from project-init)
+# must never surface as live resume candidates or hijack a real task's title.
+FT="$TMP/fenced-template"; mkdir -p "$FT" && git -C "$FT" init -q && status_ready "$FT"
+cp "$ROOT/config/templates/TASKS.md" "$FT/TASKS.md"
+git -C "$FT" add -A && git -C "$FT" -c user.email=t@t -c user.name=t commit -qm init
+"$DL" --repo "$FT" init >/dev/null
+BRIEF="$("$RB" "$FT" 2>&1)"
+wantnot "fresh template TASKS.md lists no fenced TASK-001 candidate" "TASK-001"
+if "$RB" --json "$FT" > "$TMP/ft.json" && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));assert d['tasks']==[], d['tasks']" "$TMP/ft.json"; then
+  say ok "fresh template TASKS.md yields empty --json task list"
+else say FAIL "fresh template TASKS.md leaked fenced TASK-001 into --json"; fails=$((fails + 1)); fi
+cat >> "$FT/TASKS.md" <<'EOF'
+
+### TASK-001: Real task title
+- **Requirement:** REQ-REAL
+- **Risk Level:** R1
+- **Allowed Paths:** `a.txt`
+EOF
+BRIEF="$("$RB" "$FT" 2>&1)"
+want "real TASK-001 below fenced template keeps its real title" "Real task title"
+wantnot "fenced template title never hijacks real TASK-001" "[Short Task Title]"
+if "$RB" --json "$FT" > "$TMP/ft2.json" && python3 -c "import json,sys;d=json.load(open(sys.argv[1]));assert len(d['tasks'])==1 and d['tasks'][0]['title']=='Real task title', d['tasks']" "$TMP/ft2.json"; then
+  say ok "--json preserves real TASK-001 title over fenced template"
+else say FAIL "--json picked fenced template title for TASK-001"; fails=$((fails + 1)); fi
+
 # Not a repository at all: exit 2, not a confident wrong answer.
 mkdir -p "$TMP/nogit"; "$RB" "$TMP/nogit" >/dev/null 2>&1; code=$?
 [ "$code" = 2 ] && say ok "a non-repository exits 2" \

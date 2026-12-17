@@ -23,7 +23,8 @@
 
 **Outputs:** `PRIV-*` privacy requirements, `CTRL-*` control mappings, data inventory/flow records, retention/deletion schedule, rights-request procedures, evidence plan, gaps, and approved risk treatment.
 
-Use the suite's `CONTEXT-MODEL.md` and `JURISDICTION-OVERLAYS.md` references to derive candidate overlays and register official sources. Geography is multi-dimensional: record entities/establishments, people and markets, storage/processing regions, remote access, processors/subprocessors, and onward transfers separately. An AI agent identifies triggers; qualified owners decide legal applicability.
+Use the suite's `references/context-resolution.md` and `references/jurisdiction-overlays.md` references to derive candidate overlays and register official sources. Geography is multi-dimensional: record entities/establishments, people and markets, storage/processing regions, remote access, processors/subprocessors, and onward transfers separately. An AI agent identifies triggers; qualified owners decide legal applicability.
+
 
 ## Applicability and Primary-Source Register
 

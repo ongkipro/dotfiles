@@ -38,6 +38,26 @@ _ANY_HEADING = re.compile(r"^#{1,6}\s")
 _DEPENDS = re.compile(r"^\s*-\s+\*\*Depends On:\*\*\s*(.+)", re.I)
 
 
+def strip_code_fences(text):
+    """Blank fenced code blocks (``` or ~~~) so template examples never count as live tasks."""
+    out, fence_char, fence_len = [], None, 0
+    for line in text.splitlines():
+        s = line.lstrip()
+        if fence_char is None:
+            m = re.match(r"^(`{3,}|~{3,})", s)
+            if m:
+                fence_char, fence_len = m.group(1)[0], len(m.group(1))
+                out.append("")
+                continue
+            out.append(line)
+        else:
+            m = re.match(r"^(`{3,}|~{3,})\s*$", s)
+            if m and m.group(1)[0] == fence_char and len(m.group(1)) >= fence_len:
+                fence_char, fence_len = None, 0
+            out.append("")
+    return "\n".join(out)
+
+
 def parse_task_graph(text, anomalies=None):
     """Map every task RECORD in a TASKS.md-shaped document to its dependencies.
 
@@ -52,16 +72,11 @@ def parse_task_graph(text, anomalies=None):
     by a second line — is worse than a wrong one: nothing anywhere says it was
     ignored.
     """
-    graph, current, fenced = {}, None, False
-    for line in text.splitlines():
-        # A fenced example is documentation, not a record. The archive already
-        # contains "### TASK-000: [Short Task Title]" inside a fence, which put
-        # TASK-000 into the lint's set of real tasks.
-        if line.lstrip().startswith("```"):
-            fenced = not fenced
-            continue
-        if fenced:
-            continue
+    graph, current = {}, None
+    # A fenced example is documentation, not a record. The archive already
+    # contains "### TASK-000: [Short Task Title]" inside a fence, which put
+    # TASK-000 into the lint's set of real tasks.
+    for line in strip_code_fences(text).splitlines():
         h = _HEADING.match(line)
         b = _BULLET.match(line)
         if h or b:
@@ -175,14 +190,13 @@ def task_queue(repo, run_index):
     # superseded on 2026-08-24 and still appeared here on 2026-09-01, which is
     # precisely the stale signal this command exists to remove.
     live = (repo / "TASKS.md").read_text() if (repo / "TASKS.md").is_file() else ""
-    archived = ""
+    live_visible = strip_code_fences(live)
     archive_texts = []
     arch_dir = repo / "docs" / "archive"
     if arch_dir.is_dir():
         for a in sorted(arch_dir.glob("*.md")):
-            text = a.read_text()
-            archive_texts.append(text)
-            archived += text
+            archive_texts.append(strip_code_fences(a.read_text()))
+    archived = "\n".join(archive_texts)
 
     # A run names a task AND a requirement; matching on the id alone lets one
     # contract stand as evidence for another that merely shares the number. On
@@ -207,7 +221,7 @@ def task_queue(repo, run_index):
     # cross-referencing another task is not a record, and treating it as a
     # boundary truncated a contract's window before its own Requirement.
     declared_req = {}
-    for text in [live, *archive_texts]:
+    for text in [live_visible, *archive_texts]:
         marks = list(re.finditer(r"(?m)^(?:#{2,4}\s+|-\s+\*\*)(TASK-[0-9]+)\s*(.)", text))
         records = [i for i, m in enumerate(marks) if m.group(2) in ":/(—-"]
         for pos, i in enumerate(records):
@@ -219,7 +233,7 @@ def task_queue(repo, run_index):
             if req:
                 declared_req.setdefault(m.group(1), set()).add(req.group(1))
     live_records = {m.group(1) for m in
-                    re.finditer(r"(?m)^(?:#{2,4}\s+|-\s+\*\*)(TASK-[0-9]+)\s*[:/(—-]", live)}
+                    re.finditer(r"(?m)^(?:#{2,4}\s+|-\s+\*\*)(TASK-[0-9]+)\s*[:/(—-]", live_visible)}
 
     outcomes, discounted, matched_runs, ambiguous = {}, {}, {}, []
     for task, req, result, stem, timestamp in run_index:
@@ -263,7 +277,7 @@ def task_queue(repo, run_index):
     # to surface. Only a `###` contract counts: a bullet is a prose note, and
     # TASK-012 is dormant by design until five delivery records exist, so
     # listing it as ready would be noise dressed as a queue.
-    accepted = {t for t in re.findall(r"(?m)^#{2,4}\s+(" + TASK_ID + r")(?![0-9])", live)}
+    accepted = {t for t in re.findall(r"(?m)^#{2,4}\s+(" + TASK_ID + r")(?![0-9])", live_visible)}
     # Discounting evidence must not delete the task with it. A contract whose
     # only runs were discounted has NO run — which is the honest state, and the
     # one this list exists to surface — so it stays listed rather than vanishing
@@ -308,9 +322,9 @@ def task_queue(repo, run_index):
                 unmet.append(d)
         if unmet:
             blocked_by[t] = unmet
-    return {"live": live, "live_graph": live_graph, "accepted": accepted,
-            "outcomes": outcomes, "discounted": discounted, "retired": retired,
-            "unfinished": unfinished, "blocked_by": blocked_by,
+    return {"live": live, "live_visible": live_visible, "live_graph": live_graph,
+            "accepted": accepted, "outcomes": outcomes, "discounted": discounted,
+            "retired": retired, "unfinished": unfinished, "blocked_by": blocked_by,
             "superseded_dep": superseded_dep, "ambiguous": ambiguous}
 
 
@@ -353,7 +367,7 @@ def brief_json(repo):
     parse_task_graph(q["live"], out["anomalies"])
     fields = contract_fields(repo)
     titles = {m.group(1): m.group(2).strip() for m in re.finditer(
-        r"(?m)^#{2,4}\s+(" + TASK_ID + r")(?![0-9])\s*:?\s*(.*)$", q["live"])}
+        r"(?m)^#{2,4}\s+(" + TASK_ID + r")(?![0-9])\s*:?\s*(.*)$", q["live_visible"])}
     for task in sorted(q["accepted"]):
         result, runs = q["outcomes"].get(task, (None, ""))
         if task in q["unfinished"]:
@@ -549,13 +563,12 @@ def main():
         for t in unfinished:
             res, run = outcomes.get(t, ("no run", ""))
             title = ""
-            tasks_md = repo / "TASKS.md"
-            if tasks_md.is_file():
-                for line in tasks_md.read_text().splitlines():
-                    m = re.match(r"^#{2,4}\s+" + re.escape(t) + r"(?![0-9])\s*:?\s*(.*)", line)
-                    if m:
-                        title = m.group(1).strip()
-                        break
+            for line in q["live_visible"].splitlines():
+                m = re.match(r"^#{2,4}\s+" + re.escape(t) + r"(?![0-9])\s*:?\s*(.*)", line)
+                if m:
+                    title = m.group(1).strip()
+                    break
+
             state = "waiting" if t in blocked_by else "READY"
             print(f"  {t:<10} {state:<8} {res:<10} {title[:56]}")
             if t in blocked_by:

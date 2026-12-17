@@ -15,10 +15,14 @@ NAMESPACES = (
     "BR|PR|NFR|DS|TD|ADR|ARCH|DATA|TEN|IAM|DOM|API|UI|UX|BILL|SEC|PRIV|CTRL|"
     "SLI|SLO|DR|DEL|MIG|OBS|RATE|CTX|OVR|JUR|XFER|LOC|TEST|EVID"
 )
-ID_RE = re.compile(rf"\b(?:(?:{NAMESPACES})(?:-[A-Z0-9]+)*-\d+|T-?\d+)\b")
-DECLARATION_HEADING_RE = re.compile(rf"^\s*#{{2,6}}\s+(?:\[[ xX]\]\s+)?((?:(?:{NAMESPACES})(?:-[A-Z0-9]+)*-\d+|T-?\d+))\b")
+ID_RE = re.compile(rf"\b(?:(?:{NAMESPACES})(?:-[A-Z0-9]+)*-\d+|T-?\d+|TASK-\d+)\b")
+DECLARATION_HEADING_RE = re.compile(rf"^\s*#{{2,6}}\s+(?:\[[ xX]\]\s+)?((?:(?:{NAMESPACES})(?:-[A-Z0-9]+)*-\d+|T-?\d+|TASK-\d+))\b")
 TASK_ID_RE = re.compile(r"^T-?(\d+)$")
-TASK_HEADING_RE = re.compile(r"^\s*(#{2,6})\s+(?:\[[ xX]\]\s+)?T-?\d+\b")
+TASK_HEADING_RE = re.compile(r"^\s*(#{2,6})\s+(?:\[[ xX]\]\s+)?(T-?\d+|TASK-\d+)\b")
+STANDALONE_TASK_REQ_RE = re.compile(
+    r"^\s*-\s*(?:\*\*(?:primary\s+)?req(?:uirement)?(?::\*\*|\*\*:)|(?:primary\s+)?req(?:uirement)?:)\s*(?:REQ|AUDIT)-[A-Z0-9-]+\b",
+    re.I,
+)
 ANY_HEADING_RE = re.compile(r"^\s*(#{1,6})\s")
 PLACEHOLDER_ZERO_RE = re.compile(r"^(?:JUR(?:-[A-Z]+)?|XFER|LOC)-0$")
 TBD_RE = re.compile(r"\[TBD[^\]]*\]", re.IGNORECASE)
@@ -95,8 +99,16 @@ def canonical_id(identifier: str) -> str:
     return f"T-{match.group(1)}" if match else identifier.upper()
 
 
+def is_task_id(identifier: str) -> bool:
+    return identifier.startswith("T-") or identifier.startswith("TASK-")
+
+
 def namespace(identifier: str) -> str:
-    return "T" if identifier.startswith("T-") else identifier.split("-", 1)[0]
+    if identifier.startswith("T-"):
+        return "T"
+    if identifier.startswith("TASK-"):
+        return "TASK"
+    return identifier.split("-", 1)[0]
 
 
 def normalize_header(value: str) -> str:
@@ -121,18 +133,28 @@ def split_table_row(line: str) -> List[str]:
 
 
 def suite_task_blocks(lines: Sequence[str]) -> List[str]:
-    """Blank everything outside `T-*` heading blocks; a same-or-higher heading ends a block."""
-    result: List[str] = []
-    level = 0
-    for line in lines:
-        task = TASK_HEADING_RE.match(line)
-        heading = ANY_HEADING_RE.match(line)
-        if task:
-            level = len(task.group(1))
-        elif heading and len(heading.group(1)) <= level:
-            level = 0
-        result.append(line if level else "")
+    """Keep `T-*` and suite-targeted `TASK-*` blocks; ignore standalone `REQ-*`/`AUDIT-*` tasks."""
+    result: List[str] = [""] * len(lines)
+    index = 0
+    while index < len(lines):
+        task = TASK_HEADING_RE.match(lines[index])
+        if not task:
+            index += 1
+            continue
+        level = len(task.group(1))
+        is_task_prefix = task.group(2).upper().startswith("TASK-")
+        end = index + 1
+        while end < len(lines):
+            heading = ANY_HEADING_RE.match(lines[end])
+            if heading and len(heading.group(1)) <= level:
+                break
+            end += 1
+        block = lines[index:end]
+        if not (is_task_prefix and any(STANDALONE_TASK_REQ_RE.match(item) for item in block[1:])):
+            result[index:end] = block
+        index = end
     return result
+
 
 
 def strip_code_fences(lines: Sequence[str]) -> List[str]:
@@ -209,7 +231,7 @@ class Validator:
         self.files: List[Path] = sorted(path for path in root.rglob("*.md") if not ignored_dirs.intersection(path.relative_to(root).parts))
         self.json_files: List[Path] = sorted(path for path in root.rglob("*.json") if not ignored_dirs.intersection(path.relative_to(root).parts))
         self.file_names = {path.name for path in self.files}
-        # Extra execution queues (root TASKS.md) contribute only their `T-*` suite task blocks.
+        # Extra execution queues (root TASKS.md) contribute only their `T-*`/`TASK-*` task blocks.
         self.task_files: Set[Path] = {path for path in task_files if path not in self.files}
         self.files.extend(sorted(self.task_files))
 
@@ -225,7 +247,7 @@ class Validator:
         declaration.identifier = canonical_id(declaration.identifier)
         if PLACEHOLDER_ZERO_RE.match(declaration.identifier):
             return
-        if declaration.path in self.task_files and not declaration.identifier.startswith("T-"):
+        if declaration.path in self.task_files and not is_task_id(declaration.identifier):
             return
         self.declarations.setdefault(declaration.identifier, []).append(declaration)
 
@@ -320,12 +342,18 @@ class Validator:
             metadata: Dict[str, str] = {}
             occurrences: Dict[str, List[str]] = {}
             for line in block:
-                match = re.match(r"^\s*-\s*([^:]+):\s*(.+?)\s*$", line)
+                match = re.match(r"^\s*-\s*([^:]+):\s*(.*?)\s*$", line)
                 if match:
-                    key = normalize_header(match.group(1))
+                    raw_key = match.group(1).strip()
                     value = match.group(2).strip()
-                    metadata.setdefault(key, value)
-                    occurrences.setdefault(key, []).append(value)
+                    if raw_key.startswith("**") and not raw_key.endswith("**") and value.startswith("**"):
+                        value = value[2:].strip()
+                    elif raw_key.startswith("*") and not raw_key.endswith("*") and value.startswith("*"):
+                        value = value[1:].strip()
+                    if value:
+                        key = normalize_header(raw_key)
+                        metadata.setdefault(key, value)
+                        occurrences.setdefault(key, []).append(value)
             self.declare(Declaration(identifier, path, start + 1, metadata, "\n".join(block), occurrences))
 
     @staticmethod
@@ -451,17 +479,17 @@ class Validator:
                 self.add("REF001", reference.path, reference.line, f"unresolved numeric reference {reference.identifier}", reference.identifier)
 
     def validate_tasks(self) -> None:
-        task_declarations = [items[0] for identifier, items in self.declarations.items() if identifier.startswith("T-") and items]
+        task_declarations = [items[0] for identifier, items in self.declarations.items() if is_task_id(identifier) and items]
         primary_to_tasks: Dict[str, List[str]] = {}
         for task in task_declarations:
             primary_values = [
                 value
                 for key, value in task.metadata.items()
-                if key in {"primary requirement", "primary req", "req"}
+                if key in {"primary requirement", "primary req", "req", "requirement"}
             ]
             identifiers: List[str] = []
             for value in primary_values:
-                identifiers.extend(canonical_id(match.group(0)) for match in ID_RE.finditer(value) if not canonical_id(match.group(0)).startswith("T-"))
+                identifiers.extend(canonical_id(match.group(0)) for match in ID_RE.finditer(value) if not is_task_id(canonical_id(match.group(0))))
             if len(identifiers) != 1:
                 self.add("TASK001", task.path, task.line, f"{task.identifier} must have exactly one primary requirement; found {len(identifiers)}", task.identifier)
                 continue
@@ -476,7 +504,7 @@ class Validator:
                 continue
             primary = identifiers[0]
             primary_to_tasks.setdefault(primary, []).append(task.identifier)
-            done_when = self.metadata_value(task, ("done when", "acceptance"))
+            done_when = self.metadata_value(task, ("done when", "acceptance", "verification"))
             if not done_when:
                 self.add("TASK002", task.path, task.line, f"{task.identifier} has no runnable Done when check", task.identifier)
 
@@ -791,6 +819,14 @@ class Validator:
             if self.stage in {"planning", "ready", "verified"}:
                 self.validate_activated_ownership()
             self.validate_runtime_evidence()
+        if not self.declarations and not self.market_inputs:
+            target = self.files[0] if self.files else self.root
+            self.add(
+                "DECL001",
+                target,
+                1,
+                "pack has 0 recognized suite declarations (declare canonical IDs such as CTX-*, PR-*, TD-*, TEST-* in headings or table first cells; for root PRD.md/TASKS.md use --standalone)",
+            )
         return sorted(set((item.code, item.path, item.line, item.message, item.identifier) for item in self.findings))
 
 
@@ -1147,7 +1183,7 @@ def main() -> int:
     parser.add_argument("--format", choices=("text", "json"), default="text")
     parser.add_argument("--stage", choices=STAGES, help="opt in to product stage gates")
     parser.add_argument("--tasks", type=Path, action="append", default=[], metavar="PATH",
-                        help="extra execution queue (e.g. repository root TASKS.md); only its T-* task blocks are read; repeatable")
+                        help="extra execution queue (e.g. repository root TASKS.md); only its T-* and TASK-* task blocks are read; repeatable")
     parser.add_argument("--standalone", type=Path, metavar="REPO",
                         help="validate a standalone repository's root PRD.md, PLAN.md, and TASKS.md (no suite pack)")
     args = parser.parse_args()
@@ -1179,9 +1215,10 @@ def main() -> int:
         summary = {
             "files": len(validator.files),
             "declarations": len(validator.declarations),
-            "tasks": sum(1 for identifier in validator.declarations if identifier.startswith("T-")),
+            "tasks": sum(1 for identifier in validator.declarations if is_task_id(identifier)),
             "findings": len(findings),
         }
+
     if args.format == "json":
         payload = {"version": 2, "ok": not findings, "summary": summary, "findings": [item.as_dict() for item in findings]}
         if args.standalone:

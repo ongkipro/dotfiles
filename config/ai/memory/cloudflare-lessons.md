@@ -96,3 +96,49 @@ Accept either joined (same result) or serial (sum equals total) outcomes and ass
 heavy-run --lock <repo>-env -- <worker test command> (twice)
 
 > Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: Workers Vitest egress: plugin rename, hook order, async attribution
+
+### Symptom
+Planned toolchain named @cloudflare/vitest-pool-workers (deprecated, Vitest 4 only); an afterEach egress check missed fetches from onTestFinished, file cleanups, leftover timers and retries; a thrown Miniflare outboundService error became a 500 response instead of a rejection.
+
+### Root cause
+The package was renamed to @cloudflare/vitest-plugin (cloudflareTest()); Vitest 5 runs afterEach before cleanups and finish hooks (finish hooks in stack order), reuses task.id across retries/repeats, and runs file cleanups after afterAll; Miniflare converts handler exceptions into 500 responses.
+
+### Durable invariant
+Every outbound attempt in Worker tests is attributed to the test execution whose async context made it, checked as the last finish hook, and anything outside an execution fails the whole run.
+
+### Fix
+Use @cloudflare/vitest-plugin with wrangler types; in a setupFile patch fetch to record and refuse, set an AsyncLocalStorage store per execution (crypto.randomUUID) in aroundEach and register onTestFinished there so it runs last; escalate unattributed attempts through the original fetch to an outboundService that logs per process and a globalSetup teardown that throws; return an explicit 599 Response from outboundService.
+
+### Regression check
+Mutation probes in dotmail TASK-052 slice 1: leftover timer, afterAll fetch, beforeAll cleanup fetch, repeat execution and recorder removal each fail the run; npm test stable over three runs.
+
+> Promoted from a reviewed local candidate on 2026-12-17.
+
+
+---
+
+
+## Lesson: Cross-store cutover locks need fencing generations; keep them out of a slice that does not own them
+
+### Symptom
+A restore cutover protocol split across a Durable Object freeze and a D1 lock went through six review rounds, each finding a new interleaving (fence after the source check, tokens across restores, crashes after the freeze, retries sharing a holder, aborts racing openings or each other, a delayed replay batch overwriting a newer owner, restore generations).
+
+### Root cause
+Locks held in two stores with check-then-act steps cannot be made safe by ordering alone; without a monotonic fencing token enforced at every protected write, a delayed actor can always act on a stale decision. The protocol was also outside the slice contract.
+
+### Durable invariant
+Any lock or ownership decision that guards writes in another store is enforced at that store with a fencing generation issued by one arbiter; a component that cannot prove continuity reports a non-open state.
+
+### Fix
+Moved the cutover to the task that owns the operator workflow (dotmail TASK-047) with a fencing-generation design and the found interleavings as acceptance cases; the slice stops at a 'ready' state with the verified journal sequence.
+
+### Regression check
+dotmail TASK-052 slice 4: Codex approved the scoped slice in round nine; restore never reports open; sanity mutants killed.
+
+> Promoted from a reviewed local candidate on 2026-12-17.
