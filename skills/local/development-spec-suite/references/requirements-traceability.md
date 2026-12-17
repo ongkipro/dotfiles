@@ -1,6 +1,6 @@
 # Requirements and Evidence Traceability
 
-Use permanent identifiers. Core namespaces include `BR`, `PR`, `NFR`, `DS` (suite-maintenance requirements), `TD`, `ADR`, `ARCH`, `DATA`, `TEN`, `IAM`, `DOM`, `API`, `UX`, `BILL`, `SEC`, `PRIV`, `CTRL`, `SLI`, `SLO`, `DR`, `DEL`, `MIG`, `OBS`, `RATE`, `CTX`, `OVR`, `JUR`, `XFER`, `LOC`, `T`, `TEST`, and `EVID`.
+Use permanent identifiers. Core namespaces include `BR`, `PR`, `NFR`, `DS` (suite-maintenance requirements), `TD`, `ADR`, `ARCH`, `DATA`, `TEN`, `IAM`, `DOM`, `API`, `UX`, `BILL`, `SEC`, `PRIV`, `CTRL`, `SLI`, `SLO`, `DR`, `DEL`, `MIG`, `OBS`, `RATE`, `CTX`, `OVR`, `JUR`, `XFER`, `LOC`, `TASK` / `T`, `TEST`, and `EVID`.
 
 ## Normative declaration
 
@@ -23,7 +23,15 @@ Every non-placeholder normative declaration contains status, exactly one account
 - Done when: `python3 -m unittest tests.test_export` exits 0 and its unauthorized case returns the documented denial.
 ```
 
-Each implementation task has exactly one primary `PR-*` or `TD-*`; the suite's own maintenance tasks may instead use `DS-*`. Cross-cutting requirements belong under constraints, not as additional primaries. Setup or deployment work must trace to an accepted requirement; a task with no requirement is either YAGNI or evidence that the specification is incomplete.
+Both `TASK-*` (delivery-tool convention used by `ai-policy-lint`, `ai-deliver`, and `resume-brief`) and legacy `T-*` task headings are recognized by `check-traceability.py --tasks TASKS.md`, with `- Primary requirement:` / `- Requirement:` and `- Done when:` / `- Verification:`. Each implementation task has exactly one primary `PR-*` or `TD-*` (or a declared requirement in the pack); the suite's own maintenance tasks may instead use `DS-*`. Cross-cutting requirements belong under constraints, not as additional primaries. Setup or deployment work must trace to an accepted requirement; a task with no requirement is either YAGNI or evidence that the specification is incomplete.
+
+## Migrating drafts into suite templates
+
+When moving existing project drafts into generated templates, never blend project decisions with generic template guidance:
+
+- Label each passage explicitly as project draft or template guidance so review never mistakes template boilerplate (approval gates, generic principles, extra controls) for a new binding project rule.
+- Mark references to unselected artifacts as `Not selected` rather than citing them as active obligations.
+- Keep unsupported facts, approvers, and deciders as owned `[TBD owner=...; due=...]` items scoped to what the repository actually records; a migration must add no constraint or fact absent from its source.
 
 ## Ownership
 
@@ -225,9 +233,12 @@ completeness, product or UI quality, runtime conformance, or backward
 compatibility.
 
 Validator v2 ignores generated `.spec-update/` and `.spec-backups/` sidecars,
-then emits a non-zero exit for applicable duplicate declarations, unresolved
-references, broken links, ownership/TBD errors, invalid task primaries,
-orphan accepted requirements, evidence gaps, supersession errors, overlay
-coverage gaps, incomplete jurisdiction/transfer records, locale test gaps,
-malformed Markdown tables/fences, credential-like assignments, or opted-in
-stage findings.
+and requires non-zero recognized declarations (`DECL001` fails a vacuous
+`declarations=0` suite pack — declare requirements as canonical headings or
+table first cells such as `PR-*`/`TEST-*` in numbered suite files, or use
+`--standalone` for root `PRD.md`/`TASKS.md`). It emits a non-zero exit for
+zero declarations, duplicate declarations, unresolved references, broken links,
+ownership/TBD errors, invalid task primaries, orphan accepted requirements,
+evidence gaps, supersession errors, overlay coverage gaps, incomplete
+jurisdiction/transfer records, locale test gaps, malformed Markdown
+tables/fences, credential-like assignments, or opted-in stage findings.

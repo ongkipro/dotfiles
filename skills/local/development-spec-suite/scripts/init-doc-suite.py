@@ -241,6 +241,24 @@ def load_context(path: Path) -> Dict[str, Any]:
     return value
 
 
+DEFAULT_EVIDENCE_KINDS = {
+    "Observed": "direct-observation",
+    "Evidence": "external-publication",
+    "Proposal": "inference",
+    "Assumption": "hypothesis",
+    "Decision": "human-policy",
+    "Unknown": "none",
+}
+ALLOWED_EVIDENCE_KINDS = {
+    "Observed": {"direct-observation"},
+    "Evidence": {"external-publication", "calculated-result"},
+    "Proposal": {"inference"},
+    "Assumption": {"hypothesis"},
+    "Decision": {"human-policy"},
+    "Unknown": {"none"},
+}
+
+
 def normalize_fact(raw: Dict[str, Any], index: int, owner: str) -> Dict[str, str]:
     if not isinstance(raw, dict):
         raise ValueError(f"facts[{index}] must be an object")
@@ -248,16 +266,33 @@ def normalize_fact(raw: Dict[str, Any], index: int, owner: str) -> Dict[str, str
     if not re.fullmatch(r"CTX-\d+", identifier):
         raise ValueError(f"invalid context fact id: {identifier}")
     status = str(raw.get("status", "Unknown")).title()
-    allowed = {"Observed", "Decision", "Assumption", "Proposal", "Unknown", "Evidence"}
-    if status not in allowed:
+    if status not in DEFAULT_EVIDENCE_KINDS:
         raise ValueError(f"{identifier} has invalid status '{status}'")
+    raw_kind = raw.get("evidence_kind")
+    evidence_kind = (
+        str(raw_kind).strip().lower().replace("_", "-")
+        if raw_kind is not None and str(raw_kind).strip()
+        else DEFAULT_EVIDENCE_KINDS[status]
+    )
+    if evidence_kind not in ALLOWED_EVIDENCE_KINDS[status]:
+        allowed_kinds = ", ".join(sorted(ALLOWED_EVIDENCE_KINDS[status]))
+        raise ValueError(f"{identifier} status '{status}' requires evidence_kind in {{{allowed_kinds}}}, got '{evidence_kind}'")
+    raw_source = raw.get("source")
+    if raw_source is None or not str(raw_source).strip():
+        raw_source = raw.get("evidence", "Not yet recorded")
+    source = str(raw_source).strip() or "Not yet recorded"
+    source_locator = str(raw.get("source_locator", raw.get("locator", ""))).strip()
+    source_excerpt = str(raw.get("source_excerpt", raw.get("excerpt", ""))).strip()
     return {
         "id": identifier,
         "dimension": str(raw.get("dimension", "Other")).strip() or "Other",
         "statement": str(raw.get("statement", "Unknown; repository evidence not recorded.")).strip(),
         "status": status,
+        "evidence_kind": evidence_kind,
         "confidence": str(raw.get("confidence", "Low")).strip() or "Low",
-        "evidence": str(raw.get("evidence", "Not yet recorded")).strip() or "Not yet recorded",
+        "source": source,
+        "source_locator": source_locator,
+        "source_excerpt": source_excerpt,
         "owner": str(raw.get("owner", owner)).strip() or owner,
         "recheck_trigger": str(raw.get("recheck_trigger", "Before specification approval")).strip() or "Before specification approval",
     }
@@ -275,8 +310,11 @@ def add_cli_fact(facts: List[Dict[str, str]], dimension: str, statement: str, ev
             "dimension": dimension,
             "statement": statement,
             "status": "Decision",
+            "evidence_kind": "human-policy",
             "confidence": "Medium",
-            "evidence": evidence,
+            "source": evidence,
+            "source_locator": "",
+            "source_excerpt": "",
             "owner": owner,
             "recheck_trigger": "When repository evidence or operating scope changes",
         }
@@ -291,8 +329,11 @@ def default_facts(owner: str) -> List[Dict[str, str]]:
             "dimension": dimension,
             "statement": "Unknown; repository evidence not recorded.",
             "status": "Unknown",
+            "evidence_kind": "none",
             "confidence": "Low",
-            "evidence": "Not yet recorded",
+            "source": "Not yet recorded",
+            "source_locator": "",
+            "source_excerpt": "",
             "owner": owner,
             "recheck_trigger": "Before specification approval",
         }
@@ -620,11 +661,31 @@ def render_context(
         "",
         "## Context Facts",
         "",
-        "| ID | Dimension | Statement | Status | Confidence | Evidence | Owner | Recheck trigger |",
-        "|---|---|---|---|---|---|---|---|",
+        "| ID | Dimension | Statement | Status | Evidence kind | Confidence | Source | Source locator | Source excerpt | Owner | Recheck trigger |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for fact in facts:
-        lines.append("| " + " | ".join(md(fact[key]) for key in ("id", "dimension", "statement", "status", "confidence", "evidence", "owner", "recheck_trigger")) + " |")
+        lines.append(
+            "| "
+            + " | ".join(
+                md(fact[key])
+                for key in (
+                    "id",
+                    "dimension",
+                    "statement",
+                    "status",
+                    "evidence_kind",
+                    "confidence",
+                    "source",
+                    "source_locator",
+                    "source_excerpt",
+                    "owner",
+                    "recheck_trigger",
+                )
+            )
+            + " |"
+        )
+
 
     lines += [
         "",

@@ -405,6 +405,100 @@ class SuiteTests(unittest.TestCase):
         self.check(pack, tasks=(root_tasks, pack / "02-PRD.md"))
         self.check(pack, expected=2, tasks=(pack.parent / "missing.md",))
 
+    def test_validator_root_tasks_accepts_task_prefix_and_verification_field(self) -> None:
+        pack, root_tasks = self.root_tasks_fixture(
+            "task-prefix",
+            """# Tasks
+
+```markdown
+### TASK-001: [Short Task Title]
+- **Requirement:** REQ-001
+```
+
+## Pending
+
+### TASK-001: Export report
+- **Requirement:** PR-1
+- **Verification:** `python3 -m unittest` exits 0.
+
+### TASK-002: Import report
+- **Primary requirement:** PR-2
+- **Verification:** `python3 -m unittest` exits 0.
+""",
+        )
+        payload = json.loads(self.check(pack, json_output=True, tasks=(root_tasks,)).stdout)
+        self.assertEqual(payload["findings"], [])
+        self.assertEqual(payload["summary"]["tasks"], 2)
+
+        broken_pack, broken_tasks = self.root_tasks_fixture(
+            "task-prefix-empty-verification",
+            """# Tasks
+
+### TASK-001: Export report
+- **Requirement:** PR-1
+- **Verification:**
+
+### TASK-002: Import report
+- **Verification:** `python3 -m unittest` exits 0.
+""",
+        )
+        broken = json.loads(self.check(broken_pack, expected=1, json_output=True, tasks=(broken_tasks,)).stdout)
+        findings = {(item["code"], item.get("identifier", "")) for item in broken["findings"]}
+        self.assertIn(("TASK002", "TASK-001"), findings)
+        self.assertIn(("TASK001", "TASK-002"), findings)
+        self.assertIn(("TRACE001", "PR-2"), findings)
+
+    def test_fresh_init_passes_research_stage_and_template_references_exist(self) -> None:
+        destination = self.root / "fresh-research"
+        self.init("product", destination)
+        self.check(destination, stage="research")
+
+        observed_context = self.write_json(
+            "observed-research.json",
+            {
+                "owner": "Product owner",
+                "facts": [
+                    {
+                        "id": "CTX-1",
+                        "dimension": "Product surface",
+                        "statement": "Web storefront served via Astro.",
+                        "status": "Observed",
+                        "source": "package.json",
+                        "source_locator": "package.json:1-12",
+                        "source_excerpt": "astro dependency declared",
+                        "owner": "Engineering owner",
+                    }
+                ],
+                "capabilities": {"identity": {"status": "active", "trigger_facts": ["CTX-1"]}},
+            },
+        )
+        observed_pack = self.root / "observed-research"
+        self.init("product", observed_pack, "--context-file", observed_context, "--jurisdiction", "ID")
+        self.check(observed_pack, stage="research")
+
+        privacy_template = (ROOT / "assets" / "templates" / "13-COMPLIANCE-PRIVACY.md").read_text(encoding="utf-8")
+        self.assertNotIn("CONTEXT-MODEL.md", privacy_template)
+        self.assertNotIn("JURISDICTION-OVERLAYS.md", privacy_template)
+        for ref in ("references/context-resolution.md", "references/jurisdiction-overlays.md"):
+            self.assertIn(ref, privacy_template)
+            self.assertTrue((ROOT / ref).is_file(), ref)
+
+    def test_suite_validator_rejects_zero_declarations(self) -> None:
+        vacuous = self.root / "vacuous-pack"
+        vacuous.mkdir()
+        (vacuous / "02-PRD.md").write_text(
+            "# PRD\n\n## Requirements\n\n- **REQ-001** (Must) Written as standalone bullet.\n",
+            encoding="utf-8",
+        )
+        payload = json.loads(self.check(vacuous, expected=1, json_output=True).stdout)
+        self.assertEqual(payload["summary"]["declarations"], 0)
+        self.assertIn("DECL001", {item["code"] for item in payload["findings"]})
+
+        empty_dir = self.root / "empty-pack"
+        empty_dir.mkdir()
+        empty_payload = json.loads(self.check(empty_dir, expected=1, json_output=True).stdout)
+        self.assertIn("DECL001", {item["code"] for item in empty_payload["findings"]})
+
     STANDALONE_PRD = """# PRD: Guest checkout
 
 Status: Accepted
@@ -657,12 +751,13 @@ None.
     def test_validator_ignores_update_and_backup_sidecars(self) -> None:
         fixture = self.root / "sidecars"
         fixture.mkdir()
-        (fixture / "SPEC.md").write_text("# Pack\n", encoding="utf-8")
+        (fixture / "SPEC.md").write_text("# Pack\n\n### PR-1 — Base\n- Status: Proposed\n- Owner: Product owner\n", encoding="utf-8")
         for directory in (fixture / ".spec-update", fixture / ".spec-backups" / "20260804"):
             directory.mkdir(parents=True)
             (directory / "BROKEN.md").write_text("### PR-404 — sidecar only\n", encoding="utf-8")
         payload = json.loads(self.check(fixture, json_output=True).stdout)
         self.assertEqual(payload["summary"]["files"], 1)
+        self.assertEqual(payload["summary"]["declarations"], 1)
 
     def test_validator_failure_classes_are_stable(self) -> None:
         fixture = self.root / "negative"

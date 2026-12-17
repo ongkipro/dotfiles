@@ -14,12 +14,13 @@
 
 ## Context Facts
 
-| ID | Dimension | Observed fact | Source/evidence | Confidence | Owner |
-|---|---|---|---|---|---|
-| `CTX-1` | Product surface | [Web/mobile/desktop/CLI/API/data/AI/plugin/etc.] | [Repository/source] | High/Medium/Low | [Role] |
-| `CTX-2` | Entity and market | [Entity, establishment, target market] | [Source] | [Level] | [Role] |
-| `CTX-3` | Data flow | [Subjects, categories, storage/processing/access regions] | [Data-flow/source] | [Level] | [Role] |
-| `CTX-4` | Sector/commitment | [Sector, age group, SLA, contract] | [Source] | [Level] | [Role] |
+| ID | Dimension | Statement | Status | Evidence kind | Confidence | Source | Source locator | Source excerpt | Owner | Recheck trigger |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `CTX-1` | Product surface | [Web/mobile/desktop/CLI/API/data/AI/plugin/etc.] | [Observed/Decision/Unknown] | [direct-observation/human-policy/none] | [High/Medium/Low] | [Repository/source] | [Exact path/section] | [Bounded excerpt] | [Role] | [Event/date] |
+| `CTX-2` | Entity and market | [Entity, establishment, target market] | [Observed/Decision/Unknown] | [direct-observation/human-policy/none] | [Level] | [Source] | [Locator] | [Excerpt] | [Role] | [Event/date] |
+| `CTX-3` | Data flow | [Subjects, categories, storage/processing/access regions] | [Observed/Decision/Unknown] | [direct-observation/human-policy/none] | [Level] | [Data-flow/source] | [Locator] | [Excerpt] | [Role] | [Event/date] |
+| `CTX-4` | Sector/commitment | [Sector, age group, SLA, contract] | [Observed/Decision/Unknown] | [direct-observation/human-policy/none] | [Level] | [Source] | [Locator] | [Excerpt] | [Role] | [Event/date] |
+
 
 ## Overlay Decisions
 
