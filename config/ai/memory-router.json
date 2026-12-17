@@ -134,7 +134,9 @@
         "database test",
         "playwright suite",
         "full suite",
-        "heavy job"
+        "heavy job",
+        "repo-slots",
+        "per-repo"
       ]
     },
     {
@@ -298,7 +300,10 @@
         "folder",
         "git",
         "worktree",
-        "process"
+        "process",
+        "fast lane",
+        "strict lane",
+        "expectation lock"
       ]
     },
     {

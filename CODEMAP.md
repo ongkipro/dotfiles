@@ -149,7 +149,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Research records | [`docs/research/`](docs/research/) | 8 | linked from this page |
 | Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
 | Device reports | [`docs/device-reports/`](docs/device-reports/) | 21 | count only |
-| Archived task records | [`docs/archive/`](docs/archive/) | 78 | count only |
+| Archived task records | [`docs/archive/`](docs/archive/) | 79 | count only |
 
 <!-- codemap:inventory:end -->
 
@@ -216,7 +216,7 @@ Central repository for AI behavior, context distribution, and safety guards.
 
 ### 3.3 Security & Telemetry Hooks (`config/ai/hooks/`)
 - [`config/ai/hooks/git-guard.sh`](config/ai/hooks/git-guard.sh):
-  **Function:** Inspects recognized shell Git invocations. Denies force flags and amend; requests approval for forced refspecs and remote deletion, which Codex converts to denial. Interpreter wrappers and aliases remain outside its parser coverage.
+  **Function:** Inspects recognized shell Git invocations. Denies force flags, `--amend`, and AI-attribution commit trailers (`Co-Authored-By`, `Generated-By`, `AI-Assisted-By`, `Assisted-By`); requests approval for forced refspecs, remote deletion, `git reset --hard`, `git clean -f`, `git stash drop/clear`, and `git add -A/.` from `HOME` (Codex/Devin convert asks to denials/blocks). Interpreter wrappers and aliases remain outside its parser coverage.
 - [`config/ai/hooks/memory-usage.sh`](config/ai/hooks/memory-usage.sh):
   **Function:** `UserPromptSubmit` hook that records selected memory paths and byte sizes without logging prompts. Selection does not prove a model opened or benefited from a file.
 
@@ -345,7 +345,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-memory-check`](bin/ai-memory-check) (+ [`test`](bin/ai-memory-check-test)): Verifies Markdown links in canonical memory by default, explicit paths, or the repository with `--all`.
 - [`ai-memory-hygiene`](bin/ai-memory-hygiene) (+ [`test`](bin/ai-memory-hygiene-test)): Checks memory budgets, scope, privacy markers, volatile or stale claims, authority conflicts, and duplicate/conflicting content. Routing coverage belongs to `ai-policy-lint`; secret scanning to `security-check`.
 - [`ai-memory-lifecycle`](bin/ai-memory-lifecycle) (+ [`test`](bin/ai-memory-lifecycle-test)): Analyzes memory access logs to recommend file retention or pruning.
-- [`ai-memory-link`](bin/ai-memory-link) (+ [`test`](bin/ai-memory-link-test)): Renders and links native contexts; reconciles manifest command links and prunes only dangling repository-owned links, including the first upgrade from older sync code.
+- [`ai-memory-link`](bin/ai-memory-link) (+ [`test`](bin/ai-memory-link-test)): Renders and links native contexts; reconciles manifest command links and prunes only dangling repository-owned links, removes managed duplicate/shadow instruction links, warns on unmanaged shadows or Devin `read_config_from` duplicate-render configs, and handles the first upgrade from older sync code.
 - [`ai-memory-mcp`](bin/ai-memory-mcp) (+ [`test`](bin/ai-memory-mcp-test)): Read-only MCP stdio server exposing `memory_route` and `memory_recall` across all MCP-capable AI CLIs.
 - [`ai-memory-route`](bin/ai-memory-route) (+ [`test`](bin/ai-memory-route-test)): Selects scoped memory references using prompt/path triggers and file/byte budgets.
 - [`ai-skill-evolution`](bin/ai-skill-evolution) (+ [`test`](bin/ai-skill-evolution-test)): Reports advisory recurring-pattern candidates for skill improvement; it does not promote or rewrite skills automatically.
@@ -356,9 +356,9 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-workflow-eval`](bin/ai-workflow-eval) (+ [`test`](bin/ai-workflow-eval-test)): Portable decision evals with guidance-read labels, plus an explicit local execution fixture; never certifies model reliability.
 
 ### 7.2 Delivery Ledger, Safety Gates & Testing
-- [`delivery-ledger`](bin/delivery-ledger) (+ [`test`](bin/delivery-ledger-test)): Repository-local run evidence and resume ledger: boundaries, verification, review, and finish; `start` names the code map on stderr when the repository keeps one; `STATUS.md` stays the state authority.
+- [`delivery-ledger`](bin/delivery-ledger) (+ [`test`](bin/delivery-ledger-test)): Repository-local run evidence and resume ledger: boundaries, verification, review, and finish; strict-lane review gating triggers on protected surfaces or `R3`/`R4` effective risk (routine verified expansions, accepted dirty overlaps, and `R1`→`R2` escalations record without forcing review); `start` names the code map on stderr when the repository keeps one; `STATUS.md` stays the state authority.
 - [`project-check`](bin/project-check) (+ [`test`](bin/project-check-test)): Discovers and runs a repository's own checks: exit 0 verified, 1 failed, 2 unverified; `--changed`, `--full`, `--ui` modes.
-- [`diff-risk`](bin/diff-risk) (+ [`test`](bin/diff-risk-test)): Classifies code diffs into risk tiers (R0 to R4).
+- [`diff-risk`](bin/diff-risk) (+ [`test`](bin/diff-risk-test)): Classifies code diffs into fast lane (`R0`–`R2`) vs strict lane (`R3`–`R4`), capping size at `R2`, exempting prose docs-only changes from `R3+`, and locking auth, payments, schema/migrations, secrets, CI/deploy, guard hooks, data-loss device ops, and control-plane files at `R3+`.
 - [`mutation-sweep`](bin/mutation-sweep) (+ [`test`](bin/mutation-sweep-test)): Stubs each `bin/<name>` that has a test and reports any test that still passes with its subject gone.
 - [`project-init`](bin/project-init) (+ [`test`](bin/project-init-test)): Initializes new projects with standard engineering contracts without overwriting, including a `CODEMAP.md` whose inventory it renders in a Git worktree.
 - [`production-gate`](bin/production-gate) (+ [`test`](bin/production-gate-test)): Enforces safety verification before production deployments.
@@ -377,7 +377,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-testdb`](bin/ai-testdb), [`ai-testdb-test`](bin/ai-testdb-test) (+ [`lifecycle test`](bin/_ai-testdb-lifecycle-test.py)): Shared RAM-backed throwaway Postgres for test suites: template clones per run, durability off, dropped afterwards.
 - [`ai-capacity`](bin/ai-capacity), [`ai-capacity-test`](bin/ai-capacity-test) (+ [`RAM sweep`](bin/_ai-capacity-sweep-test.py)): Per-device plan for AI terminals, subagents and heavy jobs from RAM/CPU; `apply` writes device-local limits (heavy slots, heavy-slice memory cap, pi-subagents concurrency).
 - [`dev-freeze`](bin/dev-freeze), [`dev-freeze-test`](bin/dev-freeze-test): Read-only snapshot of every project (all-ref bundles, uncommitted patches, untracked files, worktrees, RESUME.md) before maintenance or a pause.
-- [`heavy-run`](bin/heavy-run), [`heavy-run-test`](bin/heavy-run-test): Machine-wide queue for heavy work across AI terminals: pool slots plus named exclusive locks (kernel flock, no stale locks), `--status`, timeouts, a low-CPU-weight systemd user scope when a user manager is running (unscoped in containers and CI), and isolated regression checks.
+- [`heavy-run`](bin/heavy-run), [`heavy-run-test`](bin/heavy-run-test): Machine-wide queue for heavy work across AI terminals: pool slots, per-repo concurrency caps (`--repo`, `--repo-slots`, `AI_HEAVY_REPO_SLOTS[_<REPO>]`, shared across linked worktrees via git common dir), named exclusive locks (kernel flock, no stale locks), `--status`, timeouts, a low-CPU-weight systemd user scope when a user manager is running (unscoped in containers and CI), and isolated regression checks.
 - [`ci-local`](bin/ci-local), [`ci-local-test`](bin/ci-local-test): Run a repository's own push/pull_request GitHub Actions workflows locally with `act` in Docker against an exact commit (temporary local clone) on a runner-like derived image (iproute2, PyYAML, pinned Playwright Chromium; tagged by a hash of its recipe), running one job at a time and, where its literal values allow, a single-job matrix once per value (act's setup-time action clones race otherwise), with the image setting `UI_CDP_NO_SANDBOX=1` so `bin/_ui-cdp.mjs` may run Chrome as root there; records a per-SHA pass stamp, `--status`, and an opt-in pre-push hook, so pushes and deploys do not depend on hosted GitHub Actions.
 
 ### 7.3 Multi-Device Sync & Credentials
@@ -461,7 +461,7 @@ Managed by `bin/device-register`, documenting exact hardware and OS specs:
 
 - [`DOTFILES_AI_ENGINEERING_CONTROL_PLANE.md`](docs/DOTFILES_AI_ENGINEERING_CONTROL_PLANE.md): Architecture blueprint for multi-provider routing and token economics.
 - [`DOTFILES_AI_ENGINEERING_MASTER_BLUEPRINT.md`](docs/DOTFILES_AI_ENGINEERING_MASTER_BLUEPRINT.md): Unified audit specification and operational roadmap.
-- [`task-change-boundary.md`](docs/task-change-boundary.md): Rules governing task scope, file modifications, and risk boundaries.
+- [`task-change-boundary.md`](docs/task-change-boundary.md): Rules governing fast lane (`R0`–`R2`) vs strict lane (`R3`–`R4`/protected), task scope, file modifications, and risk boundaries.
 - [`ai-deliver.md`](docs/ai-deliver.md): Persistent objective execution: authority split, lifecycle, recovery, and limits.
 - [`ai-memory-sync.md`](docs/ai-memory-sync.md): Multi-device memory synchronization protocol.
 - [`project-init.md`](docs/project-init.md): Standard repository initialization contract.

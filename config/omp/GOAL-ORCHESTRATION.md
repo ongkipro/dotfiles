@@ -39,9 +39,9 @@ OMP user explicitly starts a goal in a repository containing `TASKS.md`.
    isolation, report the boundary failure and review its actual changes;
    never label those direct workspace edits an isolated proposal. Read-only
    discovery does not need a copied workspace.
-6. Run repository verification after integration. R0/R1 may finish with parent
-   verification. Non-trivial cross-module R2 work gets a separate reviewer. R3/R4
-   and every sensitive trigger above require separate-agent correctness/security review
+6. Run repository verification after integration. R0–R2 routine work uses the
+   fast lane and finishes with parent verification (no ledger or separate review).
+   R3/R4 and every sensitive trigger above require separate-agent correctness/security review
    plus recorded delivery-ledger boundary approval; `DONE` requires `PASS`.
 7. Secret access, destructive operations, system-wide changes, production/live
    mutations, and material scope expansion stop for explicit user approval even
