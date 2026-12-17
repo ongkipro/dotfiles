@@ -575,7 +575,12 @@ def _entry(source: str, note: str, heads: list[str], number: int, is_item: bool,
 
 
 def _plain(text: str) -> str:
-    return re.sub(r"\s+", " ", re.sub(r"[`*]", "", text)).strip()
+    # Markdown markup only: code ticks, ** and __ runs, and a * or _ pair
+    # wrapping words. A lone * stays, so a glob in a note (`src/lib/*.test.ts`)
+    # is not read back as `src/lib/.test.ts`.
+    text = re.sub(r"`|\*\*|__", "", text)
+    text = re.sub(r"(?<![\w/*])([*_])(?=[^\s*_])(.+?)(?<=[^\s*_])\1(?![\w/*])", r"\2", text)
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def _stem(word: str) -> str:

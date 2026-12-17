@@ -472,6 +472,16 @@ assert g("app/api/**/route.ts").fullmatch("app/api/route.ts") and g("app/api/**/
 assert not g("app/api/**/route.ts").fullmatch("app/api/a/page.ts") and g("*.md").fullmatch("README.md")
 GLOB
 
+python3 - "$MAP" <<'PLAIN' && ok "codemap: markup is stripped from notes, a glob's * is kept" || fail "codemap _plain mangles globs or keeps markup"
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("system_map", sys.argv[1])
+m = importlib.util.module_from_spec(importlib.util.spec_from_loader("system_map", loader)); loader.exec_module(m)
+p = m._plain
+assert p("runs `src/lib/*.test.ts` and *.mjs") == "runs src/lib/*.test.ts and *.mjs", p("runs `src/lib/*.test.ts` and *.mjs")
+assert p("**Label:** a *quiet* word, `code`") == "Label: a quiet word, code"
+assert p("__bold__ and _soft_ but snake_case_name") == "bold and soft but snake_case_name"
+PLAIN
+
 # CODEMAP hardening (TASK-238 review): writes stay inside --root, repository
 # Git config runs nothing, --changed validates its base and sees both sides of
 # a rename, links with parentheses/spaces map, and only noted entries count.
