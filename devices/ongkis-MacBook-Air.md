@@ -1,7 +1,7 @@
 # Device: `ongkis-MacBook-Air`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-12-14**
+> Terakhir diperbarui: **2026-12-17**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -14,6 +14,7 @@
 | Kernel | 25.5.0 · arm64 |
 | Service manager | launchd |
 | Package manager | brew |
+| Dotfiles | `463abf23` · 2026-12-17 |
 
 ## Hardware
 
@@ -22,14 +23,14 @@
 | CPU | Apple M1 (8 thread) |
 | RAM | 8.0 GB |
 | GPU | Apple M1 |
-| Disk (/) | 228Gi total, 87Gi free (16% used) |
+| Disk (/) | 228Gi total, 102Gi free (11% used) |
 
 ## AI CLI
 
 | CLI | Status | Path |
 |---|---|---|
-| `claude` | terpasang | ~/.local/share/mise/shims/claude |
-| `codex` | terpasang | ~/.local/share/mise/shims/codex |
+| `claude` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/claude |
+| `codex` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/codex |
 | `pi` | terpasang | ~/.local/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | terpasang | ~/.bun/bin/omp |
@@ -90,3 +91,4 @@
 | gh cli | `~/.config/gh/config.yml` | ✅ ok |
 | tmux | `~/.tmux.conf` | ✅ ok |
 | gitignore global | `~/.gitignore_global` | ✅ ok |
+| command codemap | `~/.local/bin/codemap` | ✅ ok |
