@@ -8,6 +8,18 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-17](docs/archive/TASKS-in
 
 ## In progress
 
+### TASK-258: CI test database image source
+
+- **Requirement:** REQ-CI-TESTDB-PULL: avoid Docker Hub limits in CI.
+- **Risk Level:** R2.
+- **Allowed Paths:** `TASKS.md`, `.github/workflows/core-runtime.yml`, `.delivery/**`.
+- **Accepted Invariants:** same `postgres:17` index digest (`453e9d90`, 2026-12-17); no secret, permission, action or local default change.
+- **Non-Scope:** local defaults, other workflows, weakening `ai-testdb-test`.
+- **Regression Checks:** `actionlint`, mirrored `ai-testdb-test`, policy lint, hosted CI.
+- **Canonical Contract Owners:** `github-actions`, `ai-testdb`.
+- **Reopen Conditions:** mirror digest drift or hosted rate limits.
+- **Escalation Conditions:** credentials or a registry account.
+
 ### TASK-255: Offline chat and navigation evidence
 
 - **Requirement:** REQ-PROOF: exercise a real scripted chat lifecycle, compare three source indexes and measure decision routing.
