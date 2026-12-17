@@ -20,6 +20,10 @@ elsewhere the entry this tool would have written (same command or URL) is
 removed from each runtime's user scope, and a foreign same-name entry is kept.
 If module state cannot be read, gated entries stay untouched and the run fails.
 
+A device may keep a retired server in chosen runtimes through
+~/.config/ai-local/mcp-keep.json, e.g. {"claude": ["chamjo"]}. Runtime keys:
+claude, antigravity, codex, omp, pi, devin. Retired paths are still removed.
+
 Usage:
   ai-mcp-sync             install or repair missing MCP servers; remove retired ones
   ai-mcp-sync --check     report status, write nothing, non-zero if drift
@@ -147,6 +151,24 @@ def remove_retired_paths(home: Path, retired: dict, check_only: bool) -> tuple[b
         else:
             shutil.rmtree(target)
     return not refused, f"removed {len(found)} retired path(s){note}"
+
+
+KEEP_RUNTIMES = ("claude", "antigravity", "codex", "omp", "pi", "devin")
+
+
+def load_keep(home: Path) -> dict:
+    """Device-local exceptions: retired server names a runtime keeps on this device."""
+    path = home / ".config" / "ai-local" / "mcp-keep.json"
+    if not path.exists() and not path.is_symlink():
+        return {}
+    if path.is_symlink() and not path.exists():
+        raise ValueError(f"{path} must be a regular readable JSON file, not a dangling symlink")
+    keep = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(keep, dict) or any(
+            k not in KEEP_RUNTIMES or not isinstance(v, list) or not all(isinstance(n, str) for n in v)
+            for k, v in keep.items()):
+        raise ValueError(f"{path} must map {', '.join(KEEP_RUNTIMES)} to lists of server names")
+    return keep
 
 
 def get_home(override: str | None = None) -> Path:
@@ -335,17 +357,21 @@ def main() -> int:
         retired = load_retired(dotfiles)
         home = get_home(args.home)
         manifest, absent, modules = plan_modules(dotfiles, home, manifest)
+        keep = load_keep(home)
     except Exception as e:
         print(f"ERROR: {e}", file=sys.stderr)
         return 2
 
+    def drop(runtime: str) -> list[str]:
+        return [name for name in retired if name not in keep.get(runtime, [])]
+
     runtimes = [
-        ("Claude Code", lambda: sync_claude(home, manifest, args.check, retired, absent)),
-        ("Antigravity", lambda: sync_antigravity(home, manifest, args.check, retired, absent)),
-        ("Codex CLI", lambda: sync_codex(home, manifest, args.check, retired, absent)),
-        ("OMP", lambda: sync_json_mcp(home / ".omp" / "agent", "OMP", manifest, args.check, retired=retired, absent=absent)),
-        ("Pi", lambda: sync_json_mcp(home / ".pi" / "agent", "Pi", manifest, args.check, pi=True, retired=retired, absent=absent)),
-        ("Devin CLI", lambda: sync_devin(home, manifest, args.check, retired, absent)),
+        ("Claude Code", lambda: sync_claude(home, manifest, args.check, drop("claude"), absent)),
+        ("Antigravity", lambda: sync_antigravity(home, manifest, args.check, drop("antigravity"), absent)),
+        ("Codex CLI", lambda: sync_codex(home, manifest, args.check, drop("codex"), absent)),
+        ("OMP", lambda: sync_json_mcp(home / ".omp" / "agent", "OMP", manifest, args.check, retired=drop("omp"), absent=absent)),
+        ("Pi", lambda: sync_json_mcp(home / ".pi" / "agent", "Pi", manifest, args.check, pi=True, retired=drop("pi"), absent=absent)),
+        ("Devin CLI", lambda: sync_devin(home, manifest, args.check, drop("devin"), absent)),
         ("Retired files", lambda: remove_retired_paths(home, retired, args.check)),
     ]
     if modules:

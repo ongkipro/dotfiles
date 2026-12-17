@@ -197,6 +197,24 @@ manifest.write_text(json.dumps({'mcpServers':{'remote':{'command':'npx','args':[
 assert run().returncode==0 and run('--check').returncode==0
 assert tomllib.loads((home/'.codex/config.toml').read_text())['mcp_servers']['remote']=={'url':'https://example.test/mcp','tool_timeout_sec':42}
 assert json.loads((home/'.pi/agent/mcp.json').read_text())['mcpServers']['remote']['args']==['bridge']
+# A device keep list exempts a retired server only in the runtimes it names.
+write_manifest({'old':{}})
+for rel in ['.claude.json','.gemini/config/mcp_config.json']:
+    d=json.loads((home/rel).read_text()); d['mcpServers']['old']={'type':'http','url':'https://example.test'}; (home/rel).write_text(json.dumps(d))
+keepf=home/'.config/ai-local/mcp-keep.json'; keepf.parent.mkdir(parents=True); keepf.write_text(json.dumps({'claude':['old']}))
+assert run().returncode==0 and run('--check').returncode==0
+assert 'old' in json.loads((home/'.claude.json').read_text())['mcpServers'], 'kept server was removed'
+assert 'old' not in json.loads((home/'.gemini/config/mcp_config.json').read_text())['mcpServers'], 'keep leaked to another runtime'
+# A keep exception does not protect retired files: only runtime registration is scoped.
+write_manifest({'old':{'paths':['.local/opt/old']}})
+(home/'.local/opt/old').mkdir(parents=True)
+assert run().returncode==0 and not (home/'.local/opt/old').exists(), 'keep protected a retired path'
+assert 'old' in json.loads((home/'.claude.json').read_text())['mcpServers'], 'kept runtime registration was removed'
+write_manifest({'old':{}})
+for bad in [['old'], {'claud':['old']}, {'claude':'old'}]:
+    keepf.write_text(json.dumps(bad)); assert run().returncode==2, bad
+keepf.unlink(); keepf.symlink_to(root/'missing-keep.json'); assert run().returncode==2, 'dangling keep symlink'
+keepf.unlink(); assert run().returncode==0 and 'old' not in json.loads((home/'.claude.json').read_text())['mcpServers']
 print('ai-mcp-sync-test: retired servers, retired paths, symlink safety, path guard PASS')
 PY
 
