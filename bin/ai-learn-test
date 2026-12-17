@@ -338,3 +338,86 @@ assert r.returncode==0,r.stderr
 assert index.stat().st_size>12000 and not candidate.exists()
 print('ai-learn-test: merged budget rejection and index exception PASS')
 PY
+
+# digest [--json]: read-only summary, ignores symlinks, rejects unknown flags.
+DIG_EMPTY="$TEST_ROOT/digest-missing-inbox"
+[ "$(AI_MEMORY_INBOX_DIR="$DIG_EMPTY" "$learn" digest)" = "No pending lesson candidates." ] \
+  || { echo "FAIL: digest text on absent inbox" >&2; exit 1; }
+[ "$(AI_MEMORY_INBOX_DIR="$DIG_EMPTY" "$learn" digest --json)" = "[]" ] \
+  || { echo "FAIL: digest --json on absent inbox" >&2; exit 1; }
+
+DIG_BOX="$TEST_ROOT/digest-inbox"
+mkdir -p "$DIG_BOX"
+AI_MEMORY_INBOX_DIR="$DIG_BOX" "$learn" "${capture_args[@]}" >/dev/null
+printf 'SECRET CONTENT\n' > "$TEST_ROOT/secret-sym.md"
+ln -s "$TEST_ROOT/secret-sym.md" "$DIG_BOX/linked.md"
+DIG_FILE="$(find "$DIG_BOX" -maxdepth 1 -type f -name '*.md' -print -quit)"
+BEFORE_DIG="$(cat "$DIG_FILE")"
+
+python3 - "$learn" "$DIG_BOX" "$DIG_FILE" <<'PY'
+import json, os, subprocess, sys
+learn, box, cand = sys.argv[1:4]
+env = {**os.environ, "AI_MEMORY_INBOX_DIR": box}
+j = json.loads(subprocess.check_output([learn, "digest", "--json"], env=env, text=True))
+assert len(j) == 1, j
+item = j[0]
+assert item["file"] == cand.rsplit("/", 1)[-1], item
+assert item["scope"] == "project" and item["project"] == "example", item
+assert "Preserve the source body" in item["title"], item
+assert "full-replace form must load every persisted field" in item["invariant"], item
+assert "byte-identical" in item["check"], item
+assert len(item["invariant"]) <= 200 and len(item["check"]) <= 200, item
+txt = subprocess.check_output([learn, "digest"], env=env, text=True)
+assert "1. " in txt and "1 pending candidate(s)." in txt and "SECRET CONTENT" not in txt, txt
+assert "ai-learn show <FILE>" in txt, txt
+bad = subprocess.run([learn, "digest", "--bogus"], env=env, capture_output=True, text=True)
+assert bad.returncode != 0, bad
+PY
+
+AFTER_DIG="$(cat "$DIG_FILE")"
+[ "$BEFORE_DIG" = "$AFTER_DIG" ] || { echo "FAIL: digest mutated inbox candidate" >&2; exit 1; }
+
+# Fenced headings and long >200-char invariant/check truncation
+DIG_FENCE="$TEST_ROOT/digest-fence"
+mkdir -p "$DIG_FENCE"
+python3 - "$DIG_FENCE/2026-12-18T000000Z-fenced.md" "$DIG_FENCE/2026-12-18T000001Z-long.md" <<'PY'
+import sys
+from pathlib import Path
+long_inv = " ".join(["invariantword"] * 30)
+long_chk = " ".join(["checkword"] * 35)
+Path(sys.argv[1]).write_text(
+    "---\nstatus: candidate\ncreated_at: 2026-12-18T00:00:00Z\nscope: shared\nsource: verified-run\n---\n\n"
+    "## Lesson: Real lesson title\n\n"
+    "### Durable invariant\n"
+    "Short invariant.\n"
+    "```md\n"
+    "## Lesson: Fake fenced title\n"
+    "### Regression check\n"
+    "fake check inside fence\n"
+    "```\n\n"
+    "### Regression check\n"
+    "Real regression check.\n",
+    encoding="utf-8",
+)
+Path(sys.argv[2]).write_text(
+    "---\nstatus: candidate\ncreated_at: 2026-12-18T00:00:01Z\nscope: shared\nsource: verified-run\n---\n\n"
+    "## Lesson: Long candidate\n\n"
+    f"### Durable invariant\n{long_inv}\n\n"
+    f"### Regression check\n{long_chk}\n",
+    encoding="utf-8",
+)
+PY
+python3 - "$learn" "$DIG_FENCE" <<'PY'
+import json, os, subprocess, sys
+learn, box = sys.argv[1:3]
+env = {**os.environ, "AI_MEMORY_INBOX_DIR": box}
+j = json.loads(subprocess.check_output([learn, "digest", "--json"], env=env, text=True))
+assert len(j) == 2, j
+fenced, lng = j[0], j[1]
+assert fenced["title"] == "Real lesson title", fenced
+assert "Fake fenced title" in fenced["invariant"] and "### Regression check" in fenced["invariant"], fenced
+assert fenced["check"] == "Real regression check.", fenced
+assert len(lng["invariant"]) == 200 and lng["invariant"].endswith("..."), lng
+assert len(lng["check"]) == 200 and lng["check"].endswith("..."), lng
+PY
+echo "PASS: ai-learn digest [--json] read-only and symlink-safe"

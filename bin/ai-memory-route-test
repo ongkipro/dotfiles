@@ -382,4 +382,205 @@ for query in ("hot-swap config tanpa restart worker", "website conversion di lan
     assert "meta-ads-lessons.md" not in names, (query, names)
 print("ai-memory-route-test: promoted lessons are reachable by trigger, and not by everyday phrases PASS")
 PY2
+
+# ── Mind-map 1-hop related, Supersedes, and isolation invariants (TASK-260) ──
+MIND="$TMP/mindmap"
+mkdir -p "$MIND/bin" "$MIND/config/ai/memory" "$MIND/config/ai/project-memory" "$MIND/config/ai/project-memory-kelola"
+cp "$ROUTER" "$MIND/bin/ai-memory-route"
+
+python3 - "$MIND" "$ROOT" <<'PY'
+import json, os, runpy, subprocess, sys
+from pathlib import Path
+
+mind = Path(sys.argv[1]).resolve()
+real_root = Path(sys.argv[2]).resolve()
+mem = mind / "config/ai/memory"
+pm = mind / "config/ai/project-memory"
+kel = mind / "config/ai/project-memory-kelola"
+
+# Shared notes for graph tests (outgoing/incoming, precedence, cap 5, fences, MEMORY.md exclusion)
+(mem / "seed.md").write_text(
+    "# Seed\n\nMain routing seed for graph behavior.\n\n"
+    "Depends-On: [[n_dep]]\n"
+    "Related: [[n_rel]], [[n_sup_old]]\n"
+    "Links: [[n_link]], [[n1]], [[n2]], [[n3]], [[MEMORY]], [[other_proj]], [[kelola_child]]\n"
+    "`[[ignored_inline]]`\n"
+    "```md\n"
+    "[[ignored_fence]]\n"
+    "Related: [[other_proj]]\n"
+    "```\n",
+    encoding="utf-8",
+)
+(mem / "n_dep.md").write_text("# Dep\nDependency note summary.\n", encoding="utf-8")
+(mem / "n_rel.md").write_text("# Rel\nRelated note summary.\n", encoding="utf-8")
+(mem / "n_link.md").write_text("# Link\nPlain link note summary.\n", encoding="utf-8")
+(mem / "n_back.md").write_text("# Back\nBacklink summary.\n\nSee [[seed]].\n", encoding="utf-8")
+for i in (1, 2, 3):
+    (mem / f"n{i}.md").write_text(f"# Extra {i}\nExtra neighbor {i} summary.\n", encoding="utf-8")
+(mem / "isolated.md").write_text("# Isolated\nNo links anywhere.\n", encoding="utf-8")
+(mem / "bad_code.md").write_text("# Code only\n\n`[[seed]]`\n\n~~~\n[[seed]]\n~~~\n", encoding="utf-8")
+
+# Index hub must never bridge or enter related
+(pm / "MEMORY.md").write_text("# Index\n- [seed](../memory/seed.md)\n- [other](other_proj.md)\n", encoding="utf-8")
+(pm / "seed_proj.md").write_text("# Mine\nOwned by mine project.\n\nRelated: [[other_proj]], [[kelola_child]]\n", encoding="utf-8")
+(pm / "other_proj.md").write_text("# Other\nForeign project secret summary.\n\nRelated: [[seed]], [[seed_proj]]\n", encoding="utf-8")
+# Kelola pack child is NOT directly listed in manifest['projects']['kelola'] (only MEMORY.md is)
+(kel / "MEMORY.md").write_text("# Kelola\n- [kelola_child](kelola_child.md)\n", encoding="utf-8")
+(kel / "kelola_child.md").write_text("# Kelola Child\nInternal kelola child summary.\n\nRelated: [[seed]]\n", encoding="utf-8")
+
+# Supersede fixtures: chain a -> b -> c, cycle c1 <-> c2, frontmatter Supersedes, foreign supersede
+(mem / "s_a.md").write_text("---\nsuperseded-by: [[s_b]]\n---\n# Sup A\nOld A body.\n", encoding="utf-8")
+(mem / "s_b.md").write_text("# Sup B\nMiddle B body.\n\nSuperseded-By: [[s_c]]\n", encoding="utf-8")
+(mem / "s_c.md").write_text("# Sup C\nCurrent C body.\n", encoding="utf-8")
+(mem / "n_sup_old.md").write_text("# Obsolete Neighbor\nReplaced neighbor.\n\nSuperseded-By: [[n_sup_new]]\n", encoding="utf-8")
+(mem / "n_sup_new.md").write_text("# Replacement Neighbor\nActive replacement.\n", encoding="utf-8")
+(mem / "cyc1.md").write_text("# Cycle 1\nFirst in cycle.\n\nSupersedes: [[cyc2]]\n", encoding="utf-8")
+(mem / "cyc2.md").write_text("# Cycle 2\nSecond in cycle.\n\nSupersedes: [[cyc1]]\n", encoding="utf-8")
+(mem / "shared_victim.md").write_text("# Shared Victim\nMust remain active outside foreign project.\n", encoding="utf-8")
+(pm / "foreign_sup.md").write_text("# Foreign Sup\nForeign replacement.\n\nSupersedes: [[shared_victim]]\n", encoding="utf-8")
+
+manifest = {
+    "schemaVersion": 1,
+    "defaults": {"maxFiles": 3, "maxBytes": 12000},
+    "shared": [
+        {"path": "config/ai/memory/seed.md", "priority": 80, "triggers": ["graphseed"]},
+        {"path": "config/ai/memory/isolated.md", "priority": 80, "triggers": ["isolatedonly"]},
+        {"path": "config/ai/memory/s_a.md", "priority": 80, "triggers": ["chainold"]},
+        {"path": "config/ai/memory/cyc1.md", "priority": 80, "triggers": ["cyclepair"]},
+        {"path": "config/ai/memory/shared_victim.md", "priority": 80, "triggers": ["victimnote"]},
+    ],
+    "projects": {
+        "mine": ["config/ai/project-memory/seed_proj.md"],
+        "other": ["config/ai/project-memory/other_proj.md"],
+        "foreignsup": ["config/ai/project-memory/foreign_sup.md"],
+        "kelola": ["config/ai/project-memory-kelola/MEMORY.md"],
+    },
+    "lessons": [],
+}
+(mind / "config/ai/memory-router.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+standalone = str(mind / "bin/ai-memory-route")
+def cli(args):
+    out = subprocess.check_output([sys.executable, standalone, "--json", *args], text=True)
+    return json.loads(out)
+
+# (a) 1-hop related: outgoing + incoming, precedence depends-on > related > links-to, cap 5, excludes MEMORY.md & superseded neighbor & backticks/fences & foreign
+r_seed = cli(["graphseed"])
+assert len(r_seed["files"]) == 1 and r_seed["budget"]["usedBytes"] == (mem / "seed.md").stat().st_size, r_seed
+rels = r_seed["related"]
+assert len(rels) == 5, rels
+rel_names = [Path(x["path"]).name for x in rels]
+assert rel_names[0] == "n_dep.md" and rels[0]["edge"] == "depends-on", rels
+assert rel_names[1] == "n_rel.md" and rels[1]["edge"] == "related", rels
+assert "MEMORY.md" not in rel_names
+assert "other_proj.md" not in rel_names and "kelola_child.md" not in rel_names
+assert "n_sup_old.md" not in rel_names
+assert "bad_code.md" not in rel_names
+assert not any("other_proj" in rs or "kelola_child" in rs for rs in r_seed["reason"]), r_seed["reason"]
+# With larger max_files/room we could see incoming n_back.md, verify n_back directly via single neighbor test
+(mem / "back_seed.md").write_text("# Back Seed\nSeed for backlink.\n", encoding="utf-8")
+(mem / "back_caller.md").write_text("# Back Caller\nIncoming ref.\n\nRelated: [[back_seed]]\n", encoding="utf-8")
+manifest["shared"].append({"path": "config/ai/memory/back_seed.md", "priority": 80, "triggers": ["backseedonly"]})
+(mind / "config/ai/memory-router.json").write_text(json.dumps(manifest), encoding="utf-8")
+r_back = cli(["backseedonly"])
+assert [Path(x["path"]).name for x in r_back["related"]] == ["back_caller.md"] and r_back["related"][0]["direction"] == "in", r_back
+
+# Omitted when empty
+r_iso = cli(["isolatedonly"])
+assert "related" not in r_iso, r_iso
+
+# (b) Project isolation: explicit reference admits other_proj, without reference it stays blocked even from mine
+r_mine = cli(["--project", "mine", "project memory"])
+assert [Path(x["path"]).name for x in r_mine["files"]] == ["seed_proj.md"], r_mine
+assert "related" not in r_mine, r_mine
+assert not any("other_proj" in rs or "kelola_child" in rs for rs in r_mine["reason"]), r_mine["reason"]
+r_mine_ref = cli(["--project", "mine", "--reference", "other", "project memory"])
+assert any(Path(x["path"]).name == "other_proj.md" for x in r_mine_ref.get("files", []) + r_mine_ref.get("related", [])), r_mine_ref
+r_kel_ref = cli(["--reference", "kelola", "graphseed"])
+assert any(Path(x["path"]).name == "kelola_child.md" for x in r_kel_ref.get("related", [])), r_kel_ref
+# --scope shared must exclude project-owned neighbors even if --project is set
+(pm / "mine_sub.md").write_text("# Mine Sub\nSubnote.\n\nRelated: [[seed]]\n", encoding="utf-8")
+manifest["projects"]["mine"].append("config/ai/project-memory/mine_sub.md")
+(mind / "config/ai/memory-router.json").write_text(json.dumps(manifest), encoding="utf-8")
+r_shared_only = cli(["--project", "mine", "--scope", "shared", "graphseed"])
+assert not any(Path(x["path"]).name in {"seed_proj.md", "mine_sub.md"} for x in r_shared_only.get("related", [])), r_shared_only
+
+# (c) Supersedes chain a -> b -> c, cycle keeps active + warning, foreign supersede ignored
+r_chain = cli(["chainold"])
+assert [Path(x["path"]).name for x in r_chain["files"]] == ["s_c.md"], r_chain
+assert any("superseded s_a.md: replaced by config/ai/memory/s_c.md" in rs for rs in r_chain["reason"]), r_chain["reason"]
+r_cyc = cli(["cyclepair"])
+assert [Path(x["path"]).name for x in r_cyc["files"]] == ["cyc1.md"], r_cyc
+assert any("WARNING supersede cycle involving cyc1.md" in rs for rs in r_cyc["reason"]), r_cyc["reason"]
+r_vic = cli(["victimnote"])
+assert [Path(x["path"]).name for x in r_vic["files"]] == ["shared_victim.md"], r_vic
+assert not any("foreign_sup" in rs for rs in r_vic["reason"]), r_vic["reason"]
+
+# (c2) Frontmatter supersedes:, sentence boundary on Related:, MEMORY.md as seed, wrapped summary & quoted unescape
+(mem / "fm_old.md").write_text("# FM Old\nOld note.\n", encoding="utf-8")
+(mem / "fm_new.md").write_text(
+    "---\nsupersedes: [[fm_old]]\ndescription: \"Handles \\\"quoted\\\" rule cleanly\"\n---\n# FM New\nReplacement.\n",
+    encoding="utf-8",
+)
+(mem / "wrapped_summary.md").write_text(
+    "# Wrapped\nFirst line of summary continues cleanly\non the second wrapped line.\n\nSecond paragraph.\n",
+    encoding="utf-8",
+)
+(mem / "sent_seed.md").write_text(
+    "# Sentence Boundary\nCheck sentence split on Related.\n\nRelated: [[fm_new]]. Later [[wrapped_summary]].\n",
+    encoding="utf-8",
+)
+manifest["shared"].extend([
+    {"path": "config/ai/memory/fm_old.md", "priority": 80, "triggers": ["fmoldonly"]},
+    {"path": "config/ai/memory/sent_seed.md", "priority": 80, "triggers": ["sentseedonly"]},
+])
+(mind / "config/ai/memory-router.json").write_text(json.dumps(manifest), encoding="utf-8")
+r_fm = cli(["fmoldonly"])
+assert [Path(x["path"]).name for x in r_fm["files"]] == ["fm_new.md"], r_fm
+r_sent = cli(["sentseedonly"])
+rel_by_name = {Path(x["path"]).name: x for x in r_sent["related"]}
+assert rel_by_name["fm_new.md"]["edge"] == "related" and 'Handles "quoted" rule cleanly' == rel_by_name["fm_new.md"]["summary"], rel_by_name
+assert rel_by_name["wrapped_summary.md"]["edge"] == "links-to", rel_by_name
+assert "on the second wrapped line." in rel_by_name["wrapped_summary.md"]["summary"], rel_by_name
+r_idx = cli(["--project", "kelola", "--scope", "project", "project memory"])
+assert [Path(x["path"]).name for x in r_idx["files"]] == ["MEMORY.md"] and "related" not in r_idx, r_idx
+
+# (c3) Scope-incompatible supersede stays active under --scope shared, zero-indent YAML list, multiple typed directives per line
+(mem / "sh_old.md").write_text("# Shared Old\nStill needed under --scope shared.\n", encoding="utf-8")
+(pm / "mine_rep.md").write_text("# Mine Rep\nProject override.\n\nSupersedes: [[sh_old]]\n", encoding="utf-8")
+(mem / "zi_old.md").write_text("# Zero Indent Old\nOld.\n", encoding="utf-8")
+(mem / "zi_new.md").write_text("---\nsupersedes:\n- [[zi_old]]\n---\n# Zero Indent New\nNew.\n", encoding="utf-8")
+(mem / "multi_dir.md").write_text("# Multi Dir\nLine.\n\nRelated: [[n_rel]]. Depends-On: [[n_dep]].\n", encoding="utf-8")
+manifest["shared"].extend([
+    {"path": "config/ai/memory/sh_old.md", "priority": 80, "triggers": ["sharedsuponly"]},
+    {"path": "config/ai/memory/zi_old.md", "priority": 80, "triggers": ["zeroindentold"]},
+    {"path": "config/ai/memory/multi_dir.md", "priority": 80, "triggers": ["multidir"]},
+])
+manifest["projects"]["mine"].append("config/ai/project-memory/mine_rep.md")
+(mind / "config/ai/memory-router.json").write_text(json.dumps(manifest), encoding="utf-8")
+r_sh_sup = cli(["--project", "mine", "--scope", "shared", "sharedsuponly"])
+assert [Path(x["path"]).name for x in r_sh_sup["files"]] == ["sh_old.md"], r_sh_sup
+r_zi = cli(["zeroindentold"])
+assert [Path(x["path"]).name for x in r_zi["files"]] == ["zi_new.md"], r_zi
+r_md = cli(["multidir"])
+md_edges = {Path(x["path"]).name: x["edge"] for x in r_md["related"]}
+assert md_edges.get("n_rel.md") == "related" and md_edges.get("n_dep.md") == "depends-on", md_edges
+
+# (d) Real-corpus isolation checks (standalone real binary)
+real_router = str(real_root / "bin/ai-memory-route")
+def real_cli(args):
+    return json.loads(subprocess.check_output([sys.executable, real_router, "--json", *args], text=True))
+
+rmy = real_cli(["mystore10"])
+assert all(
+    not any(bad in json.dumps(rmy.get(k, [])) for bad in ("pixsgo", "petcue"))
+    for k in ("files", "related", "reason")
+), rmy
+rtok = real_cli(["deploy tokophi"])
+assert all(
+    not any(bad in json.dumps(rtok.get(k, [])) for bad in ("autolaris", "kamus", "kiriminaja", "formalin"))
+    for k in ("files", "related", "reason")
+), rtok
+print("ai-memory-route-test: mind-map 1-hop related, Supersedes, and isolation PASS")
+PY
 echo 'ai-memory-route-test: PASS'

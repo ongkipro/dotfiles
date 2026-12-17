@@ -14,6 +14,7 @@ Usage:
   ai-learn import [FILE|-]   (labelled block, e.g. pasted from a ChatGPT
                               "Dotfiles Inbox" project; see docs/chatgpt-inbox.md)
   ai-learn list
+  ai-learn digest [--json]
   ai-learn show CANDIDATE
   ai-learn reject CANDIDATE --reason TEXT --yes
   ai-learn promote CANDIDATE --target shared:FILE|project:FILE --yes [--allow-external]
@@ -194,6 +195,130 @@ list_candidates() {
     printf '%s\n' "$(basename "$path")"
   done < <(find "$INBOX" -maxdepth 1 -type f -name '*.md' -print | LC_ALL=C sort)
   [ "$found" -eq 1 ] || printf 'No pending lesson candidates.\n'
+}
+
+digest_candidates() {
+  local as_json=0
+  while [ "$#" -gt 0 ]; do
+    case "$1" in
+      --json) as_json=1; shift ;;
+      --help|-h) usage; exit 0 ;;
+      *) die "unknown digest option: $1" ;;
+    esac
+  done
+  if [ ! -d "$INBOX" ]; then
+    if [ "$as_json" -eq 1 ]; then printf '[]\n'; else printf 'No pending lesson candidates.\n'; fi
+    return 0
+  fi
+  command -v python3 >/dev/null 2>&1 || die "digest needs python3"
+  PYTHONIOENCODING=utf-8 python3 - "$INBOX" "$as_json" <<'PY'
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import sys
+
+inbox = Path(sys.argv[1])
+as_json = sys.argv[2] == "1"
+
+def collapse(text: str, limit: int = 200) -> str:
+    s = " ".join(text.split())
+    if len(s) > limit:
+        s = s[: limit - 3].rstrip() + "..."
+    return s
+
+def parse_candidate(path: Path) -> dict | None:
+    try:
+        fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+    except OSError:
+        return None
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            return None
+        with os.fdopen(fd, "r", encoding="utf-8", errors="replace", closefd=False) as fh:
+            raw = fh.read().splitlines()
+    finally:
+        os.close(fd)
+    fm: dict[str, str] = {}
+    body_start = 0
+    if raw and raw[0].strip() == "---":
+        for i in range(1, len(raw)):
+            if raw[i].strip() == "---":
+                body_start = i + 1
+                break
+            m = re.match(r"^\s*([A-Za-z0-9_-]+)\s*:\s*(.*)$", raw[i])
+            if m:
+                val = m.group(2).strip().strip("\"'")
+                fm[m.group(1).lower()] = val
+    title = ""
+    sections: dict[str, list[str]] = {}
+    cur: str | None = None
+    fence: tuple[str, int] | None = None
+    for line in raw[body_start:]:
+        st_line = line.strip()
+        if fence is not None:
+            if re.match(rf"^\s*{re.escape(fence[0])}{{{fence[1]},}}\s*$", line):
+                fence = None
+            elif cur is not None:
+                sections[cur].append(line)
+            continue
+        fm_open = re.match(r"^\s*(`{3,}|~{3,})(.*)$", line)
+        if fm_open and not (fm_open.group(1)[0] == "`" and "`" in fm_open.group(2)):
+            fence = (fm_open.group(1)[0], len(fm_open.group(1)))
+            continue
+        if not title:
+            tm = re.match(r"^##\s+Lesson:\s*(.+)$", st_line)
+            if tm:
+                title = collapse(tm.group(1))
+                continue
+        hm = re.match(r"^###\s+(.+)$", st_line)
+        if hm:
+            cur = hm.group(1).strip().lower()
+            sections.setdefault(cur, [])
+            continue
+        if cur is not None:
+            sections[cur].append(line)
+    invariant = collapse("\n".join(sections.get("durable invariant", [])))
+    check = collapse("\n".join(sections.get("regression check", [])))
+    return {
+        "file": path.name,
+        "title": title,
+        "scope": fm.get("scope", ""),
+        "project": fm.get("project") or None,
+        "source": fm.get("source", ""),
+        "created_at": fm.get("created_at", ""),
+        "invariant": invariant,
+        "check": check,
+    }
+
+entries = []
+for name in sorted(os.listdir(inbox)):
+    if name.startswith(".") or not name.endswith(".md"):
+        continue
+    parsed = parse_candidate(inbox / name)
+    if parsed is not None:
+        entries.append(parsed)
+
+if as_json:
+    print(json.dumps(entries, indent=2))
+elif not entries:
+    print("No pending lesson candidates.")
+else:
+    for idx, item in enumerate(entries, 1):
+        scope_tag = f"{item['scope']}:{item['project']}" if item["project"] else (item["scope"] or "?")
+        date_tag = (item["created_at"] or "")[:10]
+        meta = ", ".join(x for x in (scope_tag, item["source"], date_tag) if x)
+        print(f"{idx}. {item['file']}")
+        print(f"   Title: {item['title']} [{meta}]")
+        print(f"   Invariant: {item['invariant']}")
+        print(f"   Check: {item['check']}")
+    print(
+        f"{len(entries)} pending candidate(s). Review with `ai-learn show <FILE>`, "
+        "then `promote ... --yes` or `reject ... --reason ... --yes`."
+    )
+PY
 }
 
 show_candidate() {
@@ -417,6 +542,7 @@ case "$command_name" in
   capture) capture "$@" ;;
   import) import_block "$@" ;;
   list) [ "$#" -eq 0 ] || die "list accepts no arguments"; list_candidates ;;
+  digest) digest_candidates "$@" ;;
   show) show_candidate "$@" ;;
   reject) reject_candidate "$@" ;;
   promote) promote "$@" ;;

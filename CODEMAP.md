@@ -135,12 +135,12 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Project memory | [`config/ai/project-memory/`](config/ai/project-memory/) | 60 | [`MEMORY.md`](config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](config/ai/project-memory-kelola/) | 16 | [`MEMORY.md`](config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](skills/local/) | 68 | [`README.md`](skills/local/README.md) |
-| Commands | [`bin/`](bin/) | 71 | linked from this page |
-| Command tests | [`bin/`](bin/) | 86 | linked from this page |
+| Commands | [`bin/`](bin/) | 72 | linked from this page |
+| Command tests | [`bin/`](bin/) | 87 | linked from this page |
 | Device profiles | [`devices/`](devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 21 | linked from this page |
-| AI control files | [`config/ai/`](config/ai/) | 41 | linked from this page |
+| AI control files | [`config/ai/`](config/ai/) | 42 | linked from this page |
 | Runtime references | [`config/omp/`](config/omp/) | 31 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
@@ -194,6 +194,7 @@ Central repository for AI behavior, context distribution, and safety guards.
   **Function:** Prompt/path-trigger mapping with file and byte budgets (`maxFiles: 3`, `maxBytes: 12000`).
 - [`config/ai/memory-hygiene.json`](config/ai/memory-hygiene.json):
   **Function:** Memory budget, scope, privacy-marker, stale-claim, authority, and duplicate/conflict rules; link and secret checks have separate owners.
+- [`config/ai/MEMORY-MAP.md`](config/ai/MEMORY-MAP.md): Generated graph index of tracked memory nodes, summaries, links, backlinks, hubs, and superseded entries; rendered by `ai-memory-map`.
 - [`config/ai/claude-hooks.json`](config/ai/claude-hooks.json):
   **Function:** Canonical Claude Code hook declarations, adapted for Codex and Antigravity (`agy` `git-guard`) by `ai-hooks-install`: `PreToolUse` git-guard, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore (compact, resume) and codemap-brief (startup, clear).
 - [`config/ai/claude-home-memory/MEMORY.md`](config/ai/claude-home-memory/MEMORY.md):
@@ -336,7 +337,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-doctor`](bin/ai-doctor) (+ [`test`](bin/ai-doctor-test)): Read-only health report for AI runtime wiring: links, tools, hooks, environment; never repairs or installs.
 - [`ai-policy-lint`](bin/ai-policy-lint) (+ [`test`](bin/ai-policy-lint-test)): Structural lint of the tracked AI control plane: workflows, routing, agent frontmatter, skills, memory, templates, and this map.
 - [`ai-rule-lock`](bin/ai-rule-lock) (+ [`test`](bin/ai-rule-lock-test)): Checks, restores, signs and verifies the owner-locked rules in `config/ai/locked-rules.json`; a rule change needs the owner's password.
-- [`ai-learn`](bin/ai-learn) (+ [`test`](bin/ai-learn-test)): Captures, lists, and promotes reviewed lesson candidates; never ingests session logs.
+- [`ai-learn`](bin/ai-learn) (+ [`test`](bin/ai-learn-test)): Captures, lists, digests, and promotes reviewed lesson candidates; never ingests session logs.
 - [`delivery-learning`](bin/delivery-learning) (+ [`test`](bin/delivery-learning-test)): Stages explicit reusable lessons, finalizes verified PASS signals, and supports idempotent candidate retry.
 - [`ai-memory-harvest`](bin/ai-memory-harvest) (+ [`test`](bin/ai-memory-harvest-test)): Publishes verified lesson signals as private review candidates in the lesson inbox; never applies canonical changes.
 - [`ai-recall`](bin/ai-recall) (+ [`test`](bin/ai-recall-test)): Refreshes a private SQLite FTS5 index of selected contracts and verified historical evidence, returning advisory source citations.
@@ -346,8 +347,9 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-memory-hygiene`](bin/ai-memory-hygiene) (+ [`test`](bin/ai-memory-hygiene-test)): Checks memory budgets, scope, privacy markers, volatile or stale claims, authority conflicts, and duplicate/conflicting content. Routing coverage belongs to `ai-policy-lint`; secret scanning to `security-check`.
 - [`ai-memory-lifecycle`](bin/ai-memory-lifecycle) (+ [`test`](bin/ai-memory-lifecycle-test)): Analyzes memory access logs to recommend file retention or pruning.
 - [`ai-memory-link`](bin/ai-memory-link) (+ [`test`](bin/ai-memory-link-test)): Renders and links native contexts; reconciles manifest command links and prunes only dangling repository-owned links, removes managed duplicate/shadow instruction links, warns on unmanaged shadows or Devin `read_config_from` duplicate-render configs, and handles the first upgrade from older sync code.
+- [`ai-memory-map`](bin/ai-memory-map) (+ [`test`](bin/ai-memory-map-test)): Generates and checks `config/ai/MEMORY-MAP.md` with deterministic link, backlink, hub, and supersede summaries (`--check`, `--stdout`, `--json`).
 - [`ai-memory-mcp`](bin/ai-memory-mcp) (+ [`test`](bin/ai-memory-mcp-test)): Read-only MCP stdio server exposing `memory_route` and `memory_recall` across all MCP-capable AI CLIs.
-- [`ai-memory-route`](bin/ai-memory-route) (+ [`test`](bin/ai-memory-route-test)): Selects scoped memory references using prompt/path triggers and file/byte budgets.
+- [`ai-memory-route`](bin/ai-memory-route) (+ [`test`](bin/ai-memory-route-test)): Selects scoped memory references using prompt/path triggers and file/byte budgets; resolves `Supersedes` links and returns bounded 1-hop `related` pointers within project isolation.
 - [`ai-skill-evolution`](bin/ai-skill-evolution) (+ [`test`](bin/ai-skill-evolution-test)): Reports advisory recurring-pattern candidates for skill improvement; it does not promote or rewrite skills automatically.
 - [`ai-hooks-install`](bin/ai-hooks-install) (+ [`test`](bin/ai-hooks-install-test)): Installs and checks canonical Claude Code, Codex, and Antigravity (`agy` `git-guard`) hooks; native Codex trust remains an interactive runtime step.
 - [`ai-mcp-sync`](bin/ai-mcp-sync) (+ [`test`](bin/ai-mcp-sync-test)): Synchronizes and checks global MCP servers across AI CLI runtimes.
@@ -358,7 +360,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 ### 7.2 Delivery Ledger, Safety Gates & Testing
 - [`delivery-ledger`](bin/delivery-ledger) (+ [`test`](bin/delivery-ledger-test)): Repository-local run evidence and resume ledger: boundaries, verification, review, and finish; strict-lane review gating triggers on protected surfaces or `R3`/`R4` effective risk (routine verified expansions, accepted dirty overlaps, and `R1`→`R2` escalations record without forcing review); `start` names the code map on stderr when the repository keeps one; `STATUS.md` stays the state authority.
 - [`project-check`](bin/project-check) (+ [`test`](bin/project-check-test)): Discovers and runs a repository's own checks: exit 0 verified, 1 failed, 2 unverified; `--changed`, `--full`, `--ui` modes.
-- [`diff-risk`](bin/diff-risk) (+ [`test`](bin/diff-risk-test)): Classifies code diffs into fast lane (`R0`–`R2`) vs strict lane (`R3`–`R4`), capping size at `R2`, exempting prose docs-only changes from `R3+`, and locking auth, payments, schema/migrations, secrets, CI/deploy, guard hooks, data-loss device ops, and control-plane files at `R3+`.
+- [`diff-risk`](bin/diff-risk) (+ [`test`](bin/diff-risk-test)): Classifies code diffs into fast lane (`R0`–`R2`) vs strict lane (`R3`–`R4`), capping size at `R2`, exempting prose docs-only changes from `R3+`, and locking auth, payments, migrations, secrets, CI/deploy, guard hooks, data-loss device ops, and control-plane files at `R3+`.
 - [`mutation-sweep`](bin/mutation-sweep) (+ [`test`](bin/mutation-sweep-test)): Stubs each `bin/<name>` that has a test and reports any test that still passes with its subject gone.
 - [`project-init`](bin/project-init) (+ [`test`](bin/project-init-test)): Initializes new projects with standard engineering contracts without overwriting, including a `CODEMAP.md` whose inventory it renders in a Git worktree.
 - [`production-gate`](bin/production-gate) (+ [`test`](bin/production-gate-test)): Enforces safety verification before production deployments.

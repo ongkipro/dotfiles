@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+"""Render config/ai/MEMORY-MAP.md — deterministic mind-map index of tracked memory.
+
+Scans curated memory (config/ai/memory, project-memory, project-memory-kelola)
+reusing the self-contained graph parser in bin/ai-memory-route, and emits a
+grouped index with summaries, outgoing/incoming links, hubs, isolated nodes,
+and supersede resolution. Output is strictly deterministic (no timestamps or
+machine-local paths).
+
+  ai-memory-map            write config/ai/MEMORY-MAP.md atomically
+  ai-memory-map --check    exit 1 if committed file differs from a fresh render
+  ai-memory-map --stdout   print rendered Markdown without writing
+  ai-memory-map --json     print structured graph JSON without writing
+"""
+from __future__ import annotations
+
+import argparse
+from collections import Counter
+import json
+import os
+from pathlib import Path
+import re
+import runpy
+import stat
+import sys
+import tempfile
+
+
+def find_root() -> Path:
+    here = Path(__file__).resolve().parent
+    while here != here.parent:
+        if (here / "config" / "ai").is_dir():
+            return here
+        here = here.parent
+    return (Path.home() / "dotfiles").resolve()
+
+
+def _load_router() -> dict:
+    router_path = Path(__file__).resolve().parent / "ai-memory-route"
+    if not router_path.is_file():
+        raise RuntimeError(f"missing sibling router: {router_path}")
+    return runpy.run_path(str(router_path))
+
+
+def _node_category(rel: str, is_index: bool, owners: set[str]) -> str:
+    if is_index:
+        return "index"
+    if rel.startswith("config/ai/project-memory-kelola/"):
+        return "kelola"
+    if rel.startswith("config/ai/memory/"):
+        return "shared"
+    if owners:
+        return "project"
+    return "lesson"
+
+
+def _ai_rel(rel: str) -> str:
+    return rel[len("config/ai/"):] if rel.startswith("config/ai/") else rel
+
+
+def _safe_code(text: str) -> str:
+    return text.replace("|", "/").replace("`", "'").replace("\n", " ").strip() or "—"
+
+
+def analyze(root: Path, router: dict) -> dict:
+    manifest_path = root / "config" / "ai" / "memory-router.json"
+    if manifest_path.is_symlink():
+        raise ValueError(f"refusing symlink manifest: {manifest_path}")
+    if manifest_path.exists():
+        manifest = router["load_manifest"](root)
+    else:
+        manifest = {"schemaVersion": 1, "shared": [], "projects": {}, "lessons": []}
+
+    graph = router["build_memory_graph"](root, manifest, include_manifest_files=False)
+    owned = router["project_owned_paths"](root, manifest)
+    effective_owners = router["effective_owners"]
+    resolve_supersede = router["resolve_supersede"]
+
+    nodes = graph["nodes"]
+    non_hub_out: dict[str, list[tuple[str, str]]] = {}
+    non_hub_in: dict[str, list[tuple[str, str]]] = {}
+    node_owners: dict[str, set[str]] = {}
+    categories: dict[str, str] = {}
+
+    for rel, node in nodes.items():
+        owners = effective_owners(owned, rel, node["canonical"])
+        node_owners[rel] = owners
+        categories[rel] = _node_category(rel, node["is_index"], owners)
+        if node["is_index"]:
+            non_hub_out[rel] = []
+            non_hub_in[rel] = []
+        else:
+            non_hub_out[rel] = [(t, k) for t, k in graph["out_edges"][rel] if not nodes[t]["is_index"]]
+            non_hub_in[rel] = [(s, k) for s, k in graph["in_edges"][rel] if not nodes[s]["is_index"]]
+
+    allow_all = lambda _r: True
+    superseded: list[dict[str, object]] = []
+    superseded_by_node: dict[str, str] = {}
+    for rel in sorted(nodes):
+        if nodes[rel]["is_index"]:
+            continue
+        if graph["superseded_by"].get(rel):
+            rep, cyc = resolve_supersede(graph, rel, allow_all)
+            if cyc:
+                superseded.append({"note": rel, "replacedBy": None, "cycle": True})
+                superseded_by_node[rel] = "(cycle)"
+            elif rep is not None:
+                superseded.append({"note": rel, "replacedBy": rep, "cycle": False})
+                superseded_by_node[rel] = rep
+
+    edge_kind_counts: Counter[str] = Counter()
+    cross_project_edges = 0
+    edges_list: list[dict[str, object]] = []
+    for src in sorted(non_hub_out):
+        os_ = node_owners[src]
+        for tgt, kind in non_hub_out[src]:
+            edge_kind_counts[kind] += 1
+            ot_ = node_owners[tgt]
+            cross = bool(os_ and ot_ and not (os_ & ot_))
+            if cross:
+                cross_project_edges += 1
+            edges_list.append({"source": src, "target": tgt, "kind": kind, "crossProject": cross})
+
+    hubs: list[dict[str, object]] = []
+    isolated: list[str] = []
+    connected = 0
+    for rel in sorted(nodes):
+        if nodes[rel]["is_index"]:
+            continue
+        out_deg = len(non_hub_out[rel])
+        in_deg = len(non_hub_in[rel])
+        total = out_deg + in_deg
+        if total == 0:
+            isolated.append(rel)
+        else:
+            connected += 1
+        if total >= 3:
+            hubs.append({
+                "note": rel,
+                "category": categories[rel],
+                "outDegree": out_deg,
+                "inDegree": in_deg,
+                "totalDegree": total,
+            })
+    hubs.sort(key=lambda h: (-int(h["totalDegree"]), -int(h["inDegree"]), -int(h["outDegree"]), str(h["note"])))
+
+    cat_counts = Counter(categories.values())
+    total_non_hub_edges = sum(edge_kind_counts.values())
+
+    nodes_json = []
+    for rel in sorted(nodes):
+        n = nodes[rel]
+        nodes_json.append({
+            "path": rel,
+            "stem": n["stem"],
+            "title": n["title"],
+            "summary": n["summary"],
+            "category": categories[rel],
+            "type": n["type"],
+            "owners": sorted(node_owners[rel]),
+            "out": [{"target": t, "kind": k} for t, k in non_hub_out[rel]],
+            "in": [{"source": s, "kind": k} for s, k in non_hub_in[rel]],
+            "supersededBy": superseded_by_node.get(rel),
+        })
+
+    return {
+        "schemaVersion": 1,
+        "graph": graph,
+        "node_owners": node_owners,
+        "categories": categories,
+        "non_hub_out": non_hub_out,
+        "non_hub_in": non_hub_in,
+        "superseded_by_node": superseded_by_node,
+        "json": {
+            "schemaVersion": 1,
+            "counts": {
+                "totalNodes": len(nodes),
+                "sharedNodes": cat_counts.get("shared", 0),
+                "lessonNodes": cat_counts.get("lesson", 0),
+                "projectNodes": cat_counts.get("project", 0),
+                "kelolaNodes": cat_counts.get("kelola", 0),
+                "indexNodes": cat_counts.get("index", 0),
+                "nonHubEdges": total_non_hub_edges,
+                "edgeKinds": dict(sorted(edge_kind_counts.items())),
+                "crossProjectEdges": cross_project_edges,
+                "connectedNodes": connected,
+                "isolatedNodes": len(isolated),
+                "supersededNodes": len(superseded),
+                "unresolvedWikilinks": len(graph["unresolved_wiki"]),
+            },
+            "hubs": hubs,
+            "superseded": superseded,
+            "isolated": isolated,
+            "nodes": nodes_json,
+            "edges": edges_list,
+        },
+    }
+
+
+def _fmt_edges(edges: list[tuple[str, str]], self_owners: set[str], node_owners: dict[str, set[str]]) -> str:
+    if not edges:
+        return "—"
+    tokens = []
+    for other, kind in edges:
+        prefix = "" if kind == "links-to" else f"{kind}:"
+        other_owners = node_owners.get(other, set())
+        cross = " ↗" if (self_owners and other_owners and not (self_owners & other_owners)) else ""
+        stem = _safe_code(Path(other).stem)
+        tokens.append(f"`{_safe_code(prefix + stem + cross)}`")
+    return ", ".join(tokens)
+
+
+def _cell(text: str) -> str:
+    return text.replace("|", "/").replace("\n", " ").strip() or "—"
+
+
+def render(root: Path, router: dict) -> tuple[str, dict]:
+    data = analyze(root, router)
+    nodes = data["graph"]["nodes"]
+    categories = data["categories"]
+    node_owners = data["node_owners"]
+    non_hub_out = data["non_hub_out"]
+    non_hub_in = data["non_hub_in"]
+    summary = data["json"]["counts"]
+    hubs = data["json"]["hubs"]
+    superseded = data["json"]["superseded"]
+    isolated = data["json"]["isolated"]
+    unresolved = data["graph"]["unresolved_wiki"]
+
+    out: list[str] = []
+    add = out.append
+    add("<!-- Generated by bin/ai-memory-map. Do not edit by hand; run: ai-memory-map -->\n")
+    add("# Memory Map\n")
+    add(
+        "Generated from tracked memory under `config/ai/memory/`, `config/ai/project-memory/`, "
+        "and `config/ai/project-memory-kelola/` using `config/ai/memory-router.json` ownership.\n"
+        "On-demand graph index; advisory only — repository files, tests, and `ai-memory-route` "
+        "project isolation boundaries remain authoritative.\n"
+    )
+
+    add("## Overview\n")
+    kinds = summary["edgeKinds"]
+    kind_parts = ", ".join(f"{k}: {kinds[k]}" for k in sorted(kinds)) if kinds else "none"
+    add(f"- **Nodes:** {summary['totalNodes']} total ({summary['sharedNodes']} shared, {summary['lessonNodes']} cross-project lessons, {summary['projectNodes']} project, {summary['kelolaNodes']} kelola, {summary['indexNodes']} index)")
+    add(f"- **Non-index directed edges:** {summary['nonHubEdges']} ({kind_parts}; {summary['crossProjectEdges']} cross-project `↗`)")
+    add(f"- **Connectivity (non-index):** {summary['connectedNodes']} connected, {summary['isolatedNodes']} isolated")
+    add(f"- **Superseded notes:** {summary['supersededNodes']}")
+    add(f"- **Unresolved wikilinks:** {summary['unresolvedWikilinks']}\n")
+
+    add("## Superseded notes\n")
+    if not superseded:
+        add("_None._\n")
+    else:
+        add("| Note | Replaced by |")
+        add("|---|---|")
+        for row in superseded:
+            note_rel = str(row["note"])
+            note_link = f"[`{_safe_code(nodes[note_rel]['stem'])}`]({_ai_rel(note_rel)})"
+            if row["cycle"]:
+                rep_cell = "`(cycle)`"
+            else:
+                rep_rel = str(row["replacedBy"])
+                rep_cell = f"[`{_safe_code(nodes[rep_rel]['stem'])}`]({_ai_rel(rep_rel)})"
+            add(f"| {note_link} | {rep_cell} |")
+        add("")
+
+    add("## Key hubs (non-index)\n")
+    if not hubs:
+        add("_None._\n")
+    else:
+        add("| Note | Category | Out | In | Total |")
+        add("|---|---|---|---|---|")
+        for h in hubs:
+            rel = str(h["note"])
+            add(
+                f"| [`{_safe_code(nodes[rel]['stem'])}`]({_ai_rel(rel)}) | {h['category']} "
+                f"| {h['outDegree']} | {h['inDegree']} | {h['totalDegree']} |"
+            )
+        add("")
+
+    def add_group_table(heading: str, rels: list[str], *, include_type: bool = False) -> None:
+        add(f"## {heading}\n")
+        if not rels:
+            add("_None._\n")
+            return
+        if include_type:
+            add("| Note | Type | Summary | Out | In |")
+            add("|---|---|---|---|---|")
+        else:
+            add("| Note | Summary | Out | In |")
+            add("|---|---|---|---|")
+        for rel in sorted(rels, key=lambda r: (nodes[r]["stem"].lower(), r)):
+            n = nodes[rel]
+            link = f"[`{_safe_code(n['stem'])}`]({_ai_rel(rel)})"
+            sm = _cell(n["summary"])
+            o_txt = _fmt_edges(non_hub_out[rel], node_owners[rel], node_owners)
+            i_txt = _fmt_edges(non_hub_in[rel], node_owners[rel], node_owners)
+            if include_type:
+                add(f"| {link} | `{_safe_code(n['type'] or 'lesson')}` | {sm} | {o_txt} | {i_txt} |")
+            else:
+                add(f"| {link} | {sm} | {o_txt} | {i_txt} |")
+        add("")
+
+    shared_rels = [r for r, c in categories.items() if c == "shared"]
+    lesson_rels = [r for r, c in categories.items() if c == "lesson"]
+    project_rels = [r for r, c in categories.items() if c == "project"]
+    kelola_rels = [r for r, c in categories.items() if c == "kelola"]
+    index_rels = sorted(r for r, c in categories.items() if c == "index")
+
+    add_group_table("Shared memory", shared_rels)
+    add_group_table("Cross-project lessons", lesson_rels, include_type=True)
+
+    add("## Project memory\n")
+    if not project_rels:
+        add("_None._\n")
+    else:
+        add("| Project | Note | Summary | Out | In |")
+        add("|---|---|---|---|---|")
+        def proj_sort_key(rel: str) -> tuple[str, str, str]:
+            owners_sorted = sorted(node_owners[rel])
+            return (owners_sorted[0], nodes[rel]["stem"].lower(), rel)
+
+        for rel in sorted(project_rels, key=proj_sort_key):
+            owners_sorted = sorted(node_owners[rel])
+            primary = owners_sorted[0]
+            proj_label = _safe_code(f"{primary} (+{len(owners_sorted) - 1})" if len(owners_sorted) > 1 else primary)
+            n = nodes[rel]
+            link = f"[`{_safe_code(n['stem'])}`]({_ai_rel(rel)})"
+            sm = _cell(n["summary"])
+            o_txt = _fmt_edges(non_hub_out[rel], node_owners[rel], node_owners)
+            i_txt = _fmt_edges(non_hub_in[rel], node_owners[rel], node_owners)
+            add(f"| `{proj_label}` | {link} | {sm} | {o_txt} | {i_txt} |")
+        add("")
+
+    add_group_table("Kelola project memory", kelola_rels)
+
+    add("## Index files (excluded from 1-hop bridges)\n")
+    if not index_rels:
+        add("_None._\n")
+    else:
+        for rel in index_rels:
+            ai_path = _ai_rel(rel)
+            add(f"- [`{ai_path}`]({ai_path}) — {len(data['graph']['out_edges'][rel])} outgoing corpus link(s)")
+        add("")
+
+    add("## Isolated nodes\n")
+    if not isolated:
+        add("_None._\n")
+    else:
+        add(", ".join(f"`{_safe_code(_ai_rel(r))}`" for r in isolated))
+        add("")
+
+    if unresolved:
+        add("## Unresolved wikilinks\n")
+        for src_rel, raw_target in unresolved:
+            add(f"- `{_safe_code(_ai_rel(src_rel))}` → `{_safe_code(raw_target)}`")
+        add("")
+
+    add("## Edge conventions\n")
+    add("- `Related: [[note]]` — associative cross-reference (ranked ahead of untyped links)")
+    add("- `Depends-On: [[note]]` — prerequisite or dependency")
+    add("- `Supersedes: [[old]]` — active note marks `old` obsolete in routing")
+    add("- `Superseded-By: [[new]]` — obsolete note points to active `new`")
+    add("")
+
+    return "\n".join(out).rstrip() + "\n", data
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--check", action="store_true", help="exit 1 if MEMORY-MAP.md differs from a fresh render")
+    ap.add_argument("--stdout", action="store_true", help="print rendered Markdown to stdout without writing")
+    ap.add_argument("--json", action="store_true", help="print structured graph JSON without writing")
+    ap.add_argument("--root", help="dotfiles repository root override")
+    a = ap.parse_args()
+
+    if sum(bool(x) for x in (a.check, a.stdout, a.json)) > 1:
+        print("ai-memory-map: --check, --stdout, and --json are mutually exclusive", file=sys.stderr)
+        return 2
+
+    root = Path(a.root).expanduser().resolve() if a.root else find_root()
+    cfg_dir = root / "config"
+    ai_dir = cfg_dir / "ai"
+    if cfg_dir.is_symlink() or ai_dir.is_symlink() or not ai_dir.is_dir():
+        print(f"ai-memory-map: invalid or symlinked config/ai under {root}", file=sys.stderr)
+        return 2
+    try:
+        ai_resolved = ai_dir.resolve()
+        ai_resolved.relative_to(root)
+    except (OSError, ValueError):
+        print(f"ai-memory-map: config/ai resolves outside {root}", file=sys.stderr)
+        return 2
+
+    target = ai_dir / "MEMORY-MAP.md"
+    if not a.stdout and not a.json:
+        if target.is_symlink() or target.is_dir():
+            print(f"ai-memory-map: refusing non-regular target: {target}", file=sys.stderr)
+            return 2
+
+    try:
+        router = _load_router()
+        fresh, data = render(root, router)
+    except (OSError, ValueError, RuntimeError) as exc:
+        print(f"ai-memory-map: ERROR: {exc}", file=sys.stderr)
+        return 2
+
+    if a.json:
+        print(json.dumps(data["json"], indent=2))
+        return 0
+
+    if a.stdout:
+        sys.stdout.write(fresh)
+        return 0
+
+    counts = data["json"]["counts"]
+    if a.check:
+        try:
+            fd = os.open(str(target), os.O_RDONLY | os.O_NOFOLLOW)
+        except FileNotFoundError:
+            print("ai-memory-map: config/ai/MEMORY-MAP.md is missing; run: ai-memory-map", file=sys.stderr)
+            return 1
+        except OSError as exc:
+            print(f"ai-memory-map: cannot open {target}: {exc}", file=sys.stderr)
+            return 2
+        try:
+            st = os.fstat(fd)
+            if not stat.S_ISREG(st.st_mode):
+                print(f"ai-memory-map: refusing non-regular target: {target}", file=sys.stderr)
+                return 2
+            with os.fdopen(fd, "r", encoding="utf-8", closefd=False) as fh:
+                current = fh.read()
+        except OSError as exc:
+            print(f"ai-memory-map: cannot read {target}: {exc}", file=sys.stderr)
+            return 2
+        finally:
+            os.close(fd)
+        if current == fresh:
+            print(
+                f"ai-memory-map: MEMORY-MAP.md matches a fresh render "
+                f"({counts['totalNodes']} nodes, {counts['nonHubEdges']} edges)"
+            )
+            return 0
+
+        note_rx = re.compile(r"^\| (?:`[^`]+` \| )?\[`([^`]+)`\]\(([^)]+)\)", re.M)
+        have = {m.group(2) for m in note_rx.finditer(current)}
+        want = {m.group(2) for m in note_rx.finditer(fresh)}
+        for missing in sorted(want - have):
+            print(f"ai-memory-map: {missing} is not in the committed map", file=sys.stderr)
+        for stale in sorted(have - want):
+            print(f"ai-memory-map: {stale} is mapped but no longer exists", file=sys.stderr)
+        if have == want:
+            print("ai-memory-map: the committed map is stale (links, summaries, or counts changed)", file=sys.stderr)
+        print("ai-memory-map: run `ai-memory-map` to re-render", file=sys.stderr)
+        return 1
+
+    tmp_path: Path | None = None
+    try:
+        fd, tmp_name = tempfile.mkstemp(prefix=".MEMORY-MAP.", suffix=".tmp", dir=str(target.parent))
+        tmp_path = Path(tmp_name)
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(fresh)
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.chmod(tmp_path, 0o644)
+        os.replace(tmp_path, target)
+    except OSError as exc:
+        print(f"ai-memory-map: write failed for {target}: {exc}", file=sys.stderr)
+        return 2
+    finally:
+        if tmp_path is not None and tmp_path.exists():
+            try:
+                tmp_path.unlink()
+            except OSError:
+                pass
+
+    print(
+        f"ai-memory-map: wrote config/ai/MEMORY-MAP.md "
+        f"({counts['totalNodes']} nodes, {counts['nonHubEdges']} edges)"
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -12,6 +12,7 @@ policies/           Shared policy referenced by several skills (planning artifac
 claude-home-memory/ Minimal bootstrap loaded only for Claude sessions at $HOME
 memory/             Cross-project facts loaded on demand
 project-memory/     Project-specific decisions and gotchas, indexed by MEMORY.md
+MEMORY-MAP.md       GENERATED: graph index of nodes, links, hubs, and supersede edges (`ai-memory-map`)
 ```
 
 Precedence is one line and lives in `CORE.md`: repository disk and executable
@@ -237,12 +238,15 @@ promote deliberately:
 
 ```bash
 ai-learn list
+ai-learn digest [--json]
 ai-learn show CANDIDATE.md
 ai-learn promote CANDIDATE.md --target project:example --yes
 ```
 
 Use `shared:workflow` for a cross-project target or `project:example` for an
-existing project-memory file. Promotion validates Markdown references, archives
+existing project-memory file. After promoting or editing tracked memory, run
+`ai-memory-map` to refresh `config/ai/MEMORY-MAP.md` (`ai-policy-lint` checks it
+with `--check`). Promotion validates Markdown references, archives
 the candidate locally, and performs no Git action. Raw sessions are never
 ingested because they mix useful lessons with secrets, private data, transient
 state, and unverified reasoning.

@@ -888,6 +888,25 @@ def check_skill_map():
         err(f"skill map is not current:\n  {detail}")
 
 
+def check_memory_map():
+    """The mind-map index must match what a fresh render produces.
+
+    `ai-memory-map` derives `config/ai/MEMORY-MAP.md` from tracked memory and
+    `memory-router.json`. Without this gate, hand edits or new/updated memory
+    notes leave the graph index stale silently.
+    """
+    script = ROOT / "bin" / "ai-memory-map"
+    if not script.is_file():
+        return
+    proc = subprocess.run([sys.executable, str(script), "--root", str(ROOT), "--check"],
+                          capture_output=True, text=True)
+    if proc.returncode == 0:
+        print(f"  OK  memory map: {proc.stdout.strip().split(': ', 1)[-1]}")
+    else:
+        detail = (proc.stderr or proc.stdout).strip().replace("\n", "\n  ")
+        err(f"memory map is not current:\n  {detail}")
+
+
 def check_system_map():
     """The code map's inventory and coverage must match the tracked tree.
 
@@ -1013,6 +1032,7 @@ def main():
     check_templates()
     check_task_contracts()
     check_memory_routing_coverage()
+    check_memory_map()
     check_skill_map()
     check_system_map()
     check_hidden_instructions()

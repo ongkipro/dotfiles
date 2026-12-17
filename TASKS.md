@@ -8,6 +8,19 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-18](docs/archive/TASKS-in
 
 ## In progress
 
+### TASK-260: Thin mind-map memory layer and CODEMAP ranking fix
+
+- **Requirement:** REQ-MEMORY-MINDMAP (strict lane `R3`, touches `bin/ai-policy-lint`).
+- **Risk Level:** R3. **Job:** implementation. **Execution Class:** precision.
+- **Allowed Paths:** `TASKS.md`, `CODEMAP.md`, `bin/ai-memory-map*`, `bin/ai-memory-route*`, `bin/ai-memory-access*`, `bin/ai-learn*`, `bin/ai-policy-lint`, `config/ai/MEMORY-MAP.md`, `config/ai/runtime-commands.txt`, `config/ai/README.md`, `skills/local/continuous-learning/references/tooling.md`.
+- **Protected Paths:** `bin/ai-policy-lint`, `config/ai/locked-rules.json`.
+- **Canonical Contract Owners:** `memory.content`, `runtime.readiness`.
+- **Accepted Invariants:** deterministic map (no timestamps/host paths), `memory-router.json` `maxBytes=12000`, `MEMORY.md` excluded as 1-hop bridge, strict `allowed_projects` isolation (`project-memory-kelola/*` -> `kelola`, in/out/supersede, `--scope shared`), `Supersedes:` cycles never drop both or loop, standalone `ai-memory-route` works without sibling files, `ai-memory-map` atomic write + symlink refusal, `ai-learn digest` read-only, no auto-promotion/metrics, `CORE.md` & `locked-rules.json` untouched.
+- **Regression Checks:** `ai-memory-map-test`, `ai-memory-map-check`, `ai-memory-route-test`, `ai-memory-access-test`, `ai-memory-mcp-test`, `memory-usage-hook-test`, `ai-learn-test`, `ai-memory-check`, `ai-memory-hygiene`, `ai-memory-link-check`, `ai-policy-lint`, `ai-policy-lint-test`, `codemap-test`, `tasks-routable`, `git-diff-check`.
+- **Reopen Conditions:** cross-project leak, broken standalone router copy, silent map drift, or `codemap-test` below 90% top-1.
+- **Non-Scope:** vector DB/embeddings, auto-promotion, `CORE.md`/adapters, `ai-memory-mcp` tool list, live device `rich` edits, Git commit/push.
+- **Escalation Conditions:** fix requires weakening project isolation, raising `maxBytes`, or editing `locked-rules.json`.
+
 ### TASK-233: Memory staleness audit and refresh
 
 - **Requirement:** REQ-MEMORY-STALENESS-AUDIT (owner request 2026-12-09): review all durable memory and correct or retire what no longer matches disk.

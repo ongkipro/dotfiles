@@ -128,6 +128,11 @@ def main():
             else:
                 print(f"ai-memory-routing: {len(result.get('files',[]))} file(s) selected; {len(selected)} durable memory use(s) recorded")
                 for item in result.get('files',[]): print(f"  {item.get('scope'):9} {item.get('path')}")
+                for item in result.get('related',[]):
+                    edge = item.get('edge', 'related')
+                    summary = item.get('summary', '')
+                    suffix = f" — {summary}" if summary else ""
+                    print(f"  related   {item.get('path')} ({edge}){suffix}")
             print('Context selection is advisory; it does not grant or deny memory access.')
         return 0
     except (OSError,ValueError,json.JSONDecodeError) as e:

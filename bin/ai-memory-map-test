@@ -1,0 +1,330 @@
+#!/usr/bin/env bash
+# Regression tests for bin/ai-memory-map.
+set -euo pipefail
+
+SOURCE="${BASH_SOURCE[0]}"
+while [ -L "$SOURCE" ]; do
+  DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
+  SOURCE="$(readlink "$SOURCE")"
+  [[ "$SOURCE" != /* ]] && SOURCE="$DIR/$SOURCE"
+done
+ROOT="${1:-$(cd -P "$(dirname "$SOURCE")/.." && pwd)}"
+MAP="$ROOT/bin/ai-memory-map"
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/ai-memory-map-test.XXXXXX")"
+trap 'rm -rf "$TMP"' EXIT
+
+fails=0
+ok() { printf '✓ %s\n' "$1"; }
+fail() { echo "ai-memory-map-test: FAIL — $*" >&2; fails=$((fails + 1)); }
+
+FIX="$TMP/dotfiles"
+mkdir -p "$FIX/config/ai/memory" "$FIX/config/ai/project-memory" "$FIX/config/ai/project-memory-kelola"
+
+# 1. Realistic multi-category fixture covering frontmatter description, intro quote,
+# body prose, pipe escaping, typed edges, supersede chain + cycle, fenced/inline ignores, and MEMORY.md exclusion.
+cat > "$FIX/config/ai/memory/preferences.md" <<'MD'
+# User Preferences
+> Part of shared memory.
+
+Concise notes with `|` pipe example.
+
+Depends-On: [[workflow]]
+Related: [[alpha]]
+MD
+
+cat > "$FIX/config/ai/memory/workflow.md" <<'MD'
+# Workflow
+
+Standard workflow rules.
+
+`[[not-a-wikilink]]`
+```md
+[[also-ignored]]
+```
+MD
+
+cat > "$FIX/config/ai/memory/lessons-split.md" <<'MD'
+# Split Lessons
+
+> Split from [workflow.md](workflow.md) for the router budget. Domain lessons overview stays clean here.
+
+## Lesson: First section heading after quote
+Detail.
+MD
+
+cat > "$FIX/config/ai/memory/old_rule.md" <<'MD'
+# Old Rule
+Deprecated rule.
+
+Superseded-By: [[new_rule]]
+MD
+
+cat > "$FIX/config/ai/memory/new_rule.md" <<'MD'
+# New Rule
+Active replacement rule.
+MD
+
+cat > "$FIX/config/ai/memory/cyc_a.md" <<'MD'
+# Cycle A
+First cycle node.
+
+Supersedes: [[cyc_b]]
+MD
+
+cat > "$FIX/config/ai/memory/cyc_b.md" <<'MD'
+# Cycle B
+Second cycle node.
+
+Supersedes: [[cyc_a]]
+MD
+
+cat > "$FIX/config/ai/project-memory/MEMORY.md" <<'MD'
+# Project Index
+- [alpha](alpha.md)
+- [beta](beta.md)
+MD
+
+cat > "$FIX/config/ai/project-memory/alpha.md" <<'MD'
+---
+name: alpha
+description: "Alpha project store setup summary"
+metadata:
+  type: project
+---
+Details about alpha.
+
+Related: [[beta]]
+MD
+
+cat > "$FIX/config/ai/project-memory/beta.md" <<'MD'
+---
+name: beta
+description: "Beta storefront rule summary"
+metadata:
+  type: project
+---
+Details about beta.
+MD
+
+cat > "$FIX/config/ai/project-memory/cross_lesson.md" <<'MD'
+---
+name: cross_lesson
+description: "Cross-project invariant without project ownership"
+metadata:
+  type: reference
+---
+Invariant body linking [[workflow]].
+MD
+
+cat > "$FIX/config/ai/project-memory-kelola/MEMORY.md" <<'MD'
+# Kelola Index
+- [kel_child](kel_child.md)
+MD
+
+cat > "$FIX/config/ai/project-memory-kelola/kel_child.md" <<'MD'
+# Kelola Child
+Internal Kelola deployment rule.
+MD
+
+cat > "$FIX/config/ai/memory-router.json" <<'JSON'
+{
+  "schemaVersion": 1,
+  "defaults": {"maxFiles": 3, "maxBytes": 12000},
+  "shared": [
+    {"path": "config/ai/memory/preferences.md", "priority": 80, "triggers": ["pref"]}
+  ],
+  "projects": {
+    "alpha": ["config/ai/project-memory/alpha.md"],
+    "beta": ["config/ai/project-memory/beta.md"],
+    "kelola": ["config/ai/project-memory-kelola/MEMORY.md"]
+  },
+  "lessons": [
+    {"path": "config/ai/project-memory/cross_lesson.md", "priority": 50, "triggers": ["cross"]}
+  ]
+}
+JSON
+
+run_map() { python3 "$MAP" --root "$FIX" "$@"; }
+
+# Write & verify determinism and --check
+run_map >/dev/null
+[ -f "$FIX/config/ai/MEMORY-MAP.md" ] && ok "writes config/ai/MEMORY-MAP.md" || fail "did not write MEMORY-MAP.md"
+run_map --check >/dev/null && ok "--check passes after fresh render" || fail "--check failed on fresh render"
+
+# --stdout matches file verbatim and does not mutate mtime
+before="$(stat -c '%Y:%s' "$FIX/config/ai/MEMORY-MAP.md" 2>/dev/null || stat -f '%m:%z' "$FIX/config/ai/MEMORY-MAP.md")"
+run_map --stdout > "$TMP/stdout.md"
+after="$(stat -c '%Y:%s' "$FIX/config/ai/MEMORY-MAP.md" 2>/dev/null || stat -f '%m:%z' "$FIX/config/ai/MEMORY-MAP.md")"
+[ "$before" = "$after" ] && cmp -s "$TMP/stdout.md" "$FIX/config/ai/MEMORY-MAP.md" && ok "--stdout matches file verbatim without touching target" || fail "--stdout differed or modified file"
+
+# Render assertions: intro quote stripped prefix, pipe escaped, cross-project arrow, kelola grouped, index excluded from non-hub counts, uniform GFM tables
+python3 - "$FIX/config/ai/MEMORY-MAP.md" <<'PY' && ok "rendered sections, GFM tables, summaries, supersede, and edges accurate" || fail "rendered content assertions failed"
+import sys
+from pathlib import Path
+text = Path(sys.argv[1]).read_text(encoding="utf-8")
+assert "Concise notes with / pipe example." in text, text
+assert "Domain lessons overview stays clean here." in text, text
+assert "Alpha project store setup summary" in text, text
+assert "[[not-a-wikilink]]" not in text and "[[also-ignored]]" not in text, text
+assert "[`old_rule`](memory/old_rule.md) | [`new_rule`](memory/new_rule.md)" in text, text
+assert "[`cyc_a`](memory/cyc_a.md) | `(cycle)`" in text, text
+assert "## Kelola project memory" in text and "[`kel_child`](project-memory-kelola/kel_child.md)" in text, text
+assert "related:alpha" in text and "`related:beta ↗`" in text, text
+expected_cols = None
+for lineno, line in enumerate(text.splitlines(), 1):
+    if line.startswith("|") and line.endswith("|"):
+        cols = line.count("|") - 1
+        if expected_cols is None:
+            expected_cols = cols
+        else:
+            assert cols == expected_cols, (lineno, expected_cols, cols, line)
+    else:
+        expected_cols = None
+PY
+
+# --json output structure & index exclusion
+run_map --json > "$TMP/map.json"
+python3 - "$TMP/map.json" <<'PY' && ok "--json structure and counts exclude index bridges" || fail "--json assertions failed"
+import json, sys
+d = json.load(open(sys.argv[1], encoding="utf-8"))
+assert d["schemaVersion"] == 1
+c = d["counts"]
+assert c["totalNodes"] == 13, c
+assert c["indexNodes"] == 2, c
+assert c["kelolaNodes"] == 1, c
+assert c["crossProjectEdges"] >= 1, c
+# MEMORY.md links must not count as non-hub edges
+assert all(not e["source"].endswith("MEMORY.md") and not e["target"].endswith("MEMORY.md") for e in d["edges"]), d["edges"]
+PY
+
+# --check writes nothing and fails loudly when node added, removed, or modified
+cp "$FIX/config/ai/MEMORY-MAP.md" "$TMP/saved.md"
+cat > "$FIX/config/ai/memory/added_note.md" <<'MD'
+# Added Note
+Fresh note summary.
+MD
+set +e
+out="$(run_map --check 2>&1)"
+rc=$?
+set -e
+[ "$rc" -eq 1 ] && cmp -s "$TMP/saved.md" "$FIX/config/ai/MEMORY-MAP.md" && printf '%s' "$out" | grep -qF "added_note.md" \
+  && ok "--check names added node and writes nothing" || fail "--check failed to name added_note.md ($rc: $out)"
+rm "$FIX/config/ai/memory/added_note.md"
+
+# --check fails when a node is removed and when MEMORY-MAP.md is missing (and writes nothing)
+cat > "$FIX/config/ai/memory/removed_note.md" <<'MD'
+# Removed Note
+Temporary note to delete.
+MD
+run_map >/dev/null
+rm "$FIX/config/ai/memory/removed_note.md"
+set +e
+out="$(run_map --check 2>&1)"
+rc=$?
+set -e
+[ "$rc" -eq 1 ] && printf '%s' "$out" | grep -qF "removed_note.md" \
+  && ok "--check names removed node" || fail "--check failed to name removed_note.md ($rc: $out)"
+run_map >/dev/null
+
+rm "$FIX/config/ai/MEMORY-MAP.md"
+set +e
+out="$(run_map --check 2>&1)"
+rc=$?
+set -e
+[ "$rc" -eq 1 ] && [ ! -e "$FIX/config/ai/MEMORY-MAP.md" ] && printf '%s' "$out" | grep -qF "missing" \
+  && ok "--check fails on missing MEMORY-MAP.md without writing" || fail "--check missing failed ($rc: $out)"
+run_map >/dev/null
+
+# Modified body summary causes --check to fail
+printf '\n# Changed\nBrand new different summary text here.\n' > "$FIX/config/ai/memory/isolated_tmp.md"
+run_map >/dev/null
+printf '\n# Changed\nUpdated different summary text here.\n' > "$FIX/config/ai/memory/isolated_tmp.md"
+set +e
+out="$(run_map --check 2>&1)"
+rc=$?
+set -e
+[ "$rc" -eq 1 ] && ok "--check fails when summary changes" || fail "--check missed modified summary ($rc)"
+rm "$FIX/config/ai/memory/isolated_tmp.md"
+run_map >/dev/null
+
+# Live & dangling symlinks for MEMORY-MAP.md are refused cleanly (exit 2, outside file untouched)
+OUTSIDE="$TMP/outside.md"
+printf 'keep-me\n' > "$OUTSIDE"
+rm -f "$FIX/config/ai/MEMORY-MAP.md"
+ln -s "$OUTSIDE" "$FIX/config/ai/MEMORY-MAP.md"
+for mode in "" "--check"; do
+  set +e
+  if [ -n "$mode" ]; then run_map "$mode" >/dev/null 2>&1; else run_map >/dev/null 2>&1; fi
+  rc=$?
+  set -e
+  [ "$rc" -eq 2 ] && [ "$(cat "$OUTSIDE")" = "keep-me" ] || fail "live symlink not refused ($mode rc=$rc)"
+done
+rm -f "$FIX/config/ai/MEMORY-MAP.md"
+ln -s "$TMP/missing-target.md" "$FIX/config/ai/MEMORY-MAP.md"
+set +e
+run_map >/dev/null 2>&1
+rc=$?
+set -e
+[ "$rc" -eq 2 ] && ok "live and dangling symlink targets refused (exit 2)" || fail "dangling symlink not refused (rc=$rc)"
+rm -f "$FIX/config/ai/MEMORY-MAP.md"
+
+# Directory target, symlinked config/ai parent, and dangling manifest symlink exit 2 cleanly without external writes
+EXT_ROOT="$TMP/symlink-parent"
+EXT_OUT="$TMP/outside-dir"
+mkdir -p "$EXT_ROOT/config" "$EXT_OUT/memory"
+printf '# Outside\nDo not touch.\n' > "$EXT_OUT/memory/ext.md"
+ln -s "$EXT_OUT" "$EXT_ROOT/config/ai"
+set +e
+python3 "$MAP" --root "$EXT_ROOT" >/dev/null 2>&1; rc_parent=$?
+set -e
+[ "$rc_parent" -eq 2 ] && [ ! -e "$EXT_OUT/MEMORY-MAP.md" ] && ok "symlinked config/ai parent refused (exit 2)" || fail "symlinked config/ai allowed write (rc=$rc_parent)"
+
+mkdir "$FIX/config/ai/MEMORY-MAP.md"
+set +e
+run_map >/dev/null 2>"$TMP/dir-err.txt"; rc_dir_tgt=$?
+run_map --check >/dev/null 2>"$TMP/dir-chk-err.txt"; rc_dir_chk=$?
+set -e
+[ "$rc_dir_tgt" -eq 2 ] && [ "$rc_dir_chk" -eq 2 ] && ! grep -q "Traceback" "$TMP/dir-err.txt" \
+  && ok "directory target refused cleanly without traceback (exit 2)" || fail "directory target failed ($rc_dir_tgt/$rc_dir_chk)"
+rmdir "$FIX/config/ai/MEMORY-MAP.md"
+
+rm -f "$FIX/config/ai/memory-router.json"
+ln -s "$TMP/missing-router.json" "$FIX/config/ai/memory-router.json"
+set +e
+run_map >/dev/null 2>&1; rc_dangling_man=$?
+set -e
+[ "$rc_dangling_man" -eq 2 ] && ok "dangling symlink memory-router.json refused (exit 2)" || fail "dangling manifest symlink returned $rc_dangling_man"
+
+# Invalid root & invalid JSON fail with exit 2
+set +e
+python3 "$MAP" --root "$TMP/no-such-dir" >/dev/null 2>&1; rc_dir=$?
+printf '{bad json' > "$FIX/config/ai/memory-router.json"
+run_map >/dev/null 2>&1; rc_json=$?
+set -e
+[ "$rc_dir" -eq 2 ] && [ "$rc_json" -eq 2 ] && ok "invalid root and invalid JSON exit 2" || fail "bad error exits: dir=$rc_dir json=$rc_json"
+
+# Mutually exclusive flags exit 2
+set +e
+run_map --check --json >/dev/null 2>&1; rc_mx=$?
+set -e
+[ "$rc_mx" -eq 2 ] && ok "mutually exclusive flags exit 2" || fail "exclusive flags returned $rc_mx"
+
+# Real repository check + uniform GFM tables on committed map
+python3 "$MAP" --root "$ROOT" --check >/dev/null && ok "repository MEMORY-MAP.md matches fresh render" || fail "repository MEMORY-MAP.md failed --check"
+python3 - "$ROOT/config/ai/MEMORY-MAP.md" <<'PY' && ok "repository MEMORY-MAP.md tables have uniform column counts" || fail "repository MEMORY-MAP.md has malformed GFM table"
+import sys
+from pathlib import Path
+expected_cols = None
+for lineno, line in enumerate(Path(sys.argv[1]).read_text(encoding="utf-8").splitlines(), 1):
+    if line.startswith("|") and line.endswith("|"):
+        cols = line.count("|") - 1
+        if expected_cols is None:
+            expected_cols = cols
+        else:
+            assert cols == expected_cols, (lineno, expected_cols, cols, line)
+    else:
+        expected_cols = None
+PY
+
+[ "$fails" -eq 0 ] || { echo "ai-memory-map-test: $fails failure(s)" >&2; exit 1; }
+echo "ai-memory-map-test: PASS"

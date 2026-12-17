@@ -14,10 +14,35 @@ import json
 import os
 from pathlib import Path
 import re
-import sys
 import runpy
+import sys
+from urllib.parse import unquote
 
 OK, FAILED = 0, 1
+MEM_DIRS = ("config/ai/memory", "config/ai/project-memory", "config/ai/project-memory-kelola")
+INDEX_BASENAME = "MEMORY.md"
+MAX_RELATED = 5
+EDGE_PRECEDENCE = {
+    "supersedes": 0,
+    "superseded-by": 1,
+    "depends-on": 2,
+    "related": 3,
+    "links-to": 4,
+}
+FM_RE = re.compile(r"\A---\s*\n(.*?)\n---[ \t]*(?:\n|\Z)", re.S)
+TYPED_LINE_RE = re.compile(
+    r"(?:^|[.!?]\s+)(?:[-*]\s*)?\*{0,2}(Supersedes|Superseded-By|Depends-On|Depends|Related)\*{0,2}\s*:\s*\*{0,2}\s*(.+)$",
+    re.I,
+)
+FM_EDGE_KEYS = {
+    "supersedes": "supersedes",
+    "superseded-by": "superseded-by",
+    "superseded_by": "superseded-by",
+    "depends-on": "depends-on",
+    "depends_on": "depends-on",
+    "depends": "depends-on",
+    "related": "related",
+}
 
 
 def norm(text: str) -> str:
@@ -133,6 +158,427 @@ def project_owned_paths(root: Path, manifest: dict) -> dict[str, set[str]]:
             if path:
                 owned.setdefault(str((root / path).resolve()), set()).add(key.lower())
     return owned
+
+
+def effective_owners(owned: dict[str, set[str]], rel: str, canonical: Path) -> set[str]:
+    owners = set(owned.get(str(canonical), set()))
+    if rel.startswith("config/ai/project-memory-kelola/"):
+        owners.add("kelola")
+    return owners
+
+
+def _unquote(val: str) -> str:
+    if len(val) >= 2 and val[0] == val[-1]:
+        if val[0] == '"':
+            return re.sub(r'\\(.)', lambda m: m.group(1) if m.group(1) in ('"', '\\') else m.group(0), val[1:-1])
+        if val[0] == "'":
+            return val[1:-1].replace("''", "'")
+    return val
+
+
+def parse_frontmatter(text: str) -> tuple[dict[str, str], str]:
+    m = FM_RE.match(text)
+    if not m:
+        return {}, text
+    meta: dict[str, str] = {}
+    in_metadata = False
+    list_key: str | None = None
+    for line in m.group(1).splitlines():
+        if re.match(r"^metadata\s*:\s*$", line):
+            in_metadata = True
+            list_key = None
+            continue
+        if in_metadata:
+            if line.startswith((" ", "\t")):
+                sm = re.match(r"^\s+([A-Za-z0-9_-]+)\s*:\s*(.*)$", line)
+                if sm:
+                    val = _unquote(sm.group(2).strip())
+                    meta[f"metadata.{sm.group(1).lower()}"] = val
+                continue
+            in_metadata = False
+        if list_key and (line.startswith((" ", "\t")) or re.match(r"^-\s+", line)):
+            lm = re.match(r"^\s*-\s+(.+)$", line)
+            if lm:
+                cur = meta.get(list_key, "")
+                item = lm.group(1).strip()
+                meta[list_key] = f"{cur}, {item}" if cur else item
+            continue
+        list_key = None
+        km = re.match(r"^([A-Za-z0-9_-]+)\s*:\s*(.*)$", line)
+        if km:
+            key = km.group(1).lower()
+            val = _unquote(km.group(2).strip())
+            meta[key] = val
+            if not val and key in FM_EDGE_KEYS:
+                list_key = key
+    return meta, text[m.end():]
+
+
+def _step_fence(fence: tuple[str, int] | None, raw: str) -> tuple[tuple[str, int] | None, bool]:
+    if fence is not None:
+        if re.match(rf"^\s*{re.escape(fence[0])}{{{fence[1]},}}\s*$", raw):
+            return None, True
+        return fence, False
+    m = re.match(r"^\s*(`{3,}|~{3,})(.*)$", raw)
+    if not m:
+        return None, False
+    marker = m.group(1)
+    if marker[0] == "`" and "`" in m.group(2):
+        return None, False
+    return (marker[0], len(marker)), True
+
+
+def visible_lines(body: str) -> list[str]:
+    fence: tuple[str, int] | None = None
+    out: list[str] = []
+    for raw in body.splitlines():
+        fence, toggled = _step_fence(fence, raw)
+        if toggled or fence is not None:
+            out.append("")
+            continue
+        out.append(re.sub(r"`[^`]*`", "", raw))
+    return out
+
+
+def clean_inline(text: str) -> str:
+    s = re.sub(r"\[\[([^\]|]+)\|([^\]]+)\]\]", r"\2", text)
+    s = re.sub(r"\[\[([^\]]+)\]\]", r"\1", s)
+    s = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", s)
+    s = re.sub(r"`([^`]*)`", r"\1", s)
+    s = re.sub(r"\*\*([^*]+)\*\*", r"\1", s)
+    return re.sub(r"\s+", " ", s).strip()
+
+
+def extract_title(meta: dict[str, str], body: str, stem: str) -> str:
+    fence: tuple[str, int] | None = None
+    for raw in body.splitlines():
+        fence, toggled = _step_fence(fence, raw)
+        if toggled or fence is not None:
+            continue
+        hm = re.match(r"^#\s+(.+)$", raw.strip())
+        if hm:
+            title = clean_inline(hm.group(1))
+            if title:
+                return title
+    return (meta.get("title") or meta.get("name") or stem).strip() or stem
+
+
+def extract_summary(meta: dict[str, str], body: str, limit: int = 120) -> str:
+    desc = meta.get("description", "").strip()
+    if desc and desc not in (">", "|", ">-", "|-"):
+        s = clean_inline(desc)
+    else:
+        s = ""
+        fence: tuple[str, int] | None = None
+        intro_lines: list[str] = []
+        collecting_quote = False
+        para_lines: list[str] = []
+        in_para = False
+
+        def flush_para() -> str:
+            if not para_lines:
+                return ""
+            cand = clean_inline(" ".join(para_lines))
+            return cand if len(cand) >= 12 else ""
+
+        for raw in body.splitlines():
+            fence, toggled = _step_fence(fence, raw)
+            if toggled or fence is not None:
+                if in_para:
+                    cand = flush_para()
+                    if cand:
+                        s = cand
+                        break
+                    para_lines = []
+                    in_para = False
+                collecting_quote = False
+                continue
+            st = raw.strip()
+            if not st or st in ("---", "***") or st.startswith("|"):
+                if in_para:
+                    cand = flush_para()
+                    if cand:
+                        s = cand
+                        break
+                    para_lines = []
+                    in_para = False
+                collecting_quote = False
+                continue
+            if st.startswith("#"):
+                if in_para:
+                    cand = flush_para()
+                    if cand:
+                        s = cand
+                        break
+                    para_lines = []
+                    in_para = False
+                collecting_quote = False
+                if st.startswith("##") and intro_lines:
+                    break
+                continue
+            if st.startswith(">"):
+                if in_para:
+                    cand = flush_para()
+                    if cand:
+                        s = cand
+                        break
+                    para_lines = []
+                    in_para = False
+                q_raw = st.lstrip("> ")
+                q_clean = clean_inline(q_raw)
+                low = q_clean.lower()
+                if not q_clean:
+                    collecting_quote = False
+                    continue
+                if not intro_lines:
+                    if low.startswith(("part of shared memory", "moved verbatim", "historical reference:")):
+                        continue
+                    intro_lines.append(q_raw)
+                    collecting_quote = True
+                elif collecting_quote:
+                    intro_lines.append(q_raw)
+                continue
+            collecting_quote = False
+            bullet_m = re.match(r"^[-*+]\s+(.*)$", st)
+            if in_para:
+                if bullet_m or sum(len(x) for x in para_lines) > limit + 40:
+                    cand = flush_para()
+                    if cand:
+                        s = cand
+                        break
+                    para_lines = [bullet_m.group(1) if bullet_m else st]
+                else:
+                    para_lines.append(st)
+            else:
+                para_lines = [bullet_m.group(1) if bullet_m else st]
+                in_para = True
+
+        if not s and para_lines:
+            s = flush_para()
+        if not s and intro_lines:
+            q = clean_inline(" ".join(intro_lines))
+            stripped = re.sub(r"^Split from .+? the router budget\.\s*", "", q, flags=re.I)
+            s = stripped or q
+    s = s.replace("|", "/")
+    if len(s) > limit:
+        s = s[: limit - 3].rstrip() + "..."
+    return s
+
+
+def _resolve_wiki(
+    root: Path,
+    root_resolved: Path,
+    rel_set: set[str],
+    by_stem: dict[str, list[str]],
+    src_rel: str,
+    raw_target: str,
+) -> str | None:
+    t = raw_target.split("|", 1)[0].split("#", 1)[0].strip()
+    if not t:
+        return None
+    if "/" in t or t.endswith(".md"):
+        cand = t if t.endswith(".md") else f"{t}.md"
+        try:
+            resolved = (root / Path(src_rel).parent / cand).resolve()
+            rel = resolved.relative_to(root_resolved).as_posix()
+            return rel if rel in rel_set else None
+        except (OSError, ValueError):
+            return None
+    cands = by_stem.get(t.lower(), [])
+    return cands[0] if len(cands) == 1 else None
+
+
+def _resolve_md(
+    root: Path,
+    root_resolved: Path,
+    rel_set: set[str],
+    src_rel: str,
+    raw_target: str,
+) -> str | None:
+    t = raw_target.strip()
+    if t.startswith("<") and ">" in t:
+        t = t[1 : t.index(">")]
+    else:
+        t = re.split(r'\s+["\']', t)[0]
+    t = unquote(t)
+    if not t or t.startswith("#") or re.match(r"^(?:[a-z][a-z0-9+.-]*:|//)", t, re.I):
+        return None
+    t = t.split("#", 1)[0].split("?", 1)[0]
+    if not t or not t.endswith(".md"):
+        return None
+    try:
+        base = Path(t) if os.path.isabs(t) else (root / Path(src_rel).parent / t)
+        resolved = base.resolve()
+        rel = resolved.relative_to(root_resolved).as_posix()
+        return rel if rel in rel_set else None
+    except (OSError, ValueError):
+        return None
+
+
+def build_memory_graph(root: Path, manifest: dict | None = None, include_manifest_files: bool = False) -> dict:
+    root_resolved = root.resolve()
+    candidates: list[Path] = []
+    for rel_dir in MEM_DIRS:
+        base = root / rel_dir
+        if base.is_dir():
+            candidates.extend(
+                sorted(p for p in base.rglob("*.md") if not p.is_symlink() and p.is_file() and not p.name.startswith("."))
+            )
+    if include_manifest_files and manifest:
+        extra_rels: list[str] = []
+        for entry in manifest.get("shared", []):
+            if isinstance(entry, dict) and entry.get("path"):
+                extra_rels.append(entry["path"])
+        for entry in manifest.get("lessons", []):
+            if isinstance(entry, dict) and entry.get("path"):
+                extra_rels.append(entry["path"])
+        for val in manifest.get("projects", {}).values():
+            for entry in ([val] if isinstance(val, str) else val or []):
+                p = entry if isinstance(entry, str) else entry.get("path")
+                if p:
+                    extra_rels.append(p)
+        for rel in extra_rels:
+            p = root / rel
+            if not p.is_symlink() and p.suffix.lower() == ".md" and p.is_file() and not p.name.startswith("."):
+                candidates.append(p)
+
+    by_canonical: dict[str, str] = {}
+    raw_entries: list[tuple[str, Path]] = []
+    for p in candidates:
+        try:
+            canon = p.resolve()
+            rel = canon.relative_to(root_resolved).as_posix()
+        except (OSError, ValueError):
+            continue
+        c_key = str(canon)
+        prev = by_canonical.get(c_key)
+        if prev is None or (len(rel), rel) < (len(prev), prev):
+            by_canonical[c_key] = rel
+    for c_key, rel in sorted(by_canonical.items(), key=lambda kv: kv[1]):
+        raw_entries.append((rel, Path(c_key)))
+
+    rel_set = {rel for rel, _ in raw_entries}
+    by_stem: dict[str, list[str]] = {}
+    for rel, _ in raw_entries:
+        if Path(rel).name == INDEX_BASENAME:
+            continue
+        by_stem.setdefault(Path(rel).stem.lower(), []).append(rel)
+
+    nodes: dict[str, dict] = {}
+    bodies: dict[str, tuple[dict[str, str], str]] = {}
+    for rel, canon in raw_entries:
+        try:
+            text = canon.read_text(encoding="utf-8", errors="replace")
+        except OSError:
+            continue
+        meta, body = parse_frontmatter(text)
+        stem = Path(rel).stem
+        nodes[rel] = {
+            "rel": rel,
+            "canonical": canon,
+            "stem": stem,
+            "title": extract_title(meta, body, stem),
+            "summary": extract_summary(meta, body),
+            "type": meta.get("metadata.type", ""),
+            "is_index": Path(rel).name == INDEX_BASENAME,
+        }
+        bodies[rel] = (meta, body)
+
+    best_edge: dict[tuple[str, str], str] = {}
+    unresolved_wiki: list[tuple[str, str]] = []
+
+    def add_edge(src: str, tgt: str | None, kind: str) -> None:
+        if not tgt or tgt == src or tgt not in nodes:
+            return
+        if kind in ("supersedes", "superseded-by") and (nodes[src]["is_index"] or nodes[tgt]["is_index"]):
+            return
+        cur = best_edge.get((src, tgt))
+        if cur is None or EDGE_PRECEDENCE[kind] < EDGE_PRECEDENCE[cur]:
+            best_edge[(src, tgt)] = kind
+
+    for rel, (meta, body) in bodies.items():
+        for fm_key, kind in FM_EDGE_KEYS.items():
+            raw_val = meta.get(fm_key, "").strip()
+            if not raw_val:
+                continue
+            if raw_val.startswith("[") and not raw_val.startswith("[[") and raw_val.endswith("]"):
+                raw_val = raw_val[1:-1].strip()
+            for tok in re.split(r"\s*,\s*", raw_val):
+                tok = tok.strip()
+                if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in ('"', "'"):
+                    tok = tok[1:-1].strip()
+                if not tok:
+                    continue
+                wm = re.fullmatch(r"\[\[([^\]]+)\]\]", tok)
+                mm = re.fullmatch(r"!?\[[^\]]*\]\(([^)]+)\)", tok)
+                if wm:
+                    add_edge(rel, _resolve_wiki(root, root_resolved, rel_set, by_stem, rel, wm.group(1)), kind)
+                elif mm:
+                    add_edge(rel, _resolve_md(root, root_resolved, rel_set, rel, mm.group(1)), kind)
+                else:
+                    add_edge(rel, _resolve_wiki(root, root_resolved, rel_set, by_stem, rel, tok), kind)
+
+        for line in visible_lines(body):
+            for chunk in re.split(r"(?<=[.!?])\s+", line):
+                tm = TYPED_LINE_RE.search(chunk)
+                if tm:
+                    raw_kind = tm.group(1).lower()
+                    kind = "depends-on" if raw_kind in ("depends", "depends-on") else raw_kind
+                    rhs = re.split(r"[.!?](?:\s|$)", tm.group(2), maxsplit=1)[0]
+                    for wm in re.finditer(r"\[\[([^\]]+)\]\]", rhs):
+                        add_edge(rel, _resolve_wiki(root, root_resolved, rel_set, by_stem, rel, wm.group(1)), kind)
+                    for mm in re.finditer(r"!?\[[^\]]*\]\(([^)]+)\)", rhs):
+                        add_edge(rel, _resolve_md(root, root_resolved, rel_set, rel, mm.group(1)), kind)
+
+            for wm in re.finditer(r"\[\[([^\]]+)\]\]", line):
+                tgt = _resolve_wiki(root, root_resolved, rel_set, by_stem, rel, wm.group(1))
+                if tgt:
+                    add_edge(rel, tgt, "links-to")
+                else:
+                    unresolved_wiki.append((rel, wm.group(1)))
+            for mm in re.finditer(r"!?\[[^\]]*\]\(([^)]+)\)", line):
+                tgt = _resolve_md(root, root_resolved, rel_set, rel, mm.group(1))
+                if tgt:
+                    add_edge(rel, tgt, "links-to")
+
+    out_edges: dict[str, list[tuple[str, str]]] = {rel: [] for rel in nodes}
+    in_edges: dict[str, list[tuple[str, str]]] = {rel: [] for rel in nodes}
+    superseded_by: dict[str, set[str]] = {}
+    supersedes: dict[str, set[str]] = {}
+
+    for (src, tgt), kind in sorted(best_edge.items()):
+        out_edges[src].append((tgt, kind))
+        in_edges[tgt].append((src, kind))
+        if kind == "supersedes":
+            superseded_by.setdefault(tgt, set()).add(src)
+            supersedes.setdefault(src, set()).add(tgt)
+        elif kind == "superseded-by":
+            superseded_by.setdefault(src, set()).add(tgt)
+            supersedes.setdefault(tgt, set()).add(src)
+
+    return {
+        "nodes": nodes,
+        "by_canonical": by_canonical,
+        "out_edges": out_edges,
+        "in_edges": in_edges,
+        "superseded_by": superseded_by,
+        "supersedes": supersedes,
+        "unresolved_wiki": sorted(set(unresolved_wiki)),
+    }
+
+
+def resolve_supersede(graph: dict, rel: str, is_visible) -> tuple[str | None, bool]:
+    cur = rel
+    visited = {rel}
+    while True:
+        targets = sorted(t for t in graph["superseded_by"].get(cur, ()) if is_visible(t))
+        if not targets:
+            return (None if cur == rel else cur), False
+        nxt = targets[0]
+        if nxt in visited:
+            return None, True
+        visited.add(nxt)
+        cur = nxt
 
 
 # A path-glob hit is weaker evidence than a word the user typed: a dirty
@@ -342,23 +788,106 @@ def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None
     for item in candidates:
         canonical = Path(item['path']).resolve()
         if item['scope'] not in {'execution', 'local'}:
-            try: canonical.relative_to(root.resolve())
+            try:
+                rel_cand = canonical.relative_to(root.resolve()).as_posix()
             except ValueError:
                 reasons.append(f"excluded {canonical.name}: memory outside canonical root")
                 continue
-        owners = owned.get(str(canonical), set())
+            owners = effective_owners(owned, rel_cand, canonical)
+        else:
+            owners = owned.get(str(canonical), set())
         if owners and not (owners & allowed_projects):
             reasons.append(f"excluded {Path(item['path']).name}: owned by {', '.join(sorted(owners))}, not current or explicitly referenced")
             continue
         kept.append(item)
     candidates = kept
 
+    graph = None
+    if any(c["scope"] in {"shared", "project", "lesson", "reference"} for c in candidates):
+        graph = build_memory_graph(root, manifest, include_manifest_files=True)
+        shared_paths = {
+            str((root / e["path"]).resolve())
+            for e in manifest.get("shared", [])
+            if isinstance(e, dict) and e.get("path")
+        }
+        lesson_paths = {
+            str((root / e["path"]).resolve())
+            for e in manifest.get("lessons", [])
+            if isinstance(e, dict) and e.get("path")
+        }
+
+        def manifest_scope_of(rel_path: str) -> str:
+            node = graph["nodes"][rel_path]
+            canon_str = str(node["canonical"])
+            if effective_owners(owned, rel_path, node["canonical"]):
+                return "project"
+            if canon_str in shared_paths or rel_path.startswith("config/ai/memory/"):
+                return "shared"
+            if canon_str in lesson_paths or rel_path.startswith("config/ai/project-memory/"):
+                return "lesson"
+            return "shared"
+
+        def is_visible(rel_path: str, for_related: bool = False) -> bool:
+            node = graph["nodes"].get(rel_path)
+            if not node:
+                return False
+            owners = effective_owners(owned, rel_path, node["canonical"])
+            if owners and not (owners & allowed_projects):
+                return False
+            if for_related and scope == "shared" and owners:
+                return False
+            if for_related and scope == "lesson" and owners:
+                return False
+            return True
+
+        def is_supersede_visible(rel_path: str) -> bool:
+            if not is_visible(rel_path):
+                return False
+            if scope != "auto" and manifest_scope_of(rel_path) != scope:
+                return False
+            return True
+
+        resolved_candidates: list[dict] = []
+        for item in candidates:
+            if item["scope"] in {"execution", "local"}:
+                resolved_candidates.append(item)
+                continue
+            rel_item = graph["by_canonical"].get(str(Path(item["path"]).resolve()))
+            if not rel_item:
+                resolved_candidates.append(item)
+                continue
+            rep, cyc = resolve_supersede(graph, rel_item, is_supersede_visible)
+            if cyc:
+                reasons.append(f"WARNING supersede cycle involving {Path(item['path']).name}; keeping active")
+                resolved_candidates.append(item)
+            elif rep:
+                reasons.append(f"superseded {Path(item['path']).name}: replaced by {rep}")
+                rep_scope = manifest_scope_of(rep)
+                if Path(rep).name != INDEX_BASENAME and (scope == "auto" or rep_scope == scope) and is_visible(rep):
+                    rep_owners = effective_owners(owned, rep, graph["nodes"][rep]["canonical"])
+                    out_scope = (
+                        "reference"
+                        if (rep_scope == "project" and (not selected_project or selected_project not in rep_owners))
+                        else rep_scope
+                    )
+                    resolved_candidates.append({
+                        "path": str(root / rep),
+                        "scope": out_scope,
+                        "priority": item["priority"],
+                        "reason": f"{item['reason']} (supersedes {Path(item['path']).name})",
+                        "pathOnly": bool(item.get("pathOnly")),
+                    })
+            else:
+                resolved_candidates.append(item)
+        candidates = resolved_candidates
+
     # Exact duplicates removed, higher-priority form retained.
     by_path = {}
     for item in candidates:
-        old = by_path.get(item["path"])
+        path_key = os.path.abspath(item["path"])
+        old = by_path.get(path_key)
         if old is None or item["priority"] > old["priority"]:
-            by_path[item["path"]] = item
+            by_path[path_key] = item
     ordered = sorted(by_path.values(), key=lambda x: (
         x["scope"] != "execution",
         not (x["scope"] == "project" and "(trigger)" in x["reason"]),
@@ -402,7 +931,47 @@ def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None
         else:
             reasons.append(f"dropped {name} ({size}B): would exceed the remaining byte budget")
 
-    return {
+    related: list[dict] = []
+    if graph is not None and selected:
+        selected_canon = {str(Path(s["path"]).resolve()) for s in selected}
+        rel_rank_map = {"depends-on": 0, "related": 1, "links-to": 2}
+        best_rel: dict[str, tuple[tuple[int, int, int, str], str, str, str]] = {}
+        for seed_idx, s in enumerate(selected):
+            if s["scope"] not in {"shared", "project", "lesson", "reference"}:
+                continue
+            s_rel = graph["by_canonical"].get(str(Path(s["path"]).resolve()))
+            if not s_rel or graph["nodes"][s_rel]["is_index"]:
+                continue
+            neighbors = (
+                [(tgt, kind, "out") for tgt, kind in graph["out_edges"].get(s_rel, [])]
+                + [(src, kind, "in") for src, kind in graph["in_edges"].get(s_rel, [])]
+            )
+            for tgt, kind, direction in neighbors:
+                if kind not in rel_rank_map or tgt == s_rel:
+                    continue
+                node = graph["nodes"].get(tgt)
+                if not node or node["is_index"] or str(node["canonical"]) in selected_canon:
+                    continue
+                if not is_visible(tgt, for_related=True):
+                    continue
+                rep, cyc = resolve_supersede(graph, tgt, is_visible)
+                if not cyc and rep is not None:
+                    continue
+                rank = (seed_idx, rel_rank_map[kind], 0 if direction == "out" else 1, tgt)
+                prev = best_rel.get(tgt)
+                if prev is None or rank < prev[0]:
+                    best_rel[tgt] = (rank, kind, direction, s_rel)
+        for tgt in sorted(best_rel, key=lambda k: best_rel[k][0])[:MAX_RELATED]:
+            _rank, kind, direction, s_rel = best_rel[tgt]
+            related.append({
+                "path": str(root / tgt),
+                "edge": kind,
+                "direction": direction,
+                "via": s_rel,
+                "summary": graph["nodes"][tgt]["summary"],
+            })
+
+    out = {
         "needed": bool(selected),
         "scope": scope,
         "project": selected_project,
@@ -410,6 +979,9 @@ def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None
         "budget": {"maxFiles": max_files, "maxBytes": max_bytes, "usedBytes": used},
         "reason": reasons or ["no memory trigger matched; execute without memory"],
     }
+    if related:
+        out["related"] = related
+    return out
 
 
 def main() -> int:
@@ -457,6 +1029,10 @@ def main() -> int:
                 try: path = str(Path(item["path"]).relative_to(root))
                 except ValueError: path = item["path"]
                 print(f"  {item['scope']:9} {path} ({item['bytes']} bytes)")
+            for rel_item in result.get("related", []):
+                try: rpath = str(Path(rel_item["path"]).relative_to(root))
+                except ValueError: rpath = rel_item["path"]
+                print(f"  related   {rpath} ({rel_item['edge']}, via {Path(rel_item['via']).name}) — {rel_item['summary']}")
         if not a.json:
             for reason in result["reason"]:
                 if reason.startswith("UNROUTABLE "):

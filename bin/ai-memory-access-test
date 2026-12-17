@@ -135,5 +135,31 @@ kept=root/'kept';target.rename(kept);target.symlink_to(root/'actual',target_is_d
 try:module['telemetry_file'](fd,'events.jsonl',{'safe':True},append=True)
 finally:os.close(fd)
 assert (kept/'events.jsonl').is_file() and not (root/'actual/events.jsonl').exists()
-print('ai-memory-access-test: link/parent guards, descriptor stability, and concurrent append PASS')
+
+# Advisory 1-hop related lines render in text/JSON without altering lines[0]/lines[-1] or telemetry.
+dot_rel = root / 'dot_related'
+(dot_rel / 'bin').mkdir(parents=True)
+(dot_rel / 'config/ai/memory').mkdir(parents=True)
+(dot_rel / 'config/ai/memory/preferences.md').write_text('x', encoding='utf-8')
+(dot_rel / 'bin/ai-memory-route').write_text(
+    "#!/usr/bin/env python3\nimport json\nprint(json.dumps({"
+    "'needed': True, 'project': None,"
+    "'files': [{'path': '" + str(dot_rel / 'config/ai/memory/preferences.md') + "', 'scope': 'shared', 'bytes': 1}],"
+    "'related': [{'path': '" + str(dot_rel / 'config/ai/memory/neighbor.md') + "', 'edge': 'related', 'direction': 'out', 'via': 'config/ai/memory/preferences.md', 'summary': 'Neighbor rule summary'}],"
+    "'budget': {'maxFiles': 3, 'maxBytes': 12000, 'usedBytes': 1}, 'reason': ['test']}))\n",
+    encoding='utf-8',
+)
+(dot_rel / 'bin/ai-memory-route').chmod(0o755)
+tel_rel = root / 'tel_related'
+txt = subprocess.check_output([sys.executable, str(script), 'my tone', '--dotfiles', str(dot_rel), '--telemetry-dir', str(tel_rel)], text=True)
+tlines = txt.splitlines()
+assert tlines[0] == 'ai-memory-routing: 1 file(s) selected; 1 durable memory use(s) recorded', tlines
+assert any('related' in line and 'neighbor.md' in line and 'Neighbor rule summary' in line for line in tlines), tlines
+assert tlines[-1] == 'Context selection is advisory; it does not grant or deny memory access.', tlines
+raw_json = subprocess.check_output([sys.executable, str(script), 'my tone', '--dotfiles', str(dot_rel), '--telemetry-dir', str(tel_rel), '--json'], text=True)
+parsed_rel = json.loads(raw_json)
+assert parsed_rel['related'][0]['summary'] == 'Neighbor rule summary', parsed_rel
+ev_text = (tel_rel / 'events.jsonl').read_text(encoding='utf-8')
+assert 'neighbor.md' not in ev_text and 'Neighbor rule summary' not in ev_text and 'related' not in json.loads(ev_text.splitlines()[0]), ev_text
+print('ai-memory-access-test: link/parent guards, descriptor stability, concurrent append, and related passthrough PASS')
 PY

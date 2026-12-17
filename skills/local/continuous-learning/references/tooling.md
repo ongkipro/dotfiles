@@ -23,7 +23,8 @@ semantic understanding.
 MCP-capable runtimes can also call the read-only `ai-memory` MCP server
 (`config/ai/mcp-servers.json`), which exposes `memory_route` and `memory_recall`
 under the same scope and provenance boundaries as `ai-memory-access` and
-`ai-recall`.
+`ai-recall`. To inspect the full cross-note link and supersede graph on demand,
+read `config/ai/MEMORY-MAP.md` or run `ai-memory-map [--check|--json]`.
 
 The default sources are repository contracts, structured verified `PASS` run
 metadata, and finalized learning signals. Results include source paths and
@@ -80,7 +81,7 @@ For a verified non-trivial fix outside a `.delivery` run, the shared core's path
 - Capture only when the lesson is reusable and not already encoded in a repository test or doc.
 - English only; no raw logs, secrets, customer data, changing project status, or unverified diagnosis.
 - `ai-learn import` (pasted `Title:`/`Symptom:`/`Root cause:`/`Invariant:`/`Fix:`/`Check:` block): `Scope:` must be `shared` or `project` (`methodology` only via `delivery-learning stage`); inside a field and outside a code fence, an unindented capitalised unknown label (≤ 3 words, no ASCII digits) such as `Owner:` stops the import by name (indent the line if it is content; a plain `- Owner:` bullet stays content unless the block's own labels are plain bullets).
-- The result is a device-local candidate. Review with `ai-learn list` / `ai-learn show`, then `ai-learn promote ... --yes` (add `--allow-external` for candidates captured with `--source external`) or `ai-learn reject CANDIDATE --reason ... --yes`.
+- The result is a device-local candidate. Review with `ai-learn list` / `ai-learn digest [--json]` / `ai-learn show`, then `ai-learn promote ... --yes` (add `--allow-external` for candidates captured with `--source external`) or `ai-learn reject CANDIDATE --reason ... --yes`. After promoting or editing memory notes, refresh `config/ai/MEMORY-MAP.md` with `ai-memory-map`.
 
 ## Automatic candidate harvest
 

@@ -22,6 +22,8 @@ ai-memory-lifecycle
 ai-memory-lifecycle-test
 ai-memory-link
 ai-memory-link-test
+ai-memory-map
+ai-memory-map-test
 ai-memory-mcp
 ai-memory-mcp-test
 ai-memory-route
