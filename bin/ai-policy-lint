@@ -524,15 +524,32 @@ def task_records(text):
     # An explicit Requirement FIELD wins over the first REQ- token in the window,
     # so a requirement named in passing before the field cannot displace it.
     # Bullet records carry theirs inline and fall back to the token.
-    marks = list(re.finditer(r"(?m)^(?:#{2,4}\s+|-\s+\*\*)(TASK-[0-9]+)\s*(.)", text))
+    visible, fence_char, fence_len = [], None, 0
+    for line in text.splitlines():
+        s = line.lstrip()
+        if fence_char is None:
+            fm = re.match(r"^(`{3,}|~{3,})", s)
+            if fm:
+                fence_char, fence_len = fm.group(1)[0], len(fm.group(1))
+                visible.append("")
+                continue
+            visible.append(line)
+        else:
+            fm = re.match(r"^(`{3,}|~{3,})\s*$", s)
+            if fm and fm.group(1)[0] == fence_char and len(fm.group(1)) >= fence_len:
+                fence_char, fence_len = None, 0
+            visible.append("")
+    unfolded = "\n".join(visible)
+    marks = list(re.finditer(r"(?m)^(?:#{2,4}\s+|-\s+\*\*)(TASK-[0-9]+)\s*(.)", unfolded))
     records = [i for i, m in enumerate(marks) if m.group(2) in ":/(—-"]
     for pos, i in enumerate(records):
         m = marks[i]
-        stop = marks[records[pos + 1]].start() if pos + 1 < len(records) else len(text)
-        window = text[m.end():min(m.end() + 400, stop)]
+        stop = marks[records[pos + 1]].start() if pos + 1 < len(records) else len(unfolded)
+        window = unfolded[m.end():min(m.end() + 400, stop)]
         field = re.search(r"\*\*Requirement:?\*\*[^A-Za-z0-9]*((?:REQ|AUDIT)-[A-Z0-9-]+)", window)
         req = field or re.search(r"\b((?:REQ|AUDIT)-[A-Z0-9-]+)", window)
         yield m.group(1), (req.group(1) if req else None)
+
 
 
 def check_task_id_uniqueness():
