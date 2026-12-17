@@ -43,7 +43,7 @@ HEADROOM = 0.8            # plan to 80% of the interactive budget
 TYPICAL_TERMINALS = 3     # per-terminal child limits are sized for this many busy terminals
 MAX_SLOTS = 64            # heavy-run accepts 1-64
 OWNED = '# Written by ai-capacity'
-AGENTS = {'pi', 'claude', 'codex', 'omp'}
+AGENTS = {'pi', 'claude', 'codex', 'omp', 'agy', 'devin'}
 SUBAGENT_MARK = 'pi-subagents/'
 
 
@@ -287,10 +287,28 @@ def apply(p, home, current):
         backups = Path(tempfile.mkdtemp(dir=root, prefix=f"ai-capacity-{time.strftime('%Y%m%dT%H%M%S')}-"))
         for path in existing:
             shutil.copy2(path, backups / path.name)
-    write_atomic(capacity_env, f'{OWNED} apply; device-local. Re-run after a RAM/CPU change.\n'
-                 f"AI_HEAVY_SLOTS={p['heavy']['slots']}\n"
-                 f"AI_CAPACITY_TERMINALS_MAX={p['terminals']['max']}\n"
-                 f"AI_CAPACITY_SUBAGENTS_TARGET={p['subagents']['total_target']}\n")
+    repo_slot_lines = []
+    if capacity_env.exists():
+        seen_repo_keys = set()
+        try:
+            for raw in capacity_env.read_text().splitlines():
+                stripped = raw.strip()
+                if not stripped or stripped.startswith('#') or '=' not in stripped:
+                    continue
+                k, v = stripped.split('=', 1)
+                key = k.strip()
+                if (key == 'AI_HEAVY_REPO_SLOTS' or re.fullmatch(r'AI_HEAVY_REPO_SLOTS_[A-Z0-9_]+', key)) and key not in seen_repo_keys:
+                    seen_repo_keys.add(key)
+                    repo_slot_lines.append(f'{key}={v.strip()}')
+        except OSError:
+            pass
+    env_text = (f'{OWNED} apply; device-local. Re-run after a RAM/CPU change.\n'
+                f"AI_HEAVY_SLOTS={p['heavy']['slots']}\n"
+                f"AI_CAPACITY_TERMINALS_MAX={p['terminals']['max']}\n"
+                f"AI_CAPACITY_SUBAGENTS_TARGET={p['subagents']['total_target']}\n")
+    if repo_slot_lines:
+        env_text += '\n'.join(repo_slot_lines) + '\n'
+    write_atomic(capacity_env, env_text)
     report = [f'wrote {capacity_env} (heavy-run slots: enforced)']
     state = {'slots': True, 'subagents': True, 'slice': False}
     if linux:

@@ -95,22 +95,31 @@ printf '%s' "$OUT" | sed -n '/## Profil Claude Code/,/## Symlink/p' | grep -qE '
 # ── Fixture machine: a fake HOME, profile and PATH, so each verdict is decided
 # by a known state instead of whatever this device happens to have installed.
 FH="$TMP/home"; CC="$TMP/cc"; STUBS="$TMP/stubs"
-mkdir -p "$FH/.config" "$CC" "$STUBS"
+mkdir -p "$FH/.config" "$FH/.config/devin" "$CC" "$STUBS"
 printf 'set -g mouse on\n' > "$TMP/tmux.conf"
+printf '# devin agents\n' > "$TMP/devin-agents.md"
 ln -s "$TMP/tmux.conf" "$FH/.tmux.conf"                 # healthy symlink
+ln -s "$TMP/devin-agents.md" "$FH/.config/devin/AGENTS.md"  # healthy devin memory link
 ln -s "$TMP/gone" "$FH/.gitignore_global"               # dangling symlink
 printf 'local\n' > "$FH/.config/starship.toml"          # plain file, not a link
 mkdir -p "$FH/.claude-accounts"                         # retired switcher residue
 printf '{"permissions":{"deny":["Read(**/.env)"]}}\n' > "$CC/settings.json"
 printf '#!/bin/sh\nexit 0\n' > "$STUBS/claude"
+printf '#!/bin/sh\nexit 0\n' > "$STUBS/devin"
 printf '#!/bin/sh\nexit 0\n' > "$STUBS/ai-hooks-install"
-chmod +x "$STUBS/claude" "$STUBS/ai-hooks-install"
+chmod +x "$STUBS/claude" "$STUBS/devin" "$STUBS/ai-hooks-install"
 fixture() { HOME="$FH" CLAUDE_CONFIG_DIR="$CC" PATH="$STUBS:$PATH" DOTFILES_DIR="$SCRATCH" bash "$CMD" "$@" 2>&1; }
 row() { printf '%s\n' "$FOUT" | grep -F "$1"; }
 FOUT="$(fixture --dry-run)"
 
 row '`claude`' | grep -q 'terpasang' \
   && ok "a CLI on PATH is reported installed" || bad "an installed CLI was reported missing"
+row '`devin`' | grep -q 'terpasang' \
+  && ok "devin on PATH is reported installed" || bad "devin on PATH was reported missing"
+row 'memori → devin' | grep -q '✅ ok' \
+  && ok "a healthy devin memory symlink is reported ok" || bad "healthy devin memory link not reported ok"
+printf '%s' "$FOUT" | grep -qE 'Corepack|Network access disabled' \
+  && bad "Corepack noise or network error leaked into output" || ok "Corepack prompts/errors never leak in sandboxed HOME"
 row 'tmux' | grep -q '✅ ok' \
   && ok "a healthy symlink is reported ok" || bad "a healthy symlink was not reported ok"
 row 'gitignore global' | grep -q 'PUTUS' \

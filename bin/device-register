@@ -42,7 +42,15 @@ elif ! DOT_REV="$(dot_git log -1 --no-show-signature --format='`%h` · %cs' 2>/d
 fi
 
 have() { command -v "$1" >/dev/null 2>&1; }
-ver()  { have "$1" && "$1" --version 2>/dev/null | head -1 | tr -d '\r' || echo "-"; }
+ver() {
+  local out
+  if have "$1" && out="$(COREPACK_ENABLE_NETWORK=0 COREPACK_ENABLE_DOWNLOAD_PROMPT=0 "$1" --version </dev/null 2>/dev/null)" && [ -n "$out" ]; then
+    out="${out%%$'\n'*}"
+    printf '%s\n' "${out//$'\r'/}"
+  else
+    echo "-"
+  fi
+}
 
 # ── Deteksi OS ───────────────────────────────────────────────────────────────
 # Semua probe dibungkus `|| true` / fallback: device lain boleh saja tak punya
@@ -104,7 +112,7 @@ DEVICE_LABEL="$VENDOR $MODEL"
 
 # ── AI CLI terpasang ─────────────────────────────────────────────────────────
 AI_ROWS=""
-for cli in claude codex pi agy omp; do
+for cli in claude codex pi agy omp devin; do
   if have "$cli"; then
     AI_ROWS+="| \`$cli\` | terpasang | $(command -v "$cli" | sed "s#$HOME#~#") |"$'\n'
   else
@@ -178,6 +186,7 @@ check_link "$HOME/.claude/CLAUDE.md"         "memori → claude"
 check_link "$HOME/.codex/AGENTS.md"          "memori → codex"
 check_link "$HOME/.gemini/GEMINI.md"         "memori → agy"
 check_link "$HOME/.omp/agent/AGENTS.md"       "memori → omp"
+check_link "$HOME/.config/devin/AGENTS.md"   "memori → devin"
 check_link "$HOME/.agents/local-skills"      "skills → shared runtime"
 # Claude owns its skills root (claude.ai-synced skills land there), so it holds
 # per-skill links instead of one directory link (TASK-207).

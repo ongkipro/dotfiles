@@ -1,7 +1,7 @@
 # Device: `rich`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-12-15**
+> Terakhir diperbarui: **2026-12-18**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -14,7 +14,7 @@
 | Kernel | 7.0.0-44-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
-| Dotfiles | `488bc614` · 2026-12-15 |
+| Dotfiles | `b093a92e` · 2026-12-18 |
 
 ## Hardware
 
@@ -23,7 +23,7 @@
 | CPU | Intel(R) Core(TM) i7-7700T CPU @ 2.90GHz (8 thread) |
 | RAM | 31.2 GB |
 | GPU | Intel Corporation HD Graphics 630 (rev 04) |
-| Disk (/) | 218G total, 35G free (84% used) |
+| Disk (/) | 218G total, 32G free (85% used) |
 
 ## AI CLI
 
@@ -31,9 +31,10 @@
 |---|---|---|
 | `claude` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/claude |
 | `codex` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/codex |
-| `pi` | terpasang | ~/.pi/agent/bin/pi |
+| `pi` | terpasang | ~/.local/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | terpasang | ~/.local/bin/omp |
+| `devin` | terpasang | ~/.local/bin/devin |
 
 ## Toolchain
 
@@ -76,6 +77,7 @@
 | memori → codex | `~/.codex/AGENTS.md` | ✅ ok |
 | memori → agy | `~/.gemini/GEMINI.md` | ✅ ok |
 | memori → omp | `~/.omp/agent/AGENTS.md` | ✅ ok |
+| memori → devin | `~/.config/devin/AGENTS.md` | ✅ ok |
 | skills → shared runtime | `~/.agents/local-skills` | ✅ ok |
 | skills → claude | `~/.claude/skills` | ✅ ok (71 per-skill links) |
 | skills → pi | `~/.pi/agent/skills` | ✅ ok |
