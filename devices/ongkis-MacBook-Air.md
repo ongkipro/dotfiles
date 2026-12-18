@@ -1,7 +1,7 @@
 # Device: `ongkis-MacBook-Air`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-12-17**
+> Terakhir diperbarui: **2026-12-18**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -14,7 +14,7 @@
 | Kernel | 25.5.0 · arm64 |
 | Service manager | launchd |
 | Package manager | brew |
-| Dotfiles | `463abf23` · 2026-12-17 |
+| Dotfiles | `cd2f3f45` · 2026-12-18 |
 
 ## Hardware
 
@@ -23,7 +23,7 @@
 | CPU | Apple M1 (8 thread) |
 | RAM | 8.0 GB |
 | GPU | Apple M1 |
-| Disk (/) | 228Gi total, 102Gi free (11% used) |
+| Disk (/) | 228Gi total, 97Gi free (11% used) |
 
 ## AI CLI
 
@@ -34,6 +34,7 @@
 | `pi` | terpasang | ~/.local/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | terpasang | ~/.bun/bin/omp |
+| `devin` | terpasang | /opt/homebrew/bin/devin |
 
 ## Toolchain
 
@@ -76,6 +77,7 @@
 | memori → codex | `~/.codex/AGENTS.md` | ✅ ok |
 | memori → agy | `~/.gemini/GEMINI.md` | ✅ ok |
 | memori → omp | `~/.omp/agent/AGENTS.md` | ✅ ok |
+| memori → devin | `~/.config/devin/AGENTS.md` | ✅ ok |
 | skills → shared runtime | `~/.agents/local-skills` | ✅ ok |
 | skills → claude | `~/.claude/skills` | ✅ ok (71 per-skill links) |
 | skills → pi | `~/.pi/agent/skills` | ✅ ok |
