@@ -1159,7 +1159,19 @@
         "is-system-running",
         "grub",
         "splash",
-        "rich"
+        "rich",
+        "/data/backups",
+        "data/backups",
+        "cold archive",
+        "cold backup",
+        "archive index",
+        "dev-freeze",
+        "rich-archive",
+        "rich-db",
+        "worktree backup",
+        "backup worktree",
+        "backup lama",
+        "restore backup"
       ]
     },
     {

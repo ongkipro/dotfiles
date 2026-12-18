@@ -1,10 +1,10 @@
 ---
 name: linux-rich-maintenance
-description: "Headless rich Ubuntu dev server (Dell OptiPlex 7050): host facts that decide whether a fix is safe, boot failure cases, and remote access over Tailscale"
+description: "Headless rich Ubuntu dev server (Dell OptiPlex 7050): host facts, boot failure cases, remote access over Tailscale, and /data/backups cold archive discovery"
 metadata:
   node_type: memory
   type: reference
-  modified: 2026-12-09
+  modified: 2026-12-18
 ---
 
 # Linux `rich` Maintenance
@@ -129,7 +129,37 @@ and the device-local `device.md`.
   (tokophi still binds `127.0.0.1:5433`), so check `ss -ltn` before assuming
   `5432`/`5433` are vacant.
 
+## Cold archives and `/data/backups` discovery
 
+- **Check before rebuilding:** Before assuming deleted work is gone or
+  re-developing an archived feature, worktree, or database state on `rich`,
+  inspect the device-local catalog `/data/backups/INDEX.md` and
+  `~/.config/ai-local/device.md`, plus each archive folder's `INDEX.md`,
+  `_INDEX.txt`, `RESUME.md`, or `RESTORE-*.md`.
+- **Hot vs cold & local-only limit:** Keep active repos, Docker runtime data,
+  and live databases on the SSD; `/data/backups/` (HDD) holds cold copies only.
+  Never run builds, servers, or databases directly from `/data`. Because `/data`
+  resides on the same host, it is not an off-machine backup (see
+  `docs/parallel-ai-dev-machine.md`).
+- **Layout & privacy:** Keep private backup catalogs, `dev-freeze` snapshots,
+  and container/volume IDs strictly device-local (`0700`/`0600`, never
+  committed to tracked dotfiles). Standard vaults under `/data/backups/`:
+  `postgres/` (`rich-db`), `worktrees/` (`rich-db archive-worktree`),
+  `dev-freeze-*` (`dev-freeze`), `docker-volumes-*`, and `ai-sessions-archive-*`
+  (`rich-archive`). Update `/data/backups/INDEX.md` whenever adding or retiring
+  an archive.
+- **Archive vs prune rules:**
+  - Never back up rebuildable caches or duplicate/re-pullable images (Docker
+    BuildKit cache, `.next`, `dist`, `.turbo`, `node_modules`).
+  - Never `cp -r` or `mv` pnpm worktrees across filesystems (breaks hardlinks
+    into full copies, breaks `.git` worktree pointers, and hits HDD seek limits).
+    Archive via `dev-freeze` (verified `git bundle --all` + patches + untracked
+    tarball + `SHA256SUMS`) or `rich-db archive-worktree`.
+  - Before removing a stopped Docker container, inspect mounts (excluding env
+    vars): remove **without `-v`** so bind mounts and volumes survive, verify
+    whether `tmpfs` containers already have dumps under
+    `/data/backups/postgres/`, and record any preserved anonymous volume ID in
+    `/data/backups/INDEX.md`.
 
 ---
 
