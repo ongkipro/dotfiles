@@ -212,3 +212,26 @@ Replace z.coerce.number().int() with a Zod string transform backed by parseRupia
 POST '100.000' and '5.000' and assert stored integer equals 100000 and 5000; POST '1.5', '1e5', and '0x10' and assert HTTP 400.
 
 > Promoted from a reviewed local candidate on 2026-12-13.
+
+
+---
+
+
+## Lesson: Mutation probes: restore from a backup copy, never git checkout
+
+### Symptom
+A mutation probe in an integration worktree restored its file with 'git checkout -- <file>'; the sha256 check then reported a mismatch and the file had lost the uncommitted integration change (a wrangler.jsonc binding).
+
+### Root cause
+git checkout -- <file> restores the index/HEAD version, not the pre-probe working copy; in a worktree that holds uncommitted work it silently reverts that work.
+
+### Durable invariant
+A probe restores exactly the bytes it found: the pre-probe working copy, verified by hash, whatever the worktree's commit state.
+
+### Fix
+Copy the file to a backup before mutating, restore with cp from the backup, then compare git hash-object (or sha256) with the pre-probe value; recovered here from an untouched copy whose blob hash matched the reviewed patch's index line.
+
+### Regression check
+After the probe, git hash-object <file> equals the pre-probe blob hash (or the post-image hash in the reviewed patch's index line) and git diff shows the expected uncommitted change.
+
+> Promoted from a reviewed local candidate on 2026-12-18.

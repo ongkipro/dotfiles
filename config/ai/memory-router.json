@@ -163,7 +163,8 @@
         "server actions upload",
         "useactionstate",
         "form reset",
-        "data-astro-cid"
+        "data-astro-cid",
+        "mutation probe"
       ],
       "paths": [
         "**/astro.config.*",
