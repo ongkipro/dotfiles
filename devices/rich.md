@@ -14,7 +14,7 @@
 | Kernel | 7.0.0-44-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
-| Dotfiles | `b093a92e` · 2026-12-18 |
+| Dotfiles | `88aaad0c` · 2026-12-18 |
 
 ## Hardware
 
@@ -23,7 +23,7 @@
 | CPU | Intel(R) Core(TM) i7-7700T CPU @ 2.90GHz (8 thread) |
 | RAM | 31.2 GB |
 | GPU | Intel Corporation HD Graphics 630 (rev 04) |
-| Disk (/) | 218G total, 32G free (85% used) |
+| Disk (/) | 218G total, 57G free (73% used) |
 
 ## AI CLI
 
