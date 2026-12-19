@@ -1,6 +1,6 @@
 # Search Engine Algorithm Brief
 
-Last reviewed: 2026-12-07 (Search Console AI Clicks/CTR, Nov–Dec 2026 core updates, and doc consolidations re-checked)
+Last reviewed: 2026-12-19 (December 2026 core update complete 2026-12-18, December 2026 spam update, January 2027 core update pre-announced, ranking docs moved under `/search/docs/ranking/`)
 Scope: Google, Bing, Yandex, Pinterest, plus cross-engine discovery surfaces.
 
 This document is a practical, evidence-first brief. It does **not** claim secret algorithm knowledge. It converts official guidance and trusted public signals into operational SEO rules.
@@ -257,8 +257,10 @@ Operational rules:
 When an algorithm update happens:
 
 1. Confirm source: official dashboard/blog first; retain the actual rollout
-   dates. For a suspected Google core update, confirm completion and wait the
-   documented full week before comparing an appropriate pre-update period.
+   dates. For a suspected Google core update, wait until the Status Dashboard
+   marks it complete plus at least a week of post-rollout data
+   ([stay informed](https://developers.google.com/search/docs/ranking/stay-informed),
+   retrieved 2026-12-19) before comparing an appropriate pre-update period.
 2. Identify affected surfaces: web, local, images, shopping, Discover, AI features.
 3. Verify the exact property, host/path, search type, and comparable date windows;
    compare pages, queries, countries, and devices only where data is available.
@@ -272,7 +274,7 @@ Missing analytics is unknown, not zero. Assess technical incidents, migrations,
 seasonality, competitors, reporting anomalies, and manual actions before a
 causal algorithm claim. A small fluctuation does not justify broad changes to
 an already-performing page. Source and timing:
-[Google core updates](https://developers.google.com/search/docs/appearance/core-updates),
+[Google core updates](https://developers.google.com/search/docs/ranking/core-updates),
 [traffic-drop diagnosis](https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops)
 (retrieved 2026-10-26). These docs do not reveal private ranking weights.
 

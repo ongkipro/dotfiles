@@ -198,4 +198,9 @@ const relXml = '<?xml version="1.0" encoding="UTF-8"?><urlset><url><loc>https://
 const problems = validateSitemap(relXml);
 assert.ok(problems.some((p) => p.includes('alternate href')) && problems.some((p) => p.includes('image loc')), 'validator flags relative alternate/image: ' + problems);
 
+// Google sitemap guide (ported 2026-12-07): a time without a timezone offset makes the date invalid; curly quotes break XML
+assert.throws(() => buildIndex([{ url: 'https://e.com/s.xml', lastmod: '2026-02-21T18:00:15' }]), /lastmod/, 'time without timezone is invalid');
+assert.ok(validateSitemap('<?xml version=\u201C1.0\u201D encoding="UTF-8"?><urlset><url><loc>https://e.com/a</loc></url></urlset>').some((p) => p.includes('curly')), 'curly quotes in markup are flagged');
+assert.ok(!validateSitemap('<?xml version="1.0" encoding="UTF-8"?><urlset><url><loc>https://e.com/\u201Cq\u201D</loc></url></urlset>').some((p) => p.includes('curly')), 'curly quotes in text content are not markup');
+
 console.log('seo scripts: all assertions passed');

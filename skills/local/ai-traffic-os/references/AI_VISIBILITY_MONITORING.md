@@ -4,11 +4,11 @@ Answer one question honestly: **is the site cited or shown in AI answers, and is
 
 | Evidence | What it counts | Who produces it | Trust |
 | --- | --- | --- | --- |
-| First-party engine reports | Impressions, clicks & CTR (Google) or citations (Bing) | The engine, for your verified property | Highest; scope and gaps are documented |
+| First-party engine reports | Impressions, clicks & CTR (Google), citations (Bing), mentions & website clicks (OpenAI Business Hub) | The engine, for your verified property | Highest; scope and gaps are documented |
 | Observed visits | Clicks that arrived with a referrer or tag | Your analytics and logs ([AI referral tracking](AI_REFERRAL_TRACKING.md)) | Only what was seen; tags can disappear |
 | Sampled answers | Whether a prompt's answer cited you, on the days you asked | You (this file) | A sample: it has a margin of error and drifts with the model |
 
-On 2026-11-21 no first-party citation report from OpenAI, Anthropic, Perplexity or Meta turned up in the sources read, and Google's report covers AI Overviews and AI Mode (and, separately, Discover), not the Gemini app. Re-check before telling a client none exists. Do not call a third-party tool's numbers measurement of those engines: Google states that no third-party tool has access to its internal ranking or AI systems, and the same logic applies to the others.
+On 2026-12-19 OpenAI had one (Business Hub insights, below, for claimed and verified businesses only); no first-party report from Anthropic, Perplexity or Meta turned up in the sources read, and Google's report covers AI Overviews and AI Mode (and, separately, Discover), not the Gemini app. Re-check before telling a client none exists. Do not call a third-party tool's numbers measurement of those engines: Google states that no third-party tool has access to its internal ranking or AI systems, and the same logic applies to the others.
 
 ## 1. First-party reports
 
@@ -16,12 +16,15 @@ On 2026-11-21 no first-party citation report from OpenAI, Anthropic, Perplexity 
 
 **Bing.** [AI Performance](https://blogs.bing.com/webmaster/2026/2/Introducing-AI-Performance-in-Bing-Webmaster-Tools-Public-Preview/) in Bing Webmaster Tools: total citations, average cited pages per day, grounding queries (**a sample**, Bing says), page-level citation counts, trend over time, across Copilot, AI summaries in Bing and select partners. The 2026-06 preview adds Intents, Topics, Citation Share (your share of citations for one grounding query, "an observational metric, not a ranking") and Compare. Bing states that citation counts do not show placement, ranking, authority or the role of a page in an answer.
 
+**OpenAI.** [Business Hub insights](https://help.openai.com/en/articles/20001635-setting-up-your-business-on-chatgpt) (Businesses in ChatGPT, beta since 2026-11-10), for a claimed and verified business profile: **mentions** (ChatGPT linked to or cited the website, or showed an offer from the store in shopping results; the brand name alone does not count; for a local business, its listing or a link identifying that location), **website clicks**, and **discovery topics** (themes of answers that cited the business; no prompts). 7- or 28-day ranges; counts may be incomplete; a blank metric can mean below threshold, still collecting, or unavailable, not zero. One profile per brand or regional site: record which profile. Claiming the business is an account action that needs the owner's authorization.
+
 **What to record each month** (a table in the repo, one row per month, no screenshots):
 
 ```text
 month | engine | metric (as named by the engine) | value | property | report access date | caveat
 2026-12 | Google | AI clicks / impressions / CTR | c / n / r | sc-domain:example.com | 2026-12-07 | preliminary last 2 days; Clicks & CTR added 2026-12-01
 2026-12 | Bing   | total citations               | n         | example.com           | 2026-12-07 | grounding queries are a sample
+2026-12 | OpenAI | mentions / website clicks (28 d) | m / c  | Business Hub profile  | 2026-12-19 | beta; thresholded; blank is not zero
 ```
 
 Compare a month with the prior month only when the engine's own "compare" or date-range feature produced both numbers. Annotate known measurement events (for example 2026-10-08 to 2026-10-15, when ChatGPT links lost their tag) beside the row.
@@ -33,7 +36,7 @@ Use [AI referral tracking](AI_REFERRAL_TRACKING.md) for the classifier and the s
 - **Report "observed" and "unknown" as separate lines.** GA4's AI Assistant channel (ChatGPT, Gemini, Deepseek, Copilot, Grok; excludes AI Overviews and AI Mode) and your own `referral_events` will disagree. Print both; do not average them.
 - **Read Direct next to AI.** A tag or referrer lost in transit lands in Direct. When AI drops and Direct rises on the same landing pages in the same days, suspect attribution before suspecting demand.
 
-## 3. Sampled answers (the only way to see ChatGPT, Claude, Perplexity)
+## 3. Sampled answers (the only way to see Claude and Perplexity, and ChatGPT for unclaimed businesses)
 
 A prompt set is an instrument. Build it before reading it. The counts below (30 to 60 prompts, 5 runs) are local heuristics, not vendor guidance.
 

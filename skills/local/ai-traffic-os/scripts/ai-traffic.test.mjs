@@ -112,11 +112,10 @@ await assert.rejects(() => fetchRobots('ftp://a.test'), /http\(s\)/);
 // ---------- IP lists: three shapes, one matcher ----------
 const g = parseIpList('prefixes', JSON.stringify({ creationTime: 't1', prefixes: [{ ipv4Prefix: '203.0.113.0/24' }, { ipv6Prefix: '2001:db8::/32' }] }));
 assert.equal(g.created, 't1'); assert.equal(buildMatcher(g.entries).check('203.0.113.9'), true); assert.equal(buildMatcher(g.entries).check('2001:db8:1::1'), true);
-const am = '<html><code class="container">{\n "creationTime": "t2",\n "prefixes": [ {"ip_prefix": "198.51.100.7/32"}, {"ipv4Prefix": "192.0.2.5"} ]\n}</code></html>';
-const a1 = buildMatcher(parseIpList('amazon', am).entries); assert.equal(a1.check('198.51.100.7'), true); assert.equal(a1.check('192.0.2.5'), true, 'bare address = host route'); assert.equal(a1.check('192.0.2.6'), false, 'a bare address must not widen to its neighbours');
-const amq = '<code class="container">{&quot;prefixes&quot;:[{&quot;ip_prefix&quot;:&quot;198.51.100.7/32&quot;}]}</code>';
-assert.equal(buildMatcher(parseIpList('amazon', amq).entries).check('198.51.100.7'), true, 'entity-encoded JSON');
-assert.throws(() => parseIpList('amazon', '<html>moved</html>'), /layout changed/);
+// Amazon's lists (amzndevresources.com, 2026-12) mix ip_prefix-style CIDRs and bare addresses
+const am = JSON.stringify({ creationTime: 't2', prefixes: [{ ip_prefix: '198.51.100.7/32' }, { ipv4Prefix: '192.0.2.5' }] });
+const a1 = buildMatcher(parseIpList('prefixes', am).entries); assert.equal(a1.check('198.51.100.7'), true); assert.equal(a1.check('192.0.2.5'), true, 'bare address = host route'); assert.equal(a1.check('192.0.2.6'), false, 'a bare address must not widen to its neighbours');
+assert.throws(() => parseIpList('prefixes', '<html>moved</html>'), SyntaxError, 'an HTML page where JSON was expected fails loudly');
 assert.throws(() => parseIpList('prefixes', '{"nope":1}'), /prefixes/);
 const sail = 'schema = "draft-kelley-webbotauth-sail-00"\nmodified = 2026-11-14T02:20:00Z\n[[prefix_sets]]\nname = "agentic-browser-use"\nipv4_prefixes = [\n  "203.0.113.10",\n  "203.0.113.11",\n]\nipv6_prefixes = []\n[[prefix_sets]]\nname = "other"\nipv4_prefixes = ["198.18.0.0/15"]\n[[services]]\nname = "Claude-Agent"\nprefix_sets = ["agentic-browser-use"]\n';
 const s1 = parseIpList('sail', sail, 'Claude-Agent'); assert.deepEqual(s1.entries, ['203.0.113.10', '203.0.113.11']); assert.equal(s1.created, '2026-11-14T02:20:00Z');

@@ -2,6 +2,13 @@
 
 This file records the retired `/home/fantastico/Documents/SEO` source pack and subsequent changes to the active skill.
 
+## 2026-12-19 — December 2026 refresh (SEO, AEO/GEO)
+
+- `SKILL.md`: core-update diagnosis waits for dashboard completion plus a week (Google stay-informed); points to the update log for dated updates; `<lastmod>` significance and timezone rules; no visible date change without substantial change; googsrc detail moved to `ai-traffic-os` to stay under the 12 KiB SKILL ceiling.
+- Ranking doc URLs moved to `/search/docs/ranking/` in the brief and source index; dated log entries keep their original URLs.
+- `scripts/sitemap.mjs`: `validateSitemap` flags curly quotes inside markup (Google 2026-12-07 sitemap guidance); test pins time-without-timezone as invalid.
+- `ai-traffic-os`: Amazon IP lists moved to `amzndevresources.com` JSON (the old HTML lists were three months stale), the HTML-scraping `amazon` format removed; registry and matrix re-read 2026-12-19; Google gen-AI controls and attribution pages, OpenAI Business Hub insights, Apple AI-answer exclusions, Bing AI-preference header syntax and `NoArchive`/`NoCache` transition (BWT record or grounding defaults to allow) added. Full detail: `ALGORITHM_UPDATE_LOG.md` 2026-12-19.
+
 ## 2026-11-21 — Matcher hardening, found while building ai-traffic-os/scripts/ai-bots.mjs
 
 - `scripts/robots.mjs`: a `User-agent:` value now has to **equal** the crawler token (it was a prefix match, so `User-agent: g` blocked Googlebot and `User-agent: claude` blocked ClaudeBot), an empty value matches nothing (it behaved like `*`), and text after the token is ignored as Google documents (`googlebot/1.2`, `googlebot*`).

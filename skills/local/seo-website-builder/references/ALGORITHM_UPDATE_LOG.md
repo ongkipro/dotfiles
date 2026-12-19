@@ -40,6 +40,40 @@ Validation:
 - ...
 ```
 
+## 2026-12-19 — Google December 2026 core + spam updates, January 2027 pre-announcement, AI controls docs; crawler page changes
+
+Source type: Official (Search Status Dashboard, Search Central docs and changelog, vendor crawler pages; retrieved 2026-12-19).
+
+Sources:
+- https://status.search.google.com/products/rGHU1u87FJnkP6W2GwMi/history
+- https://developers.google.com/search/updates
+- https://developers.google.com/search/docs/ranking/stay-informed
+- https://developers.google.com/search/docs/fundamentals/gen-ai-controls
+- https://developers.google.com/search/docs/fundamentals/gen-ai-attribution-factuality
+- https://developers.google.com/search/docs/monitor-debug/identify-google-search-traffic
+- https://developers.openai.com/api/docs/bots, https://developer.amazon.com/amazonbot, https://support.apple.com/en-us/119829
+- https://help.openai.com/en/articles/20001635-setting-up-your-business-on-chatgpt
+
+Verified (official):
+- **December 2026 core update**: pre-announced 2026-11-24, released 2026-12-02 (posted 2026-12-16), complete 2026-12-18; feedback hashtag `#December2026CoreUpdate`.
+- **December 2026 spam update**: 2026-12-08 to 2026-12-09, global, all languages.
+- **January 2027 core update** pre-announced 2026-12-16: "how our systems evaluate content, including freshness, especially when people ask longer, more complex questions"; scheduled for January 2027.
+- **Ranking docs moved** to `/search/docs/ranking/` (core-updates, spam-updates, ranking-systems-guide; old `appearance/` URLs 301). New pages: stay-informed (wait for completion plus at least a week of data; UK CMA fair-ranking notice duty), submit-feedback.
+- **Gen-AI controls page** (2026-11-24) maps goals to the Search generative AI control, `Google-Extended`, `GoogleOther`, snippet controls, `noindex`, and paywalled markup with `data-nosnippet`/`max-snippet`. **Attribution page**: eligibility needs indexing, a snippet, and inclusion in the Search generative AI setting; do not change a page's date unless content substantially changed; misattribution fixes (feedback, recrawl, Removals hides from all of Search for about 6 months, syndication partners should block indexing).
+- **Docs**: 2026-12-03 ecosystem carousel in AI Mode; 2026-12-04 aggregator/supplier in AI Mode and AI Overviews; 2026-12-07 `<lastmod>` time needs a timezone, no curly quotes in hand-written XML, redirects to robots-blocked URLs; 2026-12-09 explicit-video crawlability can demote all explicit pages; 2026-12-11 UGC Fresh Data Program accepts forums without public creator profiles, `QAPage` with `upvoteCount`/`answerCount`.
+- **Crawlers**: OpenAI (2026-12-10) may mark robots.txt fetches with `; robots.txt;` in the UA, may reuse one crawl for OAI-SearchBot and GPTBot when both are allowed, OAI-AdsBot may use landing content for ad relevance. Amazon (page revised 2026-12-14) moved its IP lists to `amzndevresources.com/amazonbot/*.json`; the old HTML lists lagged. Apple documents `nosnippet` and `isAccessibleForFree: false` as AI-answer exclusions.
+- **OpenAI Business Hub** (2026-11-10 beta): first-party mentions, website clicks and discovery topics for claimed businesses.
+
+Action required:
+- Update playbook: `SKILL.md` (core-update timing, lastmod rules), source index, brief; `ai-traffic-os` SKILL, crawler matrix, `bots.mjs` (Amazon IP URLs), monitoring and referral references; `automated-traffic-pipeline` spam-update list and date rule.
+
+Validation:
+- `node scripts/seo.test.mjs`, `node ../ai-traffic-os/scripts/ai-traffic.test.mjs`; live `--verify-ip` against the new Amazon lists.
+
+- **Bing** (pages read in a browser): crawler list unchanged; the [New AI Preferences FAQ](https://www.bing.com/webmasters/help/new-ai-preferences-2t1cc16d) adds `X-Robots-Tag: Bingbot: ai-training|ai-grounding:...`, page-level training overriding robots.txt, `DisallowExtended` scope, and the `NoArchive`/`NoCache` transition (BWT temporary grounding preference open 2026-12-15, default allow without it, expiry 2027-09-30).
+
+Not verified: industry reports (SPUR letter to agent vendors, AirOps/Indig training-block citation gap) are context only.
+
 ## 2026-12-07 — Google Search Nov–Dec 2026 core updates, Search Console AI Clicks/CTR, and doc consolidations
 
 Source type: Official (Google Search Central updates changelog and docs, retrieved 2026-12-07).

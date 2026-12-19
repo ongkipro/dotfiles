@@ -131,10 +131,8 @@ export async function fetchRobots(site, { fetchImpl = fetch } = {}) {
 /** Vendor IP lists come in three shapes; entries may be bare addresses (treated as /32 or /128). */
 export function parseIpList(format, text, service) {
   let created = null, entries = [];
-  if (format === 'prefixes' || format === 'amazon') {
-    let body = text;
-    if (format === 'amazon') { const m = text.match(/<code class="container">([\s\S]*?)<\/code>/); if (!m) throw new Error('Amazon IP page has no <code class="container"> block (layout changed?)'); body = m[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&'); }
-    const d = JSON.parse(body);
+  if (format === 'prefixes') {
+    const d = JSON.parse(text);
     if (!Array.isArray(d.prefixes)) throw new Error('IP list has no "prefixes" array');
     created = d.creationTime ?? null;
     entries = d.prefixes.map((p) => (p ?? {}).ipv4Prefix ?? (p ?? {}).ipv6Prefix ?? (p ?? {}).ip_prefix);

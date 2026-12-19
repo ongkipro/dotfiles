@@ -52,6 +52,7 @@ export function buildIndex(items) {
 export function validateSitemap(xml) {
   const problems = [];
   if (!/^<\?xml[^>]*encoding=["']UTF-8["']/i.test(xml.trimStart())) problems.push('missing UTF-8 XML declaration');
+  if (/<[^<>]*[\u2018\u2019\u201C\u201D][^<>]*>/.test(xml)) problems.push('curly quotes inside markup: XML parse error, use straight quotes (Google sitemap guide, 2026-12-07)');
   const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1].replace(/&amp;/g, '&'));
   if (locs.length > LIMIT_URLS) problems.push(`${locs.length} URLs > ${LIMIT_URLS}`);
   if (Buffer.byteLength(xml) > LIMIT_BYTES) problems.push('> 50 MB');

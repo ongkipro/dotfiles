@@ -114,7 +114,7 @@ owner conventions, not Google's character limits or ranking requirements.
 
 ## Indexing and platform decisions
 
-Google snapshot reviewed 2026-12-07; use the source index for retrieval and
+Google snapshot reviewed 2026-12-19; use the source index for retrieval and
 recheck task-relevant changing facts rather than treating this as an auto-update.
 
 - Choose URL purpose before changing indexability. Canonical consolidates
@@ -132,7 +132,8 @@ recheck task-relevant changing facts rather than treating this as an auto-update
   route-specific URL; test two distinct pages to catch a hard-coded default.
   If source HTML cannot supply the canonical, [Google allows JS injection](https://developers.google.com/search/docs/crawling-indexing/consolidate-duplicate-urls): leave it absent in source and verify one correct link in the rendered head.
 - Sitemap entries should match intended canonical/indexable URLs; do not invent
-  lastmod changes. Use appropriate server-side 301 **or 308** for permanent
+  lastmod changes: Google wants the last significant change (content, structured
+  data, links), a timezone on any time, and no page-date bump without real change. Use appropriate server-side 301 **or 308** for permanent
   moves; preserve the project's routing and redirect intent.
 - Structured data must match visible, real content and current feature-specific
   eligibility. Check both the current guide and search gallery: absence of a
@@ -144,17 +145,18 @@ recheck task-relevant changing facts rather than treating this as an auto-update
   A `LocalBusiness`/`Organization` that controls its own reviews is ineligible for
   review stars; fake or undisclosed incentivized reviews are prohibited.
 - Google ships unannounced smaller core updates, so content improvements can lift
-  without waiting for a named one. For core-update diagnosis, confirm rollout
-  completion and Google's assessment window before comparing periods. Segment
-  page/query families and other causes; ignore small noise on performing sites.
+  without waiting for a named one. For core-update diagnosis, wait until the
+  Status Dashboard marks the rollout complete plus at least a week of data
+  ([stay informed](https://developers.google.com/search/docs/ranking/stay-informed)),
+  then compare periods. Segment page/query families and other causes; ignore
+  small noise on performing sites. Dated updates: the
+  [update log](references/ALGORITHM_UPDATE_LOG.md).
 - Since 2026-12-01, Search Console's Generative AI reports expose **Clicks,
-  Impressions, and Average CTR** globally (plus AI Query Groups in Insights)
-  alongside overall reporting; UK Search/Discover AI clicks carry `googsrc=ai-uk`
-  (UK-only, aggregates AIO/AI Mode/Discover AI). Use only metrics available for
-  that property; do not invent conversions or unsupported API breakdowns.
-  "Preferred sources" became **Favorites** (`google-favorites-btn`); `ai-features`
-  moved into `ai-optimization-guide`. The AI owner (`ai-traffic-os`) covers
-  participation controls, other vendors' crawlers, and `ai-bots.mjs`.
+  Impressions, and Average CTR** (plus AI Query Groups in Insights) inside
+  overall reporting; use only metrics that property shows, never invented
+  conversions or API breakdowns. "Preferred sources" became **Favorites**.
+  `ai-traffic-os` owns AI controls, `googsrc=ai-uk` attribution, other vendors'
+  crawlers, and `ai-bots.mjs`.
 
 For a two-route canonical and AI crawler policy check, see [Apply to a local build](references/IMPLEMENTATION_SPEC.md#apply-to-a-local-build).
 

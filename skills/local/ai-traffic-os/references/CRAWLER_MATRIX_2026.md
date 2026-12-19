@@ -1,6 +1,6 @@
 # Crawler Purpose Matrix
 
-Re-verified against the vendor pages named below on **2026-11-21**. The machine-readable copy is `scripts/bots.mjs`; `scripts/ai-traffic.test.mjs` fails if a bot is in one and not the other. Crawler identities and product uses change independently: re-read each page immediately before changing `robots.txt`, then bump `REVIEWED` in `bots.mjs` and this date.
+Re-verified against the vendor pages named below on **2026-12-19** (Google, OpenAI, Anthropic, Perplexity, Apple, Amazon, Meta re-read; the Bing pages are JavaScript-rendered and were read in a browser). The machine-readable copy is `scripts/bots.mjs`; `scripts/ai-traffic.test.mjs` fails if a bot is in one and not the other. Crawler identities and product uses change independently: re-read each page immediately before changing `robots.txt`, then bump `REVIEWED` in `bots.mjs` and this date.
 
 Do not collapse AI user agents into two buckets. Five purposes, kept separate:
 
@@ -20,11 +20,11 @@ Check a draft `robots.txt` before deploying: `node scripts/ai-bots.mjs robots.tx
 | --- | --- | --- | --- | --- |
 | `Googlebot` | search | honored | Controls Google Search including AI Overviews and AI Mode; the Search Console generative-AI setting and snippet controls are separate | [Google common crawlers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers) |
 | `Bingbot` | search | honored, incl. `Crawl-delay` | Feeds Bing, Copilot and grounding API results | [Bing crawlers](https://www.bing.com/webmasters/help/which-crawlers-does-bing-use-8c184ec0) |
-| `OAI-SearchBot` | search | honored | ChatGPT search; opted-out sites can still show as navigational links | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
+| `OAI-SearchBot` | search | honored | ChatGPT search; opted-out sites can still show as navigational links. With `GPTBot` also allowed, one crawl may serve both purposes; robots.txt fetches may carry a `; robots.txt;` UA marker (added 2026-12-10); changes take ~24 h | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
 | `Claude-SearchBot` | search | honored | | [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) |
 | `PerplexityBot` | search | honored | Not used for foundation-model training (Perplexity) | [Perplexity](https://docs.perplexity.ai/guides/bots) |
-| `Applebot` | search | honored; follows the `Googlebot` group if it is not named | Data may also train Apple models unless `Applebot-Extended` is disallowed | [About Applebot](https://support.apple.com/en-us/119829) |
-| `Amzn-SearchBot` | search | honored | Alexa; not used for training | [Amazonbot](https://developer.amazon.com/amazonbot) |
+| `Applebot` | search | honored; follows the `Googlebot` group if it is not named | Data may also train Apple models unless `Applebot-Extended` is disallowed. `nosnippet` (meta or `X-Robots-Tag: applebot: nosnippet`) keeps content out of AI world-knowledge answers in Siri/Search; `isAccessibleForFree: false` pages stay searchable but are not used as AI context (page level only) | [About Applebot](https://support.apple.com/en-us/119829) |
+| `Amzn-SearchBot` | search | honored | Alexa; not used for training. Unnamed, it follows the rules for "other search bots"; robots.txt cached up to 30 days | [Amazonbot](https://developer.amazon.com/amazonbot) |
 | `DuckDuckBot` | search | honored | | [DuckDuckBot](https://duckduckgo.com/duckduckgo-help-pages/results/duckduckbot/) |
 | `Meta-WebIndexer` | search | honored | Meta AI search; allowing it helps Meta cite and link you | [Meta crawlers](https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/) |
 | `GPTBot` | training | honored | | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
@@ -43,7 +43,7 @@ Check a draft `robots.txt` before deploying: `node scripts/ai-bots.mjs robots.tx
 | `Google-GeminiNotebook` | user | user-triggered fetchers "generally ignore robots.txt" | Replaced `Google-NotebookLM` (until August 2026) | [Google fetchers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-user-triggered-fetchers) |
 | `Google-Agent` | agent | user-triggered: generally ignored | A subset of requests is Web Bot Auth signed (`https://agent.bot.goog`, experimental) | [Google fetchers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-user-triggered-fetchers) |
 | `Claude-Agent` | agent | not a robots.txt token | `Claude-Agent` is appended to a real browser User-Agent; IPs from `claude.com/.well-known/sail` | [Anthropic hosted browsers](https://support.claude.com/en/articles/18234133-how-do-anthropic-hosted-browsers-identify-themselves-when-they-browse-the-web-on-a-user-s-behalf) |
-| `OAI-AdsBot` | ads | not stated | Checks pages submitted as ChatGPT ads; not used for training | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
+| `OAI-AdsBot` | ads | not stated | Checks pages submitted as ChatGPT ads and may use their content for ad relevance; not used for training | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
 | `Meta-ExternalAds` | ads | honored | | [Meta crawlers](https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/) |
 | `AdIdxBot` | ads | not stated | Bing Ads quality crawler | [Bing crawlers](https://www.bing.com/webmasters/help/which-crawlers-does-bing-use-8c184ec0) |
 | `AdsBot-Google` | ads | special-case crawler: may or may not respect it | `User-agent: *` does not match it; name it explicitly | [Create robots.txt](https://developers.google.com/crawling/docs/robots-txt/create-robots-txt) |
@@ -116,9 +116,24 @@ The old version of this example (eight groups, no Meta, Amazon or Common Crawl) 
 ## Shared training signal and vendor-specific signals
 
 - **`__usage_ai-training`** (`User-agent: __usage_ai-training`, then ordinary `Allow`/`Disallow`): [draft-kelley-aipref-training-preference-signal-01](https://datatracker.ietf.org/doc/draft-kelley-aipref-training-preference-signal/), an IETF Internet-Draft (expires 2027-05-20). It is a policy token, not a crawler: a `*` group never applies to it, no matching group means no preference, and it does not change any crawler's own rules. Announced 2026-10-30: Google (planned "early 2027", read as `Google-Extended` disallowed when that is not named), Microsoft (Bing, honored from 2027-02-01), OpenAI ("in the coming months"), Anthropic (recognizing it since 2026-10-30, "rolling this out across all of our services over time"; a rule naming `ClaudeBot` wins). **None of those pages says Google or OpenAI honors it today. The Apple, Meta and Amazon crawler pages read for this skill do not mention it.** Keep the named-bot rules; add the token on top.
-- **Microsoft** replaces `NoArchive`/`NoCache` for training and grounding from 2027-02-01: training in robots.txt or per page (`<meta name="Bingbot" content="ai-training:disallow">`), grounding per page only (`ai-grounding:disallow` or `ai-grounding:disallowextended`). Sites using `NoArchive`/`NoCache` must publish new preferences before 2027-03-01 and record a temporary grounding preference in Bing Webmaster Tools (opens 2026-12-15). Both default to allow. Source: [Bing blog, 2026-10-30](https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/). Until then the legacy tags apply: `noarchive` = not linked in Chat and Copilot and not used for training; `nocache` = only URL, title and snippet shown ([Bing robots meta](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240)).
+- **Microsoft** replaces `NoArchive`/`NoCache` for training and grounding from 2027-02-01: training via `__usage_ai-training` in robots.txt or per page (`<meta name="Bingbot" content="ai-training:disallow">` or `X-Robots-Tag: Bingbot: ai-training:disallow`; a page-level value overrides robots.txt for that page), grounding per page only (`ai-grounding:disallow`, or `ai-grounding:disallowextended` = only Microsoft-operated experiences, not third-party grounding such as Web IQ or Foundry grounding APIs). Neither changes classic Bing results, and an `Allow` never overrides a crawl `Disallow`. Transition only for sites using `NoArchive`/`NoCache` as of 2026-12-15: publish the new page preferences before 2027-03-01 **and** record a temporary grounding preference in Bing Webmaster Tools (open since 2026-12-15); without the BWT record, those pages default to grounding **allowed** until recrawled, and temporary preferences expire 2027-09-30. There is no temporary training setting. Both default to allow. Sources: [Bing blog, 2026-10-30](https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/), [Bing FAQ: New AI Preferences](https://www.bing.com/webmasters/help/new-ai-preferences-2t1cc16d) (read 2026-12-19). Until then the legacy tags apply: `noarchive` = not linked in Chat and Copilot and not used for training; `nocache` = only URL, title and snippet shown ([Bing robots meta](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240)).
 - **Content-Signal** (`Content-Signal: search=yes, ai-input=no, ai-train=no`, contentsignals.org and Cloudflare): none of the vendor pages read here documents honoring it. The checker reports it and does not interpret it.
 - **`Content-Usage`** (`draft-ietf-aipref-attach-05`, `train-ai=n`) and the AIPREF vocabulary (`draft-ietf-aipref-vocab-08`) are Internet-Drafts, i.e. work in progress; the vocabulary draft says its contents do not reflect Working Group consensus. Do not build policy on them.
+
+## Google generative-AI controls by goal
+
+From Google's [controls page](https://developers.google.com/search/docs/fundamentals/gen-ai-controls) (read 2026-12-19):
+
+| Goal | Control |
+| --- | --- |
+| Out of AI Overviews/AI Mode/Discover AI, still in Search and training | Search generative AI control in Search Console (not a ranking signal) |
+| Out of training and non-Search grounding (Gemini app, Vertex), still in Search incl. AI features | `Disallow` for `Google-Extended` |
+| Out of non-Search R&D crawls only | `Disallow` for `GoogleOther` |
+| Limit or exclude a passage used as AI input | `nosnippet`, `max-snippet`, `data-nosnippet` |
+| Paywalled content with a snippet in AI features | paywalled structured data plus `data-nosnippet` or `max-snippet` |
+| Out of Search entirely | `noindex` (the page must stay crawlable) |
+
+For a wrong or misattributed AI answer, Google's [attribution page](https://developers.google.com/search/docs/fundamentals/gen-ai-attribution-factuality) says: send feedback under the answer; if the page itself is wrong, fix it and request a recrawl (the Removals tool hides the URL from all of Search for about 6 months, not only AI features); if a syndication partner is credited, ask it to block indexing of your copy. It also says not to change a page's date unless the content substantially changed.
 
 ## Verifying a requester
 
@@ -132,12 +147,12 @@ A User-Agent string proves nothing. Verify by address (`node scripts/ai-bots.mjs
 | Anthropic | `claude.com/crawling/bots.json`; agent traffic: `claude.com/.well-known/sail` | none documented |
 | Perplexity | `www.perplexity.ai/{perplexitybot,perplexity-user}.json` | none documented |
 | Apple | `search.developer.apple.com/applebot.json` | `*.applebot.apple.com` |
-| Amazon | `developer.amazon.com/amazonbot/{ip-addresses,searchbot-ip-addresses,live-ip-addresses}/` (JSON inside an HTML page) | none documented |
+| Amazon | `amzndevresources.com/amazonbot/{amazonbot,searchbot,amznuser}-ip-addresses.json` (linked from the page revised 2026-12-14; the older `developer.amazon.com/amazonbot/*-ip-addresses/` HTML pages still served a 2026-09-08 list on 2026-12-19) | none documented |
 | DuckDuckGo | `duckduckgo.com/duckduckbot.json` | none documented |
 | Common Crawl | none | `*.crawl.commoncrawl.org` (not over IPv6) |
 | Meta | none found on its page | none documented |
 
-Lists carry a `creationTime`; the checker prints it. Perplexity and Anthropic (agent list) say to use the current list rather than hardcode ranges; Bing says to refresh its list daily. Bing's list had `creationTime` 2024-01-03 on 2026-11-21: a stale-looking date is not by itself an error, but do not rely on the list alone for Bing.
+Lists carry a `creationTime`; the checker prints it. Perplexity and Anthropic (agent list) say to use the current list rather than hardcode ranges; Bing says to refresh its list daily. Bing's list still had `creationTime` 2024-01-03 on 2026-12-19: a stale-looking date is not by itself an error, but do not rely on the list alone for Bing.
 
 ## Traps that cost real traffic
 

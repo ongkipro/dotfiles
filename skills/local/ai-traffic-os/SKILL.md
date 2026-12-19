@@ -24,6 +24,8 @@ Primary starting points:
 
 - [Google: generative-AI optimization guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)
 - [Google: generative-AI performance reports](https://developers.google.com/search/blog/2026/06/gen-ai-performance-reports)
+- [Google: control how content is used for generative AI](https://developers.google.com/search/docs/fundamentals/gen-ai-controls) and [attribution and factuality](https://developers.google.com/search/docs/fundamentals/gen-ai-attribution-factuality) (both 2026-11-24)
+- [OpenAI: Businesses in ChatGPT / Business Hub](https://help.openai.com/en/articles/20001635-setting-up-your-business-on-chatgpt)
 - [Google: content-sharing controls](https://developers.google.com/search/docs/crawling-indexing/control-what-you-share)
 - [Google common crawlers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers)
 - [OpenAI crawlers](https://developers.openai.com/api/docs/bots)
@@ -69,10 +71,11 @@ For international AEO/GEO, sample native-language questions per target market (n
 
 ## Google-specific boundary
 
-Google review: **2026-12-07**. Keep Googlebot Search crawling, Google-Extended
+Google review: **2026-12-19**. Keep Googlebot Search crawling, Google-Extended
 controls for certain Gemini/Vertex uses, snippet controls, and Search Console's
 property-scoped generative-AI participation setting (with parent/child inheritance
-and URL-prefix overrides) distinct. Do not block Googlebot
+and URL-prefix overrides) distinct. Pick the control by goal, and handle a wrong or misattributed AI answer, with
+[Google controls and misattribution](references/CRAWLER_MATRIX_2026.md#google-generative-ai-controls-by-goal). Do not block Googlebot
 while claiming crawl eligibility. Check the current
 [participation-setting documentation](https://support.google.com/webmasters/answer/16908024)
 before advising; changing an account setting requires explicit live authorization.
@@ -91,16 +94,19 @@ impressions or participation state, not measured zero. Globally, a plain
 `google.*` referrer still cannot separate Search from AI visits; since
 **2026-12-01** Google appends **`googsrc=ai-uk`** to clicks from UK generative
 AI features in Search and Discover (UK-only, aggregates AI Overviews + AI Mode +
-Discover AI, and copy-shared URLs can bleed the parameter). No property access,
+Discover AI; organic links only; redirects that drop the query string lose it; copy-shared URLs carrying it are a local inference, not Google's statement). No property access,
 activation, ranking, or conversion result is implied by reading the
 documentation. Other vendors retain their own evidence dates.
 
 ## Other vendors' boundary
 
-Reviewed **2026-11-21**; the dated detail lives in the [crawler matrix](references/CRAWLER_MATRIX_2026.md).
+Reviewed **2026-12-19**; the dated detail lives in the [crawler matrix](references/CRAWLER_MATRIX_2026.md).
+
+- **OpenAI Business Hub** (beta since 2026-11-10): a claimed, verified business edits its profile, adds a product feed, may publish a Business Agent, and reads first-party mentions, website clicks and discovery topics ([monitoring](references/AI_VISIBILITY_MONITORING.md)). Claiming guarantees no visibility and is an account action needing the owner's authorization.
+- **Apple**: `nosnippet` keeps content out of AI-generated world-knowledge answers in Siri and Search while the page stays searchable; `isAccessibleForFree: false` pages are not used as AI context.
 
 - **Shared training signal.** `User-agent: __usage_ai-training` is an IETF Internet-Draft, announced 2026-10-30 by Google (planned early 2027), Microsoft (honored from 2027-02-01), OpenAI ("in the coming months") and Anthropic (recognizing it, rolling out across services). It is a policy token, not a crawler, and `*` never applies to it. The Apple, Meta and Amazon crawler pages do not mention it. Add it on top of the named-bot rules, never instead of them.
-- **Microsoft** replaces `NoArchive`/`NoCache` for training and grounding from 2027-02-01 with `ai-training` (robots.txt or per page) and per-page `ai-grounding`; sites using the old tags have until 2027-03-01. Both default to allow, and neither changes classic Bing eligibility.
+- **Microsoft** replaces `NoArchive`/`NoCache` for training and grounding from 2027-02-01 with `ai-training` (robots.txt or per page) and per-page `ai-grounding`; sites using the old tags have until 2027-03-01 and must also record a temporary grounding preference in Bing Webmaster Tools, or grounding defaults to allow until recrawl. Both default to allow, and neither changes classic Bing eligibility.
 - **Google-Extended** is not only a training switch: it also governs grounding in Gemini Apps and on Vertex AI, so blocking it withholds your content there (Google: sites that specifically allow it are eligible to appear and get clicks via Gemini Apps grounding). State that cost before recommending it.
 - **User-triggered fetchers** (ChatGPT-User, Perplexity-User, Amzn-User, Meta-ExternalFetcher, Google's) are partly or wholly outside robots.txt: a block there is a WAF decision, verified against the vendor's address list.
 

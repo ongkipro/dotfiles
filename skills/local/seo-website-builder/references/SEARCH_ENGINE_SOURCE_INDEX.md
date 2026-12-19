@@ -1,6 +1,6 @@
 # Search Engine Source Index
 
-Last updated: 2026-12-07. Google sources below were rechecked for this update;
+Last updated: 2026-12-19. Google sources below were rechecked for this update;
 other vendors retain their earlier source dates and need task-relevant rechecks.
 
 Use this file to keep SEO recommendations tied to trusted public sources. Prefer official sources first.
@@ -28,15 +28,20 @@ is installed by this skill.
 - Google guidance about AI-generated content  
   https://developers.google.com/search/docs/fundamentals/using-gen-ai-content
 - Google Search ranking systems guide  
-  https://developers.google.com/search/docs/appearance/ranking-systems-guide
+  https://developers.google.com/search/docs/ranking/ranking-systems-guide
 - Google Search status dashboard / ranking updates  
   https://status.search.google.com/products/rGHU1u87FJnkP6W2GwMi/history
 - Google Search Central Blog  
   https://developers.google.com/search/blog
 - Current documentation changes
   https://developers.google.com/search/updates
-- Core-update assessment and comparison timing
-  https://developers.google.com/search/docs/appearance/core-updates
+- Core-update assessment and comparison timing (moved from `appearance/` to `ranking/`, 301)
+  https://developers.google.com/search/docs/ranking/core-updates
+- Notice policy, where updates are announced, and the wait-a-week rule; ranking feedback form
+  https://developers.google.com/search/docs/ranking/stay-informed
+  https://developers.google.com/search/docs/ranking/submit-feedback
+- Status Dashboard Atom feed (pre-announcements, start, completion)
+  https://status.search.google.com/en/feed.atom
 - Diagnose traffic drops (property, pages, queries, seasonality, technical issues)
   https://developers.google.com/search/docs/monitor-debug/debugging-search-traffic-drops
 - Titles and snippets (Google guidance; local character ranges remain owner conventions)
@@ -56,6 +61,12 @@ is installed by this skill.
 - Content-sharing controls and Search Console participation setting (updated with Nov 24 ranking/AI-attribution docs)
   https://developers.google.com/search/docs/crawling-indexing/control-what-you-share
   https://support.google.com/webmasters/answer/16908024
+- Generative-AI controls by goal (Search generative AI control, Google-Extended, GoogleOther, snippet controls, noindex, paywalled content)
+  https://developers.google.com/search/docs/fundamentals/gen-ai-controls
+- How AI features select and link sources; fixing misattribution
+  https://developers.google.com/search/docs/fundamentals/gen-ai-attribution-factuality
+- Identifying Google Search traffic by `Referer` and `googsrc=ai-uk`
+  https://developers.google.com/search/docs/monitor-debug/identify-google-search-traffic
 
 Key notes:
 
