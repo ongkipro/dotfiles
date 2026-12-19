@@ -72,7 +72,8 @@ time_id, volume: volumeTruck|volumeMobil|volumeMotor}` (`spx` accepts `dropOff` 
 SPX Drop Off is enabled for the account), `orders[]` with
 `goodsValue` (non-COD) or `COD` (= goods + shipping + COD fee), `customerAddressDataId`,
 `customerAddress`, `customerName`, `customerPhone` (10–15 digits), `weight` (kg),
-`quantity`, `parcelContent`, optional `customProducts[]` (JNE, SiCepat, Sap, JNT; totals
+`quantity`, `parcelContent`, optional `customProducts[]` (saved for every courier; `name`, `qty`, optional `variant`,
+`sku` (2.4.0, any-length string; another type → `400 … customProducts[0].sku is invalid`), `price`, `weight`; totals
 must match weight and quantity), `cargo`, `isDangerousGoods` (JSON boolean),
 `eco` (boolean, `courier: "JT"` only — `true` books J&T ECO with
 `SERVICE_CODE: "ECO"`, omitted/`false`/`null` books `REG`; cannot combine with
@@ -110,7 +111,7 @@ Deleting a batch does not release the key: resend with a new key.
 | Endpoint | Notes |
 |---|---|
 | `POST /order/pay-unpaid` | `courier`, `batch_id`; returns count and `cnote_no[]`. **2.1.0**: optional `idempotencyKey` header (same 1–50 chars / 24 h rules as create order, but a **separate key space**; sending `courier` once and omitting it later is a different body). Every error carries `code`: `BATCH_NOT_FOUND`, `INVALID_COURIER`, `INSUFFICIENT_BALANCE` (releases the key: top up, resend same key), `NO_UNPAID_ORDERS`, `PAY_UNPAID_FAILED` (some orders may already be paid: read `GET /order` first), `NOT_ALLOWED` (403), `INTERNAL_ERROR` (500), plus `IDEMPOTENCY_*` (`UNRESOLVED` → pay what is still unpaid with a new key). |
-| `GET /order` | `keyword` is plain text (not a regex) since 2.0.7. `dateRange` counts whole WIB days; send plain dates (`2026-11-12`): a `Z` datetime is read on the WIB calendar (`…T23:59:59.999Z` = next day). `size` ≤ 100, `page` ≤ 100, then `cursor` (`nextCursor`). page × size ≤ 1,500 without `courier`, and also with `courier` when `dateRange` reaches archived orders (> ~6 months); `cursor` has no ceiling. `tracking_id` / `order_id` returns one order with `history[]` (`DD-MM-YYYY HH:mm`, Asia/Jakarta), `SERVICE_CODE` (`REG`/`ECO`/etc.), and `lastStatusChange` (ISO 8601 UTC timestamp of last status change, refined in 2.0.9), and searches the archive. **2.0.8 J&T (`JT`) `Manifes` (code `101`) rule**: a booking `Manifes` scan maps to `PENDING PICKUP`, whereas the same scan after a pickup or transit scan maps to `OUTGOING` (applies to both `GET /order` and webhooks). Default window ≈ last 6 months unless `dateRange`. |
+| `GET /order` | `keyword` is plain text (not a regex) since 2.0.7. `dateRange` counts whole WIB days; send plain dates (`2026-11-12`): a `Z` datetime is read on the WIB calendar (`…T23:59:59.999Z` = next day). `size` ≤ 100, `page` ≤ 100, then `cursor` (`nextCursor`). page × size ≤ 1,500 without `courier`, and also with `courier` when `dateRange` reaches archived orders (> ~6 months); `cursor` has no ceiling. `tracking_id` / `order_id` returns one order with `history[]` (`DD-MM-YYYY HH:mm`, Asia/Jakarta), `SERVICE_CODE` (`REG`/`ECO`/etc.), and `lastStatusChange` (ISO 8601 UTC timestamp of last status change, refined in 2.0.9), and searches the archive. **2.0.8 J&T (`JT`) `Manifes` (code `101`) rule**: a booking `Manifes` scan maps to `PENDING PICKUP`, whereas the same scan after a pickup or transit scan maps to `OUTGOING` (applies to both `GET /order` and webhooks). Default window ≈ last 6 months unless `dateRange`. **2.4.0** `productOrders[]` `{name, variant, sku, qty, price (per item, rupiah), weight (per item, kg)}` for every courier (`[]` when none; `sku`/`variant` may be `null`). `ticket`/`ticketRTS`/`ticketDamaged` are always `null`: read tickets with `GET /ticket`. |
 | `DELETE /order` | Only while `active`, `error`, `PENDING PICKUP`, `PICKUP FAILED`, `PICKUP_FAILED_API`, plus `CANCELED`/`CANCELLED` orders the courier canceled before pickup (deleted on Mengantar's side, refunded once; same rule for `DELETE /batch`). AnterAja only after 5 minutes. Other couriers forward to the courier, which may refuse. |
 | `GET /batch`, `DELETE /batch` | Batch list (`orderData[]`): `page` ≤ 100, `size` ≤ 100, no cursor; without `courier` the size is split across couriers. Delete reports `deletedCount`/`unDeletedCount`. |
 | `POST /order/simulation` (sandbox only) | Set one own order to `ON DELIVERY`, `DELIVERED` or `RTS` (`orderId` or `trackingId`; `statusCategory` or `status`). Fires one webhook. 404 in production; 409 deleted order; 422 with `supportedValues` for a bad target. `ON DELIVERY` is stored per courier (e.g. SiCepat category `DELIVERY COURIER`). Ninja unsupported. |
@@ -153,12 +154,38 @@ settings section; updates during the pause are not resent. **2.1.0**: for an acc
 by a partner platform that receives updates itself (partner webhook), the seller's own Webhook
 URL is not used. Ticket changes are not sent by webhook.
 
-## Tickets (preview: sandbox docs only on 2026-12-13)
+## Tickets and claims (2.3.0)
 
-The sandbox `llms.txt` lists Ticket pages that production docs do not list yet:
-`POST /ticket`, `POST /ticket/attachment`, `GET /ticket`, `GET /ticket/detail`,
-`POST /ticket/reply`, `GET /ticket/summary` (permission `Create order`). Types `order`
-(shipment ticket with `category`), `rts`, `damaged`; one ticket per type per order; claim
-decisions come from Mengantar and the courier (reply to a `Disapproved` claim = appeal); no
-ticket webhook, poll `GET /ticket` at most every 5 min. Treat as unreleased until production
-docs list it.
+All under `{BASE_URL}/api/public/{API_KEY}/ticket`, permission `Create order`, sandbox and
+production; `403 Not allowed` (no `code`) as elsewhere. Refusals carry a fixed `code`
+(`INVALID_PARAMETER`, `ORDER_NOT_FOUND`, `TICKET_NOT_FOUND`, `TICKET_ALREADY_EXISTS`,
+`TICKET_LOCKED`, `REQUEST_IN_PROGRESS`, `ORDER_NOT_PAID`, `NO_TRACKING_NUMBER`,
+`STATUS_NOT_ELIGIBLE`, `NOT_AVAILABLE_FOR_COURIER`, `PACKAGE_DECLARED_NOT_RECEIVED`,
+`OTHER_PLATFORM_ORDER`, `INVALID_ATTACHMENT`, `TOO_MANY_ATTACHMENTS`, `UNSUPPORTED_FILE_TYPE`
+415, `FILE_TOO_LARGE` 413, `TOO_MANY_REQUESTS` 429). Messages are English.
+
+- Identity: `ticketId` (unique across couriers, never changes) or `courier` + `trackingId` +
+  `type`; at most one ticket per type per order. `courier` takes the shipment names or `all`
+  (a tracking number found with more than one courier → `INVALID_PARAMETER`); Ninja tickets
+  are not available. Pickup, branch and reseller tickets are out of the API.
+- Values: `type` `order` (shipment ticket, `category` `StuckProgress`, `RequestRedelivery`,
+  `RequestUpdateStatus`, `RequestTakeself`, `CancelShipment`, `RequestHold`; `Others` and
+  `UpdatedbySystem` read-only), `rts` (return claim), `damaged` (damaged/lost claim);
+  `status` `Open`/`Replied` (your reply expected)/`Pending`/`Closed`; `claimResult`
+  `Pending`/`Checking`/`Waiting`/`Appeal`/`Approved`/`Disapproved` (decided by Mengantar and
+  the courier, no approve endpoint); `priority` `Medium`/`High`/`Urgent`; `isForceClosed` =
+  locked after a full approval (reply → `TICKET_LOCKED`). Message `from`: `SELLER`,
+  `MENGANTAR`, `EXPEDITION`, `SYSTEM`.
+
+| Endpoint | Notes |
+|---|---|
+| `POST /ticket` | `courier`, `trackingId`, `type`, `category` (order), `priority` (order), `packageReceived` (`received`/`not_received`, claims), `message` 30–2,000 chars, `attachments` ≤ 9. Checks in order: order found → paid → has AWB → (claims) not Product Source → no ticket of that type → `rts`: not SPX, status `RTS`, package received → `damaged`: `DELIVERED`/`RTS`/lost/enabled. Duplicate → `409 TICKET_ALREADY_EXISTS` + `data.existingTicket`; concurrent request still running after ~10 s → `409 REQUEST_IN_PROGRESS` (retry). Late claim is created with `warning`. |
+| `POST /ticket/attachment` | `multipart/form-data`, exactly one `file`: JPG/JPEG/PNG ≤ 2 MB, MP4/MOV ≤ 10 MB, checked by content. Returns a **public** `url`; only own uploads are accepted in `attachments`. 20/min and 200/24 h per account (refused requests count) → 429 + `Retry-After`. |
+| `GET /ticket` | Filters `courier`, `ticketId`, `trackingId(s)` (≤ 100), `type`, `status`, `claimResult`, `category` (comma lists; repeated param → 400), `created*`/`updated*` (WIB date or zoned datetime; unzoned → 400; ≤ 6 months; default last 6 months by creation). `sort` `updatedAt`/`createdAt`, `asc` `1`/`-1`, `size` ≤ 100, `page` ≤ 100, `cursor` (same filters). page × size ≤ 1,500 without `courier`. Returns `data[]`, `total`, `nextCursor`. Archived tickets are not listed. |
+| `GET /ticket/detail` | `ticketId` **or** `courier`+`trackingId`+`type`. Adds `messages[]`, `forceClosedReason`, claim deadlines (`YYYY-MM-DD` WIB), `isPastDeadline`. Archived tickets included; reading changes nothing. |
+| `POST /ticket/reply` | `courier`, `trackingId`, `type`, `message` 5–2,000, `attachments` ≤ 9. Status → `Open` (→ `Closed` when the ticket's order status is `DELIVERED`); `Disapproved` → `Appeal`. Not idempotent. |
+| `GET /ticket/summary` | Counts per type: `total`, `byStatus`, `order.prioritized`, claims `byClaimResult` + `approvedAmount`; cached 5 min per filter. |
+
+Sync: poll `GET /ticket?updatedFrom=<last>&sort=updatedAt&asc=1` at most every 5 min per
+account, follow `nextCursor`, keep the last `updatedAt` (inclusive: skip the repeat), read
+changed tickets with the detail endpoint.

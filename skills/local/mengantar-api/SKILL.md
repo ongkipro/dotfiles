@@ -49,8 +49,8 @@ often (new couriers, discontinued couriers, new headers):
   `~/.config/ai-local/mengantar/partner-discount-terms.md` only — rules in
   [references/partner-api.md](references/partner-api.md) § Partner discount split.
 
-This skill summarizes the docs as read on **2026-11-11**, re-synced with docs **2.0.9** on 2026-12-07 and **2.2.0** on 2026-12-13
-(partner docs **2.2.0** the same day). When the docs and this
+This skill summarizes the docs as read on **2026-11-11**, re-synced with docs **2.0.9** on 2026-12-07, **2.2.0** on 2026-12-13
+(partner docs **2.2.0** the same day) and **2.4.0** on 2026-12-19. When the docs and this
 file disagree, the docs win; fix this file. Endpoint detail:
 [references/public-api.md](references/public-api.md).
 
@@ -117,6 +117,11 @@ file disagree, the docs win; fix this file. Endpoint detail:
    generation** for the same order and format) → poll `GET /label-generation/{id}`
    until `COMPLETED` (`GET` does **not** consume the limit); the download URL
    lasts 15 minutes per poll.
+7. Tickets and claims (2.3.0, `/ticket*`, `Create order` permission): **no ticket
+   webhook** — poll `GET /ticket` with `updatedFrom`, `sort=updatedAt`, `asc=1` at most
+   every 5 min per account. `POST /ticket` is safe to retry (one ticket per tracking
+   number and type; a duplicate answers `409 TICKET_ALREADY_EXISTS` with the existing
+   ticket); `POST /ticket/reply` is **not** idempotent (check the detail before retrying).
 
 ## Accounts, users and environments
 
