@@ -1,7 +1,7 @@
-source: https://raw.githubusercontent.com/morluto/rea/fc6867c5145d81031fe7637a56b75e4b720f20c9/.agents/skills/reverse-engineer-anything
-vendored: 2026-12-07
-rea_version: 7.0.0
-skill_version: 63
-upstream_commit: fc6867c5145d81031fe7637a56b75e4b720f20c9
+source: https://raw.githubusercontent.com/morluto/rea/b945c9c83362fc49e12082378d09f77b2a386544/.agents/skills/reverse-engineer-anything
+vendored: 2026-12-20
+rea_version: 7.2.0
+skill_version: 64
+upstream_commit: b945c9c83362fc49e12082378d09f77b2a386544
 primary_cli_commands: unknown
 mcp_only_session_tools: unknown
