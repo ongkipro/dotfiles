@@ -260,6 +260,89 @@ EOF
   echo "✓ install-macos.sh:mise-discovered-path"
 }
 
+test_macos_openssl3_helper() {
+  local function_code empty_path fake_bin fake_prefix log output
+  function_code="$(extract_function "$ROOT/install-macos.sh" ensure_macos_openssl3)"
+  [ -n "$function_code" ] || { echo "missing ensure_macos_openssl3 in install-macos.sh" >&2; return 1; }
+
+  # Verify the helper is invoked in install-macos.sh before mise install.
+  awk '
+    /^ensure_macos_openssl3$/ { called = NR }
+    /^[[:space:]]*mise install$/ { mise = NR }
+    END { exit !(called > 0 && mise > called) }
+  ' "$ROOT/install-macos.sh"
+
+  # 1) Homebrew absent: warns cleanly and returns 0.
+  empty_path="$TMP/no-brew-bin"
+  mkdir -p "$empty_path"
+  output="$(
+    eval "$function_code"
+    say() { printf '%s\n' "$*"; }
+    PATH="$empty_path" ensure_macos_openssl3
+  )"
+  grep -qF 'brew install openssl@3' <<< "$output"
+
+  # Prepare stub brew binary for remaining cases.
+  fake_bin="$TMP/fake-brew-bin"
+  fake_prefix="$TMP/fake-brew-prefix"
+  log="$TMP/fake-brew.log"
+  mkdir -p "$fake_bin" "$fake_prefix"
+  cat > "$fake_bin/brew" <<'EOF'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$FAKE_BREW_LOG"
+case "${1:-}" in
+  --prefix) printf '%s\n' "$FAKE_BREW_PREFIX" ;;
+  install)  exit "${FAKE_BREW_INSTALL_RC:-0}" ;;
+  *)        exit 1 ;;
+esac
+EOF
+  chmod +x "$fake_bin/brew"
+
+  # 2) libcrypto.3.dylib already present: skips brew install (idempotent).
+  mkdir -p "$fake_prefix/opt/openssl@3/lib"
+  : > "$fake_prefix/opt/openssl@3/lib/libcrypto.3.dylib"
+  : > "$log"
+  (
+    eval "$function_code"
+    say() { :; }
+    FAKE_BREW_PREFIX="$fake_prefix" FAKE_BREW_LOG="$log" \
+      PATH="$fake_bin:/usr/bin:/bin" ensure_macos_openssl3
+  )
+  grep -qxF -- '--prefix' "$log"
+  if grep -qF 'install' "$log"; then
+    echo "brew install must not run when libcrypto.3.dylib already exists" >&2
+    return 1
+  fi
+
+  # 3) dylib missing: installs keg-only openssl@3 and does not run brew link.
+  rm -f "$fake_prefix/opt/openssl@3/lib/libcrypto.3.dylib"
+  : > "$log"
+  (
+    eval "$function_code"
+    say() { :; }
+    FAKE_BREW_PREFIX="$fake_prefix" FAKE_BREW_LOG="$log" \
+      PATH="$fake_bin:/usr/bin:/bin" ensure_macos_openssl3
+  )
+  grep -qxF 'install openssl@3' "$log"
+  if grep -qF 'link' "$log"; then
+    echo "brew link must not run for keg-only openssl@3" >&2
+    return 1
+  fi
+
+  # 4) brew install failure: warns cleanly and returns 0 so bootstrap continues.
+  : > "$log"
+  output="$(
+    eval "$function_code"
+    say() { printf '%s\n' "$*"; }
+    FAKE_BREW_PREFIX="$fake_prefix" FAKE_BREW_LOG="$log" FAKE_BREW_INSTALL_RC=1 \
+      PATH="$fake_bin:/usr/bin:/bin" ensure_macos_openssl3
+  )"
+  grep -qxF 'install openssl@3' "$log"
+  grep -qF 'brew install openssl@3 gagal' <<< "$output"
+
+  echo "✓ install-macos.sh:ensure_macos_openssl3"
+}
+
 test_retire_omp_overrides() {
   local file="$1" function_code case_dir name live tracked other
   function_code="$(extract_function "$file" retire_omp_overrides)"
@@ -500,6 +583,7 @@ test_macos_shell_source_migration
 test_mise_tool_check
 test_mise_absent_branch
 test_mise_discovered_path
+test_macos_openssl3_helper
 test_retire_omp_overrides "$ROOT/install.sh"
 test_retire_omp_overrides "$ROOT/install-macos.sh"
 test_retire_claude_account_profiles "$ROOT/install.sh"

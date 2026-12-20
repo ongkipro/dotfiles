@@ -199,6 +199,29 @@ ensure_mise_tool() {
   fi
 }
 
+# Upstream wabt-1.0.42-macos-arm64 dynamically links Homebrew's openssl@3
+# (<brew_prefix>/opt/openssl@3/lib/libcrypto.3.dylib). Newer Homebrew defaults
+# to openssl@4, leaving wasm2wat/wasm-objdump failing at load time unless
+# keg-only openssl@3 is also installed.
+ensure_macos_openssl3() {
+  local brew_bin brew_prefix
+  if ! brew_bin="$(command -v brew 2>/dev/null)"; then
+    say "   ⚠️  Homebrew belum ada — lewati install openssl@3 (diperlukan wabt/wasm2wat). Jalankan manual nanti: brew install openssl@3"
+    return 0
+  fi
+  brew_prefix="$("$brew_bin" --prefix 2>/dev/null || true)"
+  if [ -n "$brew_prefix" ] && [ -f "$brew_prefix/opt/openssl@3/lib/libcrypto.3.dylib" ]; then
+    say "   openssl@3 sudah ada ($brew_prefix/opt/openssl@3)"
+    return 0
+  fi
+  say "   install openssl@3 (keg-only runtime dependency untuk wabt/wasm2wat)..."
+  if "$brew_bin" install openssl@3; then
+    say "   openssl@3 ✓ terinstall"
+  else
+    say "   ⚠️  brew install openssl@3 gagal — jalankan manual: brew install openssl@3"
+  fi
+}
+
 say "==> Symlink shared memory, config penting, dan scripts..."
 mkdir -p "$HOME/.config" "$HOME/.local/bin" "$HOME/.agents/bin"
 link "$DOT/config/ai"                    "$HOME/.config/ai"
@@ -262,6 +285,9 @@ say "==> Synchronize global MCP servers..."
 
 say "==> Setup tmux (install binary + clipboard + TPM + plugin)..."
 "$DOT/bin/tmux-setup"
+
+say "==> Ensure macOS runtime dependencies (openssl@3 for wabt)..."
+ensure_macos_openssl3
 
 say "==> Install tracked mise toolchain..."
 if ! command -v mise >/dev/null 2>&1 && [ -x "$HOME/.local/bin/mise" ]; then
