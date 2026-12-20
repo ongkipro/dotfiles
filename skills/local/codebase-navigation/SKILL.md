@@ -12,6 +12,10 @@ and its rule. Check that the returned path belongs to the current repository.
 No map, tool, or relevant hit? Search the repository directly; a miss is not
 proof the code is absent. In dotfiles, use the skill slug or qualify `uiux`
 with the surface or job (`landing`, `admin`, `storefront`, `keyboard`).
+If `AGENTS.md` names a companion system map (dotmail: `SYSTEM-MAP.md`,
+`bin/dotmail map --find`), ask it for runtime facts (bindings, jobs and
+schedules, tables, routes, topic to proof); its generated block is checked
+against the code, so prefer it over prose that restates those facts.
 For a cross-layer change, follow one concrete path from the entry point to
 its direct imports, consumer and nearest behavioral test. Check the current
 source even if a popular shared module ranks higher. Map ownership is not

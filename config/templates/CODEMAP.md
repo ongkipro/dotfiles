@@ -17,6 +17,10 @@ them.
   a colon and what it is for and the rule that holds there. Link a directory
   when its files share one purpose; link a file when it is an entry point or
   owns a rule. Describe only what the code does today.
+- **Companion map:** when the project also keeps a system map whose block is
+  generated from the code (bindings, jobs, tables, routes, traceability), an
+  entry here names the owning path and its rule and links that map; it never
+  restates the generated facts, which would drift unchecked.
 
 <!-- codemap:coverage
 # This block and the profile directive start at column zero; an indented
