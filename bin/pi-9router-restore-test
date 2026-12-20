@@ -128,7 +128,7 @@ run_restore
 grep -q '"defaultProvider":"local"' "$FAKE_HOME/.pi/agent/settings.json"
 # The review-pairing default reaches a device that has none, and a device's own
 # reviewer override is never replaced. The tracked seed carries the default.
-python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["subagents"]["agentOverrides"]["reviewer"]; assert r["model"]=="9router-fantastico/cx/gpt-6.2-sol", r' "$ROOT/config/pi/settings.json"
+python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["subagents"]["agentOverrides"]["reviewer"]; assert r["model"]=="9router-fantastico/cc/claude-sonnet-5-5", r' "$ROOT/config/pi/settings.json"
 seed_plain="$(cat "$FAKE_DOT/config/pi/settings.json")"
 printf '%s\n' '{"defaultProvider":"fixture","subagents":{"agentOverrides":{"reviewer":{"model":"seed/sol"}}}}' > "$FAKE_DOT/config/pi/settings.json"
 run_restore

@@ -42,27 +42,19 @@ Rules:
 
 ## Review pairing
 
-A Pi session that implements with one model has its work reviewed by a
-different family. Since 2026-12-02 the Antigravity (`ag/`) account in 9Router
-is deactivated (owner decision), so Pi uses only two families through
-`9router-fantastico`: Claude (`cc/`: Opus 5.5, Sonnet 5.5, Fable 5.2, Haiku 5.5)
-and GPT (`cx/`: GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 Terra).
+The tracked `/review` prompt uses the same external, read-only `ai-ask review`
+path as the other CLIs (see `skills/local/cross-cli/SKILL.md`). Use the actual
+implementer, even if the Pi session has switched models.
 
-| Implementer (model in use) | Reviewer, first choice | Reviewer, second choice |
+| Implementer | Route | Reviewer |
 |---|---|---|
-| Claude (`cc/claude-opus-5-5`, `cc/claude-sonnet-5-5`, `cc/claude-fable-5-2`) | `cx/gpt-6.2-sol` (high thinking) | `cx/gpt-6.3-astra` (high thinking) |
-| GPT (`cx/gpt-6.2-sol`, `cx/gpt-6.*-astra`, `cx/gpt-6.1-*`) | `cc/claude-opus-5-5` | `cc/claude-fable-5-2` |
+| Claude (including Claude hosted by AGY) | claude | AGY CLI gemini-4-neon-high |
+| Gemini | gemini | Claude CLI sonnet |
+| GPT / Codex | gpt or explicitly gpt-neon | Claude CLI sonnet or AGY CLI Neon High |
 
-- Rows of one family never review each other's work (Opus, Sonnet, Fable and
-  Haiku are one family; Sol, Astra and Terra are another).
-- Choose by the substance: Sol for correctness, edge cases and code-level
-  findings, Astra for a broad plan or architecture read, Opus for judgment-heavy
-  or security-sensitive review of GPT work, Fable as the Claude fallback.
-- The `reviewer` subagent defaults to `cx/gpt-6.2-sol` at high thinking
-  (`subagents.agentOverrides` in `settings.json`, kept in step by
-  `pi-9router-restore`). The parent passes `model` explicitly for any other
-  pairing, for example
-  `{agent: "reviewer", model: "9router-fantastico/cc/claude-opus-5-5", thinking: "high", task: ...}`.
+The native `reviewer` override is static Sonnet via 9Router, not a dispatcher.
+Use it only for explicitly requested native reviews of non-Claude work.
+Advisor and evidence audit are separate roles.
 - The `oracle` subagent (alias `advisor`: read-only plan, architecture and
   decision-drift checks) defaults to `cx/gpt-6.3-astra` at high thinking, outside
   the default Claude implementer family. Without an override it would inherit
@@ -84,10 +76,8 @@ and GPT (`cx/`: GPT-6.2 Sol, GPT-6.3 Astra, GPT-6.2 Astra, GPT-6.1 Sol, GPT-6.1 
 - `pi-9router-restore` sets every tracked `agentOverrides` entry on each device
   (see the ownership rule below); agents only a device overrides stay. It also
   drops the retired `ag/` rows from a device's `enabledModels`.
-- If the first choice fails (quota, 401, gateway down), use the second and say
-  so. If both fail, report it; never replace the review with self-review.
-- Record the reviewer's real model in `delivery-ledger review-boundary
-  --reviewer-model ... --reviewer-provider 9router-fantastico`.
+- Stop and disclose failures. Record the actual runtime and reported model,
+  not the Pi host, in delivery evidence; distinguish requested aliases from observed IDs.
 
 ## Tracked reference and local state
 
@@ -245,7 +235,7 @@ enabled.
 | `Ctrl+P` | Cycle across `enabledModels` (Gemini 4 Neon, Opus 5.5, Sonnet 5.5, GPT-6.x, etc.). |
 | `/plan <prompt>` | Enter read-only Plan mode (`@narumitw/pi-plan-mode`), clarify via structured questions, and review before edits. |
 | `/worktree` | Create, inspect, switch, or prune Git worktrees (`@narumitw/pi-worktree`) and transfer the active Pi session into the selected worktree. |
-| `/review [target] [focus]` | Tracked prompt template (`config/pi/prompts/review.md`, loaded through `prompts` in `settings.json`): resolves the target (default `git diff HEAD`; `staged`, a ref, a path or `plan`), picks a cross-family reviewer from the Review pairing, runs the `reviewer` subagent with fresh context, then checks each P0/P1 itself and reports without editing. `pi-subagents` also ships `/review-loop` (review and fix until clean) and `/parallel-review`. |
+| `/review [target] [focus]` | `config/pi/prompts/review.md`: independent diff or plan review via the cross-CLI routes above. |
 | `/goal --tokens 200k <objective>` | Run one objective to verified completion (`@narumitw/pi-goal`); `/goal` opens the manager (status, pause, resume, edit, clear). Use for objectives with a checkable end state; approval gates still apply. |
 | `/btw <question>` | Open a side-question overlay (`@narumitw/pi-btw`) without changing the main conversation history or prompt cache. |
 | `/tree` or `/fork` | Navigate or branch conversation history while `pi-rewind-hook` restores tracked files to that point. |

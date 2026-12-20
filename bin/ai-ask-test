@@ -24,6 +24,22 @@ argv() { cat "$TMP/$1.argv" 2>/dev/null; }
 R="$TMP/repo"; mkdir -p "$R"; git -C "$R" init -q -b main
 printf 'x\n' > "$R/f.txt"; git -C "$R" add f.txt; git -C "$R" commit -qm init
 
+# Review selection is by implementer, not host. Exercise actual argv.
+for route in claude:agy:gemini-4-neon-high gemini:claude:sonnet gpt:claude:sonnet gpt-neon:agy:gemini-4-neon-high; do
+  IFS=: read -r family cli model <<< "$route"
+  ask review "$family" --attach "$R/f.txt" -- audit >/dev/null &&
+    argv "$cli" | grep -A1 -x -- '--model' | grep -qx "$model" &&
+    argv "$cli" | grep -qx plan && argv "$cli" | grep -qx x &&
+    ok "$route" || bad "$route"
+done
+head -c 61440 /dev/zero > "$TMP/large"
+for family in unknown claude gemini; do
+  file="$R/f.txt"; flag=--dry-run
+  case "$family" in claude) file="$TMP/large" ;; gemini) flag=--write ;; esac
+  ask review "$family" "$flag" --attach "$file" -- audit >/dev/null 2>&1
+  [ "$?" = 2 ] && ok "reject $family invalid review" || bad "invalid review $family"
+done
+
 # Read-only modes per runtime.
 OUT="$(ask codex --cwd "$R" -- review this)"
 grep -qx 'codex answered' <<<"$OUT" && ok "passes the CLI output through" || bad "output not passed through"

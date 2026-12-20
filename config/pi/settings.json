@@ -69,9 +69,9 @@
   "subagents": {
     "agentOverrides": {
       "reviewer": {
-        "model": "9router-fantastico/cx/gpt-6.2-sol",
+        "model": "9router-fantastico/cc/claude-sonnet-5-5",
         "thinking": "high",
-        "description": "Independent read-only review. Default GPT-6.2 Sol; the parent passes cc/claude-opus-5-5 when the implementer is GPT (see config/pi/README.md, Review pairing)"
+        "description": "Explicit native review of non-Claude work only. For /review use ai-ask review (Claude work requires AGY Neon High)."
       },
       "oracle": {
         "model": "9router-fantastico/cx/gpt-6.3-astra",

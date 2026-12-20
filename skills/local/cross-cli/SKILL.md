@@ -26,6 +26,20 @@ are defaults, not locks.
 OMP keeps its own native agents; when OMP is the conductor it maps them onto
 these lanes in its session. Dotfiles never installs OMP routing or agents.
 
+## Independent review (all six hosts)
+
+Use `ai-ask review FAMILY --attach PATCH -- "contract, invariants, focus"`.
+FAMILY names the **implementer**, not the reviewer or current host:
+
+- `claude` → AGY CLI `gemini-4-neon-high`, including Claude models inside AGY.
+- `gemini` → Claude CLI `sonnet`.
+- `gpt` (including Codex) → Claude CLI `sonnet`; `gpt-neon` selects AGY Neon High.
+
+Ask for an unknown or mixed family. Pass one secret-free nonempty text packet
+under 61,440 bytes; narrow the target explicitly rather than truncating.
+Check that the output addresses the packet, not just exit status. No automatic
+fallback or nested delegation. This routes review, not research or advice.
+
 ## `ai-ask`
 
 ```bash
@@ -41,7 +55,7 @@ ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--json]
 | omp | `omp -p --no-tools` | no — attach files |
 
 - `--attach` inlines files (60 KB total) so tool-less runtimes (`agy`, `omp`) can review them.
-  Attach the diff: `git diff > /tmp/d.patch; ai-ask agy --attach /tmp/d.patch -- "review"`.
+  For review use the stricter packet route above.
 - `--write` is allowed only for claude and codex, and only inside a **linked git
   worktree** (`git worktree add`); the main checkout is refused.
 - `--json` emits machine-readable output for cost/usage telemetry — supported
@@ -62,15 +76,11 @@ ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--json]
    against the code, and integrates; it never pastes results in unchecked.
 2. **Review independently for R3/R4 (strict lane).** Routine R0–R2 uses the
    fast lane with no review unless the owner requests a second opinion. Select a
-   separate actual reviewer with the required tools and expertise. Same
-   model/provider is eligible; use vendor diversity when it adds useful
-   perspective, not as an approval requirement. For R3/R4 delivery runs this is
+   separate actual reviewer with the required tools and expertise. Use the routing above only on owner request. A mandatory review blocks completion until authorized; it does not authorize a call. For R3/R4 delivery runs this is
    the independent review; record it with `delivery-ledger review-boundary` and
    the reviewer's real runtime/model, or `unavailable: <reason>` when the CLI
    does not report it.
-3. **Fallback, never a silent skip.** If a runtime fails (quota, expired login,
-   401), use the next capable candidate and say so. A separate same-vendor agent
-   is eligible immediately. Never replace independent review with self-review.
+3. **Failure:** stop, disclose the failure and ask before changing reviewers. Never self-review.
 4. **One diff-only pass, smaller capable model, neutral framing.** Default to
    one independent review pass with a diff-only packet and a smaller/cheaper
    capable model (save flagship models for R4 or disputed findings). Include the

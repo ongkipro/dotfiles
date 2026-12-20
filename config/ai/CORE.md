@@ -17,6 +17,8 @@ Repo files/checks > repo contracts (`AGENTS.md`, `PRD.md`, `TASKS.md`, `STATUS.m
 - Heavy work: builds/suites/browsers via `heavy-run --lock <repo>-env -- <cmd>`; test DBs via `ai-testdb`; `dev-freeze` before pauses; `ai-capacity` to size.
 - Delivery lanes: routine `R0`–`R2` uses **fast lane** (expectation lock, implement, run touched checks once on final diff; no `.delivery/` ledger/review; commit only when asked). Sensitive `R3+` (auth, money, migrations, secrets, CI/deploy, guard hooks, data-loss device ops, control-plane policy/gate files) uses **strict lane** (`~/dotfiles/docs/task-change-boundary.md` + 1 diff-only review pass). No metrics program unless asked.
 
+**Independent review routing (all CLIs, including Pi):** Only launch on explicit owner request. If a gate requires review without approval, report REVIEW_REQUIRED and ask; never bypass the gate. Use the actual implementer family, not the host. Follow `cross-cli`: `ai-ask review FAMILY --attach PATCH -- "contract and focus"`. Claude → `claude` (AGY CLI Neon High); Gemini/AGY → `gemini` (Claude CLI Sonnet); GPT/Codex → `gpt` (Sonnet), or `gpt-neon` for Neon. Ask if unknown. Never self-review, silently substitute, or retry a failed reviewer; report failure. Use this route instead of CLI-native review defaults.
+
 ## Locations & skills
 
 - Output: drafts → `~/Documents/work/{research,content,notes}/`; code → `~/Projects/<slug>/` (Linux `$HOME` on WSL2, never `/mnt/c/`). Memory: `~/.config/ai/memory/` (shared), `~/.config/ai-local/` (device-only).
