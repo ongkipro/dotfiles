@@ -23,6 +23,38 @@
       ]
     },
     {
+      "id": "pkg-guard",
+      "event": "PreToolUse",
+      "match": "(?:exec|bash|sh)\\s[^\\n]*pkg\\-guard\\.sh|pkg\\-guard\\.sh[\\s\\S]*\\bexec\\b",
+      "why": "Anti-slopsquatting control. Verifies explicit npm/pnpm/bun/yarn and pip/uv/pipx package installs against the registry (denies 404 hallucinated names, asks on packages <7d old). Fast-paths non-install Bash calls in <2ms.",
+      "entry": {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "p=\"$HOME/dotfiles/config/ai/hooks/pkg-guard.sh\"; [ -x \"$p\" ] && exec \"$p\" || exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "post-edit-lint",
+      "event": "PostToolUse",
+      "match": "(?:exec|bash|sh|python3)\\s[^\\n]*post\\-edit\\-lint\\.sh|post\\-edit\\-lint\\.sh[\\s\\S]*\\bexec\\b",
+      "why": "Fast single-file deterministic feedback right after Edit/Write (JSON syntax, ruff for Python, shellcheck for shell, actionlint+zizmor for GitHub workflows). Read-only, capped, fails open; zero output on clean files.",
+      "entry": {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "l=\"$HOME/dotfiles/config/ai/hooks/post-edit-lint.sh\"; [ -x \"$l\" ] && exec \"$l\" || exit 0",
+            "timeout": 10
+          }
+        ]
+      }
+    },
+    {
       "id": "memory-usage",
       "event": "UserPromptSubmit",
       "match": "(?:exec|bash|sh)\\s[^\\n]*memory\\-usage\\.sh|memory\\-usage\\.sh[\\s\\S]*\\bexec\\b",

@@ -140,7 +140,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Device profiles | [`devices/`](devices/) | 10 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 21 | linked from this page |
-| AI control files | [`config/ai/`](config/ai/) | 42 | linked from this page |
+| AI control files | [`config/ai/`](config/ai/) | 46 | linked from this page |
 | Runtime references | [`config/omp/`](config/omp/) | 31 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
@@ -196,7 +196,7 @@ Central repository for AI behavior, context distribution, and safety guards.
   **Function:** Memory budget, scope, privacy-marker, stale-claim, authority, and duplicate/conflict rules; link and secret checks have separate owners.
 - [`config/ai/MEMORY-MAP.md`](config/ai/MEMORY-MAP.md): Generated graph index of tracked memory nodes, summaries, links, backlinks, hubs, and superseded entries; rendered by `ai-memory-map`.
 - [`config/ai/claude-hooks.json`](config/ai/claude-hooks.json):
-  **Function:** Canonical Claude Code hook declarations, adapted for Codex and Antigravity (`agy` `git-guard`) by `ai-hooks-install`: `PreToolUse` git-guard, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore (compact, resume) and codemap-brief (startup, clear).
+  **Function:** Canonical Claude Code hook declarations, adapted for Codex and Antigravity (`agy` `git-guard`) by `ai-hooks-install`: `PreToolUse` git-guard and pkg-guard, `PostToolUse` post-edit-lint, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore (compact, resume) and codemap-brief (startup, clear).
 - [`config/ai/claude-home-memory/MEMORY.md`](config/ai/claude-home-memory/MEMORY.md):
   **Function:** Read-only bootstrap for Claude sessions started at `$HOME` to prevent accidental auto-memory clutter in dotfiles.
 
@@ -223,6 +223,10 @@ Central repository for AI behavior, context distribution, and safety guards.
 
 ---
 - [`config/ai/hooks/git-guard.test.sh`](config/ai/hooks/git-guard.test.sh): Regression check for `git-guard.sh`; run after touching the guard.
+- [`config/ai/hooks/pkg-guard.sh`](config/ai/hooks/pkg-guard.sh): `PreToolUse(Bash)` anti-slopsquatting hook; verifies explicit npm/PyPI package installs against the registry (denies 404 hallucinated names, asks on packages <7d old) while fast-pathing non-install commands in <2ms.
+- [`config/ai/hooks/pkg-guard.test.sh`](config/ai/hooks/pkg-guard.test.sh): Offline localhost-mock regression test for `pkg-guard.sh` across Claude, Codex, and Antigravity payload shapes.
+- [`config/ai/hooks/post-edit-lint.sh`](config/ai/hooks/post-edit-lint.sh): `PostToolUse(Edit|Write)` fast single-file deterministic linter (JSON syntax, `ruff` for Python, `shellcheck` for shell, `actionlint`+`zizmor` for GitHub workflows); read-only, capped, fails open.
+- [`config/ai/hooks/post-edit-lint.test.sh`](config/ai/hooks/post-edit-lint.test.sh): Offline regression test for `post-edit-lint.sh`.
 - [`config/ai/hooks/session-restore.sh`](config/ai/hooks/session-restore.sh): Injects a bounded repository-state brief after compact/resume; `STATUS.md`, `TASKS.md`, and delivery evidence must be rechecked.
 - [`config/ai/hooks/session-restore.test.sh`](config/ai/hooks/session-restore.test.sh): Sandboxed regression check for the session-restore hook.
 - [`config/ai/hooks/codemap-brief.sh`](config/ai/hooks/codemap-brief.sh): On a fresh or cleared session in a repository with a `CODEMAP.md`, injects `codemap --brief` (find code first, Quick find, check status, changes since HEAD); silent without a map or at `$HOME`, capped, fails open.

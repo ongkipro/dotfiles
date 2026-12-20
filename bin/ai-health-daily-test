@@ -12,7 +12,8 @@ stub ai-doctor 'echo "all good"; exit 0'
 stub ai-memory-hygiene 'echo "hygiene: OK"; exit 0'
 stub ai-learn 'echo "a.md"; echo "b.md"'
 stub resume-brief 'echo "RESUME BRIEF stub"'
-export XDG_STATE_HOME="$TMP/state" DOTFILES_DIR="$D"
+export XDG_STATE_HOME="$TMP/state" DOTFILES_DIR="$D" AI_LOCAL_DIR="$TMP/ai-local"
+mkdir -p "$AI_LOCAL_DIR"
 H="$D/bin/ai-health-daily"; S="$TMP/state/ai-health"
 
 out="$("$H")"; rc=$?
@@ -44,5 +45,22 @@ stub ai-doctor 'echo "  ! early warning line"; i=0; while [ $i -lt 100 ]; do ech
 grep -q 'early warning line' "$S/$(date +%Y-%m-%d).md" && ok "warnings survive long output" || bad "an early warning was cut from the report"
 "$H" --print-timer | grep -q 'systemctl --user enable --now ai-health-daily.timer' && ok "--print-timer shows the opt-in commands" || bad "print-timer"
 "$H" --bogus >/dev/null 2>&1; [ $? -eq 2 ] && ok "unknown option is a usage error" || bad "unknown option accepted"
+
+# --- local notes freshness audit (read-only, *.md only, never reads secrets.env) ---
+stub ai-doctor 'echo "all good"; exit 0'
+stub ai-memory-hygiene 'echo "hygiene: OK"; exit 0'
+rm -rf "$TMP/state/dotsync"
+printf 'SECRET_VALUE=should_never_appear_in_report\n' > "$AI_LOCAL_DIR/secrets.env"
+printf '# Fleet\nLast checked 2026-10-01: old host.\n' > "$AI_LOCAL_DIR/fleet.md"
+printf '# Device\nActive path `/data/definitely-missing-path-xyz`.\nOld `/data/already-removed-xyz` was removed.\nTemplate `/data/archive-YYYY-MM-DD/` pattern.\n' > "$AI_LOCAL_DIR/device.md"
+AI_HEALTH_TODAY="2026-12-21" "$H" --force >/dev/null
+r="$S/$(date +%Y-%m-%d).md"
+grep -q 'WARN STALE_FACT fleet.md' "$r" && ok "stale local note date flagged as WARN STALE_FACT" || bad "missed stale local note"
+grep -q 'WARN DEAD_PATH device.md:2: /data/definitely-missing-path-xyz' "$r" && ok "dead path in device.md flagged as WARN DEAD_PATH" || bad "missed dead path"
+! grep -q 'already-removed-xyz' "$r" && ok "historical removed line is not falsely flagged" || bad "historical removed line flagged"
+! grep -q 'archive-YYYY-MM-DD' "$r" && ok "YYYY-MM-DD template path is not falsely flagged" || bad "template path flagged"
+! grep -q 'should_never_appear_in_report' "$r" && ok "secrets.env is never read by local freshness audit" || bad "secrets.env leaked"
+grep -q ' notes ' "$S/latest" && ok "stale/dead local warnings set latest status to notes" || bad "expected notes status: $(cat "$S/latest")"
+
 [ "$fails" -eq 0 ] && { echo "ai-health-daily-test: PASS"; exit 0; }
 echo "ai-health-daily-test: $fails failed"; exit 1

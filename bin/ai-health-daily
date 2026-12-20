@@ -86,11 +86,91 @@ section() { # title, timeout, command...
 }
 has() { [ -x "$DOT/bin/$1" ]; }
 
+check_local_freshness() {
+  local dir="${AI_LOCAL_DIR:-$HOME/.config/ai-local}"
+  if [ ! -d "$dir" ]; then
+    echo "ok: no local notes directory"
+    return 0
+  fi
+  command -v python3 >/dev/null 2>&1 || { echo "ok: python3 unavailable (skipped)"; return 0; }
+  bounded 15 python3 - "$dir" "${AI_HEALTH_TODAY:-$TODAY}" "${AI_LOCAL_STALE_DAYS:-30}" <<'PY'
+import datetime
+import os
+import re
+import sys
+from pathlib import Path
+
+local_dir = Path(sys.argv[1])
+today = datetime.date.fromisoformat(sys.argv[2])
+try:
+    stale_days = int(sys.argv[3])
+except ValueError:
+    stale_days = 30
+
+# Strictly top-level *.md files only; never touch secrets.env, keys, or JSON.
+md_files = sorted(p for p in local_dir.iterdir() if p.is_file() and not p.is_symlink() and p.suffix == ".md")
+if not md_files:
+    print("ok: 0 local note(s) checked")
+    sys.exit(0)
+
+DATE_RE = re.compile(
+    r"\b(?:last\s+checked|last\s+reconciled|measured|verified|recorded)\b[^0-9\n]{0,20}(\d{4}-\d{2}-\d{2})",
+    re.I,
+)
+PATH_RE = re.compile(r"`((?:~/\.local/bin/|~/\.config/ai-local/|/data/|/etc/systemd/|/etc/udev/)[^`\s]+)`")
+HISTORICAL_RE = re.compile(
+    r"\b(removed|deleted|retired|absent|moved|old|restore|backups?|pre-review|never|cleanup|prune|revert|skip|not\s+moved)\b",
+    re.I,
+)
+
+warnings = []
+for md in md_files:
+    try:
+        text = md.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        continue
+    dates = []
+    for m in DATE_RE.finditer(text):
+        try:
+            dates.append(datetime.date.fromisoformat(m.group(1)))
+        except ValueError:
+            pass
+    if dates:
+        newest = max(dates)
+        age = (today - newest).days
+        if age > stale_days:
+            warnings.append(f"WARN STALE_FACT {md.name}: newest verification date {newest.isoformat()} ({age}d ago > {stale_days}d)")
+
+    if md.name == "device.md":
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if HISTORICAL_RE.search(line):
+                continue
+            for m in PATH_RE.finditer(line):
+                raw = m.group(1).rstrip(".,:;")
+                if any(ch in raw for ch in ("*", "?", "{", "}", "<", ">", "$")) or "YYYY" in raw:
+                    continue
+                expanded = os.path.expanduser(raw)
+                if not os.path.exists(expanded):
+                    warnings.append(f"WARN DEAD_PATH device.md:{lineno}: {raw} does not exist on disk")
+
+if warnings:
+    for w in warnings:
+        print(w)
+else:
+    print(f"ok: {len(md_files)} local note(s) checked, 0 stale/dead issues")
+PY
+}
+
 tmp="$(mktemp "$STATE/.report.XXXXXX")"
 {
   printf '# AI health — %s (%s)\n\nRead-only. Nothing was fixed, fetched, or committed.\n' "$TODAY" "$(hostname 2>/dev/null || echo device)"
   has ai-doctor && section "ai-doctor" "${AI_HEALTH_DOCTOR_TIMEOUT:-120}" "$DOT/bin/ai-doctor"
   has ai-memory-hygiene && section "memory hygiene" 60 "$DOT/bin/ai-memory-hygiene"
+  local_out="$(check_local_freshness 2>&1 | strip)"
+  local_flagged="$(printf '%s\n' "$local_out" | grep -E '^[[:space:]]*WARN' || true)"
+  printf '\n## local notes freshness (exit 0)\n\n'
+  [ -z "$local_flagged" ] || printf '**Flagged:**\n\n```text\n%s\n```\n\n' "$local_flagged"
+  printf '```text\n%s\n```\n' "$(printf '%s\n' "$local_out" | tail -60)"
   if has ai-learn; then
     pending="$(bounded 30 "$DOT/bin/ai-learn" list 2>/dev/null | grep -c '\.md' || true)"
     printf '\n## lesson inbox\n\n%s candidate(s) waiting for review (`ai-learn list`).\n' "${pending:-0}"

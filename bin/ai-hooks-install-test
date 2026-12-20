@@ -30,6 +30,10 @@ run >/dev/null || fail "install into a missing settings file should succeed"
 [ -f "$TMP/settings.json" ] || fail "settings file was not created"
 [ "$(jq_get "d['hooks']['PreToolUse'][0]['hooks'][0]['command'].count('git-guard.sh')")" = "1" ] \
   || fail "git-guard hook not installed into a fresh settings file"
+[ "$(jq_get "sum(g['hooks'][0]['command'].count('pkg-guard.sh') for g in d['hooks']['PreToolUse'])")" = "1" ] \
+  || fail "pkg-guard hook not installed into a fresh settings file"
+[ "$(jq_get "d['hooks']['PostToolUse'][0]['hooks'][0]['command'].count('post-edit-lint.sh')")" = "1" ] \
+  || fail "post-edit-lint hook not installed into a fresh settings file"
 [ "$(jq_get "d['hooks']['UserPromptSubmit'][0]['hooks'][0]['command'].count('memory-usage.sh')")" = "1" ] \
   || fail "memory-usage hook not installed into a fresh settings file"
 [ "$(jq_get "sorted((g['matcher'], 'codemap-brief.sh' in g['hooks'][0]['command']) for g in d['hooks']['SessionStart'])")" \
@@ -53,7 +57,7 @@ settings '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","
 run >/dev/null || fail "install alongside an unrelated hook should succeed"
 [ "$(jq_get "d['hooks']['PreToolUse'][0]['hooks'][0]['command']")" = "echo unrelated" ] \
   || fail "an unrelated PreToolUse hook was clobbered"
-[ "$(jq_get "len(d['hooks']['PreToolUse'])")" = "2" ] || fail "canonical hook was not appended beside the unrelated one"
+[ "$(jq_get "len(d['hooks']['PreToolUse'])")" = "3" ] || fail "canonical PreToolUse hooks were not appended beside the unrelated one"
 
 # --- a MENTION is not an INVOCATION ------------------------------------------
 # This exact shape once produced "all canonical hooks wired", exit 0, with the
@@ -63,7 +67,7 @@ settings '{"hooks":{"PreToolUse":[{"matcher":"Bash","hooks":[{"type":"command","
 run --check >/dev/null && fail "a command that merely MENTIONS git-guard.sh was accepted as wired"
 grep -q 'git-guard' "$TMP/err" || fail "--check did not name git-guard as missing when only a mention was present"
 run >/dev/null || fail "install beside a mention should succeed"
-[ "$(jq_get "len(d['hooks']['PreToolUse'])")" = "2" ] || fail "canonical hook was not appended beside the mention"
+[ "$(jq_get "len(d['hooks']['PreToolUse'])")" = "3" ] || fail "canonical PreToolUse hooks were not appended beside the mention"
 run --check >/dev/null || fail "--check should pass once the real hook is installed"
 
 # --- a hand-tuned copy is left alone without --force, replaced with it --------
@@ -112,6 +116,8 @@ import json, sys
 d = json.load(open(sys.argv[1]))["hooks"]
 cmds = [h for ev in d.values() for g in ev for h in g["hooks"]]
 assert any("git-guard.sh" in h["command"] for h in d["PreToolUse"][0]["hooks"])
+assert any("pkg-guard.sh" in h["command"] for g in d["PreToolUse"] for h in g["hooks"])
+assert any("post-edit-lint.sh" in h["command"] for g in d["PostToolUse"] for h in g["hooks"])
 assert any("memory-usage.sh" in h["command"] for h in d["UserPromptSubmit"][0]["hooks"])
 assert any("session-restore.sh" in h["command"] for h in d["SessionStart"][0]["hooks"])
 starts = {g.get("matcher"): g for g in d["SessionStart"]}
@@ -174,7 +180,7 @@ for runtime in ('claude','codex'):
     assert settings.read_bytes() == before, '--check changed settings'
     subprocess.run(args,check=True,capture_output=True)
     group = json.loads(settings.read_text())['hooks']['PreToolUse'][0]
-    assert len(json.loads(settings.read_text())['hooks']['PreToolUse']) == 1
+    assert len(json.loads(settings.read_text())['hooks']['PreToolUse']) == 2
     assert group['hooks'][0]['timeout'] == 99, 'migration lost local timeout'
     command = group['hooks'][0]['command']
     sandbox = tmp / f'{runtime}-missing-guard'
@@ -209,8 +215,8 @@ for runtime in ('claude','codex'):
     assert settings.read_bytes() == before
     subprocess.run(args,check=True,capture_output=True)
     groups = json.loads(settings.read_text())['hooks']['PreToolUse']
-    assert [g['matcher'] for g in groups] == ['Read','Bash']
-    assert [g['hooks'][0]['timeout'] for g in groups] == [41,99]
+    assert [g['matcher'] for g in groups[:2]] == ['Read','Bash']
+    assert [g['hooks'][0]['timeout'] for g in groups[:2]] == [41,99]
     assert all(g['hooks'][0]['command'] != old for g in groups)
     subprocess.run(args + ['--check'],check=True,capture_output=True)
 PY
