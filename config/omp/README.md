@@ -85,7 +85,12 @@ state and shared-context links; it is not a routine update procedure.
 3. Compare with upstream defaults using an isolated agent directory, not by
    deleting the real profile. Back up the active config outside the repository
    with private permissions before a repair.
-4. Run `omp-runtime-report`. Check available selectors with `omp models --json`
+4. Run `omp-runtime-report`. Inspect the explicit agent overrides, passive
+   advisor and retry fallback flags separately. The advisor role does not
+   select the bundled reviewer. Registry validation cannot prove independence
+   from the implementer or authorize a review. Use CORE's opt-in cross-CLI
+   route for independent review, not a static same-family override.
+   Check available selectors with `omp models --json`
    and use `omp models --kind all --json` when image or other auxiliary roles
    are involved. A bare selector inherits effort; `:auto` is native automatic
    effort and `:off` disables thinking. Concrete efforts must use native names; declared thinking levels are checked

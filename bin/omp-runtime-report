@@ -24,6 +24,7 @@ SETTINGS = [
     ("task.enableLsp", "LSP"),
     ("prewalk.enabled", "prewalk (turun ke model murah saat edit)"),
     ("advisor.enabled", "advisor pasif"),
+    ("retry.modelFallback", "fallback model otomatis"),
     ("goal.enabled", "goal mode"),
     ("goal.continuationModes", "lanjut-otomatis di mode"),
     ("memory.backend", "memori native OMP"),
@@ -110,9 +111,26 @@ def main() -> int:
         # OMP accepts ordered comma-separated selectors (first available wins); check each.
         marks = [describe(f"role.{role}", s.strip(), visual) for s in selector.split(",")]
         status = ",".join(dict.fromkeys(marks))
-        agent = next((a for a, target in overrides.items() if target == f"@{role}"), None)
-        via = f"  ← agen {agent}" if agent else ""
-        print(f"  {role:<{width}}  {selector:<52} {status}{via}")
+        print(f"  {role:<{width}}  {selector:<52} {status}")
+
+    print("\nOverride agen (tanpa override, cek definisi bawaan OMP)")
+    for agent, target in overrides.items():
+        groups = target if isinstance(target, list) else [target]
+        if not groups or not all(isinstance(g, str) for g in groups):
+            problems.append(f"agent.{agent}: format override tidak didukung")
+            continue
+        for group in groups:
+            for item in group.split(","):
+                selector = item.strip()
+                if selector.startswith("@"):
+                    # Role targets were validated above; do not double-count failures.
+                    route = roles.get(selector[1:])
+                    if not route:
+                        problems.append(f"agent.{agent}: {selector} tidak ada di modelRoles")
+                    status = f"→ {route}" if route else "PERAN TIDAK ADA"
+                else:
+                    status = describe(f"agent.{agent}", selector, agent in VISUAL_ROLES)
+                print(f"  {agent:<{width}}  {selector:<52} {status}")
 
     print("\nRantai fallback")
     for role, chain in chains.items():

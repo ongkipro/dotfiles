@@ -49,6 +49,24 @@ PATH="$TMP/bin-ok:$PATH" "$REPORT" > "$TMP/ok.out" 2>&1 \
 grep -q 'omp-runtime-report: OK' "$TMP/ok.out" || fail "a healthy run must say so"
 grep -q 'isolasi subagen.*true' "$TMP/ok.out" || fail "native isolation.enabled must be reported"
 grep -q 'live request' "$TMP/ok.out" || fail "registry checks must not imply live inference"
+# Direct overrides bypass role selection, including the bundled reviewer's @slow.
+cat > "$TMP/agents.json" <<'EOF'
+{"modelRoles":{"value":{"advisor":"p/seer:high"}},
+ "task.agentModelOverrides":{"value":{"reviewer":"p/blind:high","security-reviewer":["@advisor"]}},
+ "retry.modelFallback":{"value":false},"advisor.enabled":{"value":false}}
+EOF
+make_omp "$TMP/bin-agents" "$TMP/agents.json" "$TMP/models.json"
+agents() { PATH="$TMP/bin-agents:$PATH" "$REPORT" > "$TMP/agents.out" 2>&1; }
+agents || fail "direct and role-based overrides should resolve"
+grep -q 'reviewer .*p/blind:high .*ok' "$TMP/agents.out" || fail "missing reviewer"
+grep -q 'security-reviewer .*@advisor .*p/seer:high' "$TMP/agents.out" || fail "missing role mapping"
+grep -q 'fallback model otomatis.*false' "$TMP/agents.out" || fail "missing fallback state"
+grep -q 'advisor pasif.*false' "$TMP/agents.out" || fail "missing advisor state"
+printf '%s\n' '{"task.agentModelOverrides":{"value":{"reviewer":"p/missing","security-reviewer":"@gone"}}}' > "$TMP/agents.json"
+if agents; then fail "missing agent routes must not pass"; fi
+grep -q 'agent.reviewer: p/missing tidak ada' "$TMP/agents.out" || fail "missing direct override error"
+grep -q 'agent.security-reviewer: @gone tidak ada' "$TMP/agents.out" || fail "missing role error"
+
 # A non-visual model in a non-visual role is fine and must not be flagged.
 grep -q 'MASALAH' "$TMP/ok.out" && fail "task on a text-only model is not a problem"
 
