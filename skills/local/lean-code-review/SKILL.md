@@ -57,9 +57,13 @@ silently. End with `<N> markers, <M> no-trigger.` Report only; change nothing.
 - `inline:` wrapper, interface, factory, or config layer with one real consumer.
 - `shrink:` same behavior and edge-case correctness with materially less code.
 - `comment:` a comment that restates the code, narrates steps, decorates
-  (banners, emoji, end-of-block markers), or promises vague future work. Delete
-  or shorten it to one line; keep comments that record a why, a constraint, or a
-  deliberate ceiling (`// lazy:`). Never touch code under this tag.
+  (banners, emoji, end-of-block markers), narrates edit history (`// Added...`,
+  `// Fixed...`, `// NEW:`), makes shortcut excuses (`// Simplified for brevity`,
+  `// In a real production app...` — flag the underlying stub separately), pads
+  a 1-line constraint into a multi-line essay, or promises vague future work.
+  Delete or shorten it to 1–2 lines; keep comments that record a why, a
+  constraint, or a deliberate ceiling (`// lazy:`). Never touch code under this
+  tag.
 
 ## Output
 

@@ -105,6 +105,14 @@ A familiar style is not a defect by itself. Look for observable mismatches:
 | Fake product or social proof | Can the source or implemented behavior be verified? | Use authentic evidence, a clearly labeled concept, or omit it |
 | App shell pasted onto a public page | Does this audience need persistent app navigation and panels? | Restore the public decision/reading path |
 | Style-only success claim | Were realistic states and responsive behavior examined? | Exercise the affected flow and inspect rendered results |
+| Sterile default after over-filtering | Did stripping slop leave flat white/grey with thin borders and no focal identity? | Set `Dial: ENERGY/RHYTHM/MOTION` (1–3) in `DESIGN.md`, pick one focal accent and identity motif, then vary section rhythm deliberately |
+| Two-state tablet gap (600–1024px) | Does the layout jump from 1-column phone straight to wide desktop with an awkward middle band? | Add an intermediate reflow state where content actually breaks (e.g. 2-column before 3–4-column) |
+
+**Explicit dose caps (purpose required, written in `DESIGN.md`):**
+- **Glassmorphism (`backdrop-filter: blur`):** at most 1–2 focal elements; never navbar + cards + modals + sidebar simultaneously.
+- **Glow effects:** at most 1–2 focal elements; keep the rest matte.
+- **Active palette:** at most 2–3 core brand colors + 1 deliberate accent (neutrals excluded).
+- **Liveliness dials (`ENERGY` / `RHYTHM` / `MOTION`, 1=calm, 2=balanced, 3=bold):** hold the declared level from first section to last — `RHYTHM 3` must visibly vary composition between sections; `MOTION 1` stays hover/focus feedback only.
 
 Gradients, pure white/black, Inter, serif, centered headings, equal cards,
 ordinary progress indicators, and meaningful beta/version labels are not

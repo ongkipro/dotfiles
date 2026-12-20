@@ -33,6 +33,10 @@ Evaluate patterns by severity, frequency, and context. A single instance is rare
 - **Significance inflation:** Framing an ordinary feature or update as an era, a revolution, or "the future of" something, with no evidence that would make the scale true. State what changed and for whom.
 - **Unnamed authority and empty proof:** *"Experts agree"*, *"trusted by thousands"*, *"industry-leading"* with no named source, number, or customer. Name the supplied source, or drop the claim; never invent one to fill the gap.
 - **Chat residue in deliverables:** Announcements of what the text is about to do (*"Let's dive in"*), staged candour (*"Honestly?"*, *"Here's the thing"*), and assistant closers (*"Hope this helps"*, *"Let me know if…"*) pasted into copy or docs. Start with the content and end with the actual close.
+- **Temporal runway clichés:** Sweeping filler openings (*"In today's fast-paced digital landscape..."*, *"In an era of rapid disruption..."*) that delay the subject. Cut the runway and start directly with the subject.
+- **Teaser reveals:** Artificial suspense labels before ordinary facts (*"The result?"*, *"The kicker:"*, *"Plot twist:"*, *"Spoiler:"*). State the outcome directly in one sentence.
+- **Inanimate subject, human verb:** Giving agency/mind to products or abstractions (*"the dashboard understands"*, *"the data decides"*, *"the roadmap wants"*). Replace with concrete behavior (*"the dashboard opens on three metrics"*).
+- **Actorless passive by habit:** Hiding a known actor (*"the decision was made"*, *"the pricing page was updated"*) when *"we"* or a named owner acted. Keep passive only when the actor is genuinely unknown or irrelevant.
 
 ### Low-impact signals
 

@@ -120,6 +120,12 @@ console.log("3. gate evaluation");
   expect(status(m.evaluate([{ ...base, viewportMeta: "width=device-width, maximum-scale=1" }]), "zoom-lock") === "fail"
     && status(m.evaluate([{ ...base, viewportMeta: "width=device-width, initial-scale=1" }]), "zoom-lock") === "pass"
     && status(m.evaluate([{ ...base }]), "zoom-lock") === "not-checked", "zoom-lock: fails on locked meta, passes on open meta, unmeasured is NOT CHECKED");
+  expect(status(m.evaluate([{ ...base, zoomReflow: { overflowPx: 42, clipped: ["div.card"] } }]), "zoom-reflow") === "warn"
+    && status(m.evaluate([{ ...base, zoomReflow: { overflowPx: 0, clipped: [] } }]), "zoom-reflow") === "pass"
+    && status(m.evaluate([{ ...base }]), "zoom-reflow") === "not-checked",
+    "zoom-reflow: warns on 200% overflow or clipped text, passes when clean, unmeasured is NOT CHECKED");
+  expect(m.parseAllows("allow: zoom-reflow — intentional fixed-height badge").allows.has("zoom-reflow"),
+    "zoom-reflow is a warn rule and can be overridden with allow:");
 
   const r2 = m.evaluate([{ ...base, width: 1440, controls: [{ el: "input", px: 14 }], hero: { el: "s", h: 700, bottom: 760 },
     h1s: [{ el: "h1", words: 6, lines: 4 }] }], new Map([["h1-length", "editorial display type"]]));
@@ -607,6 +613,14 @@ ${[1, 2, 3].map((i) => `<section><h2>Branch ${i}</h2><p>Opening hours</p><span>0
       expect(["section-count", "eyebrow-overuse", "numbered-labels", "mono-overuse"].every((id) => ["pass", "not-checked"].includes(cj.results.find((r) => r.id === id)?.status))
         && cj.results.find((r) => r.id === "eyebrow-overuse")?.status === "not-checked",
         "browser: clean page raises no template signal; 2 headings are too few to judge eyebrows", JSON.stringify(cj.results.filter((r) => /section-count|eyebrow|numbered|mono/.test(r.id)).map((r) => r.status)));
+      expect(cj.results.find((r) => r.id === "zoom-reflow")?.status === "pass",
+        "browser: clean page passes 200% text zoom-reflow", JSON.stringify(cj.results.find((r) => r.id === "zoom-reflow")));
+      fs.writeFileSync(path.join(site, "zoom-clip.html"),
+        `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Zoom clip</title><style>body{margin:0;padding:16px;font-family:sans-serif;color:#111;background:#fff}.box{height:28px;overflow:hidden;font-size:1rem;line-height:1.4}</style></head><body><main><div class="box">Short label that fits at 100%</div></main></body></html>`);
+      const zj = await m.checkTarget(`${base}/zoom-clip.html`, fastOpts);
+      expect(zj.results.find((r) => r.id === "zoom-reflow")?.status === "warn"
+        && zj.results.find((r) => r.id === "zoom-reflow").offenders.some((o) => /clipped at 200% zoom/.test(o.v)),
+        "browser: fixed-height overflow:hidden text box warns on zoom-reflow at 200%", JSON.stringify(zj.results.find((r) => r.id === "zoom-reflow")));
 
       const okR = await J("ok.html"), noH2 = await J("no-h2.html"), ovH = await J("overflow-hidden.html"), ovC = await J("overflow-clip.html");
       const dark = await J("dark.html"), failR = await J("fail.html"), hoOff = await J("handoff.html"), photo = await J("photo-hero.html");

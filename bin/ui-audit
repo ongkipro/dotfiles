@@ -297,6 +297,11 @@ export const RULES = [
   { id: "duration", tier: "warn", spec: "§4", desc: `motion > ${DURATION_SMALL_MS}ms (small) / > ${DURATION_LARGE_MS}ms (large)`,
     judge: (f) => has(f.durations) ? f.durations.filter((d) => d.ms > (d.large ? DURATION_LARGE_MS : DURATION_SMALL_MS))
       .map((d) => off(d.el, `${d.ms}ms${d.large ? " (large)" : ""}`)) : null },
+  { id: "zoom-reflow", tier: "warn", spec: "WCAG 1.4.4", desc: "200% text resize causes horizontal overflow or newly clips text inside overflow:hidden",
+    judge: (f) => !f.zoomReflow ? null : [
+      ...(f.zoomReflow.overflowPx > 0 ? [off("document at 200% text", `+${f.zoomReflow.overflowPx}px overflow`)] : []),
+      ...(f.zoomReflow.clipped || []).map((el) => off(el, "text clipped at 200% zoom")),
+    ] },
 ];
 export const FLOOR_IDS = RULES.filter((r) => r.tier === "fail").map((r) => r.id);
 export const WARN_IDS = RULES.filter((r) => r.tier === "warn").map((r) => r.id);
@@ -948,6 +953,48 @@ async function pageCollect(o) {
     if (MONO_RE.test(firstFamily(cs(el))) && !el.closest("pre,code,kbd,samp,table")) { monoChars += n; if (monoEls.length < 5) monoEls.push(label(el)); } }
   const mono = { chars: monoChars, total: allChars, els: monoEls };
 
+  // WCAG 1.4.4 text-resize (200% root font-size) reflow probe: catches containers
+  // that newly clip text or force horizontal scroll when root text doubles, while
+  // ignoring intentional 100% truncation (.truncate / line-clamp) and restoring immediately.
+  const zoomReflow = (() => {
+    const root = document.documentElement;
+    const baseOverflow = Math.max(root.scrollWidth, innerWidth) > vw + 1;
+    const clipBoxes = [];
+    for (const el of all) {
+      if (!visible(el) || !el.textContent || !el.textContent.trim()) continue;
+      const st = cs(el);
+      if (!/hidden|clip/.test(st.overflowX) && !/hidden|clip/.test(st.overflowY)) continue;
+      if (el.clientHeight <= 0 || el.clientWidth <= 0) continue;
+      clipBoxes.push({
+        el,
+        clipY: el.scrollHeight > el.clientHeight + 4,
+        clipX: el.scrollWidth > el.clientWidth + 4,
+      });
+    }
+    const prevFontSize = root.style.fontSize;
+    let overflowPx = 0;
+    const clipped = [];
+    try {
+      root.style.fontSize = "200%";
+      void root.offsetHeight;
+      const zWidth = Math.max(root.scrollWidth, innerWidth);
+      if (!baseOverflow && zWidth > vw + 1) overflowPx = Math.round(zWidth - vw);
+      for (const box of clipBoxes) {
+        const st = cs(box.el);
+        const nowClipY = /hidden|clip/.test(st.overflowY) && box.el.scrollHeight > box.el.clientHeight + 4;
+        const nowClipX = /hidden|clip/.test(st.overflowX) && box.el.scrollWidth > box.el.clientWidth + 4;
+        if ((!box.clipY && nowClipY) || (!box.clipX && nowClipX)) {
+          clipped.push(label(box.el));
+          if (clipped.length >= 5) break;
+        }
+      }
+    } finally {
+      root.style.fontSize = prevFontSize;
+      void root.offsetHeight;
+    }
+    return { overflowPx, clipped };
+  })();
+
   Object.assign(f, {
     scrollWidth: Math.max(document.documentElement.scrollWidth, innerWidth),
     overflowClipped: [document.documentElement, document.body].some((e) => /hidden|clip/.test(cs(e).overflowX)),
@@ -955,7 +1002,7 @@ async function pageCollect(o) {
     texts: texts.slice(0, 2000), targets: targets.slice(0, 600), controls, images: images.slice(0, 300), contacts, floating, blank, placeholders,
     buttons, firstViewportWords, h1s, navLabels, navGroups, markers: markers.slice(0, 200), emphasis, icons: { total: carriers.length, withIcon, tiles },
     nestedCards, hero, hrefs: hrefs.slice(0, 1000), blurs: blurs.slice(0, 30), transitionAll, easeIn, durations, scanned, headingSkips,
-    outline, eyebrows, numbered, mono,
+    outline, eyebrows, numbered, mono, zoomReflow,
     ref: { height: H(), viewportHeight: vh, outline, title: document.title.slice(0, 80), fonts: top(fam, 4), sizes: top(size, 8), palette: { text: top(tcol, 6), background: top(bgc, 6) },
       navLabels: navLabels.map((l) => l.chars), buttons: buttons.length, primaryButtons: buttons.filter((b) => b.primary).length,
       outboundLinks: outbound, images: images.length, h1: h1s[0] || null },
