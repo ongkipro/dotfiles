@@ -7,9 +7,9 @@ On-demand graph index; advisory only — repository files, tests, and `ai-memory
 
 ## Overview
 
-- **Nodes:** 107 total (29 shared, 15 cross-project lessons, 45 project, 16 kelola, 2 index)
-- **Non-index directed edges:** 95 (links-to: 83, related: 12; 16 cross-project `↗`)
-- **Connectivity (non-index):** 72 connected, 33 isolated
+- **Nodes:** 108 total (30 shared, 15 cross-project lessons, 45 project, 16 kelola, 2 index)
+- **Non-index directed edges:** 97 (links-to: 85, related: 12; 16 cross-project `↗`)
+- **Connectivity (non-index):** 73 connected, 33 isolated
 - **Superseded notes:** 0
 - **Unresolved wikilinks:** 0
 
@@ -30,6 +30,7 @@ _None._
 | [`projects-sites`](memory/projects-sites.md) | shared | 5 | 1 | 6 |
 | [`ui-lessons`](memory/ui-lessons.md) | shared | 2 | 3 | 5 |
 | [`pixsgo-rebrand-play-and-go`](project-memory/pixsgo-rebrand-play-and-go.md) | project | 2 | 3 | 5 |
+| [`preferences`](memory/preferences.md) | shared | 3 | 2 | 5 |
 | [`formalin`](project-memory/formalin.md) | project | 4 | 1 | 5 |
 | [`pixsgo-shopify-store`](project-memory/pixsgo-shopify-store.md) | project | 1 | 3 | 4 |
 | [`environment-devices-git`](memory/environment-devices-git.md) | shared | 2 | 2 | 4 |
@@ -45,7 +46,6 @@ _None._
 | [`petcue-shopify-site`](project-memory/petcue-shopify-site.md) | project | 1 | 2 | 3 |
 | [`pi-9router-models-compaction`](project-memory/pi-9router-models-compaction.md) | project | 1 | 2 | 3 |
 | [`pixsgo-layout-width`](project-memory/pixsgo-layout-width.md) | project | 1 | 2 | 3 |
-| [`preferences`](memory/preferences.md) | shared | 2 | 1 | 3 |
 | [`pixsgo-categories-from-producttype`](project-memory/pixsgo-categories-from-producttype.md) | project | 2 | 1 | 3 |
 | [`tokophi-dev-gotchas`](project-memory/tokophi-dev-gotchas.md) | project | 2 | 1 | 3 |
 
@@ -73,12 +73,13 @@ _None._
 | [`ops-lessons`](memory/ops-lessons.md) | Coolify/Docker deploys, Postgres dumps and migrations, PostgREST, Better Auth and mise toolchain lessons; each states... | `development-lessons` | `development` |
 | [`parallel-research`](memory/parallel-research.md) | Shared memory, loaded on demand. Status of the scraping defaults: proposal, awaiting owner confirmation (2026-11-07).... | — | — |
 | [`parallel-terminals`](memory/parallel-terminals.md) | Several AI terminals and projects run on one machine (8 cores, 31 GB). Without coordination their builds, test suites... | — | `development` |
-| [`preferences`](memory/preferences.md) | Conversation language: casual Bahasa Indonesia (not Malay); technical and marketing terms stay English (campaign, pau... | `meta-ads`, `99ribu-url-slugs` | `projects` |
+| [`preferences`](memory/preferences.md) | Conversation language: casual Bahasa Indonesia (not Malay); technical and marketing terms stay English (campaign, pau... | `meta-ads`, `ui-design-invariants`, `99ribu-url-slugs` | `projects`, `ui-design-invariants` |
 | [`projects`](memory/projects.md) | Format: ## <project name> then bullets of important facts (path, stack, notes). | `preferences`, `projects-platforms`, `projects-sites` | `projects-sites` |
 | [`projects-platforms`](memory/projects-platforms.md) | Advisory portfolio map. Load this file only for the named platform; inspect its repository contracts and executable s... | — | `projects-sites`, `projects` |
 | [`projects-sites`](memory/projects-sites.md) | Verify the owning repository/runtime before relying on deployment, catalog, integration, or installed-tool state. Ret... | `projects-platforms`, `projects`, `aussie-sawit-malaysia`, `kamus-almanak`, `tokophi` | `projects` |
 | [`shopify`](memory/shopify.md) | Skill owners: shopify-development (store ops, Shopify CLI, Admin GraphQL catalog; Liquid theme content retired 2026-1... | — | — |
 | [`skills`](memory/skills.md) | For "what skills does dotfiles own?", open the generated catalog (~/dotfiles/skills/local/README.md). For "what can t... | — | — |
+| [`ui-design-invariants`](memory/ui-design-invariants.md) | UI & Design Invariant — Star Ratings: Whenever rendering star ratings or review stars (in hero sections, PDPs, review... | `preferences` | `preferences` |
 | [`ui-interaction-lessons`](memory/ui-interaction-lessons.md) | Split from ui-lessons.md for the router budget (2026-11-30). Hover, active, focus-visible, cursor, tap-highlight, dro... | `ui-lessons` | `development`, `ui-lessons` |
 | [`ui-lessons`](memory/ui-lessons.md) | Split from development-lessons.md for the router budget (2026-10-29). CSS layering, Tailwind v4, Base UI popups, comp... | `development-lessons`, `ui-interaction-lessons` | `development-lessons`, `development`, `ui-interaction-lessons` |
 | [`workflow`](memory/workflow.md) | Terminal-first: edit with hx, manage Git with lg, multiplex with tmux, and use whichever AI CLI is active; runtime fa... | `long-task-debugging`, `long-task-system` | — |

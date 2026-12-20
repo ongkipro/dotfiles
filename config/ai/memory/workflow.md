@@ -103,3 +103,26 @@ Write detailed execution/review/gate instructions into the repository contract f
 Before sending /goal, verify objective length <= 800 chars and zero raw quotes; inspect pi-goal command constraints before first paste
 
 > Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: delivery-ledger record exits 0 when the recorded check fails
+
+### Symptom
+A chain script echoed each step's exit code after 'delivery-ledger record' and every step showed rc=0, so two failing browser specs and a failing unit run were reported as passing; the independent reviewer found the FAIL records in the run's jsonl.
+
+### Root cause
+'delivery-ledger record' returns success once it has recorded the result; the check's own result is only in its 'RECORDED <check>=PASS|FAIL (executed: exit N)' line and in the run's verification event.
+
+### Durable invariant
+A check counts as passed only when its RECORDED line says PASS; the ledger command's own exit code says nothing about the check.
+
+### Fix
+Read the RECORDED lines (grep -E 'RECORDED' chain.log), never an echoed $? after delivery-ledger record; drop the rc echo from chain scripts.
+
+### Regression check
+In a chain log, every required check appears as 'RECORDED <check>=PASS'; any FAIL line is investigated before a result is reported.
+
+> Promoted from a reviewed local candidate on 2026-12-20.

@@ -8,6 +8,10 @@ how to work with it safely. Get the documentation from the Mengantar contact; a
 device-local snapshot may exist in `~/.config/ai-local/mengantar/`. Never copy its
 endpoints, headers, signing layout, limits or error codes into a public file.
 
+Last re-read 2026-12-20: partner docs still **2.2.0**, unchanged since the 2026-12-10
+snapshot. Read the pages from the production docs host when the sandbox host does not
+answer from your network; both serve the same docs.
+
 ## Rules for any integration
 
 - **Secrets.** Partner ID is an identifier; the Partner Secret signs requests and is

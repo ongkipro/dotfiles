@@ -135,3 +135,26 @@ Scan changed and untracked files for NUL bytes (tr -cd '\000' < f | wc -c), stri
 for f in $(git diff --name-only; git ls-files -o --exclude-standard); do n=$(tr -cd '\000' < "$f" | wc -c); [ "$n" -gt 0 ] && echo "$f $n"; done
 
 > Promoted from a reviewed local candidate on 2026-12-06.
+
+
+---
+
+
+## Lesson: Permission tests must not rely on chmod when CI may run as root
+
+### Symptom
+codemap-test's unwritable-directory case passed for a user but failed under ci-local (act container runs as uid 0): the write succeeded
+
+### Root cause
+root ignores file mode bits, so chmod 555 blocks nothing; four older dotfiles suites fail the same way under ci-local
+
+### Durable invariant
+A failure-path test injects the failure (patch the call, e.g. sitecustomize replacing tempfile.mkstemp/os.replace) so it holds for any uid
+
+### Fix
+Replace chmod-based setups with injected OSError at the call the code makes; keep a positive test that the error path exits cleanly
+
+### Regression check
+docker run ci-local/ubuntu:act-24.04 as uid 0: bin/codemap-test PASS including the unwritable-directory case (TASK-242)
+
+> Promoted from a reviewed local candidate on 2026-12-20.

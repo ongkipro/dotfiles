@@ -103,7 +103,7 @@ A commit after git stash pop shipped a '||||||| Stash base' line in CHANGELOG.md
 merge.conflictStyle=zdiff3 adds a base section opened by |||||||; a hand resolution that searches for the classic three markers leaves it behind, and no gate caught it then.
 
 ### Durable invariant
-After any hand resolution, check with git itself, not a marker list: git diff --check (and git diff --cached --check before commit) must be clean.
+After any hand or scripted resolution, no line may start with any of the four markers (`<<<<<<<`, `|||||||`, `=======`, `>>>>>>>`), any non-empty base block must be resolved by hand, and `git diff --check` (and `git diff --cached --check` before commit) must be clean.
 
 ### Fix
 Removed the line (4db202e); ai-policy-lint now fails on any leftover conflict marker in tracked files.

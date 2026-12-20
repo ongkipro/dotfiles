@@ -216,3 +216,26 @@ Extract the full referenced paths, nested components included (`grep -rhoE '<scr
 - Back up the deployment orchestrator's own database (a self-hosted PaaS), not only application databases; without it restored apps lose their deployment definitions.
 - Never assume an old VPS size, price, balance, or instance still exists; query the provider before a cost or migration decision.
 - Do not export provider API credentials from shell startup files that are copied into dotfiles.
+
+
+---
+
+
+## Lesson: Disk usage under pnpm: measure unique bytes, not du per directory
+
+### Symptom
+du -sm per project summed to 174 GB on a disk with 173 GB used; cleanup estimates from it were wrong
+
+### Root cause
+pnpm hardlinks node_modules files from its store, so each separate du run counts the same inodes again
+
+### Durable invariant
+Space a deletion frees equals the bytes of files whose link count is 1 inside it (plus store packages nothing else references)
+
+### Fix
+Rank cleanup targets by find DIR -xdev -type f -links 1 -printf '%s\n' summed; prune the store separately with pnpm store prune
+
+### Regression check
+On rich 2026-12-15: 61 GB unique in 220 worktrees vs 174 GB du total; removing 90 idle worktrees freed 31 GB as measured by df
+
+> Promoted from a reviewed local candidate on 2026-12-20.

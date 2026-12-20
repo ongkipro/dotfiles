@@ -173,6 +173,33 @@
       ]
     },
     {
+      "path": "config/ai/memory/ui-design-invariants.md",
+      "priority": 82,
+      "triggers": [
+        "ui invariant",
+        "design invariant",
+        "star rating",
+        "review stars",
+        "ai slop",
+        "sparkles",
+        "shape language",
+        "section transition",
+        "whatsapp cta",
+        "contact cta",
+        "article tags",
+        "tag chips",
+        "lucide",
+        "inline svg",
+        "redesign",
+        "landing page"
+      ],
+      "paths": [
+        "**/components/**",
+        "**/*.astro",
+        "**/*.tsx"
+      ]
+    },
+    {
       "path": "config/ai/memory/ui-lessons.md",
       "priority": 79,
       "triggers": [

@@ -131,7 +131,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 
 | Collection | Path | Tracked | Completeness enforced by |
 |---|---|---|---|
-| Durable memory | [`config/ai/memory/`](config/ai/memory/) | 29 | linked from this page |
+| Durable memory | [`config/ai/memory/`](config/ai/memory/) | 30 | linked from this page |
 | Project memory | [`config/ai/project-memory/`](config/ai/project-memory/) | 60 | [`MEMORY.md`](config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](config/ai/project-memory-kelola/) | 16 | [`MEMORY.md`](config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](skills/local/) | 68 | [`README.md`](skills/local/README.md) |
@@ -262,6 +262,7 @@ Cross-project durable facts loaded selectively on demand by `ai-memory-access`.
 | [`development.md`](config/ai/memory/development.md) | House stack (Postgres + Drizzle + Better Auth, Astro, Next.js, Cloudflare Workers), lazy developer guidelines. |
 | [`parallel-terminals.md`](config/ai/memory/parallel-terminals.md) | Shared-machine heavy jobs: `heavy-run`, `ai-testdb`, `dev-freeze`, `ai-capacity` (split from `development.md`, TASK-207). |
 | [`development-lessons.md`](config/ai/memory/development-lessons.md) | Astro and Node test-harness lessons promoted via `ai-learn`. |
+| [`ui-design-invariants.md`](config/ai/memory/ui-design-invariants.md) | Owner web UI & design invariants (solid star ratings, Zero AI-Slop, shape language, CTA & tag rules, inline Lucide SVG), split from `preferences.md`. |
 | [`ui-lessons.md`](config/ai/memory/ui-lessons.md) | CSS, component geometry and font lessons, selected within retrieval budgets. |
 | [`ui-interaction-lessons.md`](config/ai/memory/ui-interaction-lessons.md) | Interactive hover, active, focus-visible, menu, and forced-colors UI invariants. |
 | [`communication.md`](config/ai/memory/communication.md) | Owner-confirmed two-way communication and localization preferences. |
