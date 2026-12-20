@@ -35,3 +35,9 @@ hyperfine = "2.0.0"    # measure before optimising (queue wait, test time)
 age = "1.4.0"            # file encryption (`age`, `age-keygen`); pinned like the rest
 vultr-cli = "3.12.0"     # pinned >= 3.12.0: fixes silent billing bug where reserved-ip delete only detached (PR #603)
 act = "0.2.99"            # ci-local: run repo GitHub Actions workflows locally in Docker
+
+# Security & reverse-engineering core engines (no-sudo, cross-platform Linux + macOS; CLI-first, zero MCP bloat).
+zizmor = "1.33.1"                # GitHub Actions security scanner (complements actionlint + shellcheck)
+yara-x = "1.25.0"                # pattern/signature scanner (`yr`) for REA 7.2+ fallback & triage
+"github:WebAssembly/wabt" = "1.0.42" # WebAssembly toolkit (`wasm2wat`, `wasm-objdump`) for REA WASM lane (aqua expects old ubuntu-x64 name)
+"npm:rea-agents" = "7.2.0"       # pinned CLI-first REA binary (`rea`) matching skills/local/black-magic

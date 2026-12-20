@@ -23,6 +23,15 @@ fi
 # Bun global binaries stay after mise so the mise-managed bun keeps precedence.
 case ":$PATH:" in *":$HOME/.bun/bin:"*) ;; *) export PATH="$PATH:$HOME/.bun/bin";; esac
 
+# --- REA optional lightweight engines (auto-wired when installed via mise) ---
+if [ -z "${REA_WABT_BIN_DIRECTORY:-}" ]; then
+  _rea_wabt_bin="$(command -v wasm2wat 2>/dev/null || true)"
+  if [ -n "$_rea_wabt_bin" ]; then
+    export REA_WABT_BIN_DIRECTORY="${_rea_wabt_bin%/*}"
+  fi
+  unset _rea_wabt_bin
+fi
+
 # --- zsh completion system ---
 # Completion scripts call compdef; initialize it before user-specific completion
 # files loaded later in ~/.zshrc. Guarding compdef keeps re-sourcing cheap.
