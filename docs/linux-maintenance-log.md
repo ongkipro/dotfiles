@@ -422,3 +422,30 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 - Apples-to-apples `shell-tools.sh` startup on `balanced`: interactive `131.1 ms` → `99.7 ms` (-24%), non-interactive `86.0 ms` → `56.2 ms` (-35%).
 - `ghostty +validate-config`, `shell-wrapper-test`, `dotsync-test`, `codemap --check`, `ai-policy-lint`, `security-check`, and `ai-doctor`: all pass.
 - Pending manual restart: long-running Ghostty and Chrome instances from initial boot remain open; `async-backend = epoll` (PSI I/O drop) and the new Chrome GPU/cache flags take effect on their next restart.
+
+## 2026-12-22 — `rich` — AI CLI, dev tool, and security update pass
+
+### Scope
+
+- Sync dotfiles, update AI CLIs, Pi extensions, 9Router, dev tools, and Ubuntu packages; no forced major upgrades.
+
+### Actions
+
+1. Fast-forwarded dotfiles `c6e721a3` → `50c39731` (clean tree, ahead/behind 0/0).
+2. Native update checks: Claude Code 2.1.353, Codex 0.179.0, agy 1.6.1, OMP 19.8.6, Devin 3000.17.27, Pi 1.10.0, 9Router 0.6.3 were already current (9Router service not restarted).
+3. `pi-update-safe --extensions`: `@narumitw/pi-plan-mode` 0.67.1 → 0.68.0; the other 13 packages were current.
+4. npm global patch updates: `wrangler` 4.176.0 → 4.176.1, `@shopify/cli` 5.2.8 → 5.2.9. npm 12 skipped the `esbuild`/`workerd` postinstall scripts; the `workerd` binary still runs (2026-12-17), so `allow-scripts` was left unchanged.
+5. `mise up starship` 1.28.0 → 1.28.1; `pipx upgrade-all`: `rembg` 2.0.91 → 2.0.94.
+6. `sudo apt-get update` + `upgrade -y` (no `autoremove`): 7 security packages (`jq`, `libjq1` 1.7.1-3ubuntu0.24.04.4; `krb5-locales`, `libkrb5-3`, `libgssapi-krb5-2`, `libk5crypto3`, `libkrb5support0` 1.20.1-6ubuntu2.13), 0 removed, no reboot required. The `packagekit.service is masked` message is expected on this host.
+
+### Verification
+
+- `ai-doctor`: SEHAT; `ai-memory-link --check`: rendered context matches sources; `dotsync status`: `main...origin/main` in sync.
+
+### Deferred on purpose
+
+- Major jumps: Node 24.22.3 → 26.x and TypeScript 6.0.3 → 7.1.2.
+- Playwright browsers `chromium-1243/1248/1259` stay: they match project-pinned Playwright 1.61/1.64/1.65; the global 1.66.1 needs revision 1260, which is not installed and not needed.
+- `chromium_headless_shell-1255` has no matching `chromium-1255`; not proven orphaned, left in place.
+- Docker (~2.98 GB reclaimable images, ~2.7 GB reclaimable volumes) not pruned: volumes may hold local database data.
+- `actionlint` (mise warns it is deprecated in favour of `arbitre`): kept pinned at 1.7.12 because `bin/ai-policy-lint` calls `actionlint` by name and the pin keeps results reproducible across devices and CI. Replacing it is a cross-device decision.
