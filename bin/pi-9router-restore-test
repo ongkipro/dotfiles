@@ -31,8 +31,8 @@ printf '%s\n' '{"typescript":{"command":["typescript-language-server","--stdio"]
 mkdir -p "$FAKE_HOME/.pi/extensions/compact-free"
 printf '%s\n' '{"name": "compact-free"}' > "$FAKE_HOME/.pi/extensions/compact-free/package.json"
 printf '%s\n' '#!/usr/bin/env bash' 'printf "Darwin\n"' > "$FAKE_BIN/uname"
-# Stub pi: `pi auth check --provider X` is ready unless X is listed in PI_NOT_READY.
-printf '%s\n' '#!/usr/bin/env bash' '[ "$1 $2" = "auth check" ] || exit 0' 'case " ${PI_NOT_READY:-} " in *" $4 "*) exit 1;; esac' 'exit 0' > "$FAKE_BIN/pi"
+# Stub pi: `pi auth check --provider X` exits 1 for PI_NOT_READY, 2 for PI_INVALID, else 0.
+printf '%s\n' '#!/usr/bin/env bash' '[ "$1 $2" = "auth check" ] || exit 0' 'case " ${PI_INVALID:-} " in *" $4 "*) exit 2;; esac' 'case " ${PI_NOT_READY:-} " in *" $4 "*) exit 1;; esac' 'exit 0' > "$FAKE_BIN/pi"
 chmod +x "$FAKE_BIN/uname" "$FAKE_BIN/pi"
 
 run_restore() {
@@ -203,6 +203,14 @@ mkdir -p "$FAKE_HOME/.gemini/antigravity-cli"
 PI_NOT_READY="down-prov" run_restore
 python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["enabledModels"]==["local/x","ok-prov/a","ok-prov/c","antigravity/gemini-4-neon"], s; assert s["compaction"]["modelOverrides"]["antigravity/gemini-4-neon"]=={"reserveTokens":748576}, s' "$FAKE_HOME/.pi/agent/settings.json"
 rm -rf "$FAKE_HOME/.gemini" "$FAKE_BIN/agy"
+# Expired OAuth (exit 2, e.g. google-ai-ultra 7-day grant): missing rows are
+# skipped with a login hint, while already-enabled models still gain their
+# tracked compaction overrides.
+printf '%s\n' '{"enabledModels":["google-ai-ultra/gemini-4-carbon","google-ai-ultra/gemini-4-hydrogen"],"compaction":{"modelOverrides":{"google-ai-ultra/gemini-4-carbon":{"reserveTokens":748576},"google-ai-ultra/gemini-4-hydrogen":{"reserveTokens":748576}}}}' > "$FAKE_DOT/config/pi/settings.json"
+printf '%s\n' '{"enabledModels":["google-ai-ultra/gemini-4-carbon"],"compaction":{"modelOverrides":{}}}' > "$FAKE_HOME/.pi/agent/settings.json"
+invalid_out="$(HOME="$FAKE_HOME" DOTFILES_DIR="$FAKE_DOT" PATH="$FAKE_BIN:$PATH" PI_INVALID="google-ai-ultra" bash "$RESTORE" 2>&1)"
+grep -q 'auth expired/invalid.*pi auth login google-ai-ultra' <<<"$invalid_out" || { echo "missing expired-auth hint: $invalid_out" >&2; exit 1; }
+python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["enabledModels"]==["google-ai-ultra/gemini-4-carbon"], s; assert s["compaction"]["modelOverrides"]=={"google-ai-ultra/gemini-4-carbon":{"reserveTokens":748576}}, s' "$FAKE_HOME/.pi/agent/settings.json"
 # Rows the tracked file retired leave existing devices; device-local rows stay,
 # and a retired row the tracked file lists again is kept.
 printf '%s\n' '{"enabledModels":["9router-fantastico/cc/claude-opus-5-5","9router-fantastico/cc/claude-fable-5"]}' > "$FAKE_DOT/config/pi/settings.json"

@@ -103,7 +103,10 @@ Advisor and evidence audit are separate roles.
   `reserveTokens` is the catalog window minus 300K; a catalog that shrinks a
   window to 300K or less would make that model compact every turn, so update
   the override with the catalog. Restore seeds `compaction` when absent and merges
-  missing tracked overrides whose provider is ready here. The summary runs on agy (`agy-compaction.ts`, below)
+  missing tracked overrides whose provider is ready here or already listed in
+  `enabledModels`. Google expires `google-ai-ultra` OAuth grants every 7 days
+  (`pi auth login google-ai-ultra` refreshes; `ai-doctor` surfaces expiry on
+  devices configured for Ultra). The summary runs on agy (`agy-compaction.ts`, below)
   with the active model as fallback. The provider label
   preserves existing Pi authentication. Authenticate that provider through Pi
   before using it; a second label does not inherit its key.

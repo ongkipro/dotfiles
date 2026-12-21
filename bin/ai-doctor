@@ -857,6 +857,42 @@ except Exception: print("")' 2>/dev/null)"
           else
             wrn "pi: global gitignore belum mengecualikan .pi/tasks/ ($pi_excl) — pi-rewind-hook bisa bentrok dengan pi-background-tasks. Perbaiki: jalankan installer atau tambahkan **/.pi/tasks/ ke ~/.gitignore_global"
           fi
+        fi
+        # Google expires google-ai-ultra OAuth grants every 7 days (pi auth check
+        # exits 0=ready, 1=not_ready, 2=invalid/expired). Inspect only settings.json
+        # (never read auth.json) and probe only on devices configured for Ultra.
+        pi_ultra_mode=""
+        if [ -r "$HOME/.pi/agent/settings.json" ] && command -v python3 >/dev/null 2>&1; then
+          pi_ultra_mode="$(python3 - "$HOME/.pi/agent/settings.json" <<'PY' 2>/dev/null || true
+import json, sys
+try:
+    s = json.load(open(sys.argv[1], encoding="utf-8"))
+except (OSError, ValueError):
+    raise SystemExit(0)
+if not isinstance(s, dict):
+    raise SystemExit(0)
+if s.get("defaultProvider") == "google-ai-ultra":
+    print("default")
+elif any(isinstance(m, str) and m.startswith("google-ai-ultra/") for m in (s.get("enabledModels") or [])):
+    print("configured")
+PY
+)"
+        fi
+        if [ -n "$pi_ultra_mode" ]; then
+          run_bounded "${AI_DOCTOR_PI_AUTH_TIMEOUT:-8}" pi auth check --provider google-ai-ultra >/dev/null 2>&1
+          pi_ultra_rc=$?
+          case "$pi_ultra_rc" in
+            0) ok "pi: google-ai-ultra OAuth aktif" ;;
+            2) wrn "pi: google-ai-ultra OAuth kadaluarsa/invalid (masa berlaku Google 7 hari, atau offline) — login ulang: pi auth login google-ai-ultra" ;;
+            1)
+              if [ "$pi_ultra_mode" = "default" ]; then
+                wrn "pi: defaultProvider=google-ai-ultra tetapi belum login — jalankan: pi auth login google-ai-ultra"
+              else
+                wrn "pi: google-ai-ultra ada di enabledModels tetapi belum login — jalankan: pi auth login google-ai-ultra (atau hapus dari ~/.pi/agent/settings.json)"
+              fi ;;
+            124) wrn "pi: cek auth google-ai-ultra timeout (cek koneksi jaringan)" ;;
+            *) wrn "pi: cek auth google-ai-ultra gagal (exit $pi_ultra_rc)" ;;
+          esac
         fi ;;
       *)     ok "$c: terpasang" ;;
     esac

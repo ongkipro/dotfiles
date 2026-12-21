@@ -208,5 +208,39 @@ OUT_ID1="$(id_run "$H_ID1")"
 grep -q '!.*identitas Git global belum lengkap' <<<"$OUT_ID1" && ok "a missing global identity is reported" || bad "a missing global identity was not reported"
 grep -q '✓.*identitas Git' <<<"$OUT_ID1" && bad "a missing global identity was also reported healthy" || ok "a missing global identity is not reported healthy"
 
+# Pi google-ai-ultra OAuth health check: silent when unconfigured, bounded on
+# hang, and reports ready / expired (7-day grant, exit 2) / unauthenticated (exit 1).
+H_ULTRA="$(profile pi-ultra '{"permissions":{"deny":["Read(.env*)"]}}')"
+printf '#!/usr/bin/env bash\n[ "$1 $2" = "auth check" ] && printf probed > "$HOME/pi-auth-probed"\nexit "${PI_AUTH_RC:-0}"\n' > "$H_ULTRA/.local/bin/pi"
+chmod +x "$H_ULTRA/.local/bin/pi"
+mkdir -p "$H_ULTRA/.pi/agent"
+printf '%s\n' '{"defaultProvider":"9router-fantastico","enabledModels":["9router-fantastico/cc/claude-sonnet-5-5"]}' > "$H_ULTRA/.pi/agent/settings.json"
+OUT_U0="$(doctor_at "$H_ULTRA")"
+[ ! -e "$H_ULTRA/pi-auth-probed" ] && ! grep -q 'google-ai-ultra' <<<"$OUT_U0" \
+  && ok "pi without google-ai-ultra configured skips OAuth probe silently" \
+  || bad "pi without google-ai-ultra configured still probed or warned"
+
+printf '%s\n' '{"defaultProvider":"antigravity","enabledModels":["google-ai-ultra/gemini-4-neon"]}' > "$H_ULTRA/.pi/agent/settings.json"
+grep -q '✓.*pi: google-ai-ultra OAuth aktif' <<<"$(PI_AUTH_RC=0 doctor_at "$H_ULTRA")" \
+  && ok "pi google-ai-ultra ready OAuth is reported healthy" \
+  || bad "pi google-ai-ultra ready OAuth was not reported healthy"
+grep -q '!.*pi: google-ai-ultra OAuth kadaluarsa/invalid.*pi auth login google-ai-ultra' <<<"$(PI_AUTH_RC=2 doctor_at "$H_ULTRA")" \
+  && ok "pi google-ai-ultra expired OAuth (exit 2) is warned with login hint" \
+  || bad "pi google-ai-ultra expired OAuth (exit 2) was not warned"
+
+printf '%s\n' '{"defaultProvider":"google-ai-ultra","enabledModels":["google-ai-ultra/gemini-4-neon"]}' > "$H_ULTRA/.pi/agent/settings.json"
+grep -q '!.*pi: defaultProvider=google-ai-ultra tetapi belum login' <<<"$(PI_AUTH_RC=1 doctor_at "$H_ULTRA")" \
+  && ok "pi defaultProvider=google-ai-ultra without login is warned" \
+  || bad "pi defaultProvider=google-ai-ultra without login was not warned"
+
+printf '#!/usr/bin/env bash\ntrap "" TERM\nsleep 30\n' > "$H_ULTRA/.local/bin/pi"
+chmod +x "$H_ULTRA/.local/bin/pi"
+u_started=$(date +%s)
+OUT_UH="$(AI_DOCTOR_PI_AUTH_TIMEOUT=2 env HOME="$H_ULTRA" PATH="$H_ULTRA/.local/bin:$PATH" DOTFILES_DIR="$TMP/nosuite" bash "$CMD" 2>&1)"
+u_elapsed=$(( $(date +%s) - u_started ))
+[ "$u_elapsed" -lt 8 ] && grep -q '!.*pi: cek auth google-ai-ultra timeout' <<<"$OUT_UH" \
+  && ok "a hanging pi auth check is bounded and warned" \
+  || bad "a hanging pi auth check was not bounded (${u_elapsed}s)"
+
 [ "$f" -eq 0 ] && { echo "ai-doctor-test: PASS"; exit 0; }
 echo "ai-doctor-test: $f case(s) failed" >&2; exit 1

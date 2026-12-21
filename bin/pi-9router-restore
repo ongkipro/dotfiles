@@ -140,25 +140,32 @@ for agent, override in seed_overrides.items():
 # added. Without pi on PATH nothing is filtered (fresh install, tests).
 # `pi auth check` does not load extension providers; `antigravity` comes from
 # `pi-antigravity` and delegates auth to the official `agy` CLI.
-ready = {}
+provider_status = {}
 def provider_ready(model):
     provider = model.split("/", 1)[0]
-    if provider not in ready:
+    if provider not in provider_status:
         if not shutil.which("pi"):
-            ready[provider] = True
+            provider_status[provider] = "ready"
         elif provider == "antigravity":
-            ready[provider] = bool(shutil.which("agy")) and os.path.isdir(
+            ok = bool(shutil.which("agy")) and os.path.isdir(
                 os.path.expanduser("~/.gemini/antigravity-cli")
             )
+            provider_status[provider] = "ready" if ok else "not_ready"
         else:
             try:
-                ready[provider] = subprocess.run(
+                rc = subprocess.run(
                     ["pi", "auth", "check", "--provider", provider],
                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30,
-                ).returncode == 0
+                ).returncode
+                if rc == 0:
+                    provider_status[provider] = "ready"
+                elif rc == 2:
+                    provider_status[provider] = "invalid"
+                else:
+                    provider_status[provider] = "not_ready"
             except (OSError, subprocess.TimeoutExpired):
-                ready[provider] = False
-    return ready[provider]
+                provider_status[provider] = "not_ready"
+    return provider_status[provider] == "ready"
 # Rows the tracked file once shared and dropped on 2026-11-13 (Ctrl+P keeps
 # only daily models). Restore only appends, so without this they would stay
 # on every device forever; rows a device added itself are not listed here.
@@ -195,6 +202,7 @@ if "enabledModels" in seed or "enabledModels" in settings:
     if len(models) != len(raw_models) or missing_models:
         settings["enabledModels"] = models + missing_models
         changed = True
+final_enabled = set(settings.get("enabledModels") or [])
 comp_overrides = settings.get("compaction", {}).get("modelOverrides") if isinstance(settings.get("compaction"), dict) else None
 seed_comp_overrides = seed.get("compaction", {}).get("modelOverrides", {}) if isinstance(seed.get("compaction"), dict) else {}
 if isinstance(comp_overrides, dict):
@@ -203,7 +211,7 @@ if isinstance(comp_overrides, dict):
             del comp_overrides[m]
             changed = True
     for m, val in seed_comp_overrides.items():
-        if m not in comp_overrides and provider_ready(m):
+        if m not in comp_overrides and (m in final_enabled or provider_ready(m)):
             comp_overrides[m] = val
             changed = True
 if changed:
@@ -222,8 +230,10 @@ for source in added:
     print(f"Added tracked Pi package {source} (installs on next Pi start)")
 for old, new in repinned:
     print(f"Re-pinned Pi package {old} -> {new} (installs on next Pi start)")
-for provider, ok in sorted(ready.items()):
-    if not ok:
+for provider, status in sorted(provider_status.items()):
+    if status == "invalid":
+        print(f"Skipped tracked models for {provider}: auth expired/invalid — run: pi auth login {provider}")
+    elif status != "ready":
         print(f"Skipped tracked models for {provider}: not authenticated here (pi auth check)")
 print(
     "Pi settings in place "
