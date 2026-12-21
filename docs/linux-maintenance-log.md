@@ -390,3 +390,35 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 - Faster `ssh rich` off-LAN needs a Tailscale peer relay on a public VPS (Biznet Gio candidate) or IPv6/public IP; user declined for now.
 - clinic-dashboard test runs leak `next-server` processes; root cause not investigated.
 - Stale NetworkManager profile `haya espresso bar 5G` still has power save `default` and auto DNS.
+
+## 2026-12-21 — `dot` — Daily workstation speed, ZRAM, shell-init cache, and cross-device reference
+
+### Scope
+
+- Audit and optimize Linux workstation responsiveness, memory headroom, network latency, and battery efficiency on `dot` (Ubuntu 26.04.1 LTS, kernel `7.0.0-48-generic`, 15.3 GB RAM, NVMe, dual 2.8K OLED at `2.0x` integer scale) while preserving all existing dual-screen, touch, audio, and battery conservation hardware fixes.
+- Promote reusable cross-device shell/tmux/Git improvements and a hardware-adaptive optimization reference into tracked dotfiles.
+
+### Initial state
+
+- `/proc/pressure/io` stayed pinned at `full ≈ 95%` and `/proc/stat` recorded ~58% fake CPU `iowait` with zero NVMe inflight I/O, isolated to 14 Ghostty `libxev` `io_uring` (`io_cqring_wait`) threads.
+- Global NetworkManager config still set `wifi.powersave = 3`, re-enabling Wi-Fi power save on newly joined SSIDs; multi-band profiles shared equal `autoconnect-priority = 0` and a stale duplicate profile still had `autoconnect = yes`.
+- No ZRAM swap configured (only a 4 GB disk swapfile on NVMe); root `/` ext4 mounted with `relatime`; 8 disabled snap revisions (`2.2 GB` total snap store); 451 MB journal logs; `apport` and `ubuntu-insights` timers active.
+- `~/.cache/google-chrome` grew to 13 GB across 22 profiles with no per-profile cache cap; `~/.cache/mise` held 1.6 GB of installer archives; 39 idle unattached `tmux` sessions (59 idle bash panes) were auto-restored and dumped every 15 minutes.
+- Power profile remained stuck on `performance` while on battery (`13.05 W` discharge) because the user-level display/power watcher latched `_last_on_battery` before a 2 s early-boot `powerprofilesctl get` D-Bus activation timeout.
+
+### Actions
+
+1. **Terminal & shell**: added `async-backend = epoll` and `gtk-single-instance = true` to `~/.config/ghostty/config.ghostty`; cached deterministic init scripts (`zoxide`, `fzf`, `direnv`, `starship`) keyed by binary path + `mtime` with positional-arg clearing (`shift "$#"`) and replaced `grep`/`cat`/`cut` startup forks with shell builtins in `config/shell-tools.sh` (keeping `mise activate` live because it snapshots `$PATH`); added `_source_cached_init` regression coverage to `bin/shell-wrapper-test`; eliminated `lesspipe` fork, split cached `dircolors` (`default` vs `custom`), and raised history limits (`50000`/`100000`) in `~/.bashrc`.
+2. **Tmux & Git**: disabled `@resurrect-capture-pane-contents` in `config/tmux.conf`, closed the 39 verified idle unattached sessions (keeping the active attached session intact), and refreshed the `tmux-resurrect` snapshot; enabled `feature.manyFiles = true` and modern diff/merge/commit-graph defaults in `~/.gitconfig` (and `feature.manyFiles` in `home/gitconfig`).
+3. **Browser & caches**: added `--enable-gpu-rasterization`, `--enable-zero-copy`, `--disk-cache-size=536870912`, `--media-cache-size=134217728`, and `CanvasOopRasterization` to `~/.config/chrome-flags.conf` and `~/.config/chromium-flags.conf`; cleared `~/.cache/google-chrome` (leaving `~/.config/google-chrome` untouched) and ran `mise cache clear`.
+4. **Desktop, power & Wi-Fi**: disabled GNOME animations (`enable-animations false`), masked user `ubuntu-insights-*.timer`, fixed the early-boot latch bug in `~/.local/bin/yogabook-display-guard` (5 s timeout, update `_last_on_battery` only after `powerprofilesctl` succeeds), disabled Wi-Fi power save across all saved profiles, set higher `autoconnect-priority` on 5 GHz profiles over 2.4 GHz fallbacks, and disabled `autoconnect` on the stale duplicate profile without changing credentials or DNS.
+5. **Owner-run root script**: set `/etc/NetworkManager/conf.d/default-wifi-powersave-on.conf` to `wifi.powersave = 2`, installed `systemd-zram-generator` with single-line `compression-algorithm = zstd` (`7.7 GB`, priority `100`) and `vm.page-cluster = 0`, added `noatime` to `/` in `/etc/fstab` (backed up and verified via `findmnt --verify` before remount), set `snap refresh.retain=2` and removed all 8 disabled snap revisions, vacuumed systemd journals to ~112 MB, and disabled `apport` units.
+6. **Cross-device reference**: documented the spec-adaptive tuning matrix in `docs/linux-dev-setup.md` and linked it from `config/ai/memory/environment-devices-git.md`.
+
+### Verification
+
+- Live system: `wlp0s20f3` reports `Power save: off`; `zramctl` shows `/dev/zram0` `zstd` `7.7G` at priority `100`; `findmnt /` shows `rw,noatime`; loop mounts dropped from 25 to 16; `systemctl --failed` and `systemctl --user --failed` both report `0`.
+- Reclaimed ~14.6 GB cache (`~/.cache/google-chrome` `13G` → `4.0K`, `~/.cache/mise` `1.6G` → cleared); active tmux footprint dropped from 40 sessions / 61 panes to 1 active session / 2 panes; steady-state battery discharge dropped from `13.05 W` to `7.65 W` (`balanced` profile).
+- Apples-to-apples `shell-tools.sh` startup on `balanced`: interactive `131.1 ms` → `99.7 ms` (-24%), non-interactive `86.0 ms` → `56.2 ms` (-35%).
+- `ghostty +validate-config`, `shell-wrapper-test`, `dotsync-test`, `codemap --check`, `ai-policy-lint`, `security-check`, and `ai-doctor`: all pass.
+- Pending manual restart: long-running Ghostty and Chrome instances from initial boot remain open; `async-backend = epoll` (PSI I/O drop) and the new Chrome GPU/cache flags take effect on their next restart.

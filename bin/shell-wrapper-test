@@ -205,4 +205,51 @@ for lang in ('json', 'html', 'css'):
 print('✓ Helix JSON/HTML/CSS use their dedicated language servers')
 PYTEST
 
+# Verify _source_cached_init clears positional args before sourcing, hits cache on
+# repeat runs, invalidates on binary mtime or path change, and fails open on unwritable cache.
+cache_fn="$TMP/source_cached_init.sh"
+extract_function "$ROOT/config/shell-tools.sh" _source_cached_init > "$cache_fn"
+[ -s "$cache_fn" ]
+cache_bin1="$TMP/gen1"; cache_bin2="$TMP/gen2"; cache_cnt="$TMP/gen.count"
+: > "$cache_cnt"
+cat > "$cache_bin1" <<EOF
+#!/usr/bin/env bash
+printf 'x\n' >> "$cache_cnt"
+printf 'GOT_ARGC="\$#"; GOT_VAL="%s"\n' "\${GEN_LABEL:-v1}"
+EOF
+cat > "$cache_bin2" <<EOF
+#!/usr/bin/env bash
+printf 'x\n' >> "$cache_cnt"
+printf 'GOT_ARGC="\$#"; GOT_VAL="path2"\n'
+EOF
+chmod +x "$cache_bin1" "$cache_bin2"
+# Make gen2 older than cache so path-header mismatch (not mtime) proves path invalidation.
+python3 -c 'import os, sys; os.utime(sys.argv[1], (1000000000, 1000000000))' "$cache_bin2"
+cache_dir="$TMP/xdg-cache"
+not_dir="$TMP/not-a-dir"; : > "$not_dir"
+cache_check="$(
+  XDG_CACHE_HOME="$cache_dir" bash -c '
+    set -eu
+    . "$1"
+    GEN_LABEL=v1 _source_cached_init tool.bash "$2" "$2" --flag
+    r1="$GOT_ARGC:$GOT_VAL"
+    GEN_LABEL=ignored _source_cached_init tool.bash "$2" "$2" --flag
+    r2="$GOT_ARGC:$GOT_VAL"
+    python3 -c "import os, sys, time; t=time.time()+5; os.utime(sys.argv[1], (t, t))" "$2"
+    GEN_LABEL=v2 _source_cached_init tool.bash "$2" "$2" --flag
+    r3="$GOT_ARGC:$GOT_VAL"
+    _source_cached_init tool.bash "$3" "$3" --flag
+    r4="$GOT_ARGC:$GOT_VAL"
+    XDG_CACHE_HOME="$4" GEN_LABEL=fallback _source_cached_init tool.bash "$2" "$2" --flag
+    r5="$GOT_ARGC:$GOT_VAL"
+    printf "%s|%s|%s|%s|%s\n" "$r1" "$r2" "$r3" "$r4" "$r5"
+  ' _ "$cache_fn" "$cache_bin1" "$cache_bin2" "$not_dir"
+)"
+cache_calls="$(wc -l < "$cache_cnt" | tr -d ' ')"
+if [ "$cache_check" != "0:v1|0:v1|0:v2|0:path2|0:fallback" ] || [ "$cache_calls" -ne 4 ]; then
+  echo "FAIL: _source_cached_init contract broken: check='$cache_check' calls='$cache_calls'" >&2
+  exit 1
+fi
+echo "✓ config/shell-tools.sh: _source_cached_init clears \$@, caches, invalidates on mtime/path, and fails open"
+
 echo "shell-wrapper-test: OK"

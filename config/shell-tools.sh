@@ -10,6 +10,38 @@ _shell_name() {
   fi
 }
 
+# Cache deterministic shell-init output (zoxide, fzf, direnv, starship) keyed on
+# binary path + mtime so interactive shells source a file instead of forking 4 CLIs.
+_source_cached_init() {
+  local _key="$1" _bin="$2" _dir _cache _tmp _body _hdr=""
+  shift 2
+  _dir="${XDG_CACHE_HOME:-$HOME/.cache}/shell-init"
+  _cache="$_dir/$_key"
+  if [ -s "$_cache" ]; then
+    IFS= read -r _hdr < "$_cache" 2>/dev/null || _hdr=""
+  fi
+  if [ "$_hdr" != "# bin: $_bin" ] || [ "$_bin" -nt "$_cache" ]; then
+    if mkdir -p "$_dir" 2>/dev/null && _tmp="$(mktemp "$_cache.XXXXXX" 2>/dev/null)"; then
+      _body="${_tmp}.body"
+      if "$@" >"$_body" 2>/dev/null && [ -s "$_body" ]; then
+        { printf '# bin: %s\n' "$_bin"; cat "$_body"; } >"$_tmp" 2>/dev/null && mv "$_tmp" "$_cache" 2>/dev/null || rm -f "$_tmp"
+      else
+        rm -f "$_tmp"
+      fi
+      rm -f "$_body"
+    fi
+  fi
+  if [ -s "$_cache" ]; then
+    shift "$#"
+    . "$_cache"
+  else
+    local _out
+    _out="$("$@" 2>/dev/null)"
+    shift "$#"
+    eval "$_out"
+  fi
+}
+
 # --- PATH: bin scripts (dotfiles + skills) ---
 case ":$PATH:" in *":$HOME/.local/bin:"*) ;; *) export PATH="$HOME/.local/bin:$PATH";; esac
 case ":$PATH:" in *":$HOME/.agents/bin:"*) ;; *) export PATH="$HOME/.agents/bin:$PATH";; esac
@@ -47,18 +79,25 @@ if command -v eza >/dev/null; then
   alias lt='eza --tree --level=2'
 fi
 
-# --- zoxide: smart cd ---
-command -v zoxide >/dev/null && eval "$(zoxide init "$(_shell_name)")"
+# --- zoxide, fzf, direnv (interactive shells only, cached by binary path + mtime) ---
+if [[ $- == *i* ]]; then
+  _sh_init="$(_shell_name)"
+  _bin_tmp="$(command -v zoxide 2>/dev/null || true)"
+  [ -n "$_bin_tmp" ] && _source_cached_init "zoxide.$_sh_init" "$_bin_tmp" "$_bin_tmp" init "$_sh_init"
 
-# --- fzf: fuzzy finder ---
-if [ -n "${ZSH_VERSION:-}" ]; then
-  command -v fzf >/dev/null && eval "$(fzf --zsh)" 2>/dev/null
-else
-  command -v fzf >/dev/null && eval "$(fzf --bash)" 2>/dev/null
+  _bin_tmp="$(command -v fzf 2>/dev/null || true)"
+  if [ -n "$_bin_tmp" ]; then
+    if [ "$_sh_init" = zsh ]; then
+      _source_cached_init "fzf.zsh" "$_bin_tmp" "$_bin_tmp" --zsh
+    else
+      _source_cached_init "fzf.bash" "$_bin_tmp" "$_bin_tmp" --bash
+    fi
+  fi
+
+  _bin_tmp="$(command -v direnv 2>/dev/null || true)"
+  [ -n "$_bin_tmp" ] && _source_cached_init "direnv.$_sh_init" "$_bin_tmp" "$_bin_tmp" hook "$_sh_init"
+  unset _sh_init _bin_tmp
 fi
-
-# --- direnv: auto-load .envrc ---
-command -v direnv >/dev/null && eval "$(direnv hook "$(_shell_name)")"
 
 # --- bat: colored man pager ---
 command -v bat >/dev/null && export MANPAGER="sh -c 'col -bx | bat -l man -p'"
@@ -174,7 +213,15 @@ if [[ $- == *i* ]] && command -v omp >/dev/null 2>&1; then
 fi
 
 # --- starship prompt ---
-[[ $- == *i* && -t 1 ]] && command -v starship >/dev/null 2>&1 && eval "$(starship init "$(_shell_name)")"
+if [[ $- == *i* && -t 1 ]]; then
+  _starship_bin="$(command -v starship 2>/dev/null || true)"
+  if [ -n "$_starship_bin" ]; then
+    _sh_star="$(_shell_name)"
+    _source_cached_init "starship.$_sh_star" "$_starship_bin" "$_starship_bin" init "$_sh_star"
+    unset _sh_star
+  fi
+  unset _starship_bin
+fi
 
 
 # --- ImageMagick v7: use 'magick' (the actual command name now) ---
@@ -259,9 +306,24 @@ _dotsync_show_notice() {
 if [[ $- == *i* ]] && [ "${DOTSYNC_AUTOPULL:-1}" != 0 ] && [ -x "$HOME/dotfiles/bin/dotsync" ]; then
   _dotsync_last="${XDG_STATE_HOME:-$HOME/.local/state}/dotsync/last-result"
   # warn: needs action now; fail: (network/auth) only once it repeats 3 times.
-  if [ -f "$_dotsync_last" ] && { grep -q ' warn: ' "$_dotsync_last" 2>/dev/null ||
-       [ "$(cat "${_dotsync_last%/*}/fail-count" 2>/dev/null || echo 0)" -ge 3 ] 2>/dev/null; }; then
-    printf 'dotsync: %s\n' "$(cut -d' ' -f3- "$_dotsync_last")" >&2
+  if [ -f "$_dotsync_last" ] && IFS= read -r _dotsync_line < "$_dotsync_last" 2>/dev/null; then
+    _dotsync_fc=0
+    if [ -f "${_dotsync_last%/*}/fail-count" ]; then
+      IFS= read -r _dotsync_fc < "${_dotsync_last%/*}/fail-count" 2>/dev/null || _dotsync_fc=0
+    fi
+    case "$_dotsync_line" in
+      *" warn: "*)
+        _dotsync_rest="${_dotsync_line#* }"
+        printf 'dotsync: %s\n' "${_dotsync_rest#* }" >&2
+        ;;
+      *)
+        if [ "${_dotsync_fc:-0}" -ge 3 ] 2>/dev/null; then
+          _dotsync_rest="${_dotsync_line#* }"
+          printf 'dotsync: %s\n' "${_dotsync_rest#* }" >&2
+        fi
+        ;;
+    esac
+    unset _dotsync_line _dotsync_fc _dotsync_rest
   fi
   _dotsync_show_notice "${_dotsync_last%/*}"
   ( "$HOME/dotfiles/bin/dotsync" autopull </dev/null >/dev/null 2>&1 & )
@@ -269,8 +331,15 @@ if [[ $- == *i* ]] && [ "${DOTSYNC_AUTOPULL:-1}" != 0 ] && [ -x "$HOME/dotfiles/
 fi
 # Daily health report (TASK-108): one line when the latest report needs attention.
 _ai_health="${XDG_STATE_HOME:-$HOME/.local/state}/ai-health/latest"
-if [[ $- == *i* ]] && [ -f "$_ai_health" ] && grep -q ' attention ' "$_ai_health" 2>/dev/null; then
-  printf 'ai-health: %s needs attention — %s\n' "$(cut -d' ' -f1 "$_ai_health")" "$(cut -d' ' -f3- "$_ai_health")" >&2
+if [[ $- == *i* ]] && [ -f "$_ai_health" ] && IFS= read -r _ai_hline < "$_ai_health" 2>/dev/null; then
+  case "$_ai_hline" in
+    *" attention "*)
+      _ai_hrest="${_ai_hline#* }"
+      printf 'ai-health: %s needs attention — %s\n' "${_ai_hline%% *}" "${_ai_hrest#* }" >&2
+      unset _ai_hrest
+      ;;
+  esac
+  unset _ai_hline
 fi
 unset _ai_health
 # <<< dev-tools setup (ongkipro/dotfiles) <<<

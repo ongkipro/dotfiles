@@ -35,6 +35,8 @@
 [fetch]
 	prune = true
 	writeCommitGraph = true
+[feature]
+	manyFiles = true
 [diff]
 	colorMoved = default
 	algorithm = histogram
