@@ -98,7 +98,6 @@ fkill(){ local pid signal="${1:--15}"; pid=$(ps -eo pid,comm,%cpu,%mem | sed 1d 
 # --- pi.dev: auto-load shared AI core + pi adapter (rendered by ai-memory-link) ---
 pi() {
   local mem="$HOME/.config/ai/context/pi.md"
-  local local_mem="$HOME/.config/ai-local/device.md"
   local safe_update="$HOME/dotfiles/bin/pi-update-safe"
   case "${1:-}" in
     update)
@@ -108,10 +107,9 @@ pi() {
     # Subcommands must be argv[1]; a prepended --append-system-prompt turns them into a prompt.
     install|uninstall|remove|list|auth|mcp|config) command pi "$@" ;;
     *)
-      # Build --append-system-prompt args: rendered pi context + device-local memory
+      # Build --append-system-prompt args: rendered pi context only (device.md stays on-demand like other CLIs)
       local -a args=()
-      [ -f "$mem" ]       && args+=(--append-system-prompt "$mem")
-      [ -f "$local_mem" ] && args+=(--append-system-prompt "$local_mem")
+      [ -f "$mem" ] && args+=(--append-system-prompt "$mem")
       # pi-background-tasks: keep its background shell tasks only. Its default
       # "attribution" reads Claude Code account IDs from ~/.claude.json for
       # Anthropic requests, "delegate" duplicates pi-subagents, and "fusion"

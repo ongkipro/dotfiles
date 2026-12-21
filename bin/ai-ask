@@ -98,6 +98,8 @@ case "$runtime" in
   # Read-only built-ins let a Pi reviewer inspect the repository; no bash/edit/write,
   # no extensions, no MCP, and no project-local .pi configuration for this run.
   pi)     cmd=(pi -p --tools read,grep,find,ls --no-extensions --no-mcp --no-approve)
+          [ -f "$HOME/.pi/agent/npm/node_modules/pi-antigravity/src/index.ts" ] \
+            && cmd+=(-e "$HOME/.pi/agent/npm/node_modules/pi-antigravity/src/index.ts")
           [ -f "$HOME/.config/ai/context/pi.md" ] && cmd+=(--append-system-prompt "$HOME/.config/ai/context/pi.md")
           cmd+=("$prompt") ;;
   omp)    cmd=(omp -p --no-tools "$prompt") ;;

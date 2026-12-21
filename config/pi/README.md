@@ -83,12 +83,12 @@ Advisor and evidence audit are separate roles.
 
 - `settings.json` runs Pi on its documented defaults (`docs/settings.md` in the installed package):
   it sets only the startup provider/model (`google-ai-ultra/gemini-4-neon`, owner
-  choice 2026-12-14) and thinking level (`xhigh`; switch per task with `Shift+Tab`
-  or `/thinking`, and to Opus or Sonnet with `Ctrl+P`), the `enabledModels` scoped
-  list (Ctrl+P; Google AI Ultra Gemini 4 Neon/Carbon/Hydrogen plus a curated
+  choice 2026-12-14) and thinking level (`high`; switch per task with `Shift+Tab`
+  or `/thinking`, e.g. `xhigh` when needed, and to Opus or Sonnet with `Ctrl+P`), the `enabledModels` scoped
+  list (Ctrl+P; Google AI Ultra and Antigravity `agy acp` Gemini 4 Neon/Carbon/Hydrogen plus a curated
   `9router-fantastico` daily set of `cc/` Claude and `cx/` GPT rows, no `ag/` since
-  2026-12-02). A device without `google-ai-ultra` auth picks another model with
-  `/model`; restore skips its Ultra rows (see the ownership rule). In `/model`,
+  2026-12-02). A device without `google-ai-ultra` auth or `agy` login picks another model with
+  `/model`; restore skips unauthenticated Ultra rows and skips `antigravity/*` rows unless `agy` and `~/.gemini/antigravity-cli` exist (see the ownership rule). In `/model`,
   Tab switches to `all` for the remaining authenticated 9Router rows.
   `quietStartup`, `hideThinkingBlock`
   (thinking shows as a `Thinking...` label, `Ctrl+T` reveals it; answers stay
@@ -96,14 +96,14 @@ Advisor and evidence audit are separate roles.
   (`pi-subagents` and `pi-lsp` stay pinned to their verified versions), and a
   bounded `rewind.retention`. Theme and startup
   output stay at Pi's defaults. `compaction.modelOverrides` makes the daily
-  1M-window models (`cc/` Opus, Sonnet, Fable; `cx/` GPT-6.2/6.3; Gemini 4 Neon)
+  1M-window models (`cc/` Opus, Sonnet, Fable; `cx/` GPT-6.2/6.3; Google AI Ultra and Antigravity Gemini 4 Neon/Carbon/Hydrogen)
   compact at about 300K context instead of near 1M: measured over a week of
   sessions on ongkis-MacBook-Air (2026-12-17), Opus turns took a median 5.6s
   under 100K context, 12.8s at 300-600K, and 17.1s above 600K. Each
   `reserveTokens` is the catalog window minus 300K; a catalog that shrinks a
   window to 300K or less would make that model compact every turn, so update
-  the override with the catalog. Restore adds the block only where a device has
-  no `compaction` key. The summary runs on agy (`agy-compaction.ts`, below)
+  the override with the catalog. Restore seeds `compaction` when absent and merges
+  missing tracked overrides whose provider is ready here. The summary runs on agy (`agy-compaction.ts`, below)
   with the active model as fallback. The provider label
   preserves existing Pi authentication. Authenticate that provider through Pi
   before using it; a second label does not inherit its key.
@@ -202,7 +202,7 @@ device owns its own choices. On an existing `settings.json`:
 | A tracked version pin replaces the device's (an unpinned tracked entry keeps the device's pin); a pinned tracked object entry replaces the device's whole entry, filters included | Its default provider, model and thinking level once set |
 | Every `subagents.agentOverrides` entry the tracked file defines (`reviewer`, `oracle`, `scout`, `researcher`, `evidence-auditor`) | Overrides for agents the tracked file does not define |
 | Its `prompts` directories (appended once) | Its own prompt directories |
-| `enabledModels` rows whose provider passes `pi auth check` here (retired tracked rows are removed) | Its own device-local rows; rows for an unauthenticated provider are skipped so Pi does not warn at every start |
+| `enabledModels` rows whose provider is ready here (`pi auth check`, or `agy` + `~/.gemini/antigravity-cli` for `antigravity`; retired tracked rows are removed) | Its own device-local rows; rows for an unauthenticated provider are skipped so Pi does not warn at every start |
 
 The tool also deduplicates `packages` (keeping a pinned entry) and
 `enabledModels`, guards `pi-mcp-adapter` against colliding with `builtin:mcp`,
@@ -221,9 +221,11 @@ dotfiles instead.) A device that must keep a different reviewer or pin sets it
 in the tracked file's terms or opts out of Pi sync by not using `dotsync`. `ai-mcp-sync` updates `~/.pi/agent/mcp.json` with the shared
 MCP servers from `config/ai/mcp-servers.json`: Playwright (`--isolated`,
 `--output-dir /tmp/playwright-mcp`, Pi `description`, and `toolExposure`) and
-the official Astro Docs search (`astro-docs`, pinned `mcp-remote` bridge,
-state in `/tmp/mcp-remote-auth`), Context7 library docs (`context7`,
-pinned `@upstash/context7-mcp`, keyless), read-only memory recall
+Context7 library docs (`context7`, pinned `@upstash/context7-mcp`, keyless)
+launched directly via `ai-mcp-sync --exec` (cached pinned `node` entry, zero
+resident `npm exec`/`sh` wrappers), official Astro Docs search (`astro-docs`)
+over native streamable HTTP (`url`) in Pi, OMP, and Codex (pinned `mcp-remote`
+bridge via `ai-mcp-sync --exec` elsewhere), read-only memory recall
 (`ai-memory`), and `dottask` only on devices where its dot-eco module is
 enabled.
 
@@ -231,7 +233,7 @@ enabled.
 |---|---|
 | `Ctrl+T` | Toggle the collapsed `Thinking...` block (`hideThinkingBlock: true` keeps reasoning collapsed by default). |
 | `Ctrl+O` | Toggle collapsed tool output (file reads, grep, bash). |
-| `Shift+Tab` or `/thinking` | Switch thinking level for the current task (`defaultThinkingLevel: "xhigh"`). |
+| `Shift+Tab` or `/thinking` | Switch thinking level for the current task (`defaultThinkingLevel: "high"`). |
 | `Ctrl+P` | Cycle across `enabledModels` (Gemini 4 Neon, Opus 5.5, Sonnet 5.5, GPT-6.x, etc.). |
 | `/plan <prompt>` | Enter read-only Plan mode (`@narumitw/pi-plan-mode`), clarify via structured questions, and review before edits. |
 | `/worktree` | Create, inspect, switch, or prune Git worktrees (`@narumitw/pi-worktree`) and transfer the active Pi session into the selected worktree. |
@@ -323,12 +325,15 @@ pi --list-models
 systemctl --user list-timers pi-9router-sync.timer
 ```
 
-The `pi()` shell wrapper appends the shared context to sessions only; `auth`,
+The `pi()` shell wrapper appends only the shared `context/pi.md` to sessions
+(`~/.config/ai-local/device.md` stays on-demand like other CLIs); `auth`,
 `mcp`, `config`, `install`, `remove`, `list` and `update` reach Pi unchanged.
-`ai-ask pi` appends the shared `context/pi.md` itself (not the device-local
-`device.md`), since scripts bypass the wrapper. It runs with the read-only
-built-ins `read,grep,find,ls` and without extensions, MCP or project-local
-`.pi` files, so a Pi reviewer can inspect the repository without editing it.
+`ai-ask pi` appends the shared `context/pi.md` itself, since scripts bypass the
+wrapper. It runs with the read-only built-ins `read,grep,find,ls` and without
+discovery extensions, MCP, or project-local `.pi` files (loading only
+`pi-antigravity/src/index.ts` via `-e` when installed so `antigravity/*`
+models resolve cleanly), so a Pi reviewer can inspect the repository without
+editing it.
 
 Do not add `--credentials` to an auth check or print token commands. Registry
 checks do not prove inference: use a small real tool roundtrip when changing

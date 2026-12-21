@@ -56,9 +56,7 @@ would be destructive on a different box.
   works but cannot open the ISP NAT: off-LAN peers relay through DERP Singapore
   (about 55 ms) unless the other side has easy NAT. Remedies in order: router
   IPv6, a public IP from the ISP, or a Tailscale peer relay on a public VPS.
-- No mosh (user decision 2026-11-03: no scrollback, no forwarding, UDP often
-  blocked). Session survival comes from tmux plus this client config, matching
-  the server's `TCPKeepAlive no` and `ClientAliveInterval 15` x 20:
+- Default remote access is pure SSH + tmux (mosh was initially removed 2026-11-03 for no scrollback/forwarding; later `mosh 1.4.0` was added strictly **opt-in** on 2026-12-14 as `rich m [N|name]` for unstable CGNAT/DERP café links while default `rich` stays pure SSH). Session survival comes from tmux plus this client config, matching the server's `TCPKeepAlive no` and `ClientAliveInterval 15` x 20:
 
 ```sshconfig
 Host rich

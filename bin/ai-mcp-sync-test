@@ -47,28 +47,33 @@ python3 -c "import json; d=json.load(open('$TMP/.omp/agent/mcp.json')); assert '
   || fail "OMP MCP invalid or still injected shadcn"
 
 # 7. Check Pi
-python3 -c "import json; p=json.load(open('$TMP/.pi/agent/mcp.json'))['mcpServers']['playwright']; assert '--prefix' in p['args'] and '--isolated' in p['args'] and p.get('description') and p.get('toolExposure',{}).get('browser_run_code_unsafe')=='hidden'" \
-  || fail "Pi MCP invalid or missing Playwright prefix/isolation/description/toolExposure"
+python3 -c "import json; p=json.load(open('$TMP/.pi/agent/mcp.json'))['mcpServers']['playwright']; assert p['command']=='ai-mcp-sync' and '--exec' in p['args'] and '--isolated' in p['args'] and p.get('description') and p.get('toolExposure',{}).get('browser_run_code_unsafe')=='hidden'" \
+  || fail "Pi MCP invalid or missing Playwright exec/isolation/description/toolExposure"
 
-# 7b. Astro docs MCP: pinned stdio bridge in every runtime, npx isolated from project
-# engines, auth/state kept out of $HOME, and no credential anywhere (TASK-215).
+# 7b. Astro docs MCP: native HTTP URL in Pi/OMP/Codex, pinned direct-exec stdio bridge
+# elsewhere, auth/state kept out of $HOME, and no credential anywhere (TASK-215).
 python3 - "$TMP" <<'PY' || fail "astro-docs MCP missing, unpinned, or leaking state into \$HOME"
 import json, sys, tomllib
 home = sys.argv[1]
-def check(spec, where):
+def check_stdio(spec, where):
     a = spec["args"]
-    assert spec["command"] == "npx", where
-    assert a[:2] == ["--prefix", "/tmp"], where
-    assert any(x.startswith("mcp-remote@") and x.split("@", 1)[1][:1].isdigit() for x in a), (where, "unpinned")
+    assert spec["command"] == "ai-mcp-sync", where
+    assert a[0] == "--exec" and a[1].startswith("mcp-remote@") and a[1].split("@", 1)[1][:1].isdigit(), (where, "unpinned")
     assert "https://mcp.docs.astro.build/mcp" in a, where
     assert spec.get("env", {}).get("MCP_REMOTE_CONFIG_DIR", "").startswith("/tmp/"), where
     assert not any(k for k in spec.get("env", {}) if "TOKEN" in k or "KEY" in k), where
-check(json.load(open(f"{home}/.claude.json"))["mcpServers"]["astro-docs"], "claude")
-check(json.load(open(f"{home}/.gemini/config/mcp_config.json"))["mcpServers"]["astro-docs"], "antigravity")
-check(json.load(open(f"{home}/.omp/agent/mcp.json"))["mcpServers"]["astro-docs"], "omp")
-check(json.load(open(f"{home}/.pi/agent/mcp.json"))["mcpServers"]["astro-docs"], "pi")
-check(json.load(open(f"{home}/.config/devin/mcp_config.json"))["mcpServers"]["astro-docs"], "devin")
-check(tomllib.load(open(f"{home}/.codex/config.toml", "rb"))["mcp_servers"]["astro-docs"], "codex")
+def check_url(spec, where, expect_description=False):
+    assert spec.get("url") == "https://mcp.docs.astro.build/mcp", where
+    assert "command" not in spec and "args" not in spec, where
+    assert not any(k for k in spec.get("env", {}) if "TOKEN" in k or "KEY" in k), where
+    if expect_description:
+        assert spec.get("description"), where
+check_stdio(json.load(open(f"{home}/.claude.json"))["mcpServers"]["astro-docs"], "claude")
+check_stdio(json.load(open(f"{home}/.gemini/config/mcp_config.json"))["mcpServers"]["astro-docs"], "antigravity")
+check_url(json.load(open(f"{home}/.omp/agent/mcp.json"))["mcpServers"]["astro-docs"], "omp")
+check_url(json.load(open(f"{home}/.pi/agent/mcp.json"))["mcpServers"]["astro-docs"], "pi", expect_description=True)
+check_stdio(json.load(open(f"{home}/.config/devin/mcp_config.json"))["mcpServers"]["astro-docs"], "devin")
+check_url(tomllib.load(open(f"{home}/.codex/config.toml", "rb"))["mcp_servers"]["astro-docs"], "codex")
 PY
 
 # 7c. The shipped manifest gates dottask on its opt-in dot-eco module: a
@@ -191,12 +196,17 @@ write_manifest({'old':{'paths':['.auth/old_*']}})
 (home/'.auth').mkdir(); [(home/'.auth'/n).write_text('x') for n in ('old_a','old_b','keep_c')]
 assert run().returncode==0 and sorted(x.name for x in (home/'.auth').iterdir())==['keep_c']
 write_manifest({'old':{'paths':['.a*/old_x']}}); assert run().returncode==2
-# A remote server with a url goes native to Codex and replaces an old stdio bridge.
+# A remote server with a url goes native to Codex, Pi, and OMP (dropping old stdio keys),
+# while stdio-only runtimes keep the fallback bridge.
 manifest.write_text(json.dumps({'mcpServers':{'remote':{'command':'npx','args':['bridge'],'url':'https://example.test/mcp'}}}))
 (home/'.codex/config.toml').write_text('[mcp_servers.remote]\ncommand = "old"\nargs = ["old"]\ntool_timeout_sec = 42\n')
+(home/'.pi/agent/mcp.json').write_text(json.dumps({'mcpServers':{'remote':{'command':'old','args':['old'],'env':{'A':'1'}}}}))
+(home/'.omp/agent/mcp.json').write_text(json.dumps({'mcpServers':{'remote':{'command':'old','args':['old'],'env':{'A':'1'}}}}))
 assert run().returncode==0 and run('--check').returncode==0
 assert tomllib.loads((home/'.codex/config.toml').read_text())['mcp_servers']['remote']=={'url':'https://example.test/mcp','tool_timeout_sec':42}
-assert json.loads((home/'.pi/agent/mcp.json').read_text())['mcpServers']['remote']['args']==['bridge']
+assert json.loads((home/'.pi/agent/mcp.json').read_text())['mcpServers']['remote']=={'url':'https://example.test/mcp'}
+assert json.loads((home/'.omp/agent/mcp.json').read_text())['mcpServers']['remote']=={'url':'https://example.test/mcp'}
+assert json.loads((home/'.gemini/config/mcp_config.json').read_text())['mcpServers']['remote']['args']==['bridge']
 # A device keep list exempts a retired server only in the runtimes it names.
 write_manifest({'old':{}})
 for rel in ['.claude.json','.gemini/config/mcp_config.json']:
@@ -274,7 +284,11 @@ assert run('--check').returncode==1
 r=run(); assert r.returncode==0 and 'team on' in r.stdout, r.stdout
 assert run('--check').returncode==0
 for rel in json_rts:
-    s=servers(rel); assert s['team']['command']=='team-cmd' and s['remote']['args']==['bridge'], rel
+    s=servers(rel); assert s['team']['command']=='team-cmd', rel
+    if rel in ('.omp/agent/mcp.json', '.pi/agent/mcp.json'):
+        assert s['remote']=={'url':'https://example.test/mcp'}, (rel, s['remote'])
+    else:
+        assert s['remote']['args']==['bridge'], rel
     assert 'module' not in s['team'] and 'module' not in s['remote'], rel
 s=servers('.codex/config.toml'); assert s['remote']=={'url':'https://example.test/mcp'} and s['team']['command']=='team-cmd' and 'module' not in s['team'], s
 # C. dot-eco owns precedence: a matching profile enables, disabledModules wins over it.
@@ -332,6 +346,23 @@ for bad in ('', ' ', 7, None, ['teammod']):
     write_manifest(ghost={'command':'g','module':bad}); r=run()
     assert r.returncode==2 and 'ghost: module must be a non-empty string' in r.stderr, (bad, r.stderr)
 print('ai-mcp-sync-test: module-gated servers (opt-in, removal, foreign/project-scope safety, unreadable state, bad declarations) PASS')
+PY
+
+# Direct --exec launcher: refuses unpinned specs and execs cached bin directly via node.
+python3 - "$SYNC" "$TMP" <<'PY'
+import json, os, subprocess, sys
+from pathlib import Path
+sync = Path(sys.argv[1]); cache = Path(sys.argv[2]) / "mcp-cache"
+bad = subprocess.run([str(sync), "--exec", "@playwright/mcp"], capture_output=True, text=True)
+assert bad.returncode == 2, (bad.returncode, bad.stderr)
+pkg_dir = cache / "_scope_demo_1.2.3" / "node_modules" / "@scope" / "demo"
+pkg_dir.mkdir(parents=True)
+(pkg_dir / "package.json").write_text(json.dumps({"name": "@scope/demo", "version": "1.2.3", "bin": {"demo": "cli.js"}}))
+(pkg_dir / "cli.js").write_text("console.log(JSON.stringify(process.argv.slice(2)));\n")
+env = dict(os.environ, AI_MCP_CACHE_DIR=str(cache))
+ok = subprocess.run([str(sync), "--exec", "@scope/demo@1.2.3", "--", "--hello", "world"], env=env, capture_output=True, text=True)
+assert ok.returncode == 0 and json.loads(ok.stdout) == ["--hello", "world"], (ok.returncode, ok.stdout, ok.stderr)
+print("ai-mcp-sync-test: --exec cache launcher PASS")
 PY
 
 # The shipped manifest retires FigCraft and keeps its paths inside $HOME.

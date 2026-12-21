@@ -2,11 +2,14 @@
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "google-ai-ultra",
   "defaultModel": "gemini-4-neon",
-  "defaultThinkingLevel": "xhigh",
+  "defaultThinkingLevel": "high",
   "enabledModels": [
     "google-ai-ultra/gemini-4-neon",
     "google-ai-ultra/gemini-4-carbon",
     "google-ai-ultra/gemini-4-hydrogen",
+    "antigravity/gemini-4-neon",
+    "antigravity/gemini-4-carbon",
+    "antigravity/gemini-4-hydrogen",
     "9router-fantastico/cc/claude-opus-5-5",
     "9router-fantastico/cc/claude-sonnet-5-5",
     "9router-fantastico/cc/claude-fable-5-2",
@@ -56,13 +59,18 @@
       "9router-fantastico/cx/gpt-6.2-sol": { "reserveTokens": 750000 },
       "9router-fantastico/cx/gpt-6.3-astra": { "reserveTokens": 750000 },
       "9router-fantastico/cx/gpt-6.2-astra": { "reserveTokens": 750000 },
-      "google-ai-ultra/gemini-4-neon": { "reserveTokens": 748576 }
+      "google-ai-ultra/gemini-4-neon": { "reserveTokens": 748576 },
+      "google-ai-ultra/gemini-4-carbon": { "reserveTokens": 748576 },
+      "google-ai-ultra/gemini-4-hydrogen": { "reserveTokens": 748576 },
+      "antigravity/gemini-4-neon": { "reserveTokens": 748576 },
+      "antigravity/gemini-4-carbon": { "reserveTokens": 748576 },
+      "antigravity/gemini-4-hydrogen": { "reserveTokens": 748576 }
     }
   },
   "rewind": {
     "retention": {
-      "maxSnapshots": 2000,
-      "maxAgeDays": 30,
+      "maxSnapshots": 500,
+      "maxAgeDays": 14,
       "pinLabeledEntries": true
     }
   },

@@ -4,6 +4,11 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-21 — Slim MCP/Pi footprint and support both Google AI Ultra and Antigravity (`agy acp`)
+
+- **MCP slimming (`ai-mcp-sync`, `config/ai/mcp-servers.json`)**: `astro-docs` uses native streamable HTTP (`url: https://mcp.docs.astro.build/mcp`) in Pi, OMP, and Codex instead of `mcp-remote`, and npm-backed stdio servers (`playwright`, `context7`, and the stdio fallback `mcp-remote`) launch via `ai-mcp-sync --exec <pkg>@<ver>` (cached pinned install under `~/.cache/ai-mcp-npx/`, replacing Python in-place with `os.execv(node, ...)` so zero `npm exec` / `sh` wrapper processes remain resident), preserving TASK-257 device keep exceptions.
+- **Pi runtime & dual Gemini providers (`config/shell-tools.sh`, `config/ai/adapters/pi.md`, `config/pi/settings.json`, `bin/pi-9router-restore`, `bin/ai-ask`)**: `pi()` no longer auto-appends `~/.config/ai-local/device.md` (stays on-demand like other CLIs); default thinking level set to `high` and `rewind.retention` bounded to `500` / `14` days; tracked `enabledModels` and `compaction.modelOverrides` carry both `google-ai-ultra/gemini-4-{neon,carbon,hydrogen}` and `antigravity/gemini-4-{neon,carbon,hydrogen}` (gated per device by `pi auth check` and `agy` + `~/.gemini/antigravity-cli` readiness in `pi-9router-restore`); `ai-ask pi` passes `-e .../pi-antigravity/src/index.ts` when installed.
+
 ## 2026-12-17 — Pi compacts the 1M-window models at about 300K context
 
 - Measured over a week of Pi sessions on ongkis-MacBook-Air: context reached a median 123K and a p90 715K tokens per call, and Opus 5.5 turns took a median 5.6s under 100K, 10.0s at 100-300K, 12.8s at 300-600K and 17.1s above 600K (Fable 5.2 alike). Pi compacts only near the window (`contextWindow - 16384`), so long sessions ran most of their turns at the slow end.

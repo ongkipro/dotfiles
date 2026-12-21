@@ -1,7 +1,7 @@
 # Device: `dot`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-11-10**
+> Terakhir diperbarui: **2026-12-21**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -11,9 +11,10 @@
 | Hostname | `dot` |
 | Device | **LENOVO Yoga Book 9 13IRU8 (`82YQ`) · laptop** |
 | OS | Ubuntu 26.04.1 LTS |
-| Kernel | 7.0.0-42-generic · x86_64 |
+| Kernel | 7.0.0-48-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
+| Dotfiles | `e0aad92` · 2026-12-21 |
 
 ## Hardware
 
@@ -22,27 +23,28 @@
 | CPU | 13th Gen Intel(R) Core(TM) i7-1355U (12 thread) |
 | RAM | 15.3 GB |
 | GPU | Intel Corporation Raptor Lake-P [Iris Xe Graphics] (rev 04) |
-| Disk (/) | 937G total, 842G free (6% used) |
+| Disk (/) | 937G total, 796G free (11% used) |
 
 ## AI CLI
 
 | CLI | Status | Path |
 |---|---|---|
-| `claude` | terpasang | ~/.local/share/mise/installs/node/24.22.1/bin/claude |
-| `codex` | terpasang | ~/.local/share/mise/installs/node/24.22.1/bin/codex |
+| `claude` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/claude |
+| `codex` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/codex |
 | `pi` | terpasang | ~/.pi/agent/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | terpasang | ~/.local/bin/omp |
+| `devin` | terpasang | ~/.local/bin/devin |
 
 ## Toolchain
 
 | Tool | Versi |
 |---|---|
-| node | v24.22.1 |
-| pnpm | 12.18.0 |
-| bun | 1.4.4 |
+| node | v24.22.3 |
+| pnpm | 12.30.1 |
+| bun | 1.5.0 |
 | python3 | Python 3.14.4 |
-| mise | 2026.10.25 linux-x64 (2026-10-31) |
+| mise | 2026.12.14 linux-x64 (2026-12-19) |
 | git | git version 2.53.0 |
 
 ## Profil Claude Code
@@ -75,13 +77,14 @@
 | memori → codex | `~/.codex/AGENTS.md` | ✅ ok |
 | memori → agy | `~/.gemini/GEMINI.md` | ✅ ok |
 | memori → omp | `~/.omp/agent/AGENTS.md` | ✅ ok |
+| memori → devin | `~/.config/devin/AGENTS.md` | ✅ ok |
 | skills → shared runtime | `~/.agents/local-skills` | ✅ ok |
-| skills → claude | `~/.claude/skills` | ✅ ok (75 per-skill links) |
+| skills → claude | `~/.claude/skills` | ✅ ok (72 per-skill links) |
 | skills → pi | `~/.pi/agent/skills` | ✅ ok |
 | skills → agy | `~/.gemini/config/skills` | ✅ ok |
 | skills → omp | `~/.omp/agent/skills` | ✅ ok |
-| OMP config | `~/.omp/agent/config.yml` | — belum ada |
-| OMP models | `~/.omp/agent/models.yml` | — belum ada |
+| OMP config | `~/.omp/agent/config.yml` | ⚠️ file lokal (bukan symlink) |
+| OMP models | `~/.omp/agent/models.yml` | ⚠️ file lokal (bukan symlink) |
 | OMP specialist agents | `~/.omp/agent/agents` | — belum ada |
 | mise toolchain | `~/.config/mise/config.toml` | ✅ ok |
 | starship | `~/.config/starship.toml` | ✅ ok |
@@ -90,3 +93,4 @@
 | gh cli | `~/.config/gh/config.yml` | ✅ ok |
 | tmux | `~/.tmux.conf` | ✅ ok |
 | gitignore global | `~/.gitignore_global` | ✅ ok |
+| command codemap | `~/.local/bin/codemap` | ✅ ok |

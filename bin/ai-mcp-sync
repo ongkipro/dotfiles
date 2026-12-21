@@ -28,16 +28,148 @@ Usage:
   ai-mcp-sync             install or repair missing MCP servers; remove retired ones
   ai-mcp-sync --check     report status, write nothing, non-zero if drift
   ai-mcp-sync --dotfiles P specify dotfiles repository root
+  ai-mcp-sync --exec PKG@VER [-- ARGS...]  exec cached npm MCP server directly via node
 """
 from __future__ import annotations
 
 import argparse
+import fcntl
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
+
+
+PINNED_NPM_SPEC_RE = re.compile(r"^(@[a-z0-9._-]+/)?[a-z0-9._-]+@[0-9][A-Za-z0-9._+-]*$")
+
+
+def find_node_tool(name: str) -> str | None:
+    found = shutil.which(name)
+    if found:
+        return found
+    home = Path.home()
+    candidates: list[Path] = [
+        home / ".local/share/mise/installs/node/24/bin",
+        home / ".local/share/mise/installs/node/current/bin",
+    ]
+    mise_node_root = home / ".local/share/mise/installs/node"
+    if mise_node_root.is_dir():
+        for child in sorted(mise_node_root.iterdir(), reverse=True):
+            b = child / "bin"
+            if b not in candidates and b.is_dir():
+                candidates.append(b)
+    candidates.extend([
+        home / ".local/share/pi-node/current/bin",
+        home / ".local/share/mise/shims",
+        Path("/opt/homebrew/bin"),
+        Path("/usr/local/bin"),
+    ])
+    for d in candidates:
+        p = d / name
+        if p.is_file() and os.access(p, os.X_OK):
+            return str(p)
+    return None
+
+
+def resolve_pkg_entry(prefix_dir: Path, pkg_name: str, version: str) -> Path | None:
+    pkg_json_path = prefix_dir / "node_modules" / pkg_name / "package.json"
+    if not pkg_json_path.is_file():
+        return None
+    try:
+        data = json.loads(pkg_json_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
+    if not isinstance(data, dict) or data.get("version") != version:
+        return None
+    bin_field = data.get("bin")
+    rel: str | None = None
+    if isinstance(bin_field, str) and bin_field.strip():
+        rel = bin_field
+    elif isinstance(bin_field, dict) and bin_field:
+        short_name = pkg_name.split("/")[-1]
+        val = bin_field.get(short_name) or next(iter(bin_field.values()))
+        if isinstance(val, str) and val.strip():
+            rel = val
+    if not rel:
+        return None
+    pkg_dir = pkg_json_path.parent.resolve()
+    entry = (pkg_dir / rel).resolve()
+    if not entry.is_file() or pkg_dir not in entry.parents:
+        return None
+    return entry
+
+
+def exec_cached_npm_mcp(argv: list[str]) -> int:
+    if not argv:
+        print("ERROR: --exec requires a pinned <pkg>@<version> specifier", file=sys.stderr)
+        return 2
+    pkg_spec = argv[0]
+    if not PINNED_NPM_SPEC_RE.fullmatch(pkg_spec):
+        print(f"ERROR: --exec requires an exact pinned npm package@version, got {pkg_spec!r}", file=sys.stderr)
+        return 2
+    extra_args = argv[2:] if len(argv) > 1 and argv[1] == "--" else argv[1:]
+    pkg_name, version = pkg_spec.rsplit("@", 1)
+
+    node_bin = find_node_tool("node")
+    if not node_bin:
+        print("ERROR: node binary not found on PATH or standard toolchain locations", file=sys.stderr)
+        return 1
+    node_dir = str(Path(node_bin).parent)
+    current_path = os.environ.get("PATH", "")
+    if node_dir not in current_path.split(os.pathsep):
+        os.environ["PATH"] = f"{node_dir}{os.pathsep}{current_path}" if current_path else node_dir
+
+    cache_override = os.environ.get("AI_MCP_CACHE_DIR")
+    if cache_override:
+        cache_root = Path(cache_override).expanduser()
+    else:
+        xdg_cache = os.environ.get("XDG_CACHE_HOME")
+        cache_root = (Path(xdg_cache).expanduser() if xdg_cache else Path.home() / ".cache") / "ai-mcp-npx"
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "_", pkg_spec)
+    prefix_dir = cache_root / slug
+
+    entry = resolve_pkg_entry(prefix_dir, pkg_name, version)
+    if entry is None:
+        cache_root.mkdir(parents=True, exist_ok=True, mode=0o700)
+        lock_path = cache_root / f"{slug}.lock"
+        with lock_path.open("a+", encoding="utf-8") as lock_f:
+            fcntl.flock(lock_f.fileno(), fcntl.LOCK_EX)
+            entry = resolve_pkg_entry(prefix_dir, pkg_name, version)
+            if entry is None:
+                npm_bin = find_node_tool("npm")
+                if not npm_bin:
+                    print("ERROR: npm binary not found for initial MCP package install", file=sys.stderr)
+                    return 1
+                tmp_dir = Path(tempfile.mkdtemp(prefix=f".{slug}.", dir=cache_root))
+                try:
+                    subprocess.run(
+                        [
+                            npm_bin, "install", "--prefix", str(tmp_dir),
+                            "--no-save", "--no-package-lock", "--no-audit", "--no-fund",
+                            "--ignore-scripts", "--loglevel=error", pkg_spec,
+                        ],
+                        cwd=str(tmp_dir),
+                        stdout=sys.stderr,
+                        check=True,
+                    )
+                    if resolve_pkg_entry(tmp_dir, pkg_name, version) is None:
+                        raise RuntimeError(f"installed {pkg_spec} has no resolvable bin entry")
+                    if prefix_dir.exists():
+                        shutil.rmtree(prefix_dir)
+                    os.replace(tmp_dir, prefix_dir)
+                    entry = resolve_pkg_entry(prefix_dir, pkg_name, version)
+                finally:
+                    if tmp_dir.exists():
+                        shutil.rmtree(tmp_dir, ignore_errors=True)
+    if entry is None:
+        print(f"ERROR: failed to resolve bin entry for {pkg_spec}", file=sys.stderr)
+        return 1
+    os.execv(node_bin, [node_bin, str(entry), *extra_args])
+    return 1
 
 
 def find_dotfiles(override: str | None = None) -> Path:
@@ -194,16 +326,23 @@ def atomic_write(target: Path, content: str) -> None:
         if os.path.exists(tmp): os.unlink(tmp)
 
 
-def managed_spec(spec: dict, claude=False, pi=False) -> dict:
-    result = {"command": spec["command"], "args": spec.get("args", []), "env": spec.get("env", {})}
-    if claude: result["type"] = "stdio"
+def managed_spec(spec: dict, claude=False, pi=False, native_url=False) -> dict:
+    if native_url and spec.get("url"):
+        result: dict = {"url": spec["url"]}
+        if "headers" in spec:
+            result["headers"] = spec["headers"]
+    else:
+        result = {"command": spec["command"], "args": spec.get("args", []), "env": spec.get("env", {})}
+        if claude:
+            result["type"] = "stdio"
     if pi:
         for key in ("description", "exposure", "toolExposure"):
-            if key in spec: result[key] = spec[key]
+            if key in spec:
+                result[key] = spec[key]
     return result
 
 
-def sync_json(target: Path, manifest: dict, check_only: bool, claude=False, pi=False, retired=(), absent=None) -> tuple[bool, str]:
+def sync_json(target: Path, manifest: dict, check_only: bool, claude=False, pi=False, native_url=False, retired=(), absent=None) -> tuple[bool, str]:
     data = json.loads(target.read_text(encoding="utf-8")) if target.exists() else {}
     servers = data.setdefault("mcpServers", {})
     changed = not target.exists()
@@ -224,9 +363,11 @@ def sync_json(target: Path, manifest: dict, check_only: bool, claude=False, pi=F
             changed = True
     for name, spec in manifest.items():
         current = servers.get(name, {})
-        needed = managed_spec(spec, claude=claude, pi=pi)
-        if name not in servers or any(current.get(k, {} if k == "env" else None) != v for k, v in needed.items()):
-            servers[name] = {**current, **needed}
+        needed = managed_spec(spec, claude=claude, pi=pi, native_url=native_url or pi)
+        incompatible = ("command", "args", "env", "cwd", "type") if "url" in needed else ("url", "headers", "oauth", "auth")
+        if (name not in servers or any(k in current for k in incompatible)
+                or any(current.get(k, {} if k == "env" else None) != v for k, v in needed.items())):
+            servers[name] = {**{k: v for k, v in current.items() if k not in incompatible}, **needed}
             changed = True
     if not changed: return True, "in sync"
     if check_only: return False, "drift detected"
@@ -318,10 +459,10 @@ def sync_codex(home: Path, manifest: dict, check_only: bool, retired=(), absent=
     return True, "updated"
 
 
-def sync_json_mcp(target_dir: Path, runtime_name: str, manifest: dict, check_only: bool, pi=False, retired=(), absent=None) -> tuple[bool, str]:
+def sync_json_mcp(target_dir: Path, runtime_name: str, manifest: dict, check_only: bool, pi=False, native_url=False, retired=(), absent=None) -> tuple[bool, str]:
     if not target_dir.parent.exists():
         return True, f"skipped ({runtime_name} not configured on this device)"
-    return sync_json(target_dir / "mcp.json", manifest, check_only, pi=pi, retired=retired, absent=absent)
+    return sync_json(target_dir / "mcp.json", manifest, check_only, pi=pi, native_url=native_url, retired=retired, absent=absent)
 
 
 def plan_modules(dotfiles: Path, home: Path, manifest: dict) -> tuple[dict, dict, tuple[bool, str] | None]:
@@ -345,6 +486,13 @@ def plan_modules(dotfiles: Path, home: Path, manifest: dict) -> tuple[dict, dict
 
 
 def main() -> int:
+    if len(sys.argv) >= 2 and sys.argv[1] == "--exec":
+        try:
+            return exec_cached_npm_mcp(sys.argv[2:])
+        except Exception as e:
+            print(f"ERROR: {e}", file=sys.stderr)
+            return 1
+
     parser = argparse.ArgumentParser(description="Reconcile global MCP server configurations across runtimes.")
     parser.add_argument("--check", action="store_true", help="Report drift without modifying files")
     parser.add_argument("--dotfiles", type=str, help="Dotfiles repository root path")
@@ -369,7 +517,7 @@ def main() -> int:
         ("Claude Code", lambda: sync_claude(home, manifest, args.check, drop("claude"), absent)),
         ("Antigravity", lambda: sync_antigravity(home, manifest, args.check, drop("antigravity"), absent)),
         ("Codex CLI", lambda: sync_codex(home, manifest, args.check, drop("codex"), absent)),
-        ("OMP", lambda: sync_json_mcp(home / ".omp" / "agent", "OMP", manifest, args.check, retired=drop("omp"), absent=absent)),
+        ("OMP", lambda: sync_json_mcp(home / ".omp" / "agent", "OMP", manifest, args.check, native_url=True, retired=drop("omp"), absent=absent)),
         ("Pi", lambda: sync_json_mcp(home / ".pi" / "agent", "Pi", manifest, args.check, pi=True, retired=drop("pi"), absent=absent)),
         ("Devin CLI", lambda: sync_devin(home, manifest, args.check, drop("devin"), absent)),
         ("Retired files", lambda: remove_retired_paths(home, retired, args.check)),

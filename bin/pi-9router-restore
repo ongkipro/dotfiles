@@ -138,12 +138,18 @@ for agent, override in seed_overrides.items():
 # A model row for a provider this device cannot authenticate makes Pi warn at
 # every start, so only rows whose provider `pi auth check` reports ready are
 # added. Without pi on PATH nothing is filtered (fresh install, tests).
+# `pi auth check` does not load extension providers; `antigravity` comes from
+# `pi-antigravity` and delegates auth to the official `agy` CLI.
 ready = {}
 def provider_ready(model):
     provider = model.split("/", 1)[0]
     if provider not in ready:
         if not shutil.which("pi"):
             ready[provider] = True
+        elif provider == "antigravity":
+            ready[provider] = bool(shutil.which("agy")) and os.path.isdir(
+                os.path.expanduser("~/.gemini/antigravity-cli")
+            )
         else:
             try:
                 ready[provider] = subprocess.run(
@@ -153,42 +159,53 @@ def provider_ready(model):
             except (OSError, subprocess.TimeoutExpired):
                 ready[provider] = False
     return ready[provider]
+# Rows the tracked file once shared and dropped on 2026-11-13 (Ctrl+P keeps
+# only daily models). Restore only appends, so without this they would stay
+# on every device forever; rows a device added itself are not listed here.
+retired = {
+    "9router-fantastico/" + m for m in (
+        "cx/gpt-6.1-terra", "cx/gpt-6-astra", "ag/gemini-4-carbon-low",
+        "ag/gemini-4-carbon-high", "ag/gemini-4-carbon-medium",
+        "ag/gemini-4-argon-high", "ag/gemini-4-argon-medium", "ag/gemini-4-argon-low",
+        "ag/gemini-3.8-flash", "ag/gemini-3.8-flash-low", "ag/gemini-3.8-flash-medium", "ag/gemini-3.8-flash-high", "cc/claude-opus-5", "ag/claude-opus-5-5-high",
+        "ag/claude-opus-5-5-medium", "cc/claude-fable-5-1", "cc/claude-fable-5",
+        "cc/claude-sonnet-5", "ag/claude-sonnet-5-5", "ag/claude-sonnet-5-5-high",
+        "ag/claude-sonnet-5-5-medium", "cc/claude-haiku-4-5-20251001",
+        "ag/gemini-4-argon", "ag/gemini-4-neon-high", "ag/gemini-4-neon-low",
+        "ag/gemini-4-neon-medium", "ag/gemini-4-neon-xhigh",
+        "ag/gemini-4-hydrogen-high", "ag/gemini-4-hydrogen-low",
+        "ag/gemini-4-hydrogen-medium", "ag/gemini-4-hydrogen-xhigh",
+        "ag/gpt-oss-120b-medium", "cx/gpt-6-astra[1m]", "cx/gpt-6-luna[1m]",
+        "oc/mimo-v2.6-flash-free", "oc/deepseek-v4.1-flash-free", "oc/glm-5.3-flash-free",
+        # 2026-11-23: upstream dead (MiMo bootstrap 404); hidden in 9Router.
+        "mmf/mimo-auto",
+        # 2026-12-02: Antigravity account deactivated in 9Router; no ag/ rows.
+        "ag/gemini-4-carbon", "ag/gemini-4-neon", "ag/claude-opus-5-5",
+    )
+} | {
+    "minimax/MiniMax-M2.7", "minimax/MiniMax-M2.7-highspeed",
+    "minimax/MiniMax-M3", "minimax/MiniMax-M3.1-Flash",
+    "openai-codex/gpt-5.6-terra", "openai-codex/gpt-6-luna",
+}
+retired -= set(seed.get("enabledModels", []))
 if "enabledModels" in seed or "enabledModels" in settings:
     raw_models = settings.get("enabledModels") or []
-    # Rows the tracked file once shared and dropped on 2026-11-13 (Ctrl+P keeps
-    # only daily models). Restore only appends, so without this they would stay
-    # on every device forever; rows a device added itself are not listed here.
-    retired = {
-        "9router-fantastico/" + m for m in (
-            "cx/gpt-6.1-terra", "cx/gpt-6-astra", "ag/gemini-4-carbon-low",
-            "ag/gemini-4-carbon-high", "ag/gemini-4-carbon-medium",
-            "ag/gemini-4-argon-high", "ag/gemini-4-argon-medium", "ag/gemini-4-argon-low",
-            "ag/gemini-3.8-flash", "ag/gemini-3.8-flash-low", "ag/gemini-3.8-flash-medium", "ag/gemini-3.8-flash-high", "cc/claude-opus-5", "ag/claude-opus-5-5-high",
-            "ag/claude-opus-5-5-medium", "cc/claude-fable-5-1", "cc/claude-fable-5",
-            "cc/claude-sonnet-5", "ag/claude-sonnet-5-5", "ag/claude-sonnet-5-5-high",
-            "ag/claude-sonnet-5-5-medium", "cc/claude-haiku-4-5-20251001",
-            "ag/gemini-4-argon", "ag/gemini-4-neon-high", "ag/gemini-4-neon-low",
-            "ag/gemini-4-neon-medium", "ag/gemini-4-neon-xhigh",
-            "ag/gemini-4-hydrogen-high", "ag/gemini-4-hydrogen-low",
-            "ag/gemini-4-hydrogen-medium", "ag/gemini-4-hydrogen-xhigh",
-            "ag/gpt-oss-120b-medium", "cx/gpt-6-astra[1m]", "cx/gpt-6-luna[1m]",
-            "oc/mimo-v2.6-flash-free", "oc/deepseek-v4.1-flash-free", "oc/glm-5.3-flash-free",
-            # 2026-11-23: upstream dead (MiMo bootstrap 404); hidden in 9Router.
-            "mmf/mimo-auto",
-            # 2026-12-02: Antigravity account deactivated in 9Router; no ag/ rows.
-            "ag/gemini-4-carbon", "ag/gemini-4-neon", "ag/claude-opus-5-5",
-        )
-    } | {
-        "minimax/MiniMax-M2.7", "minimax/MiniMax-M2.7-highspeed",
-        "minimax/MiniMax-M3", "minimax/MiniMax-M3.1-Flash",
-        "openai-codex/gpt-5.6-terra", "openai-codex/gpt-6-luna",
-    }
-    retired -= set(seed.get("enabledModels", []))
     models = [m for m in dict.fromkeys(raw_models) if m not in retired]
     missing_models = [m for m in seed.get("enabledModels", []) if m not in models and provider_ready(m)]
     if len(models) != len(raw_models) or missing_models:
         settings["enabledModels"] = models + missing_models
         changed = True
+comp_overrides = settings.get("compaction", {}).get("modelOverrides") if isinstance(settings.get("compaction"), dict) else None
+seed_comp_overrides = seed.get("compaction", {}).get("modelOverrides", {}) if isinstance(seed.get("compaction"), dict) else {}
+if isinstance(comp_overrides, dict):
+    for m in list(comp_overrides):
+        if m in retired:
+            del comp_overrides[m]
+            changed = True
+    for m, val in seed_comp_overrides.items():
+        if m not in comp_overrides and provider_ready(m):
+            comp_overrides[m] = val
+            changed = True
 if changed:
     mode = os.stat(live_path).st_mode & 0o777
     fd, tmp = tempfile.mkstemp(prefix=".settings.", dir=os.path.dirname(live_path))

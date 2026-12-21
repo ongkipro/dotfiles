@@ -32,11 +32,14 @@
 - The 9Router key is read through `secrets-env` (`NINEROUTER_REMOTE_KEY`).
 - Owner decision 2026-12-02: the 9Router Antigravity (`ag/`) account is
   deactivated because of Google's usage rules. Pi and OMP route only `cc/`
-  (Claude) and `cx/` (GPT) rows; the gateway may still list `ag/` rows, but they
-  must not appear in Pi `enabledModels`/agent overrides or OMP roles/fallbacks.
-  Native `agy` with its own login is unaffected.
+  (Claude) and `cx/` (GPT) rows through 9Router; the gateway may still list
+  `ag/` rows, but they must not appear in Pi `enabledModels`/agent overrides or
+  OMP roles/fallbacks. Native `google-ai-ultra` (OAuth) and official
+  `antigravity` (`agy acp` via `pi-antigravity`) remain active alongside 9Router
+  where authenticated on the device.
 - Image generation uses the active runtime's available capability or supplied
-  assets; it does not require a Pi image package.
+  assets; in Pi, the tracked filtered `pi-antigravity` entry exposes
+  `generate_image` via official `agy acp` when `agy` is logged in.
 **Claude Code profile:** one native profile at `~/.claude`; run the installed `claude` binary directly. Do not add personal/work launchers or alternate config-directory profiles.
   The single-profile rule dates from 2026-07-29, but removing the switcher scripts did
   not remove the mechanism: on `Fantastico` a second profile at
@@ -69,9 +72,10 @@
 - **9Router status:** verify the device-configured endpoint for Pi or OMP; do not infer its host or service state from shared memory.
 - Optional Pi provider metadata, credentials, and sync status are independent
   from OMP. Inspect them only while troubleshooting a direct Pi session.
-- There is no Pi-owned image-generation path in tracked settings. Use the active
-  runtime's available image-generation capability; report a missing capability
-  instead of installing a gateway.
+- In Pi, `generate_image` comes from the tracked filtered `pi-antigravity`
+  package (`src/features/generate-image.ts`, official `agy acp`) when `agy` is
+  logged in; elsewhere use the active runtime's available capability or report
+  a missing capability instead of installing an unreviewed gateway.
 - **Claude Code**: `web-perf` can use `chrome-devtools` MCP. Browser paths and permission settings are device-local. Verify the active runtime's available tools and browser before claiming coverage; do not infer either from a different machine.
 - **Supabase CLI**: the house DB stack = PostgreSQL + Drizzle ORM + better-auth, self-hosted via Coolify. Don't adopt Supabase for new projects unless explicitly requested. The `~/.supabase/` folder **DOES NOT EXIST on Mac** (the old note saying "EXISTS but leftover/empty" is wrong for this machine). The `supabase-stack` skill is kept for reference and explicit Supabase projects.
 
@@ -101,7 +105,7 @@
 - **Official installer**: `curl -fsSL https://antigravity.google/cli/install.sh | bash` → then `agy install` (configures PATH + shell). Docs: https://antigravity.google/docs/cli-getting-started
 - Verified directly: the URL returns **HTTP 200**, its content is a genuine bash script ("Antigravity CLI - Unix Bootstrapper Script"), `TARGET_DIR="$HOME/.local/bin"`, `BINARY_PATH="$TARGET_DIR/agy"`.
 - **Not an npm package**, needs no Node. A flat native binary, directly named `agy`.
-- Subcommands: `agy install` · `agy update` · `agy models` · `agy agents` · `agy plugin` · `agy changelog`. **There is no `agy login`** — auth runs when `agy` is first launched (via browser).
+- Subcommands (verified `agy 1.6.1`): `agy install` · `agy update` · `agy login` · `agy logout` · `agy usage` · `agy models` · `agy acp` · `agy agents` · `agy plugin` · `agy changelog`.
 - ✅ **The `cuan` machine uses the official installer**: `~/.local/bin/agy` = the real ELF binary, NOT a symlink anymore. The old binary `~/.local/bin/antigravity` has been DELETED. The "agy symlink silently disappears" problem can't recur.
 - ⚠️ **The `agy` installer POLLUTES `~/.profile` + `~/.bashrc`**: it adds `export PATH="/home/ongki/.local/bin:$PATH"` (hardcoded home path). `~/.profile` is a SYMLINK to `dotfiles/home/profile` → that line gets committed & is BROKEN on Mac (`/Users/...`). Dotfiles already handles `~/.local/bin` portably (idempotent guard in `.bashrc`). **After every agy install/update: `git checkout home/profile` + remove the `# Added by Antigravity CLI installer` line from the shell rc.**
 - Antigravity **replaces the Gemini CLI** (which has been removed from this machine).

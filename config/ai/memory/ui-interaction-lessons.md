@@ -158,3 +158,26 @@ Move <input type='hidden' name='flag' value='0'> after <input type='checkbox' na
 Submit URLSearchParams([['active','1'],['active','0']]) and assert flag stays 1, plus assert checkbox index < hidden input index in rendered HTML.
 
 > Promoted from a reviewed local candidate on 2026-12-13.
+
+
+---
+
+
+## Lesson: Fixed mobile drawer clipped inside sticky backdrop-blur header
+
+### Symptom
+position:fixed inset-0 mobile drawer collapsed to 64px header height after scrolling mid-page or on light-header routes
+
+### Root cause
+backdrop-filter (backdrop-blur-sm) on sticky header establishes a new CSS containing block for fixed descendants
+
+### Durable invariant
+Mount full-viewport fixed drawers as siblings outside header and test opening them at scrollY>0 in Playwright
+
+### Fix
+Moved #mobile-nav-drawer outside <header> with document-scoped script selectors and html.drawer-open scroll lock
+
+### Regression check
+Playwright mid-page scrollY=1200 test asserts panelRect.top===0 and panelRect.height===window.innerHeight
+
+> Promoted from a reviewed local candidate on 2026-12-21.

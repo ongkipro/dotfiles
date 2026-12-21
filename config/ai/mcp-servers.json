@@ -1,12 +1,11 @@
 {
   "mcpServers": {
     "playwright": {
-      "command": "npx",
+      "command": "ai-mcp-sync",
       "args": [
-        "--prefix",
-        "/tmp",
-        "-y",
+        "--exec",
         "@playwright/mcp@0.0.85",
+        "--",
         "--browser",
         "chrome",
         "--headless",
@@ -20,12 +19,12 @@
       }
     },
     "astro-docs": {
-      "command": "npx",
+      "url": "https://mcp.docs.astro.build/mcp",
+      "command": "ai-mcp-sync",
       "args": [
-        "--prefix",
-        "/tmp",
-        "-y",
+        "--exec",
         "mcp-remote@0.16.6",
+        "--",
         "https://mcp.docs.astro.build/mcp",
         "--transport",
         "http-only"
@@ -33,14 +32,12 @@
       "env": {
         "MCP_REMOTE_CONFIG_DIR": "/tmp/mcp-remote-auth"
       },
-      "description": "Official Astro docs search (search_astro_docs), remote server via a pinned stdio bridge; no credentials"
+      "description": "Official Astro docs search (search_astro_docs), remote server (native HTTP in Pi/OMP/Codex, pinned stdio bridge elsewhere); no credentials"
     },
     "context7": {
-      "command": "npx",
+      "command": "ai-mcp-sync",
       "args": [
-        "--prefix",
-        "/tmp",
-        "-y",
+        "--exec",
         "@upstash/context7-mcp@4.9.4"
       ],
       "description": "Up-to-date library/framework docs (resolve-library-id, query-docs) via Upstash Context7; keyless free tier, optional CONTEXT7_API_KEY for higher limits"
