@@ -4,6 +4,10 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-22 — `teman` launcher
+
+- New `bin/teman` (+ `teman-test`): `teman [N]` opens tmux session `main` or `terminal-N` on the `teman` desktop and reconnects after a dropped connection (ssh exit 255 only); `teman tunnel [port...]` forwards its localhost ports over a separate connection; `teman ls` lists sessions.
+
 ## 2026-12-22 — Claude 5.6 adoption, 9Router 0.6.5 catalog alignment, and per-device sync runbook
 
 - **Pi 5.6 & pruned 9Router catalog (`config/pi/settings.json`, `config/pi/models.template.json`, `config/pi/README.md`, `bin/pi-9router-restore`, `bin/pi-9router-restore-test`)**: switched daily Claude rows and `reviewer`/`researcher` subagent overrides from disabled `cc/claude-{opus,sonnet}-5-5` to `cc/claude-{opus,sonnet}-5-6`; retired `cc/claude-opus-5-5`, `cc/claude-sonnet-5-5`, and `cx/gpt-6.1-sol` in `pi-9router-restore`; bumped pinned `pi-subagents` `0.90.0` → `0.91.0`.

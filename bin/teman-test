@@ -1,0 +1,42 @@
+#!/usr/bin/env bash
+# teman must reconnect only when ssh itself fails (255), pass every other exit
+# through, and reject bad input before opening a connection. ssh is a stub.
+set -uo pipefail
+ROOT="${1:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}"
+CMD="$ROOT/bin/teman"
+TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+f=0; ok(){ printf '  ✓ %s\n' "$1"; }; bad(){ echo "  FAIL $1" >&2; f=$((f+1)); }
+
+mkdir "$TMP/bin"
+cat > "$TMP/bin/ssh" <<'S'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$LOG"
+[ "$(wc -l < "$LOG")" -gt "${DROPS:-0}" ] || exit 255
+exit "${FINAL:-0}"
+S
+printf '#!/bin/sh\nexit 0\n' > "$TMP/bin/sleep"
+chmod +x "$TMP/bin/ssh" "$TMP/bin/sleep"
+export LOG="$TMP/log" PATH="$TMP/bin:$PATH"
+run() { : > "$LOG"; bash "$CMD" "$@" >"$TMP/out" 2>&1; }
+calls() { grep -c . "$LOG"; }
+
+for final in 0 1; do
+  DROPS=2 FINAL=$final run 1; rc=$?
+  [ "$rc" -eq "$final" ] && [ "$(calls)" -eq 3 ] && ok "two drops reconnect, then exit $final is final" \
+    || bad "drops: exit $rc after $(calls) call(s), wanted $final after 3"
+done
+run; grep -q 'new-session -A -s main;' "$LOG" && ok "no argument opens main" || bad "main session not opened"
+run 12; grep -q 'new-session -A -s terminal-12;' "$LOG" && ok "N opens terminal-N" || bad "terminal-12 not opened"
+
+run tunnel 3000 5173
+grep -q -- '-L 127.0.0.1:3000:127.0.0.1:3000 -L 127.0.0.1:5173:127.0.0.1:5173' "$LOG" \
+  && grep -q 'ControlPath=none' "$LOG" && ok "tunnel forwards each port on its own connection" || bad "tunnel arguments wrong"
+
+for args in 'abc' '01' '1;id' 'tunnel 0' 'tunnel 99999' 'tunnel 80x'; do
+  # shellcheck disable=SC2086
+  run $args; rc=$?
+  [ "$rc" -eq 2 ] && [ "$(calls)" -eq 0 ] && ok "rejects: $args" || bad "accepted: $args (exit $rc)"
+done
+
+[ "$f" -eq 0 ] && { echo "teman-test: PASS"; exit 0; }
+echo "teman-test: $f case(s) failed" >&2; exit 1

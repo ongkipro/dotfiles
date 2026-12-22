@@ -132,6 +132,8 @@ skill-upstream-test
 system-map
 codemap
 codemap-test
+teman
+teman-test
 tmux-battery
 tmux-battery-test
 tmux-clip

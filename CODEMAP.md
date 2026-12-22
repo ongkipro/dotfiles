@@ -135,8 +135,8 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Project memory | [`config/ai/project-memory/`](config/ai/project-memory/) | 60 | [`MEMORY.md`](config/ai/project-memory/MEMORY.md) |
 | Kelola memory | [`config/ai/project-memory-kelola/`](config/ai/project-memory-kelola/) | 16 | [`MEMORY.md`](config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](skills/local/) | 68 | [`README.md`](skills/local/README.md) |
-| Commands | [`bin/`](bin/) | 72 | linked from this page |
-| Command tests | [`bin/`](bin/) | 87 | linked from this page |
+| Commands | [`bin/`](bin/) | 73 | linked from this page |
+| Command tests | [`bin/`](bin/) | 88 | linked from this page |
 | Device profiles | [`devices/`](devices/) | 11 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 21 | linked from this page |
@@ -397,6 +397,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-local-backup`](bin/ai-local-backup) (+ [`test`](bin/ai-local-backup-test)): Writes an `age`-encrypted off-device backup of `~/.config/ai-local`, and verifies or restores one.
 - [`secrets-env`](bin/secrets-env) (+ [`test`](bin/secrets-env-test)): Safely inspects and injects credentials from `~/.config/ai-local/secrets.env`.
 - [`security-check`](bin/security-check) (+ [`test`](bin/security-check-test)): Audits repositories for staged credentials and secret leaks.
+- [`teman`](bin/teman) (+ [`test`](bin/teman-test)): Opens reconnecting tmux sessions on the `teman` desktop over Tailscale SSH and tunnels its localhost ports.
 
 ### 7.4 Skill & Runtime Plumbing
 - [`skill-map`](bin/skill-map) (+ [`test`](bin/skill-map-test)): Compiles the domain map in `skills/local/README.md`, lists companion modules from the registry, and fails `--check` on an owned skill the `development-kit` router never names.

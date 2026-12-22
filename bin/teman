@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+# teman                  -> tmux session "main" on teman
+# teman N                -> tmux session "terminal-N"
+# teman ls               -> list sessions
+# teman tunnel [port...] -> forward teman's localhost ports to this device (default 3099 4321 5173 8787)
+# Sessions reconnect by themselves after a dropped connection; Ctrl+C while waiting stops.
+set -euo pipefail
+
+# teman has no xterm-ghostty terminfo.
+export TERM=xterm-256color
+opts=(
+  -o TCPKeepAlive=no -o ServerAliveInterval=15 -o ServerAliveCountMax=20
+  -o ControlMaster=auto -o "ControlPath=$HOME/.ssh/cm-%C" -o ControlPersist=10m
+  -o StrictHostKeyChecking=accept-new -o ConnectTimeout=10
+)
+host=pc@teman
+usage() { echo "usage: teman [N|ls|tunnel [port...]]" >&2; exit 2; }
+
+case "${1:-}" in
+  '') session=main ;;
+  ls) exec ssh "${opts[@]}" "$host" 'command -v tmux >/dev/null || { echo "tmux is not installed on teman" >&2; exit 1; }; tmux ls' ;;
+  tunnel)
+    shift
+    [ "$#" -gt 0 ] || set -- 3099 4321 5173 8787
+    fwd=()
+    for port in "$@"; do
+      if ! [[ "$port" =~ ^[1-9][0-9]{0,4}$ ]] || [ "$port" -gt 65535 ]; then
+        echo "[teman] not a port: $port" >&2; exit 2
+      fi
+      fwd+=(-L "127.0.0.1:$port:127.0.0.1:$port")
+      echo "[teman] http://127.0.0.1:$port -> teman:$port"
+    done
+    echo "[teman] Tunnel starting; Ctrl+C closes it."
+    # Own connection, so tunnel traffic cannot stall the terminals.
+    exec ssh -N -o ControlMaster=no -o ControlPath=none -o ExitOnForwardFailure=yes \
+      -o ServerAliveInterval=15 -o ServerAliveCountMax=4 -o ConnectTimeout=10 "${fwd[@]}" "$host"
+    ;;
+  *[!0-9]*|0*) usage ;;
+  *) session="terminal-$1" ;;
+esac
+
+remote="if command -v tmux >/dev/null; then exec tmux new-session -A -s $session; fi; echo 'tmux is not installed on teman: plain shell, session will not persist' >&2; exec bash -l"
+while true; do
+  rc=0
+  ssh -t "${opts[@]}" "$host" "$remote" || rc=$?
+  # ssh uses 255 for its own failures; anything else means the session ended.
+  [ "$rc" -eq 255 ] || exit "$rc"
+  if [ -t 1 ]; then
+    stty sane 2>/dev/null || true
+    printf '\e[?1000l\e[?1002l\e[?1003l\e[?1006l\e[?1049l\e[?25h'
+  fi
+  echo "[teman] Connection lost; reconnecting to $session in 2s (Ctrl+C to stop)" >&2
+  sleep 2
+done
