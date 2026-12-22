@@ -1,7 +1,7 @@
 # Device: `teman`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-12-22**
+> Terakhir diperbarui: **2026-12-23**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -11,10 +11,10 @@
 | Hostname | `teman` |
 | Device | **Micro-Star International Co., Ltd. 1.0 (`MS-7E84`) · desktop** |
 | OS | Ubuntu 26.04.1 LTS |
-| Kernel | 7.0.0-48-generic · x86_64 |
+| Kernel | 7.0.0-56-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
-| Dotfiles | `aa5ed85f` · 2026-12-22 |
+| Dotfiles | `b451c771` · 2026-12-23 |
 
 ## Hardware
 
@@ -32,7 +32,7 @@
 | `claude` | terpasang | ~/.local/share/mise/shims/claude |
 | `codex` | terpasang | ~/.local/share/mise/shims/codex |
 | `pi` | — | — |
-| `agy` | — | — |
+| `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | — | — |
 | `devin` | — | — |
 
@@ -41,7 +41,7 @@
 | Tool | Versi |
 |---|---|
 | node | v24.22.3 |
-| pnpm | - |
+| pnpm | 12.30.1 |
 | bun | 1.5.0 |
 | python3 | Python 3.14.4 |
 | mise | 2026.12.14 linux-x64 (2026-12-19) |
@@ -65,7 +65,7 @@
 | Terminal AI (nyaman / maksimum) | 20 / 25 |
 | Slot job berat (`heavy-run`) | 8 (irisan memori 32.0 GB) |
 | Subagen total (target) | 32 |
-| Sumber biaya | bawaan, belum diukur |
+| Sumber biaya | diukur di mesin ini |
 | Mesin terdegradasi | tidak |
 
 ## Symlink dotfiles
@@ -80,7 +80,7 @@
 | memori → devin | `~/.config/devin/AGENTS.md` | ✅ ok |
 | skills → shared runtime | `~/.agents/local-skills` | ✅ ok |
 | skills → claude | `~/.claude/skills` | ✅ ok (71 per-skill links) |
-| skills → pi | `~/.pi/agent/skills` | — belum ada |
+| skills → pi | `~/.pi/agent/skills` | ✅ ok |
 | skills → agy | `~/.gemini/config/skills` | ✅ ok |
 | skills → omp | `~/.omp/agent/skills` | ✅ ok |
 | OMP config | `~/.omp/agent/config.yml` | — belum ada |

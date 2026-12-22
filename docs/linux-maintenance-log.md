@@ -457,3 +457,30 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 - `pipx upgrade-all`: `gdown` 6.5.2 → 7.0.1 (major), `yt-dlp` 2026.12.06 → 2026.12.12.
 - Deferred: `npm` 12, TypeScript 7, and all APT upgrades (sudo not run).
 - Verification: `ai-doctor` OK with one note (1 lesson candidate awaiting review).
+
+## 2026-12-23 — `teman` — First-time desktop setup, performance tuning, and remote access
+
+### Scope
+
+- Bring the new `teman` desktop (Ryzen 9 9950X, 120.9 GB RAM, RTX 5080, Ubuntu 26.04.1) to a usable AI development state, controlled from `dot`. Work ran 2026-12-22 to 2026-12-23.
+
+### Actions
+
+1. Remote access: Tailscale SSH accepts user `pc` only (`ongki` is refused by the tailnet policy). Added `bin/teman` (tmux sessions, reconnect, `tunnel`). Disabled Tailscale key expiry for this machine.
+2. Terminal and browser: installed Ghostty 1.3.0 (APT) and made it the default through `xdg-terminals.list`, GNOME, and `x-terminal-emulator`; its package does not register that alternative, so it was added by hand. Removed Firefox (snap and APT stub). Installed Google Chrome 159 from the official `.deb`, plus `btop`, `duf`, and `7zip`.
+3. Ghostty config: `async-backend = epoll`, `gtk-single-instance = true`, `shell-integration-features = ssh-terminfo,ssh-env`.
+4. Performance: power profile `power-saver` → `performance`; `/etc/sysctl.d/99-workstation-tuning.conf` with the shared baseline (`inotify` 524288/1024, `vm.swappiness = 20`, `bbr` + `fq`, no slow start after idle, MTU probing).
+5. AI runtime: `ai-capacity apply` (8 heavy slots, 32 GB shared cap); Claude `permissions.deny` for `.env`, `.dev.vars`, `~/.ssh`, and `~/.aws`; Codex `omit_skill_descriptions = false`; signed in to agy 1.6.2 (Google AI Ultra).
+6. Storage (set up by the owner): second NVMe mounted at `/data` (ext4, `noatime,nofail`) with `ai/` and `projects-backup/`.
+
+### Verification
+
+- After a reboot: SSH, the `performance` profile, every sysctl value, NVIDIA driver 620.73.04, and Tailscale were back; 0 failed units.
+- `/data` was mounted after that reboot, so its automatic mount at boot is not yet proven.
+- Headless Chrome rendered a test page, a tunnelled HTTP request reached `dot`, and `agy -p` answered a test prompt. Reconnect is covered by `teman-test` with a stubbed `ssh`, not by a real network drop.
+
+### Notes
+
+- agy sign-in can succeed and still list no plan: Google may ask for account verification (SMS) first. The verification link on that screen expires within minutes; Retry gives a new one.
+- Tailscale SSH is the only remote entry; OpenSSH is not running. Remove the machine from the tailnet if it changes hands.
+- Backups: `projects-backup/` is empty and no backup job was found in the user's crontab or timers.
