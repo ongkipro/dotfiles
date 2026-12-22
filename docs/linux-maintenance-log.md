@@ -472,10 +472,16 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 4. Performance: power profile `power-saver` → `performance`; `/etc/sysctl.d/99-workstation-tuning.conf` with the shared baseline (`inotify` 524288/1024, `vm.swappiness = 20`, `bbr` + `fq`, no slow start after idle, MTU probing).
 5. AI runtime: `ai-capacity apply` (8 heavy slots, 32 GB shared cap); Claude `permissions.deny` for `.env`, `.dev.vars`, `~/.ssh`, and `~/.aws`; Codex `omit_skill_descriptions = false`; signed in to agy 1.6.2 (Google AI Ultra).
 6. Storage (set up by the owner): second NVMe mounted at `/data` (ext4, `noatime,nofail`) with `ai/` and `projects-backup/`.
+7. Root tuning, applied by the owner with a one-time script (kept on the machine in `~/Documents/teman-setup/`, with undo steps): zram `ram / 4` (30.2 GB, zstd, priority 100) and `vm.page-cluster = 0`; `noatime` on `/`; `apport` off; `ufw` on, with Tailscale allowed; sleep, suspend, and hibernate masked. Originals are in `/var/backups/setup-root/`.
+8. Containers and databases: Docker 29.1.3 and Compose 2.40.3 with `live-restore` and logs capped at 3 × 10 MB; `pc` is in the `docker` group; PostgreSQL client 18.7.
+9. `ai.slice` (user unit): `CPUWeight=20`, so heavy jobs yield to terminals when the CPU is full.
+10. Daily backup (device-local, not in dotfiles): `~/.local/bin/projects-backup` with a user timer at 12:30 and linger enabled. It takes hard-linked `rsync` snapshots of `~/Projects` into `/data/projects-backup`, keeps 14 plus one per month for 6 months, and skips `node_modules`, `.next`, `.turbo`, and `.venv`. It refuses to run when `/data` is not mounted.
 
 ### Verification
 
 - After a reboot: SSH, the `performance` profile, every sysctl value, NVIDIA driver 620.73.04, and Tailscale were back; 0 failed units.
+- The root tuning was applied before that reboot and was active when checked after it.
+- Backup script: snapshot, restore of changed and deleted files, retention, and the unmounted-disk refusal passed in temporary folders; the first real run succeeded while `~/Projects` was still empty.
 - `/data` was mounted after that reboot, so its automatic mount at boot is not yet proven.
 - Headless Chrome rendered a test page, a tunnelled HTTP request reached `dot`, and `agy -p` answered a test prompt. Reconnect is covered by `teman-test` with a stubbed `ssh`, not by a real network drop.
 
@@ -483,4 +489,5 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 
 - agy sign-in can succeed and still list no plan: Google may ask for account verification (SMS) first. The verification link on that screen expires within minutes; Retry gives a new one.
 - Tailscale SSH is the only remote entry; OpenSSH is not running. Remove the machine from the tailnet if it changes hands.
-- Backups: `projects-backup/` is empty and no backup job was found in the user's crontab or timers.
+- Backup limits: databases outside `~/Projects` are not included, both disks are in the same PC, and a failed run sends no alert (`journalctl --user -u projects-backup`).
+- Docker bypasses `ufw` for published ports: bind to `127.0.0.1:PORT:PORT`, and open dev servers from another device with `teman tunnel`.
