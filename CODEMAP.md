@@ -137,7 +137,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Owned skills | [`skills/local/`](skills/local/) | 68 | [`README.md`](skills/local/README.md) |
 | Commands | [`bin/`](bin/) | 72 | linked from this page |
 | Command tests | [`bin/`](bin/) | 87 | linked from this page |
-| Device profiles | [`devices/`](devices/) | 10 | linked from this page |
+| Device profiles | [`devices/`](devices/) | 11 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 21 | linked from this page |
 | AI control files | [`config/ai/`](config/ai/) | 46 | linked from this page |
@@ -461,6 +461,7 @@ Managed by `bin/device-register`, documenting exact hardware and OS specs:
 | [`lenovo.md`](devices/lenovo.md) | Intel i7-1355U, 7.6 GB RAM | Ubuntu 26.04.1 LTS on WSL2 | Windows-hosted Linux dev environment |
 | [`dot.md`](devices/dot.md) | Lenovo Yoga Book 9 13IRU8 (i7-1355U, 14.8 GB RAM) | Ubuntu 26.04.1 LTS | Dual-screen OLED convertible Linux laptop |
 | [`ongki.md`](devices/ongki.md) | Dell Latitude E7250 | Linux | Registered portable dev machine |
+| [`teman.md`](devices/teman.md) | MSI MS-7E84 desktop (Ryzen 9 9950X, 120.9 GB RAM, RTX 5080) | Ubuntu 26.04.1 LTS | Registered desktop dev machine |
 
 ---
 
