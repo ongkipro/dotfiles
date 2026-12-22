@@ -14,7 +14,7 @@
 | Kernel | 25.5.0 · arm64 |
 | Service manager | launchd |
 | Package manager | brew |
-| Dotfiles | `5b09204e` · 2026-12-21 |
+| Dotfiles | `3a5c4b05` · 2026-12-22 |
 
 ## Hardware
 
@@ -23,14 +23,14 @@
 | CPU | Apple M1 (8 thread) |
 | RAM | 8.0 GB |
 | GPU | Apple M1 |
-| Disk (/) | 228Gi total, 99Gi free (11% used) |
+| Disk (/) | 228Gi total, 86Gi free (13% used) |
 
 ## AI CLI
 
 | CLI | Status | Path |
 |---|---|---|
-| `claude` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/claude |
-| `codex` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/codex |
+| `claude` | terpasang | ~/.local/share/mise/shims/claude |
+| `codex` | terpasang | ~/.local/share/mise/shims/codex |
 | `pi` | terpasang | ~/.local/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | terpasang | ~/.bun/bin/omp |
@@ -42,7 +42,7 @@
 |---|---|
 | node | v24.22.3 |
 | pnpm | 12.26.0 |
-| bun | 1.4.5 |
+| bun | 1.5.0 |
 | python3 | Python 3.12.15 |
 | mise | 2026.12.14 macos-arm64 (2026-12-19) |
 | git | git version 2.56.1 |

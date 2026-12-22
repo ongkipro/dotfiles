@@ -154,14 +154,12 @@ the optional `pi-9router-restore`.
 4. Two or more upstream accounts connected in 9Router.
 5. Run the live check above with fallback disabled, then `omp-9router-claude-test`
    and `omp-runtime-report`.
-6. Model rows (current: GPT-6.3 Astra since 9Router 0.6.2). Pi follows on its
-   own: `dotsync` pulls `config/pi/settings.json` (`oracle` and cycling list),
-   `pi-9router-restore` applies it, and `pi-9router-sync.timer` lists the row.
-   OMP and Codex are device-owned and never synced. In `~/.omp/agent/config.yml`,
-   set `advisor: 9router/cx/gpt-6.3-astra:high`, put
-   `9router/cx/gpt-6.2-astra:high` first in the `advisor` fallback chain, then
-   run `omp models refresh 9router`. For Codex, re-apply Codex on the 9Router
-   dashboard's CLI Tools page so it rewrites the model catalog. Check each
-   runtime with one live read through `cx/gpt-6.3-astra`.
+6. **Per-device sync (9Router 0.6.5 / Claude 5.6 / 29-model catalog, 2026-12-22)**:
+   - Active 9Router rows (`29`): `cc/` (5) `claude-{opus,sonnet}-5-6`, `claude-fable-5-2`, `claude-haiku-5-5`, `claude-opus-4-8`; `cx/` (14) `gpt-6.3-astra` (`272K`), `gpt-6.2-sol` (`500K`), `gpt-6.2-astra` (`272K`), `gpt-6.1-terra` (`500K`), `gpt-6-luna` (`272K`), `[1m]` variants (`1.05M` Astra/Sol, `872K` Luna), and 5 `*-review` rows; `oc/` (10 free rows). Disabled: `cc/claude-{opus,sonnet}-5-5`, older `cc/` 4.x/5.x, `cx/gpt-6.1-sol`, `cx/gpt-6-astra*`.
+   - **Dotfiles**: `git -C ~/dotfiles pull --ff-only && ai-memory-link && skill-update`; confirm `<9Router /v1 URL>/models` returns HTTP `200` (`29` rows).
+   - **Pi (`1.11.0`, `pi-subagents@0.91.0`)**: back up `~/.pi/agent/{settings,models}.json`; run `pi-update-safe --all`, `pi-9router-restore` (retires `5-5`/`6.1-sol`, drops stale `750000` reserve on 272K Astra, sets `200000` on 500K Sol/Terra & `700000` on 1M `cc/*`, repins `pi-subagents@0.91.0`), `pi install npm:pi-subagents@0.91.0`, `node ~/dotfiles/bin/pi-9router-sync.js` (`official: pi catalog`, 14 `cx/` with full compat). Update local `defaultModel` if it still names `5-5` (e.g. `cc/claude-opus-5-6`); on Linux (`dot`), verify `pi-9router-sync.timer`.
+   - **OMP (`19.8.9`)**: back up `~/.omp/agent/config.yml`; swap `cc/claude-{opus,sonnet}-5-5` → `5-6` and replace disabled `cx/gpt-6.1-sol`/`6-astra*`; run `omp update && omp update --plugins` (or `bun add -g @oh-my-pi/pi-coding-agent@latest` with mise `bun >= 1.4.4` ahead of `~/.bun/bin`); refresh under PTY (`script -qec "omp models refresh && omp models 9router" /dev/null` on Linux; `script -q /dev/null omp models refresh` on macOS).
+   - **Codex (`0.179.0`)**: back up `model_catalog_json` (`~/.codex/backups/`, `0600`); keep the 9 active non-review `cx/` slugs with 0.6.5 `context_window`/`max_context_window` (`272000` Astra/Luna, `500000` Sol/Terra, `1050000`/`872000` `[1m]`); verify `model` & `default_subagent_model` in `~/.codex/config.toml` are active. If `codex exec` logs `Failed to refresh token` while `model_provider = "9router"`, archive stale `~/.codex/auth.json` to `~/.codex/backups/` (`0600`).
+   - **Other CLIs & checks**: add `5-6` `modelSettings` (drop disabled `cc/*-5-5`) in `~/.claude/settings.json`; update `agy` (`1.6.2`), `devin` (`3000.18.2` Linux / brew cask macOS), `mise up` (keep Node `24` & `actionlint` pinned), global npm (keep `typescript@6` for `pi-lsp`), then run `device-register`. Verify live read-tool roundtrips (`cc/claude-opus-5-6` in Pi & OMP with `modelFallback: false`), `codex exec` (0 refresh errors; `-s danger-full-access` on Linux), `pi-9router-restore-test`, `ai-policy-lint`, `ai-doctor`, `secrets-env check`.
 
 Related: [[pi-9router-setup]], [[pi-9router-models-compaction]].

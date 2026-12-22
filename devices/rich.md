@@ -1,7 +1,7 @@
 # Device: `rich`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-12-18**
+> Terakhir diperbarui: **2026-12-22**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -14,7 +14,7 @@
 | Kernel | 7.0.0-44-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
-| Dotfiles | `88aaad0c` · 2026-12-18 |
+| Dotfiles | `3a5c4b05` · 2026-12-22 |
 
 ## Hardware
 
@@ -23,14 +23,14 @@
 | CPU | Intel(R) Core(TM) i7-7700T CPU @ 2.90GHz (8 thread) |
 | RAM | 31.2 GB |
 | GPU | Intel Corporation HD Graphics 630 (rev 04) |
-| Disk (/) | 218G total, 57G free (73% used) |
+| Disk (/) | 218G total, 44G free (80% used) |
 
 ## AI CLI
 
 | CLI | Status | Path |
 |---|---|---|
-| `claude` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/claude |
-| `codex` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/codex |
+| `claude` | terpasang | ~/.local/share/mise/shims/claude |
+| `codex` | terpasang | ~/.local/share/mise/shims/codex |
 | `pi` | terpasang | ~/.local/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | terpasang | ~/.local/bin/omp |
@@ -42,9 +42,9 @@
 |---|---|
 | node | v24.22.3 |
 | pnpm | 12.21.0 |
-| bun | 1.4.5 |
+| bun | 1.5.0 |
 | python3 | Python 3.12.3 |
-| mise | 2026.12.5 linux-x64 (2026-12-07) |
+| mise | 2026.12.13 linux-x64 (2026-12-19) |
 | git | git version 2.43.0 |
 
 ## Profil Claude Code
