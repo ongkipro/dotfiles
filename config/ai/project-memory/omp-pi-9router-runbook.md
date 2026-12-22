@@ -82,7 +82,7 @@ Repeat the live check after an OMP or 9Router upgrade:
 
 ```bash
 printf 'retry:\n  modelFallback: false\n' > /tmp/nofb.yml
-omp -p --model 9router/cc/claude-sonnet-5-5 --config /tmp/nofb.yml \
+omp -p --model 9router/cc/claude-sonnet-5-6 --config /tmp/nofb.yml \
   'Read marker.txt with your read tool and reply with only its exact line.'
 ```
 

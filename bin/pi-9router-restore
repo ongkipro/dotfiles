@@ -188,6 +188,8 @@ retired = {
         "mmf/mimo-auto",
         # 2026-12-02: Antigravity account deactivated in 9Router; no ag/ rows.
         "ag/gemini-4-carbon", "ag/gemini-4-neon", "ag/claude-opus-5-5",
+        # 2026-12-22: disabled in 9Router after adopting Claude 5.6 and pruning unused Codex rows.
+        "cc/claude-opus-5-5", "cc/claude-sonnet-5-5", "cx/gpt-6.1-sol",
     )
 } | {
     "minimax/MiniMax-M2.7", "minimax/MiniMax-M2.7-highspeed",
@@ -208,6 +210,15 @@ seed_comp_overrides = seed.get("compaction", {}).get("modelOverrides", {}) if is
 if isinstance(comp_overrides, dict):
     for m in list(comp_overrides):
         if m in retired:
+            del comp_overrides[m]
+            changed = True
+    stale_comp_overrides = {
+        "9router-fantastico/cx/gpt-6.3-astra": {"reserveTokens": 750000},
+        "9router-fantastico/cx/gpt-6.2-astra": {"reserveTokens": 750000},
+        "9router-fantastico/cx/gpt-6.2-sol": {"reserveTokens": 750000},
+    }
+    for m, stale_val in stale_comp_overrides.items():
+        if comp_overrides.get(m) == stale_val and seed_comp_overrides.get(m) != stale_val:
             del comp_overrides[m]
             changed = True
     for m, val in seed_comp_overrides.items():

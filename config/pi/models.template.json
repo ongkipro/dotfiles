@@ -8,7 +8,7 @@
       "authHeader": true,
       "models": [
         {
-          "id": "cx/gpt-6.1-sol",
+          "id": "cx/gpt-6.3-astra",
           "api": "openai-responses",
           "reasoning": true,
           "input": [

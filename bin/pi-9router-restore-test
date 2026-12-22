@@ -128,7 +128,7 @@ run_restore
 grep -q '"defaultProvider":"local"' "$FAKE_HOME/.pi/agent/settings.json"
 # The review-pairing default reaches a device that has none, and a device's own
 # reviewer override is never replaced. The tracked seed carries the default.
-python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["subagents"]["agentOverrides"]["reviewer"]; assert r["model"]=="9router-fantastico/cc/claude-sonnet-5-5", r' "$ROOT/config/pi/settings.json"
+python3 -c 'import json,sys; r=json.load(open(sys.argv[1]))["subagents"]["agentOverrides"]["reviewer"]; assert r["model"]=="9router-fantastico/cc/claude-sonnet-5-6", r' "$ROOT/config/pi/settings.json"
 seed_plain="$(cat "$FAKE_DOT/config/pi/settings.json")"
 printf '%s\n' '{"defaultProvider":"fixture","subagents":{"agentOverrides":{"reviewer":{"model":"seed/sol"}}}}' > "$FAKE_DOT/config/pi/settings.json"
 run_restore
@@ -194,9 +194,9 @@ python3 -c 'import json,sys; p=json.load(open(sys.argv[1]))["packages"]; assert 
 # Tracked model rows are added only for providers authenticated on this device,
 # so Pi does not warn about unresolvable rows at every start.
 printf '%s\n' '{"enabledModels":["ok-prov/a","down-prov/b","ok-prov/c","antigravity/gemini-4-neon"],"compaction":{"modelOverrides":{"antigravity/gemini-4-neon":{"reserveTokens":748576},"google-ai-ultra/gemini-4-neon":{"reserveTokens":748576}}}}' > "$FAKE_DOT/config/pi/settings.json"
-printf '%s\n' '{"enabledModels":["local/x"],"compaction":{"modelOverrides":{"9router-fantastico/cc/claude-opus-5-5":{"reserveTokens":700000}}}}' > "$FAKE_HOME/.pi/agent/settings.json"
+printf '%s\n' '{"enabledModels":["local/x"],"compaction":{"modelOverrides":{"9router-fantastico/cc/claude-opus-5-6":{"reserveTokens":700000},"9router-fantastico/cc/claude-opus-5-5":{"reserveTokens":700000}}}}' > "$FAKE_HOME/.pi/agent/settings.json"
 PI_NOT_READY="down-prov" run_restore
-python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["enabledModels"]==["local/x","ok-prov/a","ok-prov/c"], s; assert set(s["compaction"]["modelOverrides"])=={"9router-fantastico/cc/claude-opus-5-5","google-ai-ultra/gemini-4-neon"}, s' "$FAKE_HOME/.pi/agent/settings.json"
+python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["enabledModels"]==["local/x","ok-prov/a","ok-prov/c"], s; assert set(s["compaction"]["modelOverrides"])=={"9router-fantastico/cc/claude-opus-5-6","google-ai-ultra/gemini-4-neon"}, s' "$FAKE_HOME/.pi/agent/settings.json"
 # antigravity rows (and its compaction override) are added once both `agy` and ~/.gemini/antigravity-cli exist.
 printf '#!/usr/bin/env bash\nexit 0\n' > "$FAKE_BIN/agy"; chmod +x "$FAKE_BIN/agy"
 mkdir -p "$FAKE_HOME/.gemini/antigravity-cli"
@@ -219,6 +219,11 @@ run_restore
 python3 -c 'import json,sys; m=json.load(open(sys.argv[1]))["enabledModels"]; assert m==["local/x","9router-fantastico/cc/claude-fable-5","9router-fantastico/cc/claude-opus-5-5"], m' "$FAKE_HOME/.pi/agent/settings.json"
 run_restore
 python3 -c 'import json,sys; m=json.load(open(sys.argv[1]))["enabledModels"]; assert m==["local/x","9router-fantastico/cc/claude-fable-5","9router-fantastico/cc/claude-opus-5-5"], m' "$FAKE_HOME/.pi/agent/settings.json"
+# Stale pre-0.6.5 750000 overrides on non-[1m] Astra/Sol are pruned/updated while custom local reserveTokens stay.
+printf '%s\n' '{"enabledModels":["9router-fantastico/cx/gpt-6.2-sol","9router-fantastico/cx/gpt-6.3-astra"],"compaction":{"modelOverrides":{"9router-fantastico/cx/gpt-6.2-sol":{"reserveTokens":200000}}}}' > "$FAKE_DOT/config/pi/settings.json"
+printf '%s\n' '{"enabledModels":["9router-fantastico/cx/gpt-6.2-sol","9router-fantastico/cx/gpt-6.3-astra"],"compaction":{"modelOverrides":{"9router-fantastico/cx/gpt-6.3-astra":{"reserveTokens":750000},"9router-fantastico/cx/gpt-6.2-astra":{"reserveTokens":50000},"9router-fantastico/cx/gpt-6.2-sol":{"reserveTokens":750000}}}}' > "$FAKE_HOME/.pi/agent/settings.json"
+run_restore
+python3 -c 'import json,sys; co=json.load(open(sys.argv[1]))["compaction"]["modelOverrides"]; assert co=={"9router-fantastico/cx/gpt-6.2-astra":{"reserveTokens":50000},"9router-fantastico/cx/gpt-6.2-sol":{"reserveTokens":200000}}, co' "$FAKE_HOME/.pi/agent/settings.json"
 printf '%s\n' "$seed_backup" > "$FAKE_DOT/config/pi/settings.json"
 
 rm -f "$FAKE_HOME/.pi/agent/settings.json"
@@ -288,6 +293,7 @@ const server = createServer((req, res) => {
     {id:'oc/jev-1.13-free',context_length:200000,max_completion_tokens:64000,capabilities:{reasoning:false,vision:false}},
   ];
   if (mode === 'carbon') rows.push({id:'ag/gemini-4-carbon',context_length:1048576,max_completion_tokens:65536,capabilities:{reasoning:true,vision:true}});
+  if (mode === 'variants') rows.push({id:'cx/gpt-6.3-astra[1m]',context_length:1050000,max_completion_tokens:128000,capabilities:{reasoning:true,vision:true}},{id:'cx/gpt-6.3-astra-review',context_length:272000,max_completion_tokens:128000,capabilities:{reasoning:true,vision:false}});
   if (mode === 'duplicate') rows.push(rows[0]);
   if (mode === 'invalid') rows[0].context_length = -1;
   res.end(JSON.stringify({data:mode === 'empty' ? [] : rows}));
@@ -360,11 +366,18 @@ try {
   assert.deepEqual(gpt.sort(),['cx/gpt-6.2-astra','cx/gpt-6.2-sol']); // borrowed from 6.1 Sol
   const astra62=(await carbonRun('ok')).find(m=>m.id==='cx/gpt-6.2-astra');
   assert.equal(astra62.thinkingLevelMap.off,null);assert.equal(astra62.thinkingLevelMap.minimal,null); // Astra rejects off/minimal upstream
+  const variants=await carbonRun('variants');
+  for (const [vid, expectedCtx] of [['cx/gpt-6.3-astra[1m]',1050000],['cx/gpt-6.3-astra-review',272000]]) {
+    const vm=variants.find(m=>m.id===vid);
+    assert.equal(vm.contextWindow,expectedCtx);
+    assert.equal(vm.thinkingLevelMap.off,null);assert.equal(vm.thinkingLevelMap.minimal,null);
+    assert.equal(vm.compat.supportsToolSearch,true);assert.equal(vm.compat.supportsStrictMode,true);
+  }
   await writeFile(file,good);
   for (mode of ['http-error','empty','duplicate','invalid','redirect']) {
     await assert.rejects(run());assert.equal(await readFile(file,'utf8'),good);
   }
-  assert.equal(sentCredential,false);assert.equal(catalogCalls,13);
+  assert.equal(sentCredential,false);assert.equal(catalogCalls,14);
   console.log('pi-catalog-sync: PASS (official metadata, managed install, no ag/ synthesis, fallback, classifier filter, auth isolation, preservation, five fail-closed cases)');
 } finally {
   await new Promise(resolve=>server.close(resolve));

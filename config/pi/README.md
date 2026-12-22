@@ -60,10 +60,10 @@ Advisor and evidence audit are separate roles.
   the default Claude implementer family. Without an override it would inherit
   the session model and advise from the implementer's own blind spots. When the
   implementer is GPT, pass `model: "9router-fantastico/cc/claude-fable-5-2"`
-  (Opus 5.5 is the fallback).
+  (Opus 5.6 is the fallback).
 - Recon and research agents are pinned too: `scout` runs `cc/claude-haiku-5-5`
   at low thinking (speed over the parent's heavy model), `researcher` runs
-  `cc/claude-sonnet-5-5` at medium thinking (1M context), and `evidence-auditor`
+  `cc/claude-sonnet-5-6` at medium thinking (1M context), and `evidence-auditor`
   runs `cx/gpt-6.2-sol` at high thinking so it audits the researcher from another
   family. `worker` and `delegate` inherit the session model, because the
   implementer's family decides the review pairing.
@@ -95,9 +95,8 @@ Advisor and evidence audit are separate roles.
   in full and tool output is already collapsed by default, `Ctrl+O`), the package set below
   (`pi-subagents` and `pi-lsp` stay pinned to their verified versions), and a
   bounded `rewind.retention`. Theme and startup
-  output stay at Pi's defaults. `compaction.modelOverrides` makes the daily
-  1M-window models (`cc/` Opus, Sonnet, Fable; `cx/` GPT-6.2/6.3; Google AI Ultra and Antigravity Gemini 4 Neon/Carbon/Hydrogen)
-  compact at about 300K context instead of near 1M: measured over a week of
+  output stay at Pi's defaults. `compaction.modelOverrides` makes the >300K-window models (daily `cc/` Claude 1M rows with `reserveTokens: 700000`, 500K `cx/gpt-6.2-sol`/`cx/gpt-6.1-terra` with `reserveTokens: 200000`, and Google AI Ultra/Antigravity Gemini 4 1M rows)
+  compact at about 300K context instead of near window limit (272K non-`[1m]` Astra rows use Pi's default reserve): measured over a week of
   sessions on ongkis-MacBook-Air (2026-12-17), Opus turns took a median 5.6s
   under 100K context, 12.8s at 300-600K, and 17.1s above 600K. Each
   `reserveTokens` is the catalog window minus 300K; a catalog that shrinks a
@@ -322,7 +321,7 @@ than copying accounts or demanding identical provider labels.
 
 ```bash
 pi-update-safe --self
-pi auth check --provider 9router-fantastico --model cc/claude-sonnet-5-5 --json
+pi auth check --provider 9router-fantastico --model cc/claude-opus-5-6 --json
 pi --list-models
 ~/dotfiles/bin/pi-9router-restore-test
 systemctl --user list-timers pi-9router-sync.timer

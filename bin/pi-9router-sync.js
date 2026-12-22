@@ -111,7 +111,9 @@ function modelMeta(row, existing = {}, official = { anthropic: {}, codex: {} }, 
     model.api = 'openai-responses';
     // Unlisted 6.2 rows have no official Pi entry; borrow the closest release's
     // compat and thinking levels (Astra rejects off/minimal, so it follows 6-astra).
-    const o = official.codex[row.id.slice(3)] || official.codex[CODEX_LEVELS_FROM[row.id.slice(3)]];
+    const slug = row.id.slice(3);
+    const baseSlug = slug.replace(/(?:\[1m\]|-review)$/, '');
+    const o = official.codex[slug] || official.codex[baseSlug] || official.codex[CODEX_LEVELS_FROM[baseSlug]];
     if (o?.compat) model.compat = clone(o.compat);
     if (o?.thinkingLevelMap) model.thinkingLevelMap = clone(o.thinkingLevelMap);
   }
@@ -136,7 +138,7 @@ async function isChatModel(base, id) {
   }
 }
 
-const CODEX_LEVELS_FROM = { 'gpt-6.2-sol': 'gpt-6.1-sol', 'gpt-6.2-astra': 'gpt-6-astra' };
+const CODEX_LEVELS_FROM = { 'gpt-6.2-sol': 'gpt-6.1-sol', 'gpt-6.2-astra': 'gpt-6-astra', 'gpt-6.3-astra': 'gpt-6-astra' };
 
 // Rows the gateway serves but does not list yet. Each borrows the limits and
 // capabilities of a listed sibling and is added only while that sibling is
