@@ -449,3 +449,11 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 - `chromium_headless_shell-1255` has no matching `chromium-1255`; not proven orphaned, left in place.
 - Docker (~2.98 GB reclaimable images, ~2.7 GB reclaimable volumes) not pruned: volumes may hold local database data.
 - `actionlint` (mise warns it is deprecated in favour of `arbitre`): kept pinned at 1.7.12 because `bin/ai-policy-lint` calls `actionlint` by name and the pin keeps results reproducible across devices and CI. Replacing it is a cross-device decision.
+
+## 2026-12-22 — `dot` — AI CLI and dev tool update pass
+
+- Native update checks: Claude Code 2.1.355, Codex 0.179.0, agy 1.6.2, OMP 19.8.9, Devin 3000.18.2, Pi 1.11.0 (and Pi packages) were already current.
+- npm global: `@astrojs/language-server` 2.17.4 → 2.17.5, `@shopify/cli` 5.2.8 → 5.2.9, `vercel` 69.6.1 → 69.7.0, `wrangler` 4.176.0 → 4.176.2. npm skipped `esbuild`/`workerd` postinstall scripts; `workerd` still runs, `allow-scripts` unchanged.
+- `pipx upgrade-all`: `gdown` 6.5.2 → 7.0.1 (major), `yt-dlp` 2026.12.06 → 2026.12.12.
+- Deferred: `npm` 12, TypeScript 7, and all APT upgrades (sudo not run).
+- Verification: `ai-doctor` OK with one note (1 lesson candidate awaiting review).
