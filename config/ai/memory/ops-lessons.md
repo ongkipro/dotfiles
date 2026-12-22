@@ -239,3 +239,26 @@ Rank cleanup targets by find DIR -xdev -type f -links 1 -printf '%s\n' summed; p
 On rich 2026-12-15: 61 GB unique in 220 worktrees vs 174 GB du total; removing 90 idle worktrees freed 31 GB as measured by df
 
 > Promoted from a reviewed local candidate on 2026-12-20.
+
+
+---
+
+
+## Lesson: Latch cached power-state transitions only after D-Bus/CLI apply succeeds
+
+### Symptom
+Laptop stayed locked in performance profile (13W battery drain) for the whole session after booting on battery
+
+### Root cause
+The UPower watcher updated _last_on_battery before calling powerprofilesctl, so a 2s early-login D-Bus activation timeout permanently suppressed all retries
+
+### Durable invariant
+State-sync daemons must record the observed input state as applied only after the target side effect succeeds
+
+### Fix
+Move _last_on_battery assignment inside the try block after powerprofilesctl get/set completes and raise activation timeout to 5s
+
+### Regression check
+Restart the user service and confirm journalctl --user shows zero timeout warnings and powerprofilesctl get matches AC/battery state
+
+> Promoted from a reviewed local candidate on 2026-12-22.
