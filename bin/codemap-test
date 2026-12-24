@@ -350,7 +350,6 @@ migration schema risk	bin/migration-risk
 where am i resume	bin/resume-brief
 daily health report	bin/ai-health-daily
 second opinion another cli	bin/ai-ask
-agent architect role	config/omp/agents/architect.md
 gh cli config	config/gh/config.yml
 global gitignore	config/gitignore_global
 mise toolchain versions	config/mise-config.toml

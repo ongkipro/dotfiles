@@ -708,6 +708,22 @@ ${[1, 2, 3].map((i) => `<section><h2>Branch ${i}</h2><p>Opening hours</p><span>0
   }
 } finally { server.close(); }
 
+// macOS keeps Playwright browsers in ~/Library/Caches, under per-arch folders.
+{
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "ui-cdp-mac-"));
+  const app = path.join("Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing");
+  const want = ["chrome-mac-arm64", "chrome-mac-x64"].map((d) => path.join(home, "Library", "Caches", "ms-playwright", "chromium-1200", d, app));
+  for (const w of want) { fs.mkdirSync(path.dirname(w), { recursive: true }); fs.writeFileSync(w, ""); }
+  const env = { ...process.env, HOME: home }; delete env.CHROME_BIN;
+  const r = spawnSync(process.execPath, ["--input-type=module", "-e", `
+    Object.defineProperty(process, "platform", { value: "darwin" });
+    const { chromeCandidates } = await import(${JSON.stringify(new URL("./_ui-cdp.mjs", import.meta.url).href)});
+    console.log(JSON.stringify(chromeCandidates()));`], { env, encoding: "utf8" });
+  const got = (() => { try { return JSON.parse(r.stdout); } catch { return []; } })();
+  expect(want.every((w) => got.includes(w)), "macOS Playwright Chromium is a browser candidate", r.stderr.slice(0, 200));
+  fs.rmSync(home, { recursive: true, force: true });
+}
+
 if (f === 0 && partial) { console.log(`ui-audit-test: PASS — PARTIAL coverage: ${partial} browser case(s) not run (browser unavailable)`); process.exit(0); }
 if (f === 0) { console.log("ui-audit-test: PASS"); process.exit(0); }
 console.error(`ui-audit-test: ${f} case(s) failed`);

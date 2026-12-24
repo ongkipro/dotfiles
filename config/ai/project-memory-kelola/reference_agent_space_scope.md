@@ -1,14 +1,14 @@
 ---
 name: reference_agent_space_scope
-description: Model scope akses space AI Agent (single/multiple/all) + chokepoint
+description: AI Agent space access scope model (single/multiple/all) + chokepoint
 metadata: 
   node_type: memory
   type: reference
   originSessionId: 870b6145-c08c-4c8e-977c-8b5e01adcffd
 ---
 
-Scope akses space agen (live 2026-06-26): kolom `agentDefinition.accessScope` ("single"|"multiple"|"all", **nullable=legacy**) + `scopeSpaceIds` (JSON string array). Chokepoint TUNGGAL `scopedSpaceIds(ctx)` di `backend/src/lib/agent/tools.ts` — dipakai semua read tool agen (chat & scheduler via runner). Logika: all→semua space ws; multiple→scopeSpaceIds; single→[homeSpaceId|scopeSpaceIds[0]]; null(legacy)→homeSpaceId?[it]:akses-user.
+Agent space access scope (live 2026-06-26): column `agentDefinition.accessScope` ("single"|"multiple"|"all", **nullable=legacy**) + `scopeSpaceIds` (JSON string array). SINGLE chokepoint `scopedSpaceIds(ctx)` in `backend/src/lib/agent/tools.ts` — used by all agent read tools (chat & scheduler via runner). Logic: all→every space in the ws; multiple→scopeSpaceIds; single→[homeSpaceId|scopeSpaceIds[0]]; null(legacy)→homeSpaceId?[it]:user-access.
 
-Scope **OTORITATIF** (agen baca lintas space walau user yg chat tak punya akses). Pembuatan/ubah ke multiple/all **DIGATE admin** (agent.ts create+patch). Agen lama (accessScope null) sengaja tak di-backfill → perilaku lama dipertahankan. `homeSpaceId` tetap = "home" tempat agen menulis/kerja otonom.
+The scope is **AUTHORITATIVE** (the agent reads across spaces even when the chatting user has no access). Creating/changing to multiple/all is **GATED to admin** (agent.ts create+patch). Old agents (accessScope null) are deliberately not backfilled → old behavior is kept. `homeSpaceId` remains the "home" where the agent writes/works autonomously.
 
-UI: pemilih Single/Beberapa/Semua di `create-agent-dialog.tsx`. Catatan: MCP connector claude.ai = surface token terpisah, tak ikut scope ini.
+UI: "Single/Beberapa/Semua" picker in `create-agent-dialog.tsx`. Note: the claude.ai MCP connector = a separate token surface, it does not follow this scope.

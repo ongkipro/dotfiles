@@ -105,6 +105,9 @@ NPM_TOKEN_NAME='NPM_TOKEN'
   printf '{"credential":"%s-proj-7nZ1aY6cB3eF5gH0jL8wS9x8Kd2mQpR4vT"}\n' "$SK"
   printf 'DB_%s=Sup3rS3cret!Prod2026\n'                "$PW"
   printf -- '-----%s OPENSSH PRIVATE KEY-----\n'       "$BEG"
+  # PKCS#8 headers carry no algorithm word.
+  printf -- '-----%s PRIVATE KEY-----\n'               "$BEG"
+  printf -- '-----%s ENCRYPTED PRIVATE KEY-----\n'     "$BEG"
   printf 'AWS_%s=aws-v1-7d3f9a2c\n'                    "$SECRET_ACCESS_KEY_NAME"
   printf 'CLOUDFLARE_%s=cf-v1-4b8e2d6a\n'              "$API_TOKEN_NAME"
   printf 'TURNSTILE_%s=ts-v1-9c5f1a7d\n'               "$SECRET_KEY_NAME"
@@ -117,7 +120,7 @@ NPM_TOKEN_NAME='NPM_TOKEN'
   printf '%s-proj-2mQ8vT4nZ7aY1cB6eF3gH9jL5wS0kD TURNSTILE_%s=1x0000000000000000000000000000000AA\n' "$SK" "$SECRET_KEY_NAME"
 } > "$BAIT"
 git add -f "$BAIT" >/dev/null 2>&1
-want=15
+want=17
 out="$(./bin/security-check "$REPO" 2>&1 || true)"
 got=$(printf '%s\n' "$out" | grep -c "$BAIT" || true)
 if [ "$got" -eq "$want" ]; then

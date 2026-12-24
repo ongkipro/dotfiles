@@ -1,32 +1,32 @@
 ---
 name: toko-online-builder
-description: "Rencana membangun template toko online untuk jasa (1 client = 1 toko = 1 admin), stack Astro + CF Pages (storefront) + Next.js + Vercel (admin) + Supabase. Diskusi awal 2026-06-28. Spec repo toko-online-builder, code repo toko-online-builder-app; build state lives in those repos."
+description: "Plan to build an online-store template sold as a service (1 client = 1 store = 1 admin), stack Astro + CF Pages (storefront) + Next.js + Vercel (admin) + Supabase. Initial discussion 2026-06-28. Spec repo toko-online-builder, code repo toko-online-builder-app; build state lives in those repos."
 metadata: 
   node_type: memory
   type: project
   originSessionId: af118496-2521-425e-a47b-d86f78516085
 ---
 
-# Toko Online Builder — Jasa Template
+# Toko Online Builder — Template Service
 
-Membangun template toko online untuk dijual sebagai jasa ke client. Bukan SaaS publik — 1 client = 1 deploy terpisah.
+Build an online-store template to sell to clients as a service. Not a public SaaS — 1 client = 1 separate deploy.
 
-## Konsep
+## Concept
 
-- **Model**: Template → fork → deploy ulang per client (env vars beda)
-- **Client**: Isi konten sendiri (produk, banner, blog) via admin panel
-- **Developer (irwan)**: Onboarding client baru ~30 menit setelah template jadi
-- **Target tampilan**: Sekelas Shopify themes premium
+- **Model**: Template → fork → redeploy per client (different env vars)
+- **Client**: Fills in their own content (products, banners, blog) via the admin panel
+- **Developer (irwan)**: Onboards a new client in ~30 minutes once the template is done
+- **Visual target**: On par with premium Shopify themes
 
-## Stack Final
+## Final Stack
 
 ```
 Storefront  → Astro + Cloudflare Pages
 Admin panel → Next.js + Vercel
-Database    → Supabase (project terpisah per client)
-Storage     → Supabase Storage (foto produk, banner, logo)
-Auth        → Supabase Auth (1 user = si client)
-Payment     → Fase 1: manual transfer | Fase 2: Midtrans webhook
+Database    → Supabase (separate project per client)
+Storage     → Supabase Storage (product photos, banners, logo)
+Auth        → Supabase Auth (1 user = the client)
+Payment     → Phase 1: manual transfer | Phase 2: Midtrans webhook
 ```
 
 ## Domain Setup per Client
@@ -36,16 +36,16 @@ client.com        → Astro storefront (CF Pages)
 admin.client.com  → Next.js admin panel (Vercel)
 ```
 
-## Yang Bisa Diubah Client Sendiri
+## What Clients Can Change Themselves
 
-- Banner homepage (upload gambar)
-- Logo + nama toko
-- Produk: foto, harga, deskripsi, stok, kategori
-- Blog/artikel (rich text editor)
-- Warna tema (color picker)
-- Info kontak, sosmed, nomor rekening
+- Homepage banner (image upload)
+- Logo + store name
+- Products: photos, price, description, stock, category
+- Blog/articles (rich text editor)
+- Theme color (color picker)
+- Contact info, social media, bank account number
 
-## Schema Supabase (inti)
+## Supabase Schema (core)
 
 ```
 store_config   → nama, logo, warna, kontak, sosmed, rekening bank
@@ -55,61 +55,61 @@ orders         → nama, hp, alamat, items[], total, status, bukti_tf
 blog_posts     → judul, slug, konten, thumbnail, published_at
 ```
 
-## Biaya
+## Costs
 
-| Layanan | Status |
+| Service | Status |
 |---|---|
 | Vercel | Free (hobby plan) |
 | Cloudflare Pages | Free |
-| Supabase | Free s/d 2 project; project ke-3+ $25/mo atau Pro $25/mo flat (unlimited) |
-| VPS | **Tidak perlu** |
+| Supabase | Free for up to 2 projects; 3rd project onward $25/mo or Pro $25/mo flat (unlimited) |
+| VPS | **Not needed** |
 
-**Client 1 & 2 = 100% gratis.** VPS baru relevan kalau sudah banyak client → self-host Supabase di VPS $20/mo lebih hemat.
+**Clients 1 & 2 = 100% free.** A VPS only becomes relevant with many clients → self-hosting Supabase on a $20/mo VPS is cheaper.
 
-## UI/Tampilan
+## UI/Look
 
-Target: sekelas Shopify premium themes (Dawn, Prestige).
-Stack UI: Astro + Tailwind CSS + komponen custom.
+Target: on par with premium Shopify themes (Dawn, Prestige).
+UI stack: Astro + Tailwind CSS + custom components.
 
-Komponen kunci:
+Key components:
 - Hero banner slider (Swiper.js / Embla)
 - Product grid + filter
 - Cart drawer (Alpine.js / Svelte island)
 - Sticky header + mobile nav
 - Skeleton loading
-- Product foto zoom
+- Product photo zoom
 
-Keunggulan vs Shopify:
-- Tidak ada branding Shopify
-- Tidak bayar per transaksi (Shopify 0.5–2%)
-- Custom checkout lokal (transfer bank dll)
-- Bebas modifikasi penuh
+Advantages vs Shopify:
+- No Shopify branding
+- No per-transaction fee (Shopify 0.5–2%)
+- Custom local checkout (bank transfer etc.)
+- Full freedom to modify
 
 ## Payment Roadmap
 
-**Fase 1**: Manual transfer → client order → lihat nomor rekening → transfer → admin konfirmasi di panel → status "paid"
+**Phase 1**: Manual transfer → client orders → sees the bank account number → transfers → admin confirms in the panel → status "paid"
 
-**Fase 2**: Midtrans → tambah API route di Next.js → webhook update order otomatis (tidak ubah arsitektur)
+**Phase 2**: Midtrans → add an API route in Next.js → webhook updates the order automatically (no architecture change)
 
-## Alur Onboarding Client Baru
+## New Client Onboarding Flow
 
 ```
 1. Fork repo storefront + admin
-2. Buat Supabase project baru → copy URL + keys
+2. Create a new Supabase project → copy URL + keys
 3. Set env vars → push → auto deploy
-4. Arahkan domain client → CF Pages + Vercel
-5. Client login admin, isi konten sendiri
+4. Point the client domain → CF Pages + Vercel
+5. Client logs in to admin, fills in their own content
 ```
 
-## Dokumentasi (2026-06-29)
+## Documentation (2026-06-29)
 
-Spesifikasi lengkap ditulis di `~/Documents/Development/toko-online-builder` (git, 22 file MD):
-PRD, persona, mvp-scope, roadmap, arsitektur (+strategi update template monorepo), tech-stack,
-security, schema DB lengkap (SQL+RLS+RPC stok atomik), diagram (ERD/use-case/sequence/C4 mermaid),
-api-spec, commerce-ID (payment+ongkir), storefront/admin spec, onboarding playbook, pricing-cost,
-improvements-recommendations, ADR-001/002/003. Mulai baca dari `docs/product/prd.md`.
-Keputusan kunci: isolasi fisik (1 Supabase project/client), monorepo Turborepo + redeploy matrix,
-pembayaran bertahap (manual/QRIS/COD/WA dulu → Midtrans/Xendit Fase 2), uang disimpan integer Rupiah.
+The full specification is written in `~/Documents/Development/toko-online-builder` (git, 22 MD files):
+PRD, persona, mvp-scope, roadmap, architecture (+monorepo template update strategy), tech-stack,
+security, full DB schema (SQL+RLS+atomic stock RPC), diagram (ERD/use-case/sequence/C4 mermaid),
+api-spec, commerce-ID (payment+shipping cost), storefront/admin spec, onboarding playbook, pricing-cost,
+improvements-recommendations, ADR-001/002/003. Start reading from `docs/product/prd.md`.
+Key decisions: physical isolation (1 Supabase project/client), monorepo Turborepo + redeploy matrix,
+phased payments (manual/QRIS/COD/WA first → Midtrans/Xendit in Phase 2), money stored as integer Rupiah.
 
 ## Repositories
 
@@ -117,4 +117,4 @@ Two separate repositories: specs = `toko-online-builder` (docs and Supabase SQL 
 Code layout: Turborepo + pnpm — `apps/storefront` (Astro), `apps/admin` (Next.js App Router), `packages/db` (types, Zod, Supabase client, queries; falls back to demo data when env is empty), `packages/ui`, `packages/config`. Storefront `/api/order` calls the `create_order` RPC.
 Working agreement recorded 2026-06-29: the owner supplies HTML and it is converted into components that consume the `db` package. Build state, remaining work, and UI decisions belong in the code repository, not here.
 
-**Why:** Ini rencana jasa yang bisa menghasilkan recurring revenue per client tanpa server cost. Prioritaskan setelah project aktif selesai.
+**Why:** This is a service plan that can generate recurring revenue per client without server cost. Prioritize it after the active projects are finished.

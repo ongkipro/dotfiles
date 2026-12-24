@@ -33,7 +33,7 @@
 - **Scoped memory & local FTS5 recall** — prompt/path routing stays within a strict `3 files / 12 KB` budget via [`memory-router.json`](config/ai/memory-router.json), backed by cited offline recall (`ai-recall`).
 - **68 single-source skills & 5 global MCP servers** — authored once in [`skills/local/`](skills/local) and [`mcp-servers.json`](config/ai/mcp-servers.json), reconciled across all installed CLIs via `skill-update` and `ai-mcp-sync`.
 - **Fail-closed safety & cryptographic rule locks** — Git safety hooks (`git-guard.sh`), isolated `0600` credentials (`secrets-env`), and Ed25519-signed owner rules (`ai-rule-lock`).
-- **Zero-sudo portable terminal stack** — one tracked [`config/mise-config.toml`](config/mise-config.toml) pins Node `24.22.3`, Helix, `tmux` (DECSET 2026 sync), Starship, Lazygit, Ripgrep, and 67 custom CLIs (`82` self-test suites).
+- **Zero-sudo portable terminal stack** — one tracked [`config/mise-config.toml`](config/mise-config.toml) pins Node `24.22.3`, Helix, `tmux` (DECSET 2026 sync), Starship, Lazygit, Ripgrep, and the repository's own CLIs with self-test suites (checked counts: [`CODEMAP.md`](CODEMAP.md#inventory)).
 
 ---
 
@@ -90,6 +90,9 @@ cd ~/dotfiles && git checkout home/profile && sed -i '/^# Added by Antigravity C
 
 # 05 · Authenticate, generate a fresh per-device SSH key, reconcile & verify
 gh auth login && gh auth setup-git
+git config --global user.name ongkipro
+git config --global user.email 82156528+ongkipro@users.noreply.github.com
+git config --global core.excludesfile ~/.gitignore_global
 ssh-keygen -t ed25519 -C "$(hostname)" && gh ssh-key add ~/.ssh/id_ed25519.pub --title "$(hostname)"
 claude && codex login && agy    # inside Codex, run /hooks to trust definitions
 ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && ai-hooks-install --runtime agy && skill-update && ai-mcp-sync
@@ -107,7 +110,7 @@ Full runbook: [`docs/macos-install-step-by-step.md`](docs/macos-install-step-by-
 # 01 · OS base (follow Homebrew's printed ~/.zprofile PATH snippet after install)
 xcode-select --install
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
-brew install gh tmux btop jq duf && brew install --cask chromium
+brew install gh tmux btop jq duf && brew install --cask google-chrome
 
 # 02 · Bootstrap mise binary
 curl -fsSL https://mise.run | sh && export PATH="$HOME/.local/bin:$PATH"
@@ -120,7 +123,9 @@ bash install-macos.sh && source ~/.zshrc
 npm i -g @anthropic-ai/claude-code @openai/codex
 curl -fsSL https://pi.dev/install.sh | sh && mise reshim
 curl -fsSL https://antigravity.google/cli/install.sh | bash && agy install
-cd ~/dotfiles && git checkout home/profile && sed -i.bak '/^# Added by Antigravity CLI installer$/,+1d' ~/.zshrc && rm -f ~/.zshrc.bak
+for f in ~/.profile ~/.zshrc; do
+  if [ -f "$f" ] && [ ! -L "$f" ]; then sed -i.bak '/^# Added by Antigravity CLI installer$/,+1d' "$f" && rm -f "$f.bak"; fi
+done
 
 # 05 · Authenticate, fresh SSH key & verify
 gh auth login && gh auth setup-git
@@ -136,7 +141,7 @@ skill-update && ai-mcp-sync && dotsync doctor && ai-doctor && ai-policy-lint && 
 - **Optional Pi + 9Router stack:** Set `DOTFILES_SETUP_PI=1 bash install.sh` (or `install-macos.sh`) after installing `pi`. See [`config/pi/README.md`](config/pi/README.md).
 - **Optional Helix LSPs:** `npm i -g typescript-language-server vscode-langservers-extracted bash-language-server yaml-language-server @tailwindcss/language-server pyright @astrojs/language-server typescript@6`.
 - **WSL2 host tuning:** `install.sh` auto-sources [`config/wsl-tools.sh`](config/wsl-tools.sh); tune the Windows host with [`docs/.wslconfig.template`](docs/.wslconfig.template). Keep source code under Linux `$HOME`, never `/mnt/c/`.
-- **Parallel AI dev machine (Linux):** Size local concurrency and queue heavy builds/tests with `ai-capacity measure && ai-capacity apply`, `heavy-run --lock <repo>-env -- <cmd>`, `ai-testdb`, and `dev-freeze` (see [`docs/parallel-ai-dev-machine.md`](docs/parallel-ai-dev-machine.md); `heavy-run`/`dev-freeze` are Linux-only today).
+- **Parallel AI dev machine (Linux):** Size local concurrency and queue heavy builds/tests with `ai-capacity measure && ai-capacity apply`, `heavy-run --lock <repo>-env -- <cmd>`, `ai-testdb`, and `dev-freeze` (see [`docs/parallel-ai-dev-machine.md`](docs/parallel-ai-dev-machine.md); `heavy-run`/`dev-freeze` have macOS fallbacks but are not verified on a real Mac).
 - **Daily read-only health timer:** Optional [`systemd` user timer](config/systemd/ai-health-daily.timer) (Linux) and [`launchd` plist](config/launchd/com.dotfiles.ai-health-daily.plist) (macOS) surface warnings once per interactive shell.
 
 </details>
@@ -149,7 +154,7 @@ Every runtime retains independent login, provider config, and session ownership.
 
 | Runtime | Live Context | Skill Discovery | Global MCP Config | Hooks |
 |---|---|---|---|---|
-| **Claude Code** (`claude`) | `~/.claude/CLAUDE.md` | `~/.claude/skills/<skill>` *(preserves `synced/`)* | `~/.claude.json` | Wired (`PreToolUse`, `UserPromptSubmit`, `SessionStart`) |
+| **Claude Code** (`claude`) | `~/.claude/CLAUDE.md` | `~/.claude/skills/<skill>` *(preserves `synced/`)* | `~/.claude.json` | Wired (`PreToolUse`, `PostToolUse`, `UserPromptSubmit`, `SessionStart`) |
 | **Codex CLI** (`codex`) | `~/.codex/AGENTS.md` | `~/.codex/skills/<skill>` *(preserves `.system`)* | `~/.codex/config.toml` | Wired (`~/.codex/hooks.json`; requires `/hooks` trust) |
 | **Antigravity** (`agy`) | `~/.gemini/GEMINI.md` | `~/.gemini/config/skills` *(dir link)* | `~/.gemini/config/mcp_config.json` | Wired (`~/.gemini/config/hooks.json`: `git-guard`) |
 | **OMP** (`omp`) | `~/.omp/agent/AGENTS.md` | `~/.omp/agent/skills` *(dir link)* | `~/.omp/agent/mcp.json` | Policy-enforced (upstream-native config untouched) |
@@ -172,8 +177,8 @@ dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|p
 codemap --find <terms>          # search the code map, project memory, owned and companion skills (--json)
 codemap --changed [BASE]        # after a task: entries to re-read and members to add
 ai-learn capture ...            # stage a verified lesson into mode-0600 local inbox
-ai-learn promote FILE --yes     # review & promote into canonical memory (never auto-commits)
-ai-recall query "<terms>"       # cited local SQLite FTS5 search over contracts & ledger history
+ai-learn promote FILE --target shared:NAME --yes  # review & promote into canonical memory (or project:NAME; never auto-commits)
+ai-recall "<terms>"             # cited local SQLite FTS5 search over contracts & ledger history
 
 # Gates & CI parity
 ai-policy-lint                  # policy budgets, workflows, routing, skills, links, sitemap
@@ -241,7 +246,8 @@ Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · 
 1. **`claude` fails with `"native binary not installed"` (npm 12+):**
    `npm config set allow-scripts=@anthropic-ai/claude-code --location=user && node "$(npm root -g)/@anthropic-ai/claude-code/install.cjs"`
 2. **`agy install` dirtied `home/profile` or duplicated PATH in shell rc:**
-   `cd ~/dotfiles && git checkout home/profile` and strip the `# Added by Antigravity CLI installer` block from `~/.bashrc` / `~/.zshrc`.
+   Linux: `cd ~/dotfiles && git checkout home/profile`, then strip the `# Added by Antigravity CLI installer` block from `~/.bashrc`.
+   macOS: strip the block from `~/.profile` and `~/.zshrc` with the stage 04 loop.
 3. **`git push` fails with `"could not read Username"`:**
    `gh auth login && gh auth setup-git`
 4. **Context, skill, hook, or MCP drift after a pull or new CLI install:**

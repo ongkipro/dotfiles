@@ -1061,7 +1061,7 @@ def cmd_toggle(eco: dict[str, Any], home: Path, mod_name: str, enable: bool) -> 
     action = "enabled" if enable else "disabled"
     print(f"dot-eco: {action} {mod_name} in {target}")
     # Module-gated MCP servers (config/ai/mcp-servers.json "module") follow this toggle.
-    print("dot-eco: apply with: dot-eco sync && dot-eco link && ai-mcp-sync")
+    print("dot-eco: apply with: dot-eco sync && dot-eco link && skill-update && ai-mcp-sync")
     return 0
 
 

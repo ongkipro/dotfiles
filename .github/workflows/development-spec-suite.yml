@@ -29,7 +29,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Private repository: macOS (10x minutes) only on schedule and manual runs.
+        # macOS (10x minutes while the repository is private) only on schedule and manual runs.
         os: ${{ fromJSON((github.event_name == 'push' || github.event_name == 'pull_request') && '["ubuntu-latest"]' || '["ubuntu-latest","macos-latest"]') }}
         python-version: ["3.9", "3.12"]
         # ubuntu-latest moved to 26.04, which ships no Python 3.9 build;

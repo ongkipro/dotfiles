@@ -127,6 +127,27 @@ if command -v ruff >/dev/null 2>&1; then
   fi
 fi
 
+# 9. Codex apply_patch carries paths inside the patch text
+run_patch() { # <patch text>
+  python3 - "$1" "$TMP" <<'PY' | PATH="$STUB_PATH" "$HOOK"
+import json, sys
+print(json.dumps({"tool_name": "apply_patch", "tool_input": {"command": sys.argv[1]}, "cwd": sys.argv[2]}))
+PY
+}
+out="$(run_patch $'*** Begin Patch\n*** Update File: bad.json\n@@\n-{}\n+{"broken": }\n*** End Patch')"
+if grep -q '\[json\] bad.json' <<<"$out"; then ok "apply_patch update is linted"; else bad "apply_patch update: $out"; fi
+
+out="$(run_patch $'*** Begin Patch\n*** Add File: bad.py\n+x\n*** Update File: gone.json\n*** Move to: bad.json\n*** Delete File: old.json\n*** Update File: good.json\n*** End Patch')"
+if grep -q '\[ruff\] bad.py' <<<"$out" && grep -q '\[json\] bad.json' <<<"$out" \
+  && grep -q 'in 2 files' <<<"$out" && ! grep -q -e 'good.json' -e 'gone.json' -e 'old.json' <<<"$out"; then
+  ok "multi-file apply_patch names each broken file"
+else
+  bad "multi-file apply_patch: $out"
+fi
+
+out="$(run_patch $'*** Begin Patch\n*** Update File: good.json\n+*** Update File: bad.json\n*** End Patch')"
+if [ -z "$out" ]; then ok "patch content is not read as a path"; else bad "patch content: $out"; fi
+
 if [ "$fails" -eq 0 ]; then
   echo "post-edit-lint-test: PASS"
   exit 0

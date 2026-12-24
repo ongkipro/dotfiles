@@ -2,8 +2,11 @@
 
 Reviews `development-kit` (router), `bin/skill-map` (`skills/local/README.md`),
 and `bin/system-map` (`docs/DOTFILES_SITEMAP.md`) against the repository and
-current primary sources. Research only: nothing was changed in the reviewed
-tools. Queued as TASK-237 (contract at the end). No independent review was run (device rule).
+current primary sources. The findings describe the state before TASK-237 (contract at
+the end); this review itself had no independent review (device rule). TASK-237 was
+delivered on 2026-12-15 (PASS, run `RUN-20261215T070007Z-da49fc49`, independently
+reviewed). TASK-240 later renamed `system-map` to `codemap` and moved the map to the
+root `CODEMAP.md`.
 
 ## Local evidence (run 2026-12-15 on `rich`)
 
@@ -85,8 +88,8 @@ Subagent reports: `~/Documents/work/research/skill-index-research-2026-12-15.tas
 
 ## TASK-237 contract
 
-Parked here because root `TASKS.md` is at its hot-context budget; copy this
-block into `TASKS.md` (archiving history first) before starting the run.
+Completed 2026-12-15; kept because the archived task record links here for its
+contract. Start new work from it only when one of its reopen conditions is met.
 
 - **Requirement:** REQ-SKILL-INDEX (this review).
 - **Risk Level:** R1 (tooling and skill text; no live side effect).

@@ -236,14 +236,14 @@ enabled.
 | `Ctrl+T` | Toggle the collapsed `Thinking...` block (`hideThinkingBlock: true` keeps reasoning collapsed by default). |
 | `Ctrl+O` | Toggle collapsed tool output (file reads, grep, bash). |
 | `Shift+Tab` or `/thinking` | Switch thinking level for the current task (`defaultThinkingLevel: "high"`). |
-| `Ctrl+P` | Cycle across `enabledModels` (Gemini 4 Neon, Opus 5.5, Sonnet 5.5, GPT-6.x, etc.). |
+| `Ctrl+P` | Cycle across `enabledModels` (Gemini 4 Neon, Opus 5.6, Sonnet 5.6, GPT-6.x, etc.). |
 | `/plan <prompt>` | Enter read-only Plan mode (`@narumitw/pi-plan-mode`), clarify via structured questions, and review before edits. |
 | `/worktree` | Create, inspect, switch, or prune Git worktrees (`@narumitw/pi-worktree`) and transfer the active Pi session into the selected worktree. |
 | `/review [target] [focus]` | `config/pi/prompts/review.md`: independent diff or plan review via the cross-CLI routes above. |
 | `/goal --tokens 200k <objective>` | Run one objective to verified completion (`@narumitw/pi-goal`); `/goal` opens the manager (status, pause, resume, edit, clear). Use for objectives with a checkable end state; approval gates still apply. |
 | `/btw <question>` | Open a side-question overlay (`@narumitw/pi-btw`) without changing the main conversation history or prompt cache. |
 | `/tree` or `/fork` | Navigate or branch conversation history while `pi-rewind-hook` restores tracked files to that point. |
-| `/mcp` or `pi mcp list` | Inspect the connected MCP servers (Playwright, Astro Docs) and their `codemode` tool exposure. |
+| `/mcp` or `pi mcp list` | Inspect the connected MCP servers (Playwright, Astro Docs, Context7, ai-memory, and dottask where enabled) and their `codemode` tool exposure. |
 
 `pi-9router-restore` preserves existing real settings files and does not install or start 9Router.
 On Linux it installs `pi-9router-sync.timer` (one minute after boot, then

@@ -19,8 +19,9 @@
   provides shared context, skills and an explicitly loaded non-secret reference;
   it does not install a model-provider file or wrap the command.
 - Pi is an optional independent runtime. `pi-9router-restore` seeds missing local
-  settings and `pi-fff.json` without overwriting existing files; Pi's built-in
-  compaction is used.
+  settings and `pi-fff.json` without overwriting existing files; compaction
+  summaries are routed by the tracked `agy-compaction.ts` extension, with Pi's
+  default as fallback.
   `pi-9router-sync.js` reads the public catalog from each existing Pi 9Router
   provider's configured endpoint; it does not read or migrate credentials.
 - The gateway may be local on its designated host or reached remotely by other
@@ -68,7 +69,7 @@
   affect OMP.
 - **Gemini CLI: DELIBERATELY REMOVED** — user decision: the Gemini stack is used via **Antigravity (`agy`)**, not the `gemini` CLI. The `@google/gemini-cli` package has been `npm uninstall -g`'d. **DO NOT reinstall it.**
 - ⚠️ **`~/.gemini/` IS STILL KEPT** even though the `gemini` CLI was removed — it holds `GEMINI.md` (symlink → `~/.config/ai/context/antigravity.md`, created by `ai-memory-link`), the global rules file agy reads (`adapters/antigravity.md`; `~/.antigravity/AGENTS.md` and `~/.gemini/antigravity-cli/*.md` are never read). **Deleting `~/.gemini` = breaking agy.**
-- **agy**: a flat native binary, its name **differs per machine** — on Mac `~/.local/bin/agy` (there is NO `antigravity` file here), on `cuan` an ELF binary from the official installer. Check: `ls -l ~/.local/bin/ | grep -iE 'agy|antigravity'`.
+- **agy**: a flat native binary from the official installer, at `~/.local/bin/agy` on every registered device that has it. Check: `command -v agy && agy --version`.
 - **9Router status:** verify the device-configured endpoint for Pi or OMP; do not infer its host or service state from shared memory.
 - Optional Pi provider metadata, credentials, and sync status are independent
   from OMP. Inspect them only while troubleshooting a direct Pi session.
@@ -108,4 +109,4 @@
 - Subcommands (verified `agy 1.6.1`): `agy install` · `agy update` · `agy login` · `agy logout` · `agy usage` · `agy models` · `agy acp` · `agy agents` · `agy plugin` · `agy changelog`.
 - ✅ **The `cuan` machine uses the official installer**: `~/.local/bin/agy` = the real ELF binary, NOT a symlink anymore. The old binary `~/.local/bin/antigravity` has been DELETED. The "agy symlink silently disappears" problem can't recur.
 - ⚠️ **The `agy` installer POLLUTES `~/.profile` + `~/.bashrc`**: it adds `export PATH="/home/ongki/.local/bin:$PATH"` (hardcoded home path). `~/.profile` is a SYMLINK to `dotfiles/home/profile` → that line gets committed & is BROKEN on Mac (`/Users/...`). Dotfiles already handles `~/.local/bin` portably (idempotent guard in `.bashrc`). **After every agy install/update: `git checkout home/profile` + remove the `# Added by Antigravity CLI installer` line from the shell rc.**
-- Antigravity **replaces the Gemini CLI** (which has been removed from this machine).
+- Antigravity **replaces the Gemini CLI** (deliberately removed; do not reinstall, see above).

@@ -235,12 +235,8 @@ relink_runtimes() {
       hooks_ran=1
       "$hooks" --runtime agy --settings "$HOME/.gemini/config/hooks.json" --dotfiles "$DOTFILES_ROOT" >/dev/null 2>&1 || hooks_ok=0
     fi
-    if [ -f "$HOME/.config/devin/config.json" ]; then
-      hooks_ran=1
-      "$hooks" --runtime devin --dotfiles "$DOTFILES_ROOT" >/dev/null 2>&1 || hooks_ok=0
-    fi
     if [ "$hooks_ok" -eq 0 ]; then
-      err "ai-hooks-install gagal — jalankan manual: ai-hooks-install (dan --runtime codex|agy|devin)"
+      err "ai-hooks-install gagal — jalankan manual: ai-hooks-install (dan --runtime codex|agy)"
       failed=1
     elif [ "$hooks_ran" -eq 1 ]; then
       say "✓ Hook AI CLI di-sinkron ulang"

@@ -24,7 +24,7 @@ if [ -n "${AI_DIR:-}" ]; then
   [ "${1:-}" = "--check" ] || { echo "ERROR: AI_DIR is only valid with --check; unset it to link runtimes."; exit 1; }
   AI="$AI_DIR"
 fi
-RUNTIMES=(claude codex antigravity pi omp devin)
+RUNTIMES=(claude codex antigravity pi omp)
 
 resolve_path() {
   local path="$1" link hops=0 dir
@@ -123,7 +123,6 @@ TARGETS=(
   "codex:$HOME/.codex/AGENTS.md"
   "antigravity:$HOME/.gemini/GEMINI.md"
   "omp:$HOME/.omp/agent/AGENTS.md"
-  "devin:$HOME/.config/devin/AGENTS.md"
 )
 
 link_failures=0
@@ -197,6 +196,7 @@ for shadow in \
   "$HOME/.gemini/config/GEMINI.md" \
   "$HOME/.agents/AGENTS.md" \
   "$HOME/.pi/agent/AGENTS.md" \
+  "$HOME/.config/devin/AGENTS.md" \
   "$HOME/.devin/AGENTS.md"
 do
   if managed_link "$shadow"; then
@@ -206,35 +206,6 @@ do
     echo "WARNING: $shadow may load a duplicate instruction file alongside the canonical runtime context; inspect and remove it if unintended."
   fi
 done
-
-devin_cfg="$HOME/.config/devin/config.json"
-if [ -f "$devin_cfg" ] && command -v python3 >/dev/null 2>&1; then
-  devin_warn="$(python3 - "$devin_cfg" <<'PY' 2>/dev/null || true
-import json, sys
-try:
-    with open(sys.argv[1], encoding="utf-8") as handle:
-        cfg = json.load(handle)
-except (OSError, ValueError):
-    raise SystemExit(0)
-if not isinstance(cfg, dict):
-    print("Devin config is not a JSON object; verify read_config_from.claude=false to avoid loading duplicate core renders")
-    raise SystemExit(0)
-rcf = cfg.get("read_config_from")
-if not isinstance(rcf, dict):
-    print("Devin config missing read_config_from.claude=false (may load multiple core renders)")
-    raise SystemExit(0)
-bad = []
-if rcf.get("claude") is not False:
-    bad.append("claude!=false")
-for k, v in sorted(rcf.items()):
-    if k != "claude" and v is True:
-        bad.append(f"{k}=true")
-if bad:
-    print("Devin read_config_from may load duplicate core renders (" + ", ".join(bad) + "); set read_config_from.claude=false and keep other sources off")
-PY
-)"
-  [ -z "$devin_warn" ] || echo "WARNING: $devin_warn"
-fi
 
 # ── Claude home-workspace bootstrap ───────────────────────────────────────────
 # Claude Code writes auto-memory into its project memory directory. Pointing the

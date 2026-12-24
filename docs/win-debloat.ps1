@@ -13,8 +13,7 @@
 #   8. Search indexing off on WSL paths
 #   9. Telemetry minimum + Cortana off
 #   10. Cleanup temp + prefetch + Windows Update cache
-#   11. Fast Startup on
-#   12. SSD TRIM
+#   11. SSD TRIM
 #
 # Rollback commands at end of file.
 
@@ -64,7 +63,7 @@ Apply 'Disable hibernation' { powercfg /hibernate off }
 Log "`n[3] Visual effects" 'Cyan'
 Apply 'Visual effects -> Best Performance' {
     Set-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects' -Name 'VisualFXSetting' -Value 2 -ErrorAction SilentlyContinue
-    Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name 'UserPreferencesMask' -Value 0x90120080 -Type DWord -ErrorAction SilentlyContinue
+    Set-ItemProperty 'HKCU:\Control Panel\Desktop' -Name 'UserPreferencesMask' -Value ([byte[]](0x90,0x12,0x03,0x80,0x10,0x00,0x00,0x00)) -Type Binary -ErrorAction SilentlyContinue
     Set-ItemProperty 'HKCU:\Control Panel\Desktop\WindowMetrics' -Name 'MinAnimate' -Value '0' -ErrorAction SilentlyContinue
 }
 
@@ -197,14 +196,8 @@ if (-not $SkipCleanup) {
     }
 }
 
-# ===== 11. Fast Startup =====
-Log "`n[11] Fast Startup" 'Cyan'
-Apply 'Enable Fast Startup' {
-    Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name 'HiberbootEnabled' -Value 1 -Type DWord
-}
-
-# ===== 12. SSD TRIM =====
-Log "`n[12] SSD TRIM" 'Cyan'
+# ===== 11. SSD TRIM =====
+Log "`n[11] SSD TRIM" 'Cyan'
 Apply 'TRIM C:' { Optimize-Volume -DriveLetter C -ReTrim -ErrorAction SilentlyContinue }
 Apply 'TRIM D:' { Optimize-Volume -DriveLetter D -ReTrim -ErrorAction SilentlyContinue }
 
@@ -215,19 +208,17 @@ Log '' 'Yellow'
 Log 'NEXT STEPS:' 'Yellow'
 Log '  1. Reboot Windows to apply all changes' 'Yellow'
 Log '  2. Run as admin in PowerShell: wsl --shutdown' 'Yellow'
-Log '  3. Reopen Ubuntu, then run: wsl-info' 'Yellow'
-Log '  4. (Optional) sudo ~/.local/bin/wsl-sudo-setup for inotify boost' 'Yellow'
-Log '  5. Verify .wslconfig applied: wsl-info shows 4GB' 'Yellow'
+Log '  3. Reopen Ubuntu, then run: free -h (total should be close to memory= in .wslconfig)' 'Yellow'
 
 <#
 ROLLBACK:
 
 Power:        powercfg /setactive 381b4222-f694-41f0-9685-ff5bb260df2e
 Hibernate:    powercfg /hibernate on
+Visual FX:    System Properties > Advanced > Performance > Let Windows choose
 SysMain:      Set-Service SysMain -StartupType Automatic; Start-Service SysMain
 Telemetry:    Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' -Name 'AllowTelemetry' -Value 1 -Type DWord
 Cortana:      Set-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\Windows Search' -Name 'AllowCortana' -Value 1 -Type DWord
 Search:       Set-Service WSearch -StartupType Automatic; Start-Service WSearch
-Fast Startup: Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name 'HiberbootEnabled' -Value 0 -Type DWord
 Defender:     Remove-MpPreference -ExclusionPath <path>
 #>

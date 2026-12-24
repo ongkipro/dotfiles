@@ -63,14 +63,16 @@ Each line answers one question with the page that owns it.
 - [Rate the risk of a diff](bin/diff-risk): R0 to R4 tiers that decide review depth.
 - [Keep the owner's locked rules on every device](bin/ai-rule-lock): restore, check, or re-sign with the password.
 - [Run every policy check before a commit](bin/ai-policy-lint): policy, routing, skills, memory, templates, and this map.
-- [Install dotfiles on a new machine](install.sh): idempotent installer for Ubuntu and macOS; [`install-macos.sh`](install-macos.sh) is the light macOS bootstrap.
+- [Install dotfiles on a new machine](install.sh): idempotent installer for Linux and WSL2 (laptop baru); on macOS use [`install-macos.sh`](install-macos.sh), never `install.sh`.
+- [Sync dotfiles across devices](bin/dotsync): update this device or push changes (sinkron antar device); `dotsync pull`, `status`, `doctor`.
+- [Use a stored secret or API key](bin/secrets-env): `list`, `get`, `run -- <cmd>` (simpan secret); never source the file.
 - [Check this device's AI setup](bin/ai-doctor): links, tools, hooks, and environment health.
 - [Record a verified lesson](bin/ai-learn): capture and promote reusable lessons; never unverified diagnosis.
 - [Map a project's code so agents find before scanning](config/templates/CODEMAP.md): the `CODEMAP.md` table of contents; `codemap --find`, `--changed`, `--brief`, `--check` from the project root; `codemap --audit ~/Projects` shows which projects have one.
 - [Start a new project with contracts](bin/project-init): scaffolds from [`config/templates/`](config/templates) without overwriting.
 - [Decide where a PRD, plan, or ADR goes](config/ai/policies/planning-artifacts.md): planning-artifact policy; one document per purpose.
 - [Ask another AI CLI for a second opinion](bin/ai-ask): one read-only lane to claude, codex, agy, pi, or omp.
-- [Install or check Git safety hooks](bin/ai-hooks-install): wires [`git-guard.sh`](config/ai/hooks/git-guard.sh) and memory-usage hooks.
+- [Install or check AI CLI hooks](bin/ai-hooks-install): wires the canonical hooks in [`claude-hooks.json`](config/ai/claude-hooks.json) (Git, package, lint, memory, session).
 - [Sync MCP servers across runtimes](bin/ai-mcp-sync): one global MCP list, checked per runtime.
 - [Record tasks and IDR ledger entries](bin/dottask) (+ [`test`](bin/dottask-test)): sole write path for the dottask team app; guardrails in [`skills/local/dottask`](skills/local/dottask/SKILL.md).
 - [Sync companion `dot*` repos (`dotads`, `dottask`, future `dotagent`)](bin/dot-eco) (+ [`registry`](config/dot-ecosystem.json)): manifest-driven companion repo sync, `dot-module.json` validation, command linking, and skill discovery.
@@ -139,17 +141,17 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Command tests | [`bin/`](bin/) | 88 | linked from this page |
 | Device profiles | [`devices/`](devices/) | 11 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
-| Top-level docs | [`docs/`](docs/) | 21 | linked from this page |
-| AI control files | [`config/ai/`](config/ai/) | 46 | linked from this page |
-| Runtime references | [`config/omp/`](config/omp/) | 31 | linked from this page |
+| Top-level docs | [`docs/`](docs/) | 15 | linked from this page |
+| AI control files | [`config/ai/`](config/ai/) | 44 | linked from this page |
+| Runtime references | [`config/omp/`](config/omp/) | 14 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
 | Registry indexes | [`devices/`](devices/) | 1 | linked from this page |
 | Command helpers | [`bin/`](bin/) | 5 | linked from this page |
 | Research records | [`docs/research/`](docs/research/) | 8 | linked from this page |
 | Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
-| Device reports | [`docs/device-reports/`](docs/device-reports/) | 21 | count only |
-| Archived task records | [`docs/archive/`](docs/archive/) | 79 | count only |
+| Device reports | [`docs/device-reports/`](docs/device-reports/) | 3 | count only |
+| Archived task records | [`docs/archive/`](docs/archive/) | 76 | count only |
 
 <!-- codemap:inventory:end -->
 
@@ -174,7 +176,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | **Delivery Engine** | [`.delivery/`](.delivery) | Run ledger, verification checkpoints, task boundary states. | `delivery-ledger` |
 | **Active Tasks**    | [`TASKS.md`](TASKS.md) | Single executable task queue for dotfiles evolution. | All contributors & AI agents |
 | **User Environment**| [`home/`](home), [`config/`](config) | Shell, terminal, editor, Git, and toolchain settings (section 11). | Terminal-first developer setup |
-| **CI** | [`.github/workflows/`](.github/workflows) | Core runtime and spec-suite checks on Ubuntu and macOS. | Every push |
+| **CI** | [`.github/workflows/`](.github/workflows) | Core runtime and spec-suite checks: Ubuntu on pushes and pull requests that match the path filters; macOS weekly and on demand. | Path-filtered pushes and PRs, weekly schedule |
 
 ---
 
@@ -196,7 +198,7 @@ Central repository for AI behavior, context distribution, and safety guards.
   **Function:** Memory budget, scope, privacy-marker, stale-claim, authority, and duplicate/conflict rules; link and secret checks have separate owners.
 - [`config/ai/MEMORY-MAP.md`](config/ai/MEMORY-MAP.md): Generated graph index of tracked memory nodes, summaries, links, backlinks, hubs, and superseded entries; rendered by `ai-memory-map`.
 - [`config/ai/claude-hooks.json`](config/ai/claude-hooks.json):
-  **Function:** Canonical Claude Code hook declarations, adapted for Codex and Antigravity (`agy` `git-guard`) by `ai-hooks-install`: `PreToolUse` git-guard and pkg-guard, `PostToolUse` post-edit-lint, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore (compact, resume) and codemap-brief (startup, clear).
+  **Function:** Canonical Claude Code hook declarations, adapted by `ai-hooks-install` for Codex, and for Antigravity (`agy`) and Devin CLI (`git-guard` only): `PreToolUse` git-guard and pkg-guard, `PostToolUse` post-edit-lint, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore (compact, resume) and codemap-brief (startup, clear).
 - [`config/ai/claude-home-memory/MEMORY.md`](config/ai/claude-home-memory/MEMORY.md):
   **Function:** Read-only bootstrap for Claude sessions started at `$HOME` to prevent accidental auto-memory clutter in dotfiles.
 
@@ -205,13 +207,12 @@ Central repository for AI behavior, context distribution, and safety guards.
 - [`config/ai/runtime-commands.txt`](config/ai/runtime-commands.txt): Canonical commands every installer links into `~/.local/bin`, one per line.
 - [`config/ai/policies/planning-artifacts.md`](config/ai/policies/planning-artifacts.md): Where PRD, PLAN, TASKS, ADR, and spec-suite documents live; never a rival beside an existing one.
 
-- **Rendered runtime contexts (never edit):** [`claude.md`](config/ai/context/claude.md), [`codex.md`](config/ai/context/codex.md), [`antigravity.md`](config/ai/context/antigravity.md), [`omp.md`](config/ai/context/omp.md), [`pi.md`](config/ai/context/pi.md), [`devin.md`](config/ai/context/devin.md): `ai-memory-link` renders CORE plus each adapter here; edit the sources instead.
+- **Rendered runtime contexts (never edit):** [`claude.md`](config/ai/context/claude.md), [`codex.md`](config/ai/context/codex.md), [`antigravity.md`](config/ai/context/antigravity.md), [`omp.md`](config/ai/context/omp.md), [`pi.md`](config/ai/context/pi.md): `ai-memory-link` renders CORE plus each adapter here; edit the sources instead.
 
 ### 3.2 AI Runtimes Adapters (`config/ai/adapters/`)
 - [`config/ai/adapters/antigravity.md`](config/ai/adapters/antigravity.md): Adapter for Antigravity (`agy`).
 - [`config/ai/adapters/claude.md`](config/ai/adapters/claude.md): Adapter for Claude Code (`~/.claude/CLAUDE.md`).
 - [`config/ai/adapters/codex.md`](config/ai/adapters/codex.md): Adapter for OpenAI Codex CLI (`~/.codex/AGENTS.md`).
-- [`config/ai/adapters/devin.md`](config/ai/adapters/devin.md): Adapter for Devin CLI (`~/.config/devin/AGENTS.md`).
 - [`config/ai/adapters/omp.md`](config/ai/adapters/omp.md): Adapter for OMP user context (`~/.omp/agent/AGENTS.md`).
 - [`config/ai/adapters/pi.md`](config/ai/adapters/pi.md): Adapter for Pi CLI via `pi()` shell wrapper.
 
@@ -244,10 +245,7 @@ OMP runs upstream-native; installers link none of these files.
 - [`config/omp/README.md`](config/omp/README.md): How OMP uses its own config, what dotfiles still provides, and how to repair drift.
 - [`config/omp/config.yml`](config/omp/config.yml): Empty reference (OMP runs on upstream defaults; no override), used only when passed with `omp --config`.
 - [`9router-compat.yml`](config/omp/9router-compat.yml): Secret-free `modelOverrides` reference for Claude models behind 9router (chat-compatible transport, reasoning efforts); never installed or auto-loaded.
-- **OMP records:** [`STATUS.md`](config/omp/STATUS.md), [`BUILD-LOG.md`](config/omp/BUILD-LOG.md), [`PERFORMANCE.md`](config/omp/PERFORMANCE.md), [`GOAL-ORCHESTRATION.md`](config/omp/GOAL-ORCHESTRATION.md): integration status, build log, performance review, and the on-demand goal-orchestration playbook.
-- **OMP historical design evidence:** [`ROUTING.md`](config/omp/ROUTING.md), [`models.yml`](config/omp/models.yml): retired custom routing and model catalog; not installed or injected.
-- **OMP reference agents (not installed):** [`architect`](config/omp/agents/architect.md), [`complex-developer`](config/omp/agents/complex-developer.md), [`debugger`](config/omp/agents/debugger.md), [`designer`](config/omp/agents/designer.md), [`librarian`](config/omp/agents/librarian.md), [`reviewer`](config/omp/agents/reviewer.md), [`scout`](config/omp/agents/scout.md), [`security-reviewer`](config/omp/agents/security-reviewer.md), [`writer`](config/omp/agents/writer.md): role definitions kept as design evidence.
-- **OMP retired overlays:** [`9router-hosted`](config/omp/overlays/9router-hosted.yml), [`antigravity-hosted`](config/omp/overlays/antigravity-hosted.yml), [`antigravity-only`](config/omp/overlays/antigravity-only.yml), [`codex-only`](config/omp/overlays/codex-only.yml), [`minimax-hosted`](config/omp/overlays/minimax-hosted.yml): single-provider session overlays; revalidate before selecting one.
+- **OMP records:** [`STATUS.md`](config/omp/STATUS.md), [`BUILD-LOG.md`](config/omp/BUILD-LOG.md), [`GOAL-ORCHESTRATION.md`](config/omp/GOAL-ORCHESTRATION.md): integration status, build log, and the on-demand goal-orchestration playbook.
 - [`config/pi/README.md`](config/pi/README.md): Optional Pi setup; Pi is a standalone fallback CLI, not an OMP prerequisite.
 - **Pi files:** [`settings.json`](config/pi/settings.json), [`models.template.json`](config/pi/models.template.json), [`pi-fff.json`](config/pi/pi-fff.json), [`pi-lsp.json`](config/pi/pi-lsp.json): the shared Pi stack (package set and version pins, `reviewer`/`oracle` subagent overrides, prompt directory, model cycling list, rewind retention) that `pi-9router-restore` applies on every device after each `dotsync` pull, the machine-local model template, the FFF opt-out of `$HOME` indexing, and the `pi-lsp` language-server routes.
 - **Pi prompt templates:** [`prompts/review.md`](config/pi/prompts/review.md): `/review`, a cross-family `ai-ask review` dispatch (AGY Neon or Claude Sonnet) loaded through `prompts` in `settings.json`.
@@ -312,9 +310,9 @@ Project-specific references and platform gotchas; [`MEMORY.md`](config/ai/projec
 - [`antigravity-cli-agy.md`](config/ai/project-memory/antigravity-cli-agy.md): Rules for `agy` binary and avoiding `@google/gemini-cli`.
 
 ### 5.3 Specialized Pack: Kelola HRIS (`config/ai/project-memory-kelola/`)
-Comprehensive project memory for the production deployment of `kelolatim.com`:
+Advisory references and lessons for Kelola (`kelolatim.com`); the Kelola repository owns deployment truth:
 - [`MEMORY.md`](config/ai/project-memory-kelola/MEMORY.md): Index of Kelola operational files.
-- [`reference_deploy.md`](config/ai/project-memory-kelola/reference_deploy.md): Production PM2, Nginx, build pipeline.
+- [`reference_deploy.md`](config/ai/project-memory-kelola/reference_deploy.md): Deployment boundary; live topology and recovery commands belong to the Kelola repository.
 - [`feedback_deploy_collision.md`](config/ai/project-memory-kelola/feedback_deploy_collision.md), [`feedback_deploy_nginx_patch.md`](config/ai/project-memory-kelola/feedback_deploy_nginx_patch.md), [`reference_tatacuan_api.md`](config/ai/project-memory-kelola/reference_tatacuan_api.md), [`reference_telegram_bot_pool.md`](config/ai/project-memory-kelola/reference_telegram_bot_pool.md): deploy collision and nginx patch lessons, plus Tatacuan API and Telegram bot pool references.
 
 ---
@@ -356,7 +354,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-memory-mcp`](bin/ai-memory-mcp) (+ [`test`](bin/ai-memory-mcp-test)): Read-only MCP stdio server exposing `memory_route` and `memory_recall` across all MCP-capable AI CLIs.
 - [`ai-memory-route`](bin/ai-memory-route) (+ [`test`](bin/ai-memory-route-test)): Selects scoped memory references using prompt/path triggers and file/byte budgets; resolves `Supersedes` links and returns bounded 1-hop `related` pointers within project isolation.
 - [`ai-skill-evolution`](bin/ai-skill-evolution) (+ [`test`](bin/ai-skill-evolution-test)): Reports advisory recurring-pattern candidates for skill improvement; it does not promote or rewrite skills automatically.
-- [`ai-hooks-install`](bin/ai-hooks-install) (+ [`test`](bin/ai-hooks-install-test)): Installs and checks canonical Claude Code, Codex, and Antigravity (`agy` `git-guard`) hooks; native Codex trust remains an interactive runtime step.
+- [`ai-hooks-install`](bin/ai-hooks-install) (+ [`test`](bin/ai-hooks-install-test)): Installs and checks canonical Claude Code and Codex hooks, plus the `git-guard` hook for Antigravity (`agy`) and Devin CLI; native Codex trust remains an interactive runtime step.
 - [`ai-mcp-sync`](bin/ai-mcp-sync) (+ [`test`](bin/ai-mcp-sync-test)): Synchronizes and checks global MCP servers across AI CLI runtimes.
 - [`ai-ask`](bin/ai-ask) (+ [`test`](bin/ai-ask-test)): Hands one lane of work to another AI CLI, read-only by default.
 - [`ai-health-daily`](bin/ai-health-daily) (+ [`test`](bin/ai-health-daily-test)): Daily read-only health report for this device, built from existing checks.
@@ -381,7 +379,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`codemap`](bin/codemap) (+ [`test`](bin/codemap-test)): Renders this page's inventory and fails lint on unlinked collection members, unindexed project memory or skills, or broken links; `--find` also searches this installation's companion skills; `--changed [BASE]` lists, once per changed path and without ledger evidence, the most specific entry to re-read and the members to add after a task; `--brief [BASE]` prints a capped orientation (entries, Quick find, check status, changes) for a session or task start; `--audit DIR...` reports which repositories have a missing, failing, or current map; `--root <project>` runs render, `--check`, `--find`, `--changed`, and `--brief` on that project's `CODEMAP.md` (no companion lookup). Inside a Git repository without a map it stops (not adopted) instead of reading this one.
 - [`system-map`](bin/system-map): compatibility alias of `codemap` (a symlink). Delete it only when every device page (`devices/*.md` except `README.md`) has a `Dotfiles` row whose commit descends from the rename (`git merge-base --is-ancestor cdec077b <sha>` passes) and a `command codemap` row marked ok; a missing row, `bukan repo Git`, or an unknown commit keeps it.
 - [`focus`](bin/focus), [`focus-test`](bin/focus-test): Session-scoped local claims, explicit references, and isolated boundary regression checks.
-- [`ai-testdb`](bin/ai-testdb), [`ai-testdb-test`](bin/ai-testdb-test) (+ [`lifecycle test`](bin/_ai-testdb-lifecycle-test.py)): Shared RAM-backed throwaway Postgres for test suites: template clones per run, durability off, dropped afterwards.
+- [`ai-testdb`](bin/ai-testdb), [`ai-testdb-test`](bin/ai-testdb-test) (+ [`lifecycle test`](bin/_ai-testdb-lifecycle-test.py)): Shared RAM-backed throwaway Postgres test database for test suites: template clones per run, durability off, dropped afterwards.
 - [`ai-capacity`](bin/ai-capacity), [`ai-capacity-test`](bin/ai-capacity-test) (+ [`RAM sweep`](bin/_ai-capacity-sweep-test.py)): Per-device plan for AI terminals, subagents and heavy jobs from RAM/CPU; `apply` writes device-local limits (heavy slots, heavy-slice memory cap, pi-subagents concurrency).
 - [`dev-freeze`](bin/dev-freeze), [`dev-freeze-test`](bin/dev-freeze-test): Read-only snapshot of every project (all-ref bundles, uncommitted patches, untracked files, worktrees, RESUME.md) before maintenance or a pause.
 - [`heavy-run`](bin/heavy-run), [`heavy-run-test`](bin/heavy-run-test): Machine-wide queue for heavy work across AI terminals: pool slots, per-repo concurrency caps (`--repo`, `--repo-slots`, `AI_HEAVY_REPO_SLOTS[_<REPO>]`, shared across linked worktrees via git common dir), named exclusive locks (kernel flock, no stale locks), `--status`, timeouts, a low-CPU-weight systemd user scope when a user manager is running (unscoped in containers and CI), and isolated regression checks.
@@ -390,11 +388,11 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 ### 7.3 Multi-Device Sync & Credentials
 - [`dotsync`](bin/dotsync) (+ [`test`](bin/dotsync-test)): Pulls, merges, and reconciles dotfiles cross-device; after each pull it syncs enabled `dot*` companion repos (`dot-eco`), then relinks runtime context, companion commands, unified skills, MCP servers, (where Pi is set up) Pi config, and the hooks of each AI CLI already set up on the device (`ai-hooks-install`).
 - [`dot-eco`](bin/dot-eco) (+ [`test`](bin/dot-eco-test)): Manifest-driven companion repository manager for the `dot*` ecosystem (`config/dot-ecosystem.json`): bounded ff-only sync, `dot-module.json` validation, collision-safe `~/.local/bin` linking, skill directory discovery, and read-only `doctor`.
-- [`dotpush`](bin/dotpush) (+ [`test`](bin/dotpush-test)): Commits and pushes dotfiles in one step: syncs with the remote first and scans for secrets before committing.
+- [`dotpush`](bin/dotpush) (+ [`test`](bin/dotpush-test)): Commits and pushes dotfiles in one step: refreshes machine snapshots, scans the staged changes for secrets, commits, merges the remote, then pushes.
 - [`device-register`](bin/device-register) (+ [`test`](bin/device-register-test)): Registers current machine specs into `devices/`, including the dotfiles commit the device runs.
 - [`device-verify`](bin/device-verify) (+ [`test`](bin/device-verify-test)): Runs every repository gate on this device and writes a report other devices can read.
 - [`dev-ready`](bin/dev-ready) (+ [`test`](bin/dev-ready-test)): Read-only readiness summary for runtime wiring, available checks, and ledger state. Reports unknown provider health and existing dirty paths; `delivery-ledger` enforces task-surface overlap.
-- [`ai-local-backup`](bin/ai-local-backup) (+ [`test`](bin/ai-local-backup-test)): Writes an `age`-encrypted off-device backup of `~/.config/ai-local`, and verifies or restores one.
+- [`ai-local-backup`](bin/ai-local-backup) (+ [`test`](bin/ai-local-backup-test)): Writes one `age`-encrypted archive of `~/.config/ai-local`, `~/.ssh` and project env files under `~/Projects` to `~/Documents/backups` (copy it off the device yourself), and verifies or restores one.
 - [`secrets-env`](bin/secrets-env) (+ [`test`](bin/secrets-env-test)): Safely inspects and injects credentials from `~/.config/ai-local/secrets.env`.
 - [`security-check`](bin/security-check) (+ [`test`](bin/security-check-test)): Audits repositories for staged credentials and secret leaks.
 - [`teman`](bin/teman) (+ [`test`](bin/teman-test)): Opens reconnecting tmux sessions on the `teman` desktop over Tailscale SSH and tunnels its localhost ports.
@@ -457,32 +455,30 @@ Managed by `bin/device-register`, documenting exact hardware and OS specs:
 | [`cuan.md`](devices/cuan.md) | Lenovo ThinkPad T480 (i7-8650U, 16GB RAM) | Ubuntu 26.04 LTS | Secondary Linux workstation |
 | [`ongkis-MacBook-Air.md`](devices/ongkis-MacBook-Air.md) | Apple MacBook Air (M1, 8GB RAM) | macOS 26.5 | Paduka Ongki's primary macOS laptop |
 | [`irwansyahs-MacBook-Air.md`](devices/irwansyahs-MacBook-Air.md) | Apple MacBook Air (M4, 16GB RAM) | macOS 26.5 | Irwansyah's primary machine |
-| [`feris-MacBook-Air.md`](devices/feris-MacBook-Air.md) | Apple MacBook Air (M1, 8GB RAM) | macOS 26.5 | Secondary macOS workstation |
+| [`feris-MacBook-Air.md`](devices/feris-MacBook-Air.md) | Apple MacBook Air (M1, 8GB RAM) | macOS 27.2 | Secondary macOS workstation |
 | [`Olans-MacBook-Pro.md`](devices/Olans-MacBook-Pro.md) | Apple MacBook Pro (M2, 8GB RAM) | macOS 26.5 | Secondary macOS workstation |
-| [`lenovo.md`](devices/lenovo.md) | Intel i7-1355U, 7.6 GB RAM | Ubuntu 26.04.1 LTS on WSL2 | Windows-hosted Linux dev environment |
-| [`dot.md`](devices/dot.md) | Lenovo Yoga Book 9 13IRU8 (i7-1355U, 14.8 GB RAM) | Ubuntu 26.04.1 LTS | Dual-screen OLED convertible Linux laptop |
-| [`ongki.md`](devices/ongki.md) | Dell Latitude E7250 | Linux | Registered portable dev machine |
+| [`lenovo.md`](devices/lenovo.md) | Intel i7-1355U, 9.7 GB RAM | Ubuntu 26.04.1 LTS on WSL2 | Windows-hosted Linux dev environment |
+| [`dot.md`](devices/dot.md) | Lenovo Yoga Book 9 13IRU8 (i7-1355U, 15.3 GB RAM) | Ubuntu 26.04.1 LTS | Dual-screen OLED convertible Linux laptop |
+| [`ongki.md`](devices/ongki.md) | Dell Latitude E7250 (i7-5600U, 7.1 GB RAM) | Ubuntu 26.04.1 LTS | Registered portable dev machine |
 | [`teman.md`](devices/teman.md) | MSI MS-7E84 desktop (Ryzen 9 9950X, 120.9 GB RAM, RTX 5080) | Ubuntu 26.04.1 LTS | Registered desktop dev machine |
 
 ---
 
 ## 9. Architecture & Governance Docs (`docs/`)
 
-- [`DOTFILES_AI_ENGINEERING_CONTROL_PLANE.md`](docs/DOTFILES_AI_ENGINEERING_CONTROL_PLANE.md): Architecture blueprint for multi-provider routing and token economics.
-- [`DOTFILES_AI_ENGINEERING_MASTER_BLUEPRINT.md`](docs/DOTFILES_AI_ENGINEERING_MASTER_BLUEPRINT.md): Unified audit specification and operational roadmap.
 - [`task-change-boundary.md`](docs/task-change-boundary.md): Rules governing fast lane (`R0`–`R2`) vs strict lane (`R3`–`R4`/protected), task scope, file modifications, and risk boundaries.
 - [`ai-deliver.md`](docs/ai-deliver.md): Persistent objective execution: authority split, lifecycle, recovery, and limits.
 - [`ai-memory-sync.md`](docs/ai-memory-sync.md): Multi-device memory synchronization protocol.
 - [`project-init.md`](docs/project-init.md): Standard repository initialization contract.
 - [`repo-visibility.md`](docs/repo-visibility.md): Public vs private repository security protocol.
 - [`shopify-ai-development-repos.md`](docs/shopify-ai-development-repos.md): Mapping of Shopify open-source repositories and theme tools.
-- [`linux-dev-setup.md`](docs/linux-dev-setup.md) & [`macos-install-step-by-step.md`](docs/macos-install-step-by-step.md): Clean-install guides for new workstations.
+- [`linux-dev-setup.md`](docs/linux-dev-setup.md): Linux environment and hardware-adaptive tuning runbook. [`macos-install-step-by-step.md`](docs/macos-install-step-by-step.md): Clean-install guide for macOS.
 - [`parallel-ai-dev-machine.md`](docs/parallel-ai-dev-machine.md): Running several AI terminals across projects on one machine, per-device sizing, and how to reproduce it on Linux and macOS.
 - [`ai-execution-evaluation.md`](docs/ai-execution-evaluation.md): Local execution evaluation procedure and its evidence limits.
 - [`chatgpt-inbox.md`](docs/chatgpt-inbox.md): Phone capture from a ChatGPT "Dotfiles Inbox" into `ai-learn import`.
 - [`linux-install-step-by-step.md`](docs/linux-install-step-by-step.md): Linux install from zero, step by step.
 - [`linux-maintenance-log.md`](docs/linux-maintenance-log.md): Linux maintenance log.
-- Dated audits (historical, superseded by current contracts): [`DOTFILES_AI_ENGINEERING_AUDIT_2026-08-14.md`](docs/DOTFILES_AI_ENGINEERING_AUDIT_2026-08-14.md) (stays here: its illustrative `TASK-014` sample would collide with the archive lint), [`DOTFILES-NATIVE-FIRST-AUDIT.md`](docs/DOTFILES-NATIVE-FIRST-AUDIT.md), [`public-ui-skill-audit.md`](docs/public-ui-skill-audit.md), [`skills-memory-audit.md`](docs/skills-memory-audit.md), [`skill-efficiency-audit-2026-10-30.md`](docs/skill-efficiency-audit-2026-10-30.md) (skill size/description budget pass). Older audits, the GitHub account cleanup plan and profile README draft, and the AUSSIE Sawit Malaysia session history moved to [`docs/archive/`](docs/archive/) on 2026-10-29.
+- Dated audit (historical): [`skill-efficiency-audit-2026-10-30.md`](docs/skill-efficiency-audit-2026-10-30.md) (skill size/description budget pass; cited by the skills' `.local-fork` notes). Older audits and the AUSSIE Sawit Malaysia session history moved to [`docs/archive/`](docs/archive/) on 2026-10-29; the other dated audits were deleted on 2026-12-23 and remain in Git history.
 - **Research records:** [`parallel-ai-dev-machine-2026-11-07.md`](docs/research/parallel-ai-dev-machine-2026-11-07.md), [`adaptive-ai-sources.md`](docs/research/adaptive-ai-sources.md), [`development-kit-audit-2026-10-25.md`](docs/research/development-kit-audit-2026-10-25.md), [`dotfiles-reliability-sources.md`](docs/research/dotfiles-reliability-sources.md), [`system-map-references-2026-10-25.md`](docs/research/system-map-references-2026-10-25.md), [`memory-focus-architecture-2026-10-29.md`](docs/research/memory-focus-architecture-2026-10-29.md), [`skill-index-review-2026-12-15.md`](docs/research/skill-index-review-2026-12-15.md), [`codemap-auto-2026-12-16.md`](docs/research/codemap-auto-2026-12-16.md): adaptive-AI adoption, development-kit audit, reliability sources, the references behind this map, the memory-precision / focus-system proposal, the skill index and router review including the CODEMAP name and design, and how the map stays active while development runs.
 - Directories: [`docs/archive/`](docs/archive/) (immutable task contracts), [`docs/research/`](docs/research/) (source and trial evidence), [`docs/device-reports/`](docs/device-reports/).
 
@@ -510,7 +506,7 @@ What a new machine gets, and where each terminal, editor, and Git setting lives.
 ### 11.1 Bootstrap and Repository Files
 - [`README.md`](README.md): Concise visual repository overview with dark/light engineering SVGs, architecture schematic, 5-stage install pipeline, AI runtime matrix, daily workflow, security invariants, and collapsible reference.
 - **README visual assets:** [`readme-hero-dark.svg`](docs/readme-hero-dark.svg), [`readme-hero-light.svg`](docs/readme-hero-light.svg), [`readme-architecture-dark.svg`](docs/readme-architecture-dark.svg), [`readme-architecture-light.svg`](docs/readme-architecture-light.svg), [`readme-install-flow-dark.svg`](docs/readme-install-flow-dark.svg), [`readme-install-flow-light.svg`](docs/readme-install-flow-light.svg): GitHub dark/light adaptive engineering hero banner, architecture schematic, and 5-stage bootstrap pipeline diagrams rendered via `<picture>` in `README.md`.
-- [`install.sh`](install.sh): Idempotent installer for Ubuntu and macOS (bash and zsh): places config and patches shell rc files.
+- [`install.sh`](install.sh): Idempotent installer for Linux and WSL2 (bash and zsh; macOS uses `install-macos.sh`): places config and patches shell rc files.
 - [`install-macos.sh`](install-macos.sh): Light macOS bootstrap for shared memory, skills, `dotsync`, and shell hooks.
 - [`config/dot-ecosystem.json`](config/dot-ecosystem.json): Declarative registry of `dot*` companion repositories (URL, branch/ref, profiles, `autoClone`/`autoPull`, dev override env var) synced alongside `dotfiles` by `dot-eco`.
 - [`config/agent-browser/config.json`](config/agent-browser/config.json): Points `agent-browser` at the system Chrome (`/usr/bin/google-chrome`). `install.sh` links it to `~/.agent-browser/config.json` only when that binary exists, so it applies to Ubuntu and not to macOS.

@@ -8,8 +8,8 @@ metadata:
   modified: 2026-07-20T16:52:36.093Z
 ---
 
-Aturannya dimiliki `config/ai/memory/preferences.md` dan `config/ai/CORE.md` — baca di sana, jangan disalin ke sini. File ini menyimpan alasannya dan koreksi yang melahirkannya.
+The rules are owned by `config/ai/memory/preferences.md` and `config/ai/CORE.md` — read them there, do not copy them here. This file keeps the reasons and the correction that produced them.
 
-**Why:** User Indonesia (kata Malay terasa asing), tapi dotfiles = tooling/skill yang idealnya English (portable, standar dev). Kamus = almanak pribadi berbahasa Indonesia.
+**Why:** The user is Indonesian (Malay words feel foreign), but dotfiles = tooling/skills that ideally are English (portable, dev standard). Kamus = a personal almanac in Indonesian.
 
-**How to apply:** Cek repo dulu sebelum menulis konten. Jangan pukul-rata "Indonesia untuk semua" — itu koreksi eksplisit dari user 2026-07-20. Rekam di dotfiles `config/ai/CORE.md` + `config/ai/memory/preferences.md` (percakapan) dan `kamus/AGENTS.md` (konten Kamus).
+**How to apply:** Check the repo first before writing content. Do not generalize "Indonesian for everything" — that is an explicit user correction from 2026-07-20. Record it in dotfiles `config/ai/CORE.md` + `config/ai/memory/preferences.md` (conversation) and `kamus/AGENTS.md` (Kamus content).

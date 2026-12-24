@@ -458,6 +458,51 @@ def _():
     expect(len(f.invocations("TASK-1")) == 2, f.invocations())
 
 
+@case("12b. the reviewer sees the whole change; one too large or binary blocks without launching the reviewer")
+def _():
+    def go(scenario, files=None, allowed=("a.txt", "new/**")):
+        f = Fixture([contract("TASK-1", allowed, ["a"], risk="R3", protected=["none.cfg"])],
+                    files={"a.txt": "old\n", **(files or {})}, scenario={"TASK-1": [[W("a.txt", "ok\n"), *scenario, DONE]]})
+        r = f.run(["TASK-1"], {"a": "grep -qx ok a.txt"}, "--reviewer", "exec", "--reviewer-exec", str(f.reviewer))
+        gd = Path(sh("git", "-C", str(f.wt), "rev-parse", "--absolute-git-dir").stdout.strip())
+        return r, f.state(), [p.read_text() for p in (gd / "ai-deliver" / "logs").glob("*-review-*.prompt")]
+    r, s, sent = go([W(f"new/{i}.txt", "x" * 6000 + f"\nTAIL-{i}\n") for i in range(7)] + [W("a.txt", "HEAD-MARK\nok\n" + "y\n" * 9000)])
+    expect(r.returncode == 1 and s["tasks"]["TASK-1"]["kind"] == "review" and not sent, "over the cap in total: " + r.stdout)
+    r, s, sent = go([W(f"new/{i}.txt", "x" * 4500 + f"\nTAIL-{i}\n") for i in range(4)] + [W(f"new/{i}.txt", f"TAIL-{i}\n") for i in range(4, 7)]
+                    + [W("a.txt", "HEAD-MARK\nok\n" + "y\n" * 12000)])
+    expect(r.returncode == 0 and s["state"] == "COMPLETED" and len(sent) == 1, r.stdout + r.stderr)
+    expect(all(m in sent[0] for m in ["HEAD-MARK", *(f"TAIL-{i}" for i in range(7))]), "the packet was cut")
+    r, s, sent = go([W("new/big.txt", "x" * 61440)])
+    t = s["tasks"]["TASK-1"]
+    expect(r.returncode == 1 and s["state"] == "BLOCKED" and t["kind"] == "review" and "too large" in t["reason"] and not sent, t)
+    r, s, sent = go([W("new/bin.dat", "x" * 5000 + "\0")])
+    t = s["tasks"]["TASK-1"]
+    expect(r.returncode == 1 and s["state"] == "BLOCKED" and t["kind"] == "review" and "binary" in t["reason"] and not sent, t)
+    r, s, sent = go([["shell", "mkdir new; printf 'a\\0b' > new/b.dat; git add new/b.dat"]])
+    t = s["tasks"]["TASK-1"]
+    expect(r.returncode == 1 and t["kind"] == "review" and "binary" in t["reason"] and not sent, ("staged binary", t))
+    r, s, sent = go([["shell", "mkdir new; ln -s /etc new/d; ln -s /dev/zero new/z; ln -s gone new/g; echo TARGET > new/t; ln -s t new/f"]])
+    expect(r.returncode == 0 and len(sent) == 1, r.stdout + r.stderr)
+    expect(all(f"=== new symlink new/{m} ===" in sent[0] for m in ["d -> /etc", "z -> /dev/zero", "g -> gone", "f -> t"]), sent[0])
+    expect(sent[0].count("TARGET") == 1, "a symlink was followed")
+    # names are literal: as pathspecs, [id] would match the tracked new/i and :! would exclude a.txt
+    r, s, sent = go([["shell", "mkdir -p 'new/[id]'; echo SEEN > 'new/[id]/p.ts'"]], {"new/i/p.ts": "old\n"})
+    expect(r.returncode == 0 and len(sent) == 1 and "=== new file new/[id]/p.ts ===\nSEEN" in sent[0], (r.stdout + r.stderr, sent))
+    r, s, sent = go([["shell", "echo SEEN > ':!a.txt'"]], allowed=("a.txt", ":!a.txt"))
+    expect(r.returncode == 0 and len(sent) == 1 and "=== new file :!a.txt ===\nSEEN" in sent[0] and "+ok" in sent[0], (r.stdout + r.stderr, sent))
+    for attr, cfg in [("-diff", ":"), ("diff=hide", "git config diff.hide.textconv true"), ("diff", "git config diff.external true")]:
+        r, s, sent = go([["shell", cfg + "; printf 'ok\\nSEEN \\351\\n' > a.txt"]], {".gitattributes": f"a.txt {attr}\n"})
+        expect(r.returncode == 0 and len(sent) == 1 and "+SEEN" in sent[0], (attr, r.stdout + r.stderr, sent))
+    r, s, sent = go([["shell", "echo STAGED > a.txt; git add a.txt; echo ok > a.txt"]])
+    expect(r.returncode == 0 and len(sent) == 1 and "+STAGED" in sent[0] and "+ok" in sent[0], ("mixed index", r.stdout + r.stderr, sent))
+    r, s, sent = go([["shell", "mkdir new; printf 'a\\0b' > new/b.dat; git add new/b.dat; echo x > new/b.dat"]])
+    t = s["tasks"]["TASK-1"]
+    expect(r.returncode == 1 and "binary" in t["reason"] and not sent, ("staged binary, overwritten", t))
+    r, s, sent = go([["shell", "git config diff.x.xfuncname '('; echo ok > a.txt"]], {".gitattributes": "a.txt diff=x\n"})
+    t = s["tasks"]["TASK-1"]
+    expect(r.returncode == 1 and t["kind"] == "review" and "git diff failed" in t["reason"] and not sent, ("failed diff", t))
+
+
 @case("13. exhausted retry and launch budgets stop with FAILED, never COMPLETED")
 def _():
     f = Fixture([contract("TASK-1", ["a.txt"], ["a"])], scenario={"TASK-1": [[["exit", 0]]]})

@@ -159,17 +159,4 @@ if [[ "$skip_selector_validation" -eq 0 ]]; then
   fi
 fi
 
-# Retired overlays are historical evidence, not loaded configuration. Check that
-# their YAML still loads, but do not certify old provider catalogs as live routes.
-# An explicitly selected overlay is judged by omp-runtime-report in that session.
-for overlay in "$ROOT"/config/omp/overlays/*.yml; do
-  [[ -f "$overlay" ]] || continue
-  env -u OMP_RUNTIME_LEGACY_OVERLAY PI_CONFIG_FILES="$overlay" \
-    PI_CODING_AGENT_DIR="$fixture/historical-agent" \
-    "$(command -v omp)" config list --json > "$fixture/overlay.json" 2>/dev/null || {
-    echo "FAIL: historical overlay $(basename "$overlay") no longer loads as settings" >&2
-    exit 1
-  }
-done
-echo 'omp-effective-routing-test: note retired overlays — settings load only; live selectors not certified'
 echo 'omp-effective-routing-test: OK (reference adds no override; upstream defaults + native config resolve)'

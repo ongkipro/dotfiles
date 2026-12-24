@@ -7,6 +7,9 @@ CMD="$ROOT/bin/ai-local-backup"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 f=0; ok(){ printf '  ✓ %s\n' "$1"; }; bad(){ echo "  FAIL $1" >&2; f=$((f+1)); }
 command -v age >/dev/null 2>&1 && command -v age-keygen >/dev/null 2>&1 || { echo "ai-local-backup-test: SKIP (age not installed)"; exit 0; }
+# Under the self-test the mise shim comes first on PATH, and a shim can refuse to
+# run once HOME is a fixture (untrusted config, missing installs). Use the real binary.
+age_bin="$(mise which age 2>/dev/null)" && [ -x "$age_bin" ] && PATH="$(dirname "$age_bin"):$PATH"
 mode(){ stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
 
 SRC="$TMP/ai-local"; OUT="$TMP/out"; KEYDIR="$TMP/keys"

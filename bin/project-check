@@ -121,8 +121,8 @@ def check_php(repo: Path, mode: str) -> tuple[int, int, bool]:
     return len(commands), sum(1 for cmd in commands if run_cmd(cmd, repo)), True
 
 
-# The exact nine documents `project-init`'s `render_contract` scaffolds,
-# mirrored from that script's own `has_contract()` marker — not reinvented.
+# Nine of the documents `project-init`'s `render_contract` scaffolds. Its
+# `has_contract()` marker also requires CODEMAP.md, which this advisory note does not check.
 CONTRACT_DOCUMENTS = [
     "AGENTS.md", "PRD.md", "TASKS.md", "STATUS.md", "DECISIONS.md",
     "RELEASE.md", "OBSERVABILITY.md", "BUILD-LOG.md", "ARCHITECTURE.md",
@@ -219,6 +219,8 @@ def main() -> int:
         count, good = security_gate(repo); total += count; passed += good
     report_delivery_contract(repo)
     print("-" * 60)
+    if passed != total:
+        print(f"project-check: FAILED ({passed}/{total} checks passed)", file=sys.stderr); return FAILED
     if missing_ui:
         print("project-check: UNVERIFIED (UI mode requires a runnable E2E/UI check)"); return UNVERIFIED
     if uncovered:
@@ -226,8 +228,6 @@ def main() -> int:
     if total == 0:
         reason = "project recognized but no adequate runnable checks discovered" if recognized else "no supported project configuration recognized"
         print(f"project-check: UNVERIFIED ({reason})"); return UNVERIFIED
-    if passed != total:
-        print(f"project-check: FAILED ({passed}/{total} checks passed)", file=sys.stderr); return FAILED
     print(f"project-check: VERIFIED ({passed}/{total} checks passed)"); return VERIFIED
 
 

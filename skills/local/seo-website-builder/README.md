@@ -59,7 +59,7 @@ Plan, build, audit, and maintain SEO-ready websites for **Google**, **Bing**, **
 - [Repository structure](#repository-structure)
 - [Safety and evidence rules](#safety-and-evidence-rules)
 - [Validation status](#validation-status)
-- [Public credentials](#public-credentials)
+- [Credits, contact, and license](#credits-contact-and-license)
 
 ---
 

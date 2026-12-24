@@ -2,7 +2,7 @@
 
 # Shared AI Core — Cross-CLI Conventions
 
-> Shared by claude, codex, agy, pi, omp, devin; runtime facts in `adapters/<runtime>.md`. Edit sources, not renders.
+> Shared by claude, codex, agy, pi, omp; runtime facts in `adapters/<runtime>.md`. Edit sources, not renders.
 
 ## Operating profile
 
@@ -50,11 +50,11 @@ Trace real flow first; stop at first rung that holds: (1) Needed? (YAGNI) — el
 - **Production / live**: `wrangler deploy`, Shopify theme push, app deploy, DNS, publish/release, remote DB writes, bulk Shopify mutations, VPS destroy/resize, auto-deploy pushes.
 - **Scope creep**: growing past request or overlapping unrelated dirty files.
 
-Git: stage, commit, push only when asked; stage touched files only and review the staged diff before committing. Use global noreply identity and no `Co-Authored-By` or AI trailers. Worktrees for features (dotfiles: straight to main). Never force-push or `git commit --amend`; `--mirror`/`--prune`, remote branch delete, `+refspec` need explicit approval; no wrappers (`bash -c`, non-TTY Lazygit, `$(which git)`). `git-guard.sh` enforces core Git gates on wired CLIs (Claude, Codex, agy, Devin).
+Git: stage, commit, push only when asked; stage touched files only and review the staged diff before committing. Use global noreply identity and no `Co-Authored-By` or AI trailers. Worktrees for features (dotfiles: straight to main). Never force-push or `git commit --amend`; `--mirror`/`--prune`, remote branch delete, `+refspec` need explicit approval; no wrappers (`bash -c`, non-TTY Lazygit, `$(which git)`). `git-guard.sh` enforces core Git gates on wired CLIs (Claude, Codex, agy).
 
 ## Runtime adapter — Claude Code
 
 - Runtime facts: Claude Code reads this from `~/.claude/CLAUDE.md`; owned skills are linked at `~/.claude/skills`. How you work the task — plan mode, subagents, search depth — is yours to choose; the core's boundaries and evidence rules still apply.
-- Hooks enforce part of the Git rules here, and only here: `config/ai/hooks/git-guard.sh` (PreToolUse) denies force-push, `--amend`, and `Co-Authored-By`/AI-attribution commit trailers and re-prompts destructive refspecs, `git reset --hard`, `git clean -f`, `git stash drop/clear`, and `git add -A/.` from `HOME`; `memory-usage.sh` records which memory files were routed. Wiring comes from `ai-hooks-install`; a profile started with a custom `CLAUDE_CONFIG_DIR` has no hooks until `ai-hooks-install --check` passes for it.
+- Hooks enforce part of the Git rules here: `config/ai/hooks/git-guard.sh` (PreToolUse) denies force-push, `--amend`, and `Co-Authored-By`/AI-attribution commit trailers and re-prompts destructive refspecs, `git reset --hard`, `git clean -f`, `git stash drop/clear`, and `git add -A/.` from `HOME`; `memory-usage.sh` records which memory files were routed. Wiring comes from `ai-hooks-install`; a profile started with a custom `CLAUDE_CONFIG_DIR` has no hooks until `ai-hooks-install --check` passes for it.
 - Commit and PR attribution: the no-AI-attribution rule in the core overrides Claude Code's default `Co-Authored-By` guidance.
 - Claude auto-memory for `$HOME` is a sealed read-only bootstrap installed by `ai-memory-link`; durable cross-device lessons go through `ai-learn capture`.

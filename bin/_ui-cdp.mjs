@@ -45,13 +45,14 @@ export function chromeCandidates() {
     "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
     "/Applications/Chromium.app/Contents/MacOS/Chromium",
   ];
-  const pw = join(homedir(), ".cache", "ms-playwright");
+  const pw = process.platform === "darwin" ? join(homedir(), "Library", "Caches", "ms-playwright") : join(homedir(), ".cache", "ms-playwright");
   if (existsSync(pw)) {
     for (const d of readdirSync(pw).filter((x) => x.startsWith("chromium-")).sort().reverse()) {
       c.push(
         join(pw, d, "chrome-linux64", "chrome"),
         join(pw, d, "chrome-linux-arm64", "chrome"),
         join(pw, d, "chrome-mac", "Chromium.app", "Contents", "MacOS", "Chromium"),
+        ...["chrome-mac-arm64", "chrome-mac-x64"].map((m) => join(pw, d, m, "Google Chrome for Testing.app", "Contents", "MacOS", "Google Chrome for Testing")),
       );
     }
   }

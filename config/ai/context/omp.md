@@ -2,7 +2,7 @@
 
 # Shared AI Core — Cross-CLI Conventions
 
-> Shared by claude, codex, agy, pi, omp, devin; runtime facts in `adapters/<runtime>.md`. Edit sources, not renders.
+> Shared by claude, codex, agy, pi, omp; runtime facts in `adapters/<runtime>.md`. Edit sources, not renders.
 
 ## Operating profile
 
@@ -50,11 +50,11 @@ Trace real flow first; stop at first rung that holds: (1) Needed? (YAGNI) — el
 - **Production / live**: `wrangler deploy`, Shopify theme push, app deploy, DNS, publish/release, remote DB writes, bulk Shopify mutations, VPS destroy/resize, auto-deploy pushes.
 - **Scope creep**: growing past request or overlapping unrelated dirty files.
 
-Git: stage, commit, push only when asked; stage touched files only and review the staged diff before committing. Use global noreply identity and no `Co-Authored-By` or AI trailers. Worktrees for features (dotfiles: straight to main). Never force-push or `git commit --amend`; `--mirror`/`--prune`, remote branch delete, `+refspec` need explicit approval; no wrappers (`bash -c`, non-TTY Lazygit, `$(which git)`). `git-guard.sh` enforces core Git gates on wired CLIs (Claude, Codex, agy, Devin).
+Git: stage, commit, push only when asked; stage touched files only and review the staged diff before committing. Use global noreply identity and no `Co-Authored-By` or AI trailers. Worktrees for features (dotfiles: straight to main). Never force-push or `git commit --amend`; `--mirror`/`--prune`, remote branch delete, `+refspec` need explicit approval; no wrappers (`bash -c`, non-TTY Lazygit, `$(which git)`). `git-guard.sh` enforces core Git gates on wired CLIs (Claude, Codex, agy).
 
 ## Runtime adapter — OMP
 
-- Runtime facts: OMP owns config, profiles, models, providers, fallbacks, bundled agents, auth, sessions, and updates. Dotfiles never wraps `omp`, sets `PI_CONFIG_FILES`, or installs OMP config; the tracked role graph loads only via `omp --config ~/dotfiles/config/omp/config.yml`. Native defaults impose no required model/provider/reasoning level; named models in older docs are examples.
+- Runtime facts: OMP owns config, profiles, models, providers, fallbacks, bundled agents, auth, sessions, and updates. Dotfiles never wraps `omp`, sets `PI_CONFIG_FILES`, or installs OMP config; the tracked `config/omp/config.yml` is an intentionally empty reference (no role graph). Native defaults impose no required model/provider/reasoning level; named models in older docs are examples.
 - Orchestration is yours to choose; CORE boundaries, evidence rules, and `ui-validation` still apply. New surfaces, material redesigns, reference-driven UI, or unsettled UX require `designer`/`vision` first (surface failure if unavailable); pure data/API wiring is exempt.
 - OMP native memory stays off; verified lessons return only via `ai-learn`.
 - No dotfiles hooks or `bash.patterns` backstop exist in OMP: CORE Git and approval rules rely on behavior alone.

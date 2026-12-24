@@ -1,18 +1,18 @@
 ---
 name: kiriminaja-docs-project
-description: "~/Documents/kiriminaja (ongkipro/kiriminaja-documentation, PUBLIC) — reference docs KiriminAja shipping API ID; sister repo mengantar; pakai istilah \"capture\" bukan \"scrape\"; banner pixel-art SVG"
+description: "~/Documents/kiriminaja (ongkipro/kiriminaja-documentation, PUBLIC) — reference docs for the KiriminAja shipping API (ID); sister repo mengantar; use the term \"capture\", not \"scrape\"; pixel-art SVG banner"
 metadata: 
   node_type: memory
   type: project
   originSessionId: 794d2396-a1a0-4513-a72c-d3d6e3aa3c2c
 ---
 
-Repo dokumentasi referensi API pengiriman **KiriminAja** (aggregator kurir Indonesia).
+Reference documentation repo for the **KiriminAja** shipping API (Indonesian courier aggregator).
 
-- GitHub: `ongkipro/kiriminaja-documentation` (**PUBLIC**), clone lokal `~/Documents/kiriminaja`.
-- Isi: 34 halaman referensi / 10 seksi di `documents/`, `spec/openapi.yaml` (OpenAPI 3.1 placeholder), `examples/kiriminaja-client.ts` (TS client server-only), `scripts/smoke.sh`, mermaid arch/flow di README.
-- Sejajar dengan repo saudara [[mengantar-documentation]] (pola & positioning sama).
-- **Terminologi**: sejak 2026-07-07 semua "scrape/scraper/scraped" di-reframe → "capture/captured" (README, AGENTS, SECURITY, CONTRIBUTING, CHANGELOG, 00-INDEX). About repo juga tidak lagi memuat kata "scraped". Jaga konsisten.
-- Capture tooling **tidak** di-ship di repo (dulu ada perintah `/tmp/*.cjs` broken + path Chrome macOS — sudah dibuang; `documents/` = output kurasi).
-- Banner: `assets/kiriminaja-banner.svg` = **pixel-art** (judul arcade "KIRIMINAJA" pixel-font + truk→paket→pin + strip 9 kurir), selaras estetika arcade ongki.pro. Digenerate via script Python pixel-map (di-render verifikasi pakai google-chrome headless).
-- Base URL API: `tdev.kiriminaja.com` (sandbox); auth Bearer token; response punya field `status: true/false`.
+- GitHub: `ongkipro/kiriminaja-documentation` (**PUBLIC**), local clone `~/Documents/kiriminaja`.
+- Contents: 34 reference pages / 10 sections in `documents/`, `spec/openapi.yaml` (OpenAPI 3.1 placeholder), `examples/kiriminaja-client.ts` (server-only TS client), `scripts/smoke.sh`, mermaid arch/flow in the README.
+- Parallel to the sister repo [[mengantar-documentation]] (same pattern & positioning).
+- **Terminology**: since 2026-07-07 every "scrape/scraper/scraped" is reframed → "capture/captured" (README, AGENTS, SECURITY, CONTRIBUTING, CHANGELOG, 00-INDEX). The repo About no longer contains the word "scraped" either. Keep it consistent.
+- Capture tooling is **not** shipped in the repo (there used to be broken `/tmp/*.cjs` commands + a macOS Chrome path — already removed; `documents/` = curated output).
+- Banner: `assets/kiriminaja-banner.svg` = **pixel-art** (arcade title "KIRIMINAJA" in pixel-font + truck→package→pin + strip of 9 couriers), matching the arcade aesthetic of ongki.pro. Generated via a Python pixel-map script (render verified with google-chrome headless).
+- API base URL: `tdev.kiriminaja.com` (sandbox); auth Bearer token; responses have a `status: true/false` field.

@@ -125,6 +125,18 @@ git -C "$t/r2" init -q -b main; git -C "$t/r2" add -A; git -C "$t/r2" -c user.na
 : > "$t/calls"; out=$(cd "$t/r2" && "$bin/ci-local" --job ship 2>&1) && { echo "--job ship passed in a mixed-only repo"; exit 1; }
 grep -q "no selected workflow has CI job 'ship'" <<<"$out" && [ ! -s "$t/calls" ] \
   || { echo "all-skipped --job gave no diagnostic or still called act: $out / $(cat "$t/calls")"; exit 1; }
+# Only a full default run stamps: --workflow, --job and extra act args each prove just a part of CI.
+g commit -q --allow-empty -m partial
+for args in "--workflow .github/workflows/multi.yml --job lint" "--workflow .github/workflows/multi.yml" "-- --verbose"; do
+  # shellcheck disable=SC2086
+  out=$("$bin/ci-local" $args) || { echo "partial run failed: $args"; exit 1; }
+  grep -q 'PASS (partial run, no stamp)' <<<"$out" || { echo "partial run not reported as partial: $args"; exit 1; }
+  ! "$bin/ci-local" --status >/dev/null 2>&1 || { echo "a partial run left a pass stamp: $args"; exit 1; }
+done
+"$bin/ci-local" >/dev/null; "$bin/ci-local" --status >/dev/null || { echo "a full run left no stamp"; exit 1; }
+"$bin/ci-local" --workflow .github/workflows/multi.yml --job lint >/dev/null; "$bin/ci-local" --status >/dev/null || { echo "a partial run removed a full stamp"; exit 1; }
+(cd "$t/r2" && "$bin/ci-local" --job ci >/dev/null) || { echo "--job ci failed in a mixed-only repo"; exit 1; }
+! (cd "$t/r2" && "$bin/ci-local" --status >/dev/null 2>&1) || { echo "--job alone left a pass stamp"; exit 1; }
 g commit -q --allow-empty -m quoted; s_q=$(g rev-parse HEAD)
 ACT_MODE=quoted "$bin/ci-local" --workflow .github/workflows/ci.yml >/dev/null 2>&1 && { echo "a quoted cleanup diagnostic passed"; exit 1; }
 ! "$bin/ci-local" --status "$s_q" >/dev/null 2>&1 || { echo "a quoted cleanup diagnostic left a stamp"; exit 1; }

@@ -33,11 +33,11 @@
 
 ## Merged from the Claude account-scoped store (2026-08-17)
 
-- [Bahasa konten per-repo](bahasa-indonesia-not-malay.md) — bahasa konten beda per-repo: Kamus Indonesia (bukan Malay), dotfiles English
+- [Content language per repo](bahasa-indonesia-not-malay.md) — content language differs per repo: Kamus is Indonesian (not Malay), dotfiles is English
 - [FormalinADS Malaysia gateway](formalinads-malaysia-gateway.md) — the Malaysia gateway is senangPay, a DOKU company (DOKU Malaysia), distinct from the Indonesian DOKU gateway.
 - [JASAWEBSITE.co project](jasawebsite-project.md) — JASAWEBSITE.co — Digital Brochure/Living Folio Next.js 16 SSG, no DB, WhatsApp funnel; repo ongkipro/jasawebsite, deploy Vercel→jasawebsite.co
 - [Mengantar documentation](mengantar-documentation.md) — Mengantar Public API integration documentation and TypeScript toolkit; canonical repo ongkipro/mengantar-documentation
-- [KiriminAja docs](kiriminaja-docs-project.md) — ~/Documents/kiriminaja (ongkipro/kiriminaja-documentation, PUBLIC); ref docs API pengiriman KiriminAja; sister mengantar; pakai "capture" bukan "scrape"; banner pixel-art SVG
+- [KiriminAja docs](kiriminaja-docs-project.md) — ~/Documents/kiriminaja (ongkipro/kiriminaja-documentation, PUBLIC); reference docs for the KiriminAja shipping API; sister of mengantar; say "capture", not "scrape"; pixel-art SVG banner
 - [Coolify VPS](coolify-vps-dev.md) — where server facts live (`~/.config/ai-local/fleet-inventory.md`), the one setup runbook (`vps-deploy` → `coolify-behind-cloudflare.md`, which also owns the verified lessons), and durable Coolify invariants.
 - [Panna Coffee work project](panna-coffee-work-project.md) — "project akun kerja" = local Shopify theme prototype, not the Kelola workspace
 - [Pixs&Go rebrand to Play & Go](pixsgo-rebrand-play-and-go.md) — pixsgo.com is now Toys & Hobbies "Play & Go" (name stays Pixs&Go); offline game players + toys for kids
@@ -45,7 +45,7 @@
 - [Pix&Go categories and collections](pixsgo-categories-from-producttype.md) — Pix&Go storefront categories = real Shopify collections (14 as of 2026-06-29); productType taxonomy was the earlier interim
 - [Optional Pi and 9Router](pi-9router-setup.md) — Pointer: Pi and 9Router ownership lives in shared memory and the tracked Pi adapter contract; credential-safe troubleshooting boundary
 - [9router autostart incident](pi-9router-autostart-incident.md) — Lessons from the 2026-08 gateway exposure incident: two launchers racing for one port, tray mode enabling a public tunnel, and tracing the real launcher; not service instructions
-- [Pi compaction](pi-9router-models-compaction.md) — built-in compaction and the reserved-headroom debugging lesson; live catalogs are not stored in memory.
+- [Pi compaction](pi-9router-models-compaction.md) — summary routing and the reserved-headroom debugging lesson; live catalogs are not stored in memory.
 - [OMP and Pi 9Router runbook](omp-pi-9router-runbook.md) — How OMP and Pi connect to a device-local 9Router; OMP needs only a five-line provider on upstream defaults, how 9Router reports rate limits, account rotation, and the check that separates a client problem from a quota problem
 - [Playwright / browser setup](playwright-browser-setup.md) — agent-browser 0.43.0 pinned to system Chrome (`config/agent-browser/config.json`; Chrome for Testing has no AppArmor sandbox here); prefer system Chrome via channel; install-deps optional (needs sudo)
 - [Pixs&Go layout width](pixsgo-layout-width.md) — content capped 1200px, body 1920px; Tailwind v4 needs bracket arbitrary values (max-w-[1200px] not max-w-1200px)

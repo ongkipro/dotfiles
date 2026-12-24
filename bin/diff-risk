@@ -38,8 +38,8 @@ PATH_RULES = [
     # riskier than average code, so it must not compete with auth/payment/schema
     # for the risk floor — it only has to surface so Runtime Evidence and a
     # browser check are not skipped for a change nothing else flagged. The
-    # `/api/` exclusion matches ROUTING.md: "Pure data/API/non-visual wiring in
-    # a frontend file is exempt." It has to gate the whole alternation, not just
+    # `/api/` exclusion matches the "pure data/API wiring" exemption in
+    # config/ai/adapters/omp.md. It has to gate the whole alternation, not just
     # the directory branch: an exclusion scoped only to the directory list still
     # let `pages/api/foo.tsx` through via the bare extension match.
     (r"^(?!.*(?:^|/)api/)(?:.*\.(?:tsx|jsx|vue|svelte|astro|liquid)$|.*(?:^|/)(?:components|pages|app|views|sections|snippets)/)", "Browser-Visible UI / Frontend", "R0"),
@@ -174,10 +174,10 @@ def analyze_diff(repo: Path, base_ref: str | None = None) -> dict:
 
     if base:
         diff = git(["diff", "--no-ext-diff", "--no-textconv", base], repo)
-        names = git(["diff", "--name-only", "--no-ext-diff", base], repo)
+        names = git(["diff", "--name-only", "--no-renames", "--no-ext-diff", base], repo)
     elif has_head:
         diff = git(["diff", "--no-ext-diff", "--no-textconv", "HEAD"], repo)
-        names = git(["diff", "--name-only", "--no-ext-diff", "HEAD"], repo)
+        names = git(["diff", "--name-only", "--no-renames", "--no-ext-diff", "HEAD"], repo)
     else:
         diff = subprocess.CompletedProcess([], 0, "", "")
         names = subprocess.CompletedProcess([], 0, "", "")

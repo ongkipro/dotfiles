@@ -122,7 +122,7 @@ for arg in "$@"; do
     echo '```bash'
     if [ "$kind" = bundle ]; then
       echo "git clone $(q "$dest/all-refs.bundle") $(q "$name-restored")   # every branch and unpushed commit"
-      echo "cd $(q "$name-restored") && git checkout $(q "$branch")"
+      echo "cd $(q "$name-restored") && git checkout $(q "${branch:-$(git -C "$repo" rev-parse HEAD)}")"
       [ -f "$dest/main-tree/uncommitted.patch" ] && echo "git apply $(q "$dest/main-tree/uncommitted.patch")"
       [ -f "$dest/main-tree/untracked.tar.gz" ] && echo "tar -xzf $(q "$dest/main-tree/untracked.tar.gz")"
     else

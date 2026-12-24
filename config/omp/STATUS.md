@@ -1,6 +1,6 @@
 # Status — OMP Integration
 
-Updated: 2026-10-31
+Updated: 2026-12-23
 Status: OMP is upstream-native; dotfiles provides shared curated context and
 owned skills plus an empty reference (OMP runs on upstream defaults).
 
@@ -17,7 +17,7 @@ owned skills plus an empty reference (OMP runs on upstream defaults).
 | Reviewed lesson candidates from OMP work | `ai-learn` lifecycle |
 | `~/.omp/agent/skills` | dotfiles owned skills |
 | Project MCP configuration | each repository |
-| User MCP configuration | OMP native path; currently absent |
+| User MCP configuration | `~/.omp/agent/mcp.json` (OMP native path); shared servers written by `ai-mcp-sync`, other entries preserved |
 
 Dotfiles does not wrap the `omp` command, set `PI_CONFIG_FILES`, or install
 `config.yml`, `models.yml`, or `agents/` into OMP's agent directory. The
@@ -36,24 +36,17 @@ curated cross-CLI lifecycle, not bidirectional raw session synchronization.
 - `omp-routing-test` guards the ownership boundary and live managed links.
 - `omp-workspace-test` proves shell startup preserves OMP arguments and config
   discovery.
-- `omp-effective-routing-test` resolves both OMP's native settings schema and
-  the explicit cross-device reference in isolated agent directories, then
-  validates selectors, thinking levels, and visual-role image capability under
-  every provider present in the **ambient** model registry. Selectors for a
-  provider the device does not authenticate are reported as `unjudged`, not
-  passed or failed; the portable reference must not force a Mac to have the
-  Linux provider set. That registry check is deliberately not isolated: an
+- `omp-effective-routing-test` resolves OMP's native settings schema and the
+  explicit cross-device reference in isolated agent directories, fails if the
+  reference contains any setting, then runs `omp-runtime-report` on this
+  device's native config: selectors, thinking levels, and visual-role image
+  capability against the **ambient** model registry.
+  That registry check is deliberately not isolated: an
   isolated agent directory has no provider auth and answers with zero models.
   Without an authenticated registry the gate prints an explicit SKIP rather
   than passing quietly.
 - `installer-link-test` proves migration removes managed legacy links while
   preserving unmanaged runtime state.
-- `omp-effective-routing-test` checks that retired `config/omp/overlays/*.yml`
-  still load as settings. Their selectors are historical and not certified as
-  live routes. The active native configuration and explicitly recommended
-  `config.yml` retain registry validation; providers absent from a device remain
-  unjudged. Revalidate a retired overlay with `omp-runtime-report` when explicitly
-  selecting it for a session.
 - `ai-doctor --runtime` (`bin/omp-runtime-report`) answers the question
   enforcement cannot: what each role resolves to *here*, which agent uses it,
   and whether its selector exists in this device's registry. This is not a
@@ -64,18 +57,16 @@ curated cross-CLI lifecycle, not bidirectional raw session synchronization.
   The report uses the all-kind catalog for image roles and accepts bare selectors
   and native auto/off effort. Auxiliary catalogs alone cannot certify chat health.
 
-The historical custom routing files remain under this directory temporarily as
-reviewable evidence. Only `config.yml` is the current executable reference; it
-is not active unless explicitly selected. Device-local state remains in OMP's
+The retired custom routing files (`ROUTING.md`, `PERFORMANCE.md`, `models.yml`,
+`agents/`, `overlays/`) were removed on 2026-12-23 and stay in Git history.
+`9router-compat.yml` remains only as input for `omp-9router-claude-test`.
+`config.yml` is the only settings reference; it is empty and is not active unless
+explicitly selected. Device-local state remains in OMP's
 native configuration.
 
-The native `~/.omp/agent/config.yml` is intentionally device-specific and may
-diverge substantially from the tracked reference. `omp-effective-routing-test`
-does not compare the two files: demanding a match would push this Mac, whose
-authenticated registry is Google Antigravity plus its configured reserve path,
-toward direct providers it cannot reach. The gate instead proves both facts
-that matter: each native selector is usable on this device, and each portable
-selector is sound wherever its provider is available.
+The native `~/.omp/agent/config.yml` is intentionally device-specific and is
+not compared with the empty reference; `omp-effective-routing-test` checks that
+each native selector is usable on this device.
 
 What every device must satisfy is narrower, and as of 2026-08-31 the test also
 checks **this device's own native config** against **its own registry**: every
@@ -95,7 +86,6 @@ policy no longer pins specific vendors or models. Both primary and fallback
 selectors must declare image input and a valid thinking level. Independent review
 still requires a separate actual agent.
 
-Current performance evidence and configuration decisions are recorded in
-[PERFORMANCE.md](PERFORMANCE.md). Registry validation, live text reachability,
+Registry validation, live text reachability,
 and measured task correctness are different checks; none substitutes for the
 others. An empty registry ends the runtime report with SKIP, never OK.

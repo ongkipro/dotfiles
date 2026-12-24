@@ -35,6 +35,11 @@ for d in "$t"/out/*/; do (cd "$d" && sha256_check SHA256SUMS); done
 grep -qx two <(sed -n 2p "$t/r1/a-restored/f"); grep -qx dirty <(sed -n 3p "$t/r1/a-restored/f"); [ -f "$t/r1/a-restored/u.txt" ]
 (cd "$t" && mkdir r2 && cd r2 && sed -n '/^```bash$/,/^```$/p' "$t/out/sp ace/RESUME.md" | sed '1d;$d' | bash >/dev/null 2>&1) && [ -f "$t/r2/sp ace-restored/s" ]
 (cd "$t" && mkdir r3 && cd r3 && sed -n '/^```bash$/,/^```$/p' "$t/out/empty/RESUME.md" | sed '1d;$d' | bash >/dev/null 2>&1) && [ -f "$t/r3/restored/empty/d.txt" ]
+# Detached HEAD: the restore steps check out the recorded commit, even when no branch holds it.
+g "$t/q/a" clone -q . "$t/det"; g "$t/det" checkout -q --detach; echo d > "$t/det/d"; g "$t/det" add d; g "$t/det" commit -qm detached
+"$bin/dev-freeze" "$t/out-det" "$t/det" >/dev/null
+(cd "$t" && mkdir r4 && cd r4 && sed -n '/^```bash$/,/^```$/p' "$t/out-det/det/RESUME.md" | sed '1d;$d' | bash -e >/dev/null 2>&1) || { echo "detached restore failed"; exit 1; }
+[ "$(git -C "$t/r4/det-restored" rev-parse HEAD)" = "$(git -C "$t/det" rev-parse HEAD)" ]
 
 # An existing output directory is refused (no overwrite).
 set +e; "$bin/dev-freeze" "$t/out" "$t/p/a" >/dev/null 2>&1; rc=$?; set -e; [ "$rc" = 2 ]

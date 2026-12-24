@@ -195,6 +195,13 @@ assert result.returncode == 0 and 'npm run test:e2e' in result.stdout, result.st
 (bins / 'npm').write_text('#!/bin/sh\nexit 1\n')
 result = subprocess.run([sys.executable, str(pc), '--ui', str(repo)], env=env, text=True, capture_output=True)
 assert result.returncode == 1 and 'FAILED' in result.stderr, result.stdout
+# npm still fails here: a real failure outranks missing coverage (no E2E script, or another stack without checks).
+for mode, name, extra in (('--ui', 'fail-no-e2e', {}), ('--full', 'fail-uncovered', {'composer.json': '{}'})):
+    repo = root / name; repo.mkdir()
+    for file, text in dict(extra, **{'package.json': '{"scripts":{"test":"fixture"}}'}).items():
+        (repo / file).write_text(text)
+    result = subprocess.run([sys.executable, str(pc), mode, str(repo)], env=env, text=True, capture_output=True)
+    assert result.returncode == 1 and 'FAILED' in result.stderr, (name, result.returncode, result.stdout, result.stderr)
 print('project-check-test: UI capability cases PASS (6 stacks, mixed pass/fail)')
 PYUI
 

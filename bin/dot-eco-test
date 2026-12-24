@@ -315,6 +315,8 @@ class DotEcoTests(unittest.TestCase):
             st = self.run_eco("status", "--json", env_extra=env)
             self.assertEqual(st.returncode, 0, st.stderr)
             self.assertEqual(json.loads(st.stdout)["modules"][0]["enabled"], want, args)
+            # `link` leaves the skill farm alone; only skill-update adds or removes a module's skills.
+            self.assertIn("dot-eco link && skill-update && ai-mcp-sync", r.stdout)
         self.assertEqual(json.loads(real.read_text(encoding="utf-8"))["disabledModules"], ["team"])
 
         # `missing/../file` would read as absent but write to `file`: refused, and the

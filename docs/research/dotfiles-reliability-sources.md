@@ -2,7 +2,8 @@
 
 Reviewed: 2026-10-24. Implementation contract: TASK-135. Execution evidence:
 `RUN-20261024T093836Z-08b11229`. The original detailed audit is retained at
-`~/Documents/work/research/dotfiles-audit-2026-10-24.md`; this document records
+`~/Documents/work/research/dotfiles-audit-2026-10-24.md` on the audited device (not
+tracked here, so other devices may not have it); this document records
 adoption and operating limits, not a competing task queue.
 
 ## How external experience is used
@@ -66,9 +67,11 @@ The lock protects one local filesystem workspace, not separate devices/copies.
 ### Device migration
 
 After publication, `dotsync pull` reconciles commands, context, and skills.
-Fresh installers explicitly wire Claude and Codex hooks. Existing devices that
-need hook bootstrap can run `ai-hooks-install --runtime claude` and
-`ai-hooks-install --runtime codex`, then check each runtime. Codex still requires
+`install.sh` and `install-macos.sh` wire the Claude, Codex and Antigravity hooks, and
+Devin's where Devin is installed; `dotsync` reconciles them after every pull for each
+AI CLI already set up there. After a settings reset, run
+`ai-hooks-install --runtime <claude|codex|agy|devin>` for each affected runtime, then
+the same command with `--check`. Codex still requires
 trusting the exact hook definitions through `/hooks` interactively. Wiring checks
 do not establish trust or prove that a runtime executed the hooks.
 
@@ -102,8 +105,8 @@ retained. No gateway service was restarted or private service database opened.
 ### Boundaries that remain explicit
 
 - Linux fixtures are not hosted Linux/macOS CI evidence or a real fresh-device
-  install. TASK-096 retains its hosted-CI requirement; TASK-097 retains its
-  documented macOS mutation gap.
+  install. TASK-096 closed on hosted macOS CI (2026-12-06, `CHANGELOG.md`);
+  TASK-097 stays open in `TASKS.md` for its remaining mutation gaps.
 - Mock Meta commands do not validate a real account, Graph API behavior, spend,
   or provider credentials. No live ad operation was performed.
 - Backup listing/integrity tests do not establish application restore readiness.

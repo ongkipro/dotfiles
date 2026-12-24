@@ -53,7 +53,7 @@ brew --version    # cek berhasil
 
 ```bash
 brew install gh tmux btop jq duf
-brew install --cask chromium
+brew install --cask google-chrome
 ```
 
 ### 1.4 Sesuai kebutuhan kerja
@@ -112,8 +112,8 @@ node -v && npm -v
    lazygit, gh, ripgrep.
 2. **Sambungkan memori ke semua AI CLI** — `ai-memory-link` me-render `CORE.md` + adapter
    tiap runtime ke `config/ai/context/`, lalu me-link `~/.claude/CLAUDE.md`,
-   `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` (agy), `~/.omp/agent/AGENTS.md`. pi memuat
-   `context/pi.md` lewat wrapper `pi()` di shell rc.
+   `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` (agy), `~/.omp/agent/AGENTS.md`, dan
+   `~/.config/devin/AGENTS.md`. pi memuat `context/pi.md` lewat wrapper `pi()` di shell rc.
 3. **Daftarkan Mac ini** ke [`devices/`](../devices/) lewat `device-register`.
 4. Setup tmux (TPM + plugin), pasang seluruh toolchain dari config mise yang
    dilacak, dan buat folder kerja.
@@ -172,16 +172,18 @@ Login: jalankan `agy`, ia menuntun lewat browser.
 Perintah berguna: `agy update`, `agy models`, `agy changelog`.
 
 > ### ⚠️ Installer `agy` MENGOTORI `~/.profile` (dan shell rc)
-> Ia menambahkan `export PATH="/home/<user>/.local/bin:$PATH"` — **hardcode home path**.
-> Karena `~/.profile` adalah **symlink ke repo dotfiles**, baris itu ikut ter-commit dan
-> **patah lintas-OS** (`/home/...` vs `/Users/...`). Dotfiles ini sudah menangani
-> `~/.local/bin` secara portabel, jadi baris itu redundan.
+> Ia menambahkan `export PATH="/Users/<user>/.local/bin:$PATH"` — **hardcode home path**.
+> Di macOS `~/.profile` adalah file lokal, bukan symlink ke repo dotfiles, jadi baris itu
+> tidak ikut ter-commit. Dotfiles ini sudah menangani `~/.local/bin` secara portabel, jadi
+> baris itu cuma redundan.
 >
 > **Setelah install `agy`, bersihkan:**
 > ```bash
-> cd ~/dotfiles && git checkout home/profile
-> sed -i.bak '/^# Added by Antigravity CLI installer$/,+1d' ~/.zshrc
-> rm -f ~/.zshrc.bak
+> for f in ~/.profile ~/.zshrc; do
+>   if [ -f "$f" ] && [ ! -L "$f" ]; then
+>     sed -i.bak '/^# Added by Antigravity CLI installer$/,+1d' "$f" && rm -f "$f.bak"
+>   fi
+> done
 > ```
 
 Language server (opsional, buat helix):
@@ -248,7 +250,7 @@ Terakhir, **daftarkan Mac ini ke registry** dan push:
 
 ```bash
 cd ~/dotfiles
-git pull --rebase      # ⚠️ WAJIB dulu — kalau tidak, indeks devices/ akan menghapus
+git pull --rebase --autostash   # ⚠️ WAJIB dulu — kalau tidak, indeks devices/ akan menghapus
                        #    baris device lain yang belum ter-pull
 device-register
 dotsync sync "device: daftarkan Mac"
@@ -264,7 +266,7 @@ xcode-select --install
 /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
 # ikuti 2 baris PATH yang dicetak Homebrew, lalu:
 brew install gh tmux btop jq duf libpq && brew link --force libpq
-brew install --cask chromium
+brew install --cask google-chrome
 
 # 2 — Runtime bootstrap
 curl -fsSL https://mise.run | sh
@@ -282,7 +284,7 @@ curl -fsSL https://pi.dev/install.sh | sh && mise reshim
 # 5 — Login & daftar
 gh auth login && gh auth setup-git
 codex login
-git pull --rebase && device-register && dotsync sync "device: daftarkan Mac"
+git pull --rebase --autostash && device-register && dotsync sync "device: daftarkan Mac"
 ```
 
 ---

@@ -1,9 +1,8 @@
 # OMP Build Log
 
-Updated: 2026-10-10
+Updated: 2026-12-23
 
-This hot log contains only current OMP operating decisions and reproducible
-evidence. Full history through the start of TASK-015 is retained in
+`Current architecture` is current; dated entries are history. Full history through the start of TASK-015 is retained in
 `docs/archive/OMP_BUILD_LOG_THROUGH_2026-08-17.md`, and the settled TASK-015
 through TASK-024 decision records in
 `docs/archive/OMP_BUILD_LOG_TASK_015_TO_024_DECISIONS.md`. The 2026-08-27
@@ -21,19 +20,18 @@ upstream defaults. TASK-117 records registry checks/review, not inference qualit
 ## Current architecture
 
 - OMP owns routing and runtime behavior through its native user/profile paths.
-- Dotfiles provides one secret-free recommended role graph in
-  `config/omp/config.yml`; it is an explicit reference overlay, not installed
-  runtime state.
-- `models.yml`, `agents/`, `overlays/`, and the old routing prose remain retired
-  historical evidence and are not loaded by installers or shell startup.
+- `config/omp/config.yml` is an empty reference (`{}`): OMP runs on upstream
+  defaults (owner decision 2026-10-31).
+- `models.yml`, `agents/`, `overlays/`, `ROUTING.md` and `PERFORMANCE.md` were
+  removed on 2026-12-23; Git history keeps them.
 - Device-local provider and model choices stay in native OMP state and are not
   treated as cross-device facts.
-- Parent sessions own context and integration. Parallel child work is isolated,
-  cannot auto-apply, and is integrated one verified patch at a time.
+- Parent sessions own context and integration. Child isolation is off by
+  default upstream; `GOAL-ORCHESTRATION.md` owns the dispatch rule.
 - `delivery-ledger` owns executable parent/child evidence and semantic-owner boundaries.
 - `omp-routing-test` validates the native ownership boundary;
-  `omp-effective-routing-test` proves both an isolated upstream profile and the
-  explicit reference resolve through OMP's native loader.
+  `omp-effective-routing-test` proves the reference adds no setting and validates
+  this device's native config when its model registry is available.
 
 ## 2026-09-08 OMP 18.1.14 on `rich`
 

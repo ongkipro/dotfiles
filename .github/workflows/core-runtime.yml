@@ -56,8 +56,9 @@ on:
         options:
           - none
           - vps-pgdump
-  # The repository is private (2026-11-01): macOS minutes bill at 10x, so macOS
-  # runs weekly and on demand; every push and pull request still runs Ubuntu.
+  # Visibility changes (docs/repo-visibility.md); while private, macOS minutes
+  # bill at 10x, so macOS runs weekly and on demand; matching pushes and pull
+  # requests run Ubuntu.
   schedule:
     - cron: "17 2 * * 1"
 

@@ -95,6 +95,12 @@ def main():
       for run in runs:
         signal=load_signal(repo,run); ns,ms,related=novelty(dot,signal['lesson']); recommendation=classify(signal,ns)
         target=inbox/f'learning-{run}.md'; created=False
+        # ai-learn archives a decided candidate under the same name; never make it pending again.
+        reviewed=next((p for p in (inbox/'promoted'/target.name,inbox/'rejected'/target.name) if p.is_file() and not p.is_symlink()),None)
+        if reviewed and not target.exists() and not target.is_symlink():
+          text=reviewed.read_text(encoding='utf-8').splitlines()
+          if f"source_signal_hash: {signal['signalHash']}" in text and f"source_repo: {json.dumps(str(repo))}" in text:
+            results.append({'runId':run,'candidate':str(reviewed),'created':False,'noveltyScore':ns,'reusabilityScore':signal['reusabilityScore'],'recommendation':'already-reviewed','hygieneKinds':[]}); continue
         if target.is_symlink(): raise ValueError('candidate must not be a symlink')
         fd,tmp=tempfile.mkstemp(prefix='.learning-',suffix='.tmp',dir=inbox)
         try:

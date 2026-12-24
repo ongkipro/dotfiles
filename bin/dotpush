@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Commit & push semua perubahan dotfiles (config + memori + skill) dalam 1 perintah.
-# Aman lintas-mesin: auto-sync dgn remote dulu (snapshot mesin → merge 'ours'),
-# scan secret sebelum commit. Pakai: dotpush [--yes] ["pesan commit"]
+# Aman lintas-mesin: snapshot mesin → scan secret → commit → fetch+merge remote (snapshot 'ours') → push.
+# Pakai: dotpush [--yes] ["pesan commit"]
 set -euo pipefail
 
 AUTO_YES=0

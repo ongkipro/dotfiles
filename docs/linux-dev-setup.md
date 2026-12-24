@@ -22,7 +22,7 @@ When sources disagree, use this order:
 | Shared AI policy and memory | `config/ai/` | `~/.config/ai` symlink |
 | Owned AI capabilities | `skills/local/` | Runtime links reconciled by `skill-update` |
 | OMP shared context | `config/ai/context/omp.md` (CORE + OMP adapter) | `~/.omp/agent/AGENTS.md` symlink |
-| OMP owned skills | `skills/local/` | `~/.omp/agent/skills` symlink |
+| OMP owned skills | `skills/local/` plus enabled companion repositories | `~/.omp/agent/skills` symlink to the skill farm `~/.local/share/dot/skills` |
 | Tool versions | `config/mise-config.toml` | `~/.config/mise/config.toml` symlink |
 | Terminal prompt | `config/starship.toml` | `~/.config/starship.toml` symlink |
 | Helix | `config/helix/` | Links under `~/.config/helix/` |
@@ -32,7 +32,7 @@ Do not copy these files into home-directory configuration. Edit the tracked sour
 
 ## Fresh Linux setup
 
-Prerequisites: Git, Bash, `curl`, mise, and a working Node installation for Node-based AI CLIs. Install mise first by following its official installer if `mise --version` is unavailable.
+Prerequisites: Git, Bash, `curl`, and mise. Install mise first by following its official installer if `mise --version` is unavailable. Do not install Node separately: `mise install` below installs the version pinned in `config/mise-config.toml`, and Node-based AI CLIs are installed after it.
 
 ```bash
 git clone https://github.com/ongkipro/dotfiles.git ~/dotfiles
@@ -86,7 +86,7 @@ for command_name in claude codex pi agy omp; do
 done
 ```
 
-Owned AI capabilities are changed only in `skills/local/`. Run `skill-update` after adding or removing a capability, after installing a runtime, or when `ai-doctor` reports drift. Directory-link runtimes see edits immediately; Codex uses managed per-skill links beside its native `.system` directory.
+Owned AI capabilities are changed only in `skills/local/`. Run `skill-update` after adding or removing a capability, after installing a runtime, or when `ai-doctor` reports drift. Pi, OMP, Antigravity, and Devin link to one skill farm (`~/.local/share/dot/skills`); Claude and Codex get one managed link per skill beside their own runtime data (`synced/` for Claude, `.system` for Codex). Edits to an existing skill are visible through every link; a new or removed skill needs `skill-update`.
 
 ## Verification
 
@@ -162,6 +162,7 @@ ai-capacity status 2>/dev/null || true
 | **Low-RAM Linux laptop (`7–10 GB`)** | `systemd-zram-generator`: `zram-size = min(ram, 8192)`, single-line `compression-algorithm = zstd`, `swap-priority = 100`; `vm.page-cluster = 0`, `vm.swappiness = 40` | NVMe: scheduler `none` + `noatime`; SATA SSD: `bfq` + `noatime` | `--disk-cache-size=268435456` (256 MiB/profile), Chrome Memory Saver ON, GNOME `enable-animations false` | 1 AI terminal, 1 heavy slot (`≤ 2.5–3.0 GB`) |
 | **Mid-range Wayland Linux laptop (`15–16 GB`, NVMe)** | `zram-size = ram / 2` (~7.5–8 GB `zstd`, `swap-priority = 100`) + disk swap fallback (`prio -1`); `vm.page-cluster = 0`, `vm.swappiness = 20` | NVMe: keep scheduler `none`, mount ext4 `/` with `noatime` (`findmnt --verify` before remount), weekly `fstrim.timer` | `--disk-cache-size=536870912` (512 MiB/profile), `--media-cache-size=134217728`, Wayland + GPU rasterization + verified VA-API | 2 AI terminals, 1 heavy slot (`3.5–4.0 GB`) |
 | **High-RAM headless Linux workstation (`≥ 32 GB`)** | `zram-size = ram / 4` (~8 GB `zstd`, `swap-priority = 100`); `vm.page-cluster = 0`, `vm.swappiness = 10–20` | SATA SSD (especially DRAM-less): `bfq` via udev + `noatime` + keep usage `< 75%`; cold archives on HDD | `multi-user.target`, masked sleep/suspend, Docker `"live-restore": true`; single Chrome `.deb` with `--isolated --no-usage-statistics` for automation only | 4–5 AI terminals, 2 heavy slots |
+| **High-RAM Linux desktop (`≥ 64 GB`, NVMe; reference `teman`, 120.9 GB)** | `zram-size = ram / 4` (30.2 GB `zstd` on `teman`, `swap-priority = 100`); `vm.page-cluster = 0`, `vm.swappiness = 20` | ext4 `/` with `noatime`; second NVMe at `/data` with `noatime,nofail` | Ghostty with `async-backend = epoll`, Google Chrome `.deb`, `performance` power profile, sleep/suspend/hibernate masked, Docker `"live-restore": true` | Use `ai-capacity`; on `teman` it applied 8 heavy slots with a 32 GB shared cap |
 | **WSL2 (Ubuntu on Windows)** | Skip Linux `zram`; cap VM RAM/CPU in Windows `%USERPROFILE%\.wslconfig` (`docs/.wslconfig.template`) | Keep all repositories and caches on native Linux `$HOME` ext4, never `/mnt/c/` | Skip Linux GNOME/Wayland/NetworkManager settings | Size inside WSL2 VM memory limit |
 | **macOS (`8 GB` vs `16 GB+` Apple Silicon)** | Skip Linux ZRAM/sysctl; macOS handles compressed memory natively | APFS native; keep `shell-tools.sh`, `tmux.conf`, and Git `feature.manyFiles` synced | Ghostty uses `kqueue` + Metal automatically; omit Linux `async-backend` and VA-API flags | 1 AI terminal on `8 GB` Macs, 2 on `16 GB+` Macs |
 

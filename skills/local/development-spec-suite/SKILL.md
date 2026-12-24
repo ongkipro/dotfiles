@@ -92,7 +92,7 @@ python3 scripts/init-doc-suite.py --profile product --context-file /path/to/cont
 python3 scripts/init-doc-suite.py --profile platform --overlay multi-tenant,public-api --jurisdiction ID,EU --output ~/Documents/work/prd/<slug>
 ```
 
-`project-init --from-docs ~/Documents/work/prd/<slug>/` promotes the accepted pack into `~/Projects/<slug>/docs/spec/` once authorized. For a feature in an already-existing repository, skip staging and pass `--output ~/Projects/<slug>/docs/spec` to the same command directly.
+`project-init <slug> --stack <profile> --from-docs ~/Documents/work/prd/<slug>/` promotes the accepted pack into `~/Projects/<slug>/docs/spec/` once authorized. For a feature in an already-existing repository, skip staging and pass `--output ~/Projects/<slug>/docs/spec` to the same command directly.
 
 The initializer creates `CONTEXT-RECORD.md` and never overwrites normally;
 jurisdiction/sector flags create review candidates, not legal conclusions. `--update`

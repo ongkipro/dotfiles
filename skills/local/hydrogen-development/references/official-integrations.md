@@ -61,7 +61,7 @@ When working in a Hydrogen `2026.10+` repository, run `npx hydrogen skills check
 | `https://github.com/Shopify/mock-shop-starter` | Active (`https://mock.shop/llms.txt`) | Official starter and catalog documentation for `mock.shop` (100+ themed demo stores across subdomains like `pets.mock.shop`, `snowboards.mock.shop`). |
 | `https://github.com/Shopify/oxygenctl-action` | Deprecated / Archived | Replaced by `npx shopify hydrogen deploy --assets-dir dist/client --worker-dir dist/server` with `SHOPIFY_HYDROGEN_DEPLOYMENT_TOKEN`. |
 | `https://github.com/Shopify/Shopify-AI-Toolkit` | Active (plugin `v2.6.0`) | Official `@shopify/dev-mcp` server and the consolidated `shopify` and `ucp` skills (the earlier `shopify-liquid`, `shopify-custom-data`, `shopify-admin-execution`, `shopify-apps` split is gone). |
-| `https://github.com/Shopify/shop-chat-agent` & `https://github.com/Shopify/claude-for-commerce-examples` | Reference | Storefront MCP (`/api/mcp`, `/api/ucp/mcp`, `/.well-known/ucp`) and Universal Commerce Protocol (UCP) agentic commerce patterns (proxied automatically by `handleShopifyRoutes` in `2026.10+`). |
+| `https://github.com/Shopify/shop-chat-agent` & `https://github.com/Shopify/claude-for-commerce-examples` | `shop-chat-agent` archived (no longer works); `claude-for-commerce-examples` active | Storefront MCP (`/api/mcp`, `/api/ucp/mcp`, `/.well-known/ucp`) and Universal Commerce Protocol (UCP) agentic commerce patterns (proxied automatically by `handleShopifyRoutes` in `2026.10+`). |
 | `https://github.com/vercel/shop` | Active (`https://vercel.shop`) | Official Next.js 16+ App Router + `@shopify/hydrogen` reference storefront (`proxy.ts` + `app/not-found.tsx` + RSC `ReadonlyCustomerSessionManager`). |
 
 ---

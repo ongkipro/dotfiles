@@ -1033,13 +1033,37 @@ DONE (implementation finished), BLOCKED <reason> (a genuine blocker), or NEEDS-A
                                    "review it, or resume with a reviewer")
         nonce = uuid.uuid4().hex[:12]
         paths = sorted({e.get("path") for e in report.get("taskOwnedChanges", []) if isinstance(e, dict)} | set(t["produced"]))
-        diff = subprocess.run(["git", "-C", str(self.repo), "diff", "HEAD", "--", *paths],
-                              text=True, capture_output=True).stdout[-30000:]
-        untracked = [p for p in paths if git(self.repo, "ls-files", "--error-unmatch", p) is None]
-        for p in untracked[:5]:
+        # --text and no drivers: attributes or config must not reduce a change to "Binary files differ"
+        # literal: a name like new/[id]/p.ts or :!a.txt must not act as a glob or an exclusion
+        diff = subprocess.run(["git", "--literal-pathspecs", "-C", str(self.repo), "diff", "--text", "--no-ext-diff", "--no-textconv",
+                               "HEAD", "--", *paths], text=True, errors="replace", capture_output=True)
+        if diff.returncode != 0:  # an empty packet would approve unseen code
+            return self.close_task(tid, "BLOCKED", "review", f"git diff failed, so the reviewer cannot see the change: {diff.stderr.strip()[:300]}")
+        diff = diff.stdout
+        for p in paths:  # a staged version that differs from the worktree would stay unseen
+            staged = ["git", "--literal-pathspecs", "-C", str(self.repo), "diff", "--text", "--no-ext-diff", "--no-textconv"]
+            mixed = subprocess.run([*staged, "--quiet", "--", p]).returncode
+            if mixed:
+                r = subprocess.run([*staged, "--cached", "HEAD", "--", p], text=True, errors="replace", capture_output=True)
+                if r.returncode != 0:
+                    return self.close_task(tid, "BLOCKED", "review", f"git diff failed, so the reviewer cannot see the change: {r.stderr.strip()[:300]}")
+                if r.stdout:
+                    diff += f"\n=== staged version of {p}, different from the worktree ===\n{r.stdout}"
+        untracked = [p for p in paths if git(self.repo, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", p) is None]
+        for p in untracked:
             fp = self.repo / p
-            if fp.is_file():
-                diff += f"\n=== new file {p} ===\n" + fp.read_text(errors="replace")[:4000]
+            if fp.is_symlink():  # the link is the change; never follow it
+                diff += f"\n=== new symlink {p} -> {os.fsencode(os.readlink(fp)).decode(errors='replace')} ===\n"
+            elif fp.is_file():
+                with fp.open("rb") as fh:  # one byte range over the cap is enough to block below
+                    diff += f"\n=== new file {p} ===\n" + fh.read(61440).decode(errors="replace")
+            elif fp.exists():
+                return self.close_task(tid, "BLOCKED", "review", f"{p} is not a regular file; the reviewer cannot see it, review it by hand")
+        if len(diff.encode()) >= 61440:  # same cap as ai-ask review; a cut packet would approve unseen code
+            return self.close_task(tid, "BLOCKED", "review",
+                                   "review packet too large (no truncation); review it by hand or split the task")
+        if "\0" in diff:  # argv cannot carry NUL
+            return self.close_task(tid, "BLOCKED", "review", "a changed file is binary; the reviewer cannot see it, review it by hand")
         prompt = (f"Independent review for {tid} (objective {self.s['id']}). The ledger requires it because: {reasons}.\n"
                   f"Allowed paths: {', '.join(t['allowed'])}; protected: {', '.join(t['protected']) or 'none'}.\n"
                   "Judge correctness, security and whether the change stays inside the contract. You are read-only.\n\n"

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Tempatkan config dotfiles + patch shell rc. Idempotent (aman dijalankan ulang).
-# Support: bash + zsh, Ubuntu + macOS.
+# Support: Ubuntu/WSL2 (bash + zsh). macOS: pakai install-macos.sh.
 set -euo pipefail
 DOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
@@ -206,15 +206,10 @@ for dst in ~/.local/bin/*; do
   case "$target" in "$DOT/bin/"*) [ -e "$target" ] || { unlink "$dst"; echo "   pruned stale command link: $dst"; } ;; esac
 done
 
-echo "==> Wire canonical Claude Code, Codex, Antigravity, and Devin hooks..."
+echo "==> Wire canonical Claude Code, Codex, and Antigravity hooks..."
 "$HOME/.local/bin/ai-hooks-install" --runtime claude --settings "$HOME/.claude/settings.json"
 "$HOME/.local/bin/ai-hooks-install" --runtime codex --settings "$HOME/.codex/hooks.json"
 "$HOME/.local/bin/ai-hooks-install" --runtime agy --settings "$HOME/.gemini/config/hooks.json"
-# Devin CLI keeps its hooks in its own user config; only touch it where Devin
-# is installed, so a device without Devin gets no Devin config file.
-if devin_bin="$(type -P devin 2>/dev/null)" && [ -f "$devin_bin" ] && [ -x "$devin_bin" ]; then
-  "$HOME/.local/bin/ai-hooks-install" --runtime devin
-fi
 # ~/.claude is THE profile; ~/.claude-accounts/* is retired and must not be recreated
 # (retire_claude_account_profiles above reports any survivor). It is still wired here
 # deliberately: on a device where such a profile lingers, an unguarded one is worse than
@@ -364,7 +359,6 @@ cat <<EOF
        npm i -g typescript-language-server vscode-langservers-extracted \\
                 @tailwindcss/language-server yaml-language-server bash-language-server pyright \\
                 @astrojs/language-server typescript@6
-       pipx install python-lsp-server
 
   5) Git identity: ikuti "Login & Verifikasi" di:
        docs/linux-install-step-by-step.md

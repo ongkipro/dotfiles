@@ -28,5 +28,3 @@ autoMemoryReclaim=gradual
 sparseVhd=true
 # Use Windows DNS resolver for faster DNS lookups (Windows knows the network)
 dnsTunneling=true
-# Better file system perf for /mnt/c access (still keep big projects on Linux fs)
-useWindowsPathCache=true

@@ -1,6 +1,7 @@
 # Adaptive AI Workflow for Dotfiles
 
-Reviewed: 2026-10-10. Requirement: `REQ-ADAPTIVE-AI-SYSTEM`, TASK-118.
+Created 2026-10-10 (`REQ-ADAPTIVE-AI-SYSTEM`, TASK-118); command options last
+checked 2026-12-23.
 This is the integration and operating guide; `TASKS.md` and `.delivery/` own
 execution state. [Research and evidence limits](research/adaptive-ai-sources.md).
 
@@ -57,9 +58,9 @@ work, continue across sessions, retrieve current knowledge, and improve the
 shared dotfiles through verified changes. Adapt assistance to observed task and
 runtime capabilities, not a fixed model age, vendor, or mandatory workflow tier.
 
-Claude, Codex, Antigravity, Pi and OMP consume shared canonical skills/context
-through native adapters. OMP is one consumer, not a dependency of the others.
-A future CLI needs an explicit tested discovery adapter; this does not claim
+Claude, Codex, Antigravity, Pi, OMP and Devin consume shared canonical
+skills/context through native adapters. OMP is one consumer, not a dependency
+of the others. A future CLI needs an explicit tested discovery adapter; this does not claim
 arbitrary runtimes already work automatically.
 
 Dotfiles can improve context, tools and verification around a model. It cannot
@@ -202,7 +203,10 @@ Prompts exclude expected decisions and reviewer rubrics. Outputs bind to suite
 and instruction revisions; changed revisions require a new trial.
 
 The deterministic grader checks intent, one of the alternative owners, all mandatory owners, required
-steps and forbidden actions. Missing cases return UNVERIFIED (exit 2), failed
+steps and forbidden actions. Optional per-case `replyChecks` also fail a reply that
+misses a required pattern or contains a forbidden one, such as a changed command, a
+lost negation, or a translated English term; they never score naturalness. Missing
+cases return UNVERIFIED (exit 2), failed
 contracts FAIL (exit 1), and valid decisions PASS (exit 0). Even PASS explicitly
 retains `behaviorResult: UNVERIFIED` and `semanticReview: REQUIRED`.
 
@@ -294,7 +298,10 @@ Each query refreshes selected sources in a private SQLite FTS5 index at
 `~/.config/ai-local/recall/index.sqlite3`. Default documents are root
 `STATUS.md`, `TASKS.md`, `PRD.md`, `DECISIONS.md`, `ARCHITECTURE.md`, and
 `RELEASE.md`, plus verified historical PASS metadata and finalized learning
-lessons. Additional documents must be explicitly selected. Results include
+lessons. Additional documents must be explicitly selected with `--document` and be
+`.md` files under `docs/`. `--memory` adds curated shared and project memory, and is
+searched alone when no `--repo` is given; `--any` matches any term instead of all.
+Results include
 source paths and provenance and are historical/advisory, never current build
 proof. Deleted, ignored, sensitive, symlinked, or invalid evidence is excluded
 on refresh. Raw chats, shell output, and verification logs are not indexed.
@@ -358,8 +365,9 @@ Status/resume routing prioritizes repository execution references. MCP sync
 compares managed values, preserves unrelated configuration and private modes,
 and reports parse/write failures.
 
-Pi's optional compaction extension accepts only a complete successful response;
-provider/auth failures try the remaining configured models and native fallback.
+Pi's optional compaction extension accepts only a complete successful response
+from its one target model; any other failure falls back to Pi's default
+compaction, and a user abort cancels it.
 Skill statistics count distinct canonically verified repository/run evidence.
 `resume-brief` verifies delivery evidence before reporting completion; unavailable
 GitHub CLI leaves remote CI unknown while preserving the local brief.

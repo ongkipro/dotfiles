@@ -1,6 +1,6 @@
 # Linux Maintenance Log
 
-Operational history for Linux workstation maintenance. This file records observed state, actions, verification, and intentionally deferred work. Durable lessons belong in `config/ai/project-memory/linux-cuan-maintenance.md` rather than being duplicated here.
+Operational history for Linux workstation maintenance. This file records observed state, actions, verification, and intentionally deferred work. Durable lessons belong in the per-device memory where one exists (`config/ai/project-memory/linux-cuan-maintenance.md`, `config/ai/project-memory/linux-rich-maintenance.md`), and cross-device tuning rules in `docs/linux-dev-setup.md`, rather than being duplicated here. Entries are dated history: check the live machine before relying on a version, port, or deferred item.
 
 ## 2026-08-07 — `cuan` — Safe standard maintenance
 

@@ -12,6 +12,7 @@ What is enforced and what is only a target:
             them (~/.config/systemd/user/ai-heavy.slice, Linux with systemd). A runaway build or suite is
             throttled at MemoryHigh and killed at MemoryMax inside that slice. This lowers, but cannot remove, the
             chance that systemd-oomd kills a whole terminal under pressure (it did on 2026-11-01: 140 processes).
+            Its parent slice (~/.config/systemd/user/ai.slice) gets the low CPU and IO weight against terminals.
   ENFORCED  per terminal, by pi-subagents (~/.pi/agent/extensions/subagent/config.json): at most C children run
             at once inside one run (parallel.concurrency, globalConcurrencyLimit) and at most A background runs per
             session (maxActiveAsyncRunsPerSession), so up to A x C background children per terminal. Foreground
@@ -43,7 +44,7 @@ HEADROOM = 0.8            # plan to 80% of the interactive budget
 TYPICAL_TERMINALS = 3     # per-terminal child limits are sized for this many busy terminals
 MAX_SLOTS = 64            # heavy-run accepts 1-64
 OWNED = '# Written by ai-capacity'
-AGENTS = {'pi', 'claude', 'codex', 'omp', 'agy', 'devin'}
+AGENTS = {'pi', 'claude', 'codex', 'omp', 'agy'}
 SUBAGENT_MARK = 'pi-subagents/'
 
 
@@ -257,7 +258,7 @@ def targets_for(home):
     capacity_env = home / '.config/ai-local/capacity.env'
     slice_unit = home / '.config/systemd/user/ai-heavy.slice'
     subagent_config = home / '.pi/agent/extensions/subagent/config.json'
-    return linux, capacity_env, slice_unit, subagent_config, [capacity_env] + ([slice_unit] if linux else [])
+    return linux, capacity_env, slice_unit, subagent_config, [capacity_env] + ([slice_unit, slice_unit.with_name('ai.slice')] if linux else [])
 
 
 def preflight(home, force):
@@ -317,6 +318,10 @@ def apply(p, home, current):
                      '# throttled above MemoryHigh, killed above MemoryMax, inside this slice.\n'
                      '[Unit]\nDescription=AI heavy jobs (builds, suites, browsers)\n\n[Slice]\n'
                      f'MemoryHigh={high}M\nMemoryMax={cap}M\nCPUWeight=20\nIOWeight=20\n')
+        parent_unit = slice_unit.with_name('ai.slice')
+        write_atomic(parent_unit, f'{OWNED} apply; device-local. Parent of ai-heavy.slice: this is the level that\n'
+                     '# competes with terminals and editors, so the low weight has to be here to have any effect.\n'
+                     '[Unit]\nDescription=AI heavy jobs, low CPU priority\n\n[Slice]\nCPUWeight=20\nIOWeight=20\n')
         loaded = False
         if not os.environ.get('AI_CAPACITY_NO_SYSTEMD') and shutil.which('systemctl'):
             if subprocess.run(['systemctl', '--user', 'daemon-reload'], capture_output=True).returncode == 0:
@@ -325,6 +330,7 @@ def apply(p, home, current):
                 loaded = shown == str(cap * 1048576)
         state['slice'] = loaded
         report.append(f"wrote {slice_unit} (memory cap: {'enforced' if loaded else 'NOT loaded; check systemctl --user'})")
+        report.append(f'wrote {parent_unit} (CPU and IO weight 20 for all heavy jobs against terminals and editors)')
     else:
         report.append('memory cap for heavy jobs: not enforced on this OS (no systemd); keep heavy jobs to the slot count')
     merged = dict(current)

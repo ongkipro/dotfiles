@@ -19,12 +19,26 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-18](docs/archive/TASKS-in
 - **Regression Checks:** `ai-memory-hygiene`, `ai-memory-check --all`, `ai-rule-lock check`, `ai-policy-lint`, `codemap --check`, `ai-memory-route-test`.
 - **Scope expansion (owner, 2026-12-09):** retire `skills/local/headless-shopify` into `hydrogen-development` (Shopify work is Hydrogen-only) and fix the two skill facts the audit contradicted (`mengantar-api` pickup slot format, `hydrogen-development` token scan); paths `skills/local/**`, `bin/skill-map`, `bin/codemap-test` (was `bin/system-map-test`), `README.md`.
 - **Scope expansion (owner, 2026-12-09, second):** remove duplicated skill content found by a skills audit (Shopify platform facts, admin framework reference, archived tracking references, IndexNow sender, third owner table, batch dispatch steps), and extend `writer` into owner–AI sync for every model family (`references/working-brief.md`, `reply-shape.md`, `portable-block.md`, `sync-evidence.md`), researched and measured on Chinese-developed models through the Devin CLI; paths within `skills/local/**`.
-- **Review and second round (2026-12-09):** the owner ordered an independent review of checkpoint commit `0691239f` by `gemini-4-neon-xhigh` through the Devin CLI (read-only, self-contained diff packet): CHANGES_REQUIRED with 13 findings (three memory claims contradicted by their repositories, a writer ambiguity rule that allowed guessing a target path, evidence wording, circular pointers, dropped items); all 13 were fixed. The owner also retired seven skills whose stack no project uses (`sandbox-stable`, `sandbox-migrate-to-next`, `gsap-frameworks`, `cloudflare-one-migrations`, `stripe-best-practices`, `agents-sdk`, `stitch`; folders in `~/.local/share/dotfiles-trash/skills/`) and the Liquid theme references (68 skills remain). Run `RUN-20261208T175310Z-66eddb7e` finished BLOCKED because the checkpoint commit moved HEAD past its baseline; no PASS is claimed. Pending owner decision: `config/ai/project-memory/sf-theme-shopify-store.md` (a Liquid theme project with store handle and theme IDs in this public repository).
-- **Checkpoint (2026-12-09):** committed at the owner's request before the remaining work. Open: the `CORE.md` bullet that makes the working brief and reply shape apply before any skill loads (needs its own contract: `CORE.md` is Non-Scope here, 726 bytes of headroom); `portable-block.md` unmeasured because the free gateway quota was exhausted; cross-model baseline on Western models incomplete; owner decisions on the sandbox skills, `gsap-frameworks`, `cloudflare-one-migrations`, `stripe-best-practices`, `agents-sdk`, `stitch`, and the Liquid theme references.
+- **Review and second round (2026-12-09):** the owner ordered an independent review of checkpoint commit `0691239f` by `gemini-4-neon-xhigh` through the Devin CLI (read-only, self-contained diff packet): CHANGES_REQUIRED with 13 findings (three memory claims contradicted by their repositories, a writer ambiguity rule that allowed guessing a target path, evidence wording, circular pointers, dropped items); all 13 were fixed. The owner also retired seven skills whose stack no project uses (`sandbox-stable`, `sandbox-migrate-to-next`, `gsap-frameworks`, `cloudflare-one-migrations`, `stripe-best-practices`, `agents-sdk`, `stitch`; folders in `~/.local/share/dotfiles-trash/skills/`) and the Liquid theme references (68 skills remain). Run `RUN-20261208T175310Z-66eddb7e` finished BLOCKED because the checkpoint commit moved HEAD past its baseline; no PASS is claimed. The SF-Theme project memory note was retired in `ee6ea3ad`.
+- **Checkpoint (2026-12-09):** committed at the owner's request before the remaining work. Open: `portable-block.md` is unmeasured without the shared policy (a vendor web app); the reply rules, working brief and portable block are unmeasured on Western models (`skills/local/writer/references/sync-evidence.md`). The `CORE.md` bullet was delivered by TASK-234.
 - **Reopen Conditions:** a retired file turns out to hold a fact recorded nowhere else, or a corrected claim is contradicted by its repository.
 - **Non-Scope:** adapters, `CORE.md`, other tooling under `bin/`, entries that need an owner decision (scraping defaults, Git identity per device, the Kelola pack layout).
 - **Verification:** the regression checks above pass on the final surface.
 - **Escalation Conditions:** a fix needs a locked-rule change or a skill edit.
+
+### TASK-261: Codemap audit, sensitive fixes
+
+- **Requirement:** REQ-CODEMAP-AUDIT-STRICT (owner approval 2026-12-23): fix the verified audit findings on protected surfaces, with one independent diff-only review.
+- **Risk Level:** R3. **Job:** repair. **Execution Class:** precision.
+- **Allowed Paths:** `config/ai/adapters/{claude,codex,omp}.md`, `config/ai/context/{claude,codex,omp}.md`, `config/ai/hooks/{git-guard,pkg-guard,post-edit-lint}.sh` and their tests, `config/ai/hooks/memory-usage.sh`, `bin/{ai-learn,secrets-env,security-check,ci-local,diff-risk,ai-deliver}` and their tests, `install.sh`, `.github/workflows/*.yml` (comments), `docs/ai-deliver.md`, `config/ai/memory/long-task-security.md`.
+- **Protected Paths:** the same files; `config/ai/locked-rules.json` and `config/ai/CORE.md` stay untouched.
+- **Canonical Contract Owners:** `config/ai/hooks` guards; runtime adapters; secret and delivery gates in `bin/`.
+- **Accepted Invariants:** no guard gets weaker; benign commands the guards allow today stay allowed; no secret value reaches stdout, stderr, or a tracked file; the CI matrix is unchanged.
+- **Regression Checks:** a failing-before case for each code fix, every `config/ai/hooks/*.test.sh`, the matching `bin/*-test`, `ai-memory-link --check`, `ai-policy-lint`, `codemap --check`, `actionlint`.
+- **Reopen Conditions:** a guard denies an ordinary command, or a listed bypass works again.
+- **Non-Scope:** new guard features, `CORE.md`, commit and push.
+- **Verification:** the regression checks pass on the final surface and the review has no open finding.
+- **Escalation Conditions:** a fix needs a locked-rule or `CORE.md` change.
 
 ### TASK-148: Scope remaining owner priorities
 
@@ -32,7 +46,7 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-18](docs/archive/TASKS-in
 - **Risk Level:** R0 planning.
 - **Allowed Paths:** `TASKS.md`, `docs/research/development-kit-audit-2026-10-25.md`.
 - **Verification:** select device/project targets and bind required checks before implementation; preserve deferred tasks.
-- **State (2026-12-07):** of the audit's pending verification row, TASK-096 is closed on hosted macOS evidence; TASK-089 needs a device with a populated OMP registry, TASK-097 a macOS mutation sweep, TASK-143 an owner close/keep decision. TASK-140/142 stay deferred.
+- **State (2026-12-07):** of the audit's pending verification row, TASK-096 is closed on hosted macOS evidence; TASK-089 needs a device with a populated OMP registry, TASK-097 the `dotsync` and `mutation-sweep` statements beyond the cap (its macOS `vps-pgdump` sweep is done); TASK-143 is closed (owner decision, see `CHANGELOG.md`). TASK-140/142 stay deferred.
 
 ### Deferred: TASK-140 (from 2026-10-31), TASK-142
 - Full records: [docs/archive/TASKS-140-142-deferred.md](docs/archive/TASKS-140-142-deferred.md). Both stay open; copy a record back into Pending before starting its run.

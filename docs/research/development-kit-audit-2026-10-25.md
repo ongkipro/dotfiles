@@ -193,6 +193,10 @@ evidence belongs to delivery run `RUN-20261026T150445Z-aece36f1`.
 
 ### Activation evidence by runtime
 
+Snapshot of 2026-10-26. Antigravity and Devin CLI have since been wired to the Git
+guard; Pi and OMP still have no dotfiles hooks. Current hook coverage is in
+`config/ai/README.md`.
+
 | Runtime | Verified on this device | Still unverified or outside its capability |
 |---|---|---|
 | Codex | Instruction symlink resolves to generated `context/codex.md`; `ai-memory-link --check` passes. `codex debug prompt-input` renders the Codex adapter and all 77 owned skill names. Direct execution of the installed hook command allows a harmless status payload and denies a mirror-push payload. | Rendering proves discovery, not skill invocation. Direct hook execution does not prove trust or a native PreToolUse event. Changed definitions require interactive `/hooks` trust. TASK-140's model decision trial remains deferred until 2026-10-31. |
@@ -223,7 +227,7 @@ their acceptance conditions intact.
 | UI direction/render/rework (P1/P2/P3) | **Existing methodology plus proposed execution trial**. Record accepted typography, colors, density, references with reasons, screen hierarchy, tokens/components, and concrete rejection criteria in the existing project design artifact. Review actual render, fix significant findings, and recheck typography/copy/responsive behavior/assets. Motion needs a user benefit. Gradients/cards are not prohibited categories. |
 | Functional versus visual acceptance (P1) | Separate typed executable gates are available; **criteria and real project evidence remain required**. A screenshot or browser opening cannot stand in for functional acceptance or a visual critique. No browser-visible product was changed in TASK-147. |
 | Real integrations/reviewer provenance (P2) | **Unverified per target**. Exercise auth, persistence, and relevant service boundaries in an authorized non-production environment. Bind reviewer provenance to the actual reviewed surface; distinct names alone do not prove independent review. TASK-147 requires a separate actual reviewer. |
-| CI reconciliation/macOS/mutation gaps (P2/P3) | **Existing pending verification**, TASK-096/TASK-089, TASK-143, TASK-097. This session did not fetch hosted CI or reproduce macOS. Update 2026-12-07: TASK-096 closed on hosted macOS CI; the others remain open (see `TASKS.md`). Do not close any of these from Linux fixtures or from a later unrelated green run. |
+| CI reconciliation/macOS/mutation gaps (P2/P3) | **Existing pending verification**, TASK-096/TASK-089, TASK-143, TASK-097. This session did not fetch hosted CI or reproduce macOS. Update 2026-12-23: TASK-096 closed on hosted macOS CI and TASK-143 closed by owner decision (not reproduced on hosted macOS); TASK-089 and TASK-097 remain open (see `TASKS.md`). Do not close any of these from Linux fixtures or from a later unrelated green run. |
 | Comparable model cohorts (P2) | **Verified limitation/proposed fix**: aggregation groups by job/capability, but recommendations compare across all groups with the same risk. Filter comparable job/capability cohorts before making model-choice claims. Unknown-cost handling alone does not fix comparability. |
 | Human correction/rework/time to acceptance (P2) | Metric fields already exist for corrections, repairs, and duration; **measurement semantics and outcome utility are unverified**. Include correction and validation time; do not use first-response latency as completion time. |
 | Release scope (P2) | **Verified limitation/proposed change**: `production-gate.tasks_gate` rejects any Pending or In progress task. Define release task IDs and dependency closure before changing it, so future backlog does not block a ready release and selected unfinished work still does. |

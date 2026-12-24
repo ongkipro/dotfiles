@@ -91,6 +91,7 @@ RELEASE.md
 OBSERVABILITY.md  # probes and Runbook
 BUILD-LOG.md
 ARCHITECTURE.md   # as-built record and Threats and controls
+CODEMAP.md        # table of contents of the code; search with codemap --find
 .delivery/
 ```
 

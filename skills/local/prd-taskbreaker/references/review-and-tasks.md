@@ -20,10 +20,12 @@ it decides step 6.
 5. Run the consistency checklist below across every present file
    (`PRD.md`, `PLAN.md`, `DESIGN.md`, draft `TASKS.md`). Feed them together and
    look for contradictions, not just gaps.
-6. **Cold review** — required when the work is R2+; optional below. Your own
+6. **Cold review** — required when the work is R2+; optional below. Launch it
+   only after the owner approves the call; until then keep the draft `Proposed`,
+   report REVIEW_REQUIRED, and ask. Your own
    pass is anchored on the conversation, so give the documents, never the
-   conversation, to one reviewer that has not seen them (`cross-cli`; prefer
-   another vendor):
+   conversation, to one reviewer that has not seen them (`cross-cli`; chosen by
+   the implementer family):
    `ai-ask <runtime> --cwd <repo> --attach <abs-path>/PRD.md [--attach ...] -- "<prompt>"`
    (suite pack: `docs/spec/02-PRD.md` and the touched spec files). Attach by
    absolute path — relative paths resolve from the caller, not `--cwd`.

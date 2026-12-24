@@ -1,6 +1,6 @@
 ## Runtime adapter — OMP
 
-- Runtime facts: OMP owns config, profiles, models, providers, fallbacks, bundled agents, auth, sessions, and updates. Dotfiles never wraps `omp`, sets `PI_CONFIG_FILES`, or installs OMP config; the tracked role graph loads only via `omp --config ~/dotfiles/config/omp/config.yml`. Native defaults impose no required model/provider/reasoning level; named models in older docs are examples.
+- Runtime facts: OMP owns config, profiles, models, providers, fallbacks, bundled agents, auth, sessions, and updates. Dotfiles never wraps `omp`, sets `PI_CONFIG_FILES`, or installs OMP config; the tracked `config/omp/config.yml` is an intentionally empty reference (no role graph). Native defaults impose no required model/provider/reasoning level; named models in older docs are examples.
 - Orchestration is yours to choose; CORE boundaries, evidence rules, and `ui-validation` still apply. New surfaces, material redesigns, reference-driven UI, or unsettled UX require `designer`/`vision` first (surface failure if unavailable); pure data/API wiring is exempt.
 - OMP native memory stays off; verified lessons return only via `ai-learn`.
 - No dotfiles hooks or `bash.patterns` backstop exist in OMP: CORE Git and approval rules rely on behavior alone.

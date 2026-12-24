@@ -15,4 +15,4 @@ Jalankan `device-register` di tiap device (juga setelah upgrade hardware/OS).
 | [`ongki`](ongki.md) | **Dell Inc. Latitude E7250 · laptop** | Ubuntu 26.04.1 LTS | Intel(R) Core(TM) i7-5600U CPU @ 2.60GHz (4 thread) | 7.1 GB | 2026-11-22 |
 | [`ongkis-MacBook-Air`](ongkis-MacBook-Air.md) | **Apple MacBookAir10,1 · laptop** | macOS 26.5.2 | Apple M1 (8 thread) | 8.0 GB | 2026-12-22 |
 | [`rich`](rich.md) | **Dell Inc. OptiPlex 7050 · desktop** | Ubuntu 24.04.5 LTS | Intel(R) Core(TM) i7-7700T CPU @ 2.90GHz (8 thread) | 31.2 GB | 2026-12-22 |
-| [`teman`](teman.md) | **Micro-Star International Co., Ltd. 1.0 (`MS-7E84`) · desktop** | Ubuntu 26.04.1 LTS | AMD Ryzen 9 9950X 16-Core Processor (32 thread) | 120.9 GB | 2026-12-22 |
+| [`teman`](teman.md) | **Micro-Star International Co., Ltd. 1.0 (`MS-7E84`) · desktop** | Ubuntu 26.04.1 LTS | AMD Ryzen 9 9950X 16-Core Processor (32 thread) | 120.9 GB | 2026-12-23 |

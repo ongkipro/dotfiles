@@ -337,6 +337,13 @@ has_bootstrap_files=1
 for path in AGENTS.md PRD.md TASKS.md STATUS.md .delivery/current.json; do [ -f "$ROOT_REPO/$path" ] || has_bootstrap_files=0; done
 [ "$has_bootstrap_files" -eq 1 ] || fail 'explicit existing-repository bootstrap did not create the contract'
 [ ! -e "$DIRTY_REPO/AGENTS.md" ] || fail 'existing-repository bootstrap modified dirty user work'
+# A contract that predates CODEMAP.md is incomplete, so bootstrap can still add the map.
+inventory="$(PROJECTS_DIR="$INVENTORY" LEGACY_PROJECTS_DIR="$TMP/no-legacy" "$SCRIPT" --list)"
+grep -Fxq "contract  $ROOT_REPO" <<<"$inventory" || fail '--list did not report a bootstrapped repository as contract'
+mv "$ROOT_REPO/CODEMAP.md" "$TMP/codemap.aside"
+inventory="$(PROJECTS_DIR="$INVENTORY" LEGACY_PROJECTS_DIR="$TMP/no-legacy" "$SCRIPT" --list)"
+grep -Fxq "missing   $ROOT_REPO" <<<"$inventory" || fail '--list reported a contract without CODEMAP.md as complete'
+mv "$TMP/codemap.aside" "$ROOT_REPO/CODEMAP.md"
 FAILED_INVENTORY="$TMP/failed-inventory"; FAILED_REPO="$FAILED_INVENTORY/failing-repo"
 mkdir -p "$FAILED_REPO"; git -C "$FAILED_REPO" init -q
 printf '{"scripts":{"lint":"fake"}}\n' > "$FAILED_REPO/package.json"

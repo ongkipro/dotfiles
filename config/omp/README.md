@@ -9,8 +9,8 @@ override. `omp-effective-routing-test` fails if anyone adds one, so a guessed
 setting cannot quietly become policy again. Choose models in OMP with `/model`;
 OMP saves the choice in the device's own `~/.omp/agent/config.yml`.
 
-Upstream already covers what an earlier override tried to fix. With OMP 18.13.3
-the defaults are `retry.maxRetries: 10` and `retry.maxDelayMs: 300000`.
+Upstream already covers what an earlier override tried to fix. With OMP 19.8.9
+(read from an isolated agent directory, 2026-12-23) the defaults are `retry.maxRetries: 10` and `retry.maxDelayMs: 300000`.
 `maxDelayMs` is a give-up ceiling against the gateway's `retry-after`, not a sleep
 cap: a custom 5000 ms made every 9Router lock longer than 5 s read as a dropped
 session. Details and measurements are in
@@ -47,12 +47,12 @@ Haiku 4.5 and Sol 6.1 Terra, and `:off`/`:minimal`/`:high` efforts all completed
 six parallel Sonnet and Opus requests passed 6/6. The per-model `modelOverrides`,
 `api`, `disableStrictTools` and `supportsStrictMode` entries kept in
 [`9router-compat.yml`](9router-compat.yml) were not needed. That file stays as
-historical design evidence from an earlier debugging session and is not
-referenced by any live configuration. Revalidate after an OMP or 9Router upgrade:
+the input of `omp-9router-claude-test` and is not referenced by any live
+configuration. Revalidate after an OMP or 9Router upgrade:
 
 ```bash
 printf 'retry:\n  modelFallback: false\n' > /tmp/nofb.yml
-omp -p --model 9router/cc/claude-sonnet-5-5 --config /tmp/nofb.yml \
+omp -p --model 9router/cc/claude-sonnet-5-6 --config /tmp/nofb.yml \
   'Read marker.txt with your read tool and reply with only its exact line.'
 ```
 
@@ -61,9 +61,9 @@ logins. Do not copy Pi's auth store, credentials or client-identity headers into
 OMP. `omp-9router-claude-test` is a credential-free wire regression for the
 chat-compatible transport; it proves the request shape, not upstream quota.
 
-The remaining custom model catalog, agent definitions, routing prose, and
-overlays are retained as historical design evidence. Installers do not link
-them, `config/shell-tools.sh` does not inject them, and `ai-doctor` treats a
+The retired model catalog, agent definitions, routing prose, and overlays were
+removed on 2026-12-23 (Git history keeps them). Installers link no OMP settings
+from this directory, `config/shell-tools.sh` injects none, and `ai-doctor` treats a
 live link from `~/.omp/agent/{config.yml,models.yml,agents}` back here as drift.
 
 Dotfiles continues to provide OMP with:
@@ -100,9 +100,7 @@ state and shared-context links; it is not a routine update procedure.
    layers may still supply it; reset does not always mean the built-in default.
 
 Do not infer live reachability, quota, image quality, or development performance
-from registry validation. Retired files under `overlays/` are historical settings
-examples: their syntax may still load, but their old selectors are not certified
-against today's providers. Revalidate an overlay before explicitly selecting it.
+from registry validation.
 
 Official references: [settings](https://github.com/can1357/oh-my-pi/blob/main/docs/settings.md),
 [model resolution](https://github.com/can1357/oh-my-pi/blob/main/packages/coding-agent/src/config/model-resolver.ts).
@@ -122,11 +120,10 @@ missing. Never auto-ingest raw OMP rollouts or create a second generated memory
 store beside the curated cross-CLI source.
 
 OMP owns settings, models, agents, provider routing, auth, sessions, updates,
-and workspace behavior. No shared MCP file exists today. If one is introduced,
-it must be secret-free, use OMP's native `~/.omp/agent/mcp.json` path, and keep
-project-specific MCP configuration in the project repository.
+and workspace behavior. The exception is the shared, secret-free MCP list:
+`ai-mcp-sync` reconciles the servers in `config/ai/mcp-servers.json` into OMP's
+native `~/.omp/agent/mcp.json`. Keep project-specific MCP configuration in the
+project repository.
 
-The reference records selectors, not connected-account state. Authentication,
-quota, provider health, profiles, sessions, and temporary capacity choices stay
-device-local. A device may use OMP's native configuration or the explicit
-reference overlay without making runtime state repository-owned.
+Authentication, quota, provider health, profiles, sessions, and temporary
+capacity choices stay device-local and never become repository-owned.

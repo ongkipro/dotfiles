@@ -139,8 +139,8 @@ in prose. Read the map for coverage; read this file for calibration.
 - `cross-cli` owns handing one lane (research, review, second opinion, bulk
   drafting) to another installed AI CLI through `ai-ask`, read-only by default;
   lanes are never locked to a CLI and OMP stays upstream-native.
-- Stack- and domain-specific skills own Cloudflare, Astro, storefront, Stripe,
-  Supabase, advertising, logistics, and related implementation methodology.
+- Stack- and domain-specific skills own Cloudflare, Astro, storefront, Supabase,
+  advertising, logistics, and related implementation methodology.
 
 Do not add generic role-named skills when these owners already cover the work.
 A new capability needs a real reusable methodology gap, a clear trigger, one

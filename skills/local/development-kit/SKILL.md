@@ -176,9 +176,9 @@ routes straight to its specialist:
 - **Strict lane (`R3`–`R4`/protected):**
   `intent -> contract -> UX/visual -> implement -> checks -> runtime/browser proof -> 1 diff-only review pass -> release evidence`
 
-Strict-lane (`R3`/`R4`) review uses a separate capable reviewer (`cross-cli` or
-native review lane: diff-only packet, smaller/cheaper capable model by default;
-same vendor eligible). The parent owns integration/verification; never self-review.
+Strict-lane (`R3`/`R4`) review follows `cross-cli` (`ai-ask review FAMILY`, one
+diff-only packet) and launches only on explicit owner request; otherwise report
+REVIEW_REQUIRED and ask. The parent owns integration/verification; never self-review.
 
 For a skill or AI-workflow change, define the new capability scenarios and the
 existing regression scenarios before claiming improvement. Prefer executable,

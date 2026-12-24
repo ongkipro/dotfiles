@@ -1,6 +1,6 @@
 ---
 name: pi-9router-models-compaction
-description: Pi compaction headroom semantics (reserveTokens); Pi's built-in compaction is used; no live model catalog
+description: Pi compaction headroom semantics (reserveTokens); the summary is routed by the tracked agy-compaction extension; no live model catalog
 metadata:
   node_type: memory
   type: project
@@ -12,8 +12,10 @@ Do not retain a live model catalog, account pool, quota, default model, or fallb
 chain in memory. They drift independently of this file. See [[pi-9router-setup]]
 and the [optional Pi contract](../../pi/README.md) for ownership.
 
-Pi's built-in compaction runs on the active 9Router model (verified 2026-10-31:
-a 69K-token session compacted to ~40K with the conversation facts kept). The
+The tracked `config/pi/extensions/agy-compaction.ts` runs Pi's own `compact()`
+on an Antigravity model instead of the active one (`PI_COMPACT_MODEL` overrides,
+`off` disables); when it is skipped or fails, Pi's default compaction on the
+active model runs. Details: [Pi contract](../../pi/README.md). The
 custom compact-free summarizer extension was never loaded by default and was
 removed from dotfiles on 2026-11-02; `pi-9router-restore` deletes old copies.
 

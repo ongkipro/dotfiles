@@ -65,7 +65,10 @@ run_bounded() {
   timeout_bin="$(command -v timeout 2>/dev/null || command -v gtimeout 2>/dev/null || true)"
   if [ -n "$timeout_bin" ]; then
     "$timeout_bin" -k 2 "$seconds" "$@"
-    return
+    local rc=$?
+    # A child that ignores TERM is killed: timeout then reports 137, not 124.
+    [ "$rc" -ne 137 ] || rc=124
+    return "$rc"
   fi
   perl_bin="$(command -v perl 2>/dev/null || true)"
   if [ -n "$perl_bin" ]; then
@@ -85,7 +88,7 @@ run_bounded() {
         return 0;
       }
       my $done = wait_until($pid, time + $seconds);
-      exit($? >> 8) if $done == $pid;
+      exit(($? & 127) ? 128 + ($? & 127) : $? >> 8) if $done == $pid;
       kill "TERM", -$pid;
       $done = wait_until($pid, time + 2);
       kill "KILL", -$pid if $done != $pid;
@@ -309,7 +312,6 @@ check_link claude      "$HOME/.claude/CLAUDE.md"    "$HOME/.claude"
 check_link codex       "$HOME/.codex/AGENTS.md"     "$HOME/.codex"
 check_link antigravity "$HOME/.gemini/GEMINI.md"    "$HOME/.gemini"
 check_link omp         "$HOME/.omp/agent/AGENTS.md" "$HOME/.omp/agent"
-check_link devin       "$HOME/.config/devin/AGENTS.md" "$HOME/.config/devin"
 # agy 1.2.0 hanya membuka ~/.gemini/GEMINI.md (diverifikasi strace 2026-09-15).
 # Link lama di path yang tidak dibaca runtime mana pun = kesehatan palsu.
 for legacy in "$HOME/.antigravity/AGENTS.md" "$HOME/.gemini/antigravity-cli/AGENTS.md" "$HOME/.gemini/antigravity-cli/GEMINI.md"; do
@@ -502,7 +504,7 @@ if [ -d "$SK" ]; then
   fi
   FARM_RESOLVED="$(resolve_path "$FARM" 2>/dev/null || true)"
   SK_RESOLVED="$(resolve_path "$SK" 2>/dev/null || true)"
-  for pair in "claude:$HOME/.claude/skills:$HOME/.claude" "pi:$HOME/.pi/agent/skills:$HOME/.pi/agent" "omp:$HOME/.omp/agent/skills:$HOME/.omp/agent" "agy:$HOME/.gemini/config/skills:$HOME/.gemini/config" "devin:$HOME/.config/devin/skills:$HOME/.config/devin"; do
+  for pair in "claude:$HOME/.claude/skills:$HOME/.claude" "pi:$HOME/.pi/agent/skills:$HOME/.pi/agent" "omp:$HOME/.omp/agent/skills:$HOME/.omp/agent" "agy:$HOME/.gemini/config/skills:$HOME/.gemini/config"; do
     cli=${pair%%:*}; rest=${pair#*:}; path=${rest%%:*}; parent=${rest#*:}
     if [ ! -d "$parent" ]; then wrn "$cli: belum terpasang (lewati)"; continue; fi
     if [ ! -d "$path" ]; then bad "$cli: ${path/#$HOME/\~} tidak ada. Perbaiki: skill-update"; continue; fi
@@ -683,7 +685,7 @@ fi
 # ── 5. Dangling symlinks anywhere in the wiring ───────────────────────────────
 hdr "5. Symlink menggantung"
 d=0
-for base in "$HOME/.claude" "$HOME/.codex" "$HOME/.antigravity" "$HOME/.gemini/config" "$HOME/.pi/agent" "$HOME/.omp/agent" "$HOME/.config/devin" "$HOME/.agents" "$HOME/.agents/bin" "$HOME/.local/bin" "$HOME/.config"; do
+for base in "$HOME/.claude" "$HOME/.codex" "$HOME/.antigravity" "$HOME/.gemini/config" "$HOME/.pi/agent" "$HOME/.omp/agent" "$HOME/.agents" "$HOME/.agents/bin" "$HOME/.local/bin" "$HOME/.config"; do
   [ -d "$base" ] || continue
   while IFS= read -r l; do
     [ -e "$l" ] || { bad "MATI: ${l/#$HOME/\~} → $(readlink "$l")"; d=1; }
@@ -754,25 +756,6 @@ if command -v agy >/dev/null 2>&1 && [ -x "$DOT/bin/ai-hooks-install" ]; then
     wrn "Antigravity hooks: BELUM terpasang — perbaiki dengan: ai-hooks-install --runtime agy"
   fi
 fi
-# Devin CLI reads Claude-style hooks from its own user config (TASK-225). With
-# read_config_from.claude left at its default, ~/.claude/CLAUDE.md is loaded as
-# a second copy of the shared policy.
-if command -v devin >/dev/null 2>&1; then
-  if [ ! -x "$DOT/bin/ai-hooks-install" ]; then
-    wrn "Devin hooks: tidak bisa diverifikasi — bin/ai-hooks-install tidak ada atau tidak executable"
-  elif hook_out="$("$DOT/bin/ai-hooks-install" --runtime devin --check --dotfiles "$DOT" 2>&1)"; then
-    ok "Devin hooks: git-guard terpasang di ~/.config/devin/config.json"
-  else
-    wrn "Devin hooks: BELUM terpasang dengan aman — perbaiki dengan: ai-hooks-install --runtime devin (pakai --force bila diminta). Detail: $(printf '%s' "$hook_out" | tr '\n' ' ')"
-  fi
-  if python3 -c 'import json,os,sys
-p=os.path.expanduser("~/.config/devin/config.json")
-sys.exit(0 if json.load(open(p)).get("read_config_from",{}).get("claude") is False else 1)' 2>/dev/null; then
-    ok "Devin: read_config_from.claude = false (policy dimuat sekali)"
-  else
-    wrn "Devin: read_config_from.claude belum false — CLAUDE.md ikut dimuat (policy dobel). Set di ~/.config/devin/config.json"
-  fi
-fi
 for rt in omp pi; do
   command -v "$rt" >/dev/null 2>&1 && note_hookless="${note_hookless:-}${note_hookless:+, }$rt"
 done
@@ -787,7 +770,7 @@ fi
 
 # ── 7. CLI + login ────────────────────────────────────────────────────────────
 hdr "7. AI CLI di device ini"
-for c in claude codex pi agy omp devin; do
+for c in claude codex pi agy omp; do
   if command -v "$c" >/dev/null 2>&1; then
     case "$c" in
       # Owner rule 2026-12-07 (temporary, TASK-232): on owner devices Codex runs through

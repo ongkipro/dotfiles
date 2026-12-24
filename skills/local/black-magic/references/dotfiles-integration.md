@@ -1,6 +1,6 @@
 # Dotfiles Integration, CLI-First Recipes & Sibling Handoffs
 
-This reference defines how `black-magic` operates inside `~/dotfiles` across all 5 AI CLI runtimes (`claude`, `codex`, `agy`, `pi`, and `omp`), how to keep it synchronized with upstream `morluto/rea`, and how to hand off structured REA `Evidence` to specialist `dotfiles` skills for clean-room reconstruction.
+This reference defines how `black-magic` operates inside `~/dotfiles` across all 6 AI CLI runtimes (`claude`, `codex`, `agy`, `pi`, `omp`, and `devin`), how to keep it synchronized with upstream `morluto/rea`, and how to hand off structured REA `Evidence` to specialist `dotfiles` skills for clean-room reconstruction.
 
 Pinned release for every recipe below: `rea-agents@7.2.0` (npm `latest`, tag `rea-agents-7.2.0`, 2026-12-16, commit `b945c9c83362`). Node floor for that release: `^22.23.4 || ^24.22.1 || >=26.12.1` (unchanged from 6.10.1; Node 23 and 25 are unsupported). On 2026-12-20, against the unpacked 7.2.0 package: all 49 checked recipe commands (34 baseline + 15 new 7.1/7.2 commands) resolve and all 71 checked flags appear in their command's `--help`; the claims marked *measured* below were also run offline on a synthetic 2-record HAR. Re-verify after the next `rea-skill-sync`.
 

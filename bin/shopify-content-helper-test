@@ -49,6 +49,24 @@ printf '%s' "$long" | grep -q 'OVER 60' \
 printf '%s' "$meta" | grep -qE '\([0-9]+\)' \
   && ok "each template reports its own length" || bad "no length reported"
 
+# A missing tag is what these two commands exist to report, so it must not end
+# them. A page that cannot be fetched is different: that still has to fail.
+printf '<meta name="description" content="Solid teak chair">\n<h1>Teak chair</h1>\n' > "$TMP/no-title.html"
+seo="$(bash "$CMD" seo-check "file://$TMP/no-title.html" 2>&1)"; rc=$?
+{ [ "$rc" -eq 0 ] && printf '%s' "$seo" | grep -q 'NO title found' && printf '%s' "$seo" | grep -q 'H1: .*Teak chair'; } \
+  && ok "seo-check reports a missing title and finishes" || bad "seo-check stopped at a missing title (rc=$rc)"
+printf '<title>Teak chair</title>\n' > "$TMP/title-only.html"
+seo="$(bash "$CMD" seo-check "file://$TMP/title-only.html" 2>&1)"; rc=$?
+{ [ "$rc" -eq 0 ] && printf '%s' "$seo" | grep -q 'NO meta description' && printf '%s' "$seo" | grep -q 'NO H1'; } \
+  && ok "seo-check reports a missing meta description and H1" || bad "seo-check stopped at a missing meta or H1 (rc=$rc)"
+seo="$(bash "$CMD" seo-audit "file://$TMP/no-title.html" 2>&1)"; rc=$?
+{ [ "$rc" -eq 0 ] && printf '%s' "$seo" | grep -qF '[jsonld]'; } \
+  && ok "seo-audit checks every item when one is missing" || bad "seo-audit stopped at a missing tag (rc=$rc)"
+for sub in seo-check seo-audit; do
+  bash "$CMD" "$sub" "file://$TMP/absent.html" >/dev/null 2>&1 \
+    && bad "$sub accepted a page it could not fetch" || ok "$sub fails when the page cannot be fetched"
+done
+
 # It must not write into the repository just by being asked what it does.
 BEFORE="$(git -C "$ROOT" status --porcelain | sort)"
 bash "$CMD" --help >/dev/null 2>&1 || true

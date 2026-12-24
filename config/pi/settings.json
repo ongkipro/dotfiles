@@ -10,6 +10,11 @@
     "antigravity/gemini-4-neon",
     "antigravity/gemini-4-carbon",
     "antigravity/gemini-4-hydrogen",
+    "antigravity/gemini-helium",
+    "antigravity/gemini-pro-orchestrator",
+    "antigravity/gemini-pro-orchestrator-neon",
+    "antigravity/claude-opus-5-5",
+    "antigravity/claude-sonnet-5-5",
     "9router-fantastico/cc/claude-opus-5-6",
     "9router-fantastico/cc/claude-sonnet-5-6",
     "9router-fantastico/cc/claude-fable-5-2",
@@ -41,7 +46,8 @@
         "src/index.ts",
         "src/features/generate-image.ts"
       ]
-    }
+    },
+    "npm:pi-ultracode@0.11.2"
   ],
   "prompts": [
     "~/dotfiles/config/pi/prompts"
@@ -63,7 +69,10 @@
       "google-ai-ultra/gemini-4-hydrogen": { "reserveTokens": 748576 },
       "antigravity/gemini-4-neon": { "reserveTokens": 748576 },
       "antigravity/gemini-4-carbon": { "reserveTokens": 748576 },
-      "antigravity/gemini-4-hydrogen": { "reserveTokens": 748576 }
+      "antigravity/gemini-4-hydrogen": { "reserveTokens": 748576 },
+      "antigravity/gemini-helium": { "reserveTokens": 748576 },
+      "antigravity/gemini-pro-orchestrator": { "reserveTokens": 748576 },
+      "antigravity/gemini-pro-orchestrator-neon": { "reserveTokens": 748576 }
     }
   },
   "rewind": {

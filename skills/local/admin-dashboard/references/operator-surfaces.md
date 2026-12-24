@@ -1,6 +1,6 @@
 # Operator Surfaces: Presentation Detail
 
-Presentation rules for the operator screens in SKILL.md §8. Lifecycle,
+Presentation rules for the operator screens in SKILL.md §5. Lifecycle,
 permissions, and transition semantics stay in `admin-product-ux`
 (`screen-and-interaction-contracts.md`, `states-and-permissions.md`). Platform
 rules change; re-check the cited page before relying on a number. Items marked
@@ -52,7 +52,7 @@ rules change; re-check the cited page before relying on a number. Items marked
 - **Posted rows have no Edit or Delete.** Show Reverse / Credit note instead;
   states draft → posted → reversed (Odoo 18 data inalterability).
 - **Numbers:** one precision per ledger column; negatives with a minus sign or
-  explicit parentheses, never color alone (see SKILL.md §8 Currency for the
+  explicit parentheses, never color alone (see SKILL.md §5 Currency for the
   id-ID `Intl` behavior); prose amounts follow GOV.UK style (no ".00" unless
   there are cents, "500 to 900", "2 June").
 - **Reconciliation:** three panes — bank lines, candidates, resulting entry plus

@@ -4,6 +4,19 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-23 — Codemap audit: stale documents and small tool fixes
+
+- Audited the repository against `CODEMAP.md` and corrected statements that no longer matched the code: the map, README, `STATUS.md`, `TASKS.md`, install guides, OMP/Pi references, durable and project memory (Indonesian project notes are now English), and skill references. Broad memory triggers (`rich`, `role`, `profile`, `target`) no longer route unrelated work.
+- **`ai-capacity apply`** also writes `ai.slice` (CPU and IO weight 20): `ai-heavy.slice` sits inside it, so its own weight never competed with terminals. Run `ai-capacity apply` once per Linux device.
+- **`project-check`** reports FAILED (exit 1) before UNVERIFIED when a check failed. **`ai-ask`** counts attachment bytes, so a cut non-ASCII file always carries the truncation notice. **`ai-memory-harvest`** no longer recreates a candidate that was already reviewed.
+- **`ai-doctor`** reports a killed hanging command as a timeout, and its Perl fallback no longer reads a signal death as success. **`dev-freeze`** restore steps work for a detached HEAD. **`project-init`** counts `CODEMAP.md` as part of the contract.
+- **`shopify-content-helper`** reports missing tags instead of stopping; **`tmux-battery`** no longer shows "not charging" as charging on macOS; `dot-eco` names `skill-update` in its follow-up command; the UI tools find Playwright's Chromium on macOS (path tested with a fixture, not on a Mac).
+- **Hooks (TASK-261)**: `git-guard` now also screens commands split over lines, after shell keywords, after a here-string, and behind quoted separators or comments. `pkg-guard` treats a newline as a command separator (`npm install` followed by another line is no longer denied, an unknown package on a later line is), checks installs inside `( )` and `{ }`, alias targets, and scripts written by a heredoc and then run; a slow registry can no longer outlast the hook timeout. A heredoc body it cannot classify is still split only at `;`, `&` and `|`. `post-edit-lint` handles Codex `apply_patch`.
+- **Secrets and delivery (TASK-261)**: `secrets-env` no longer prints a malformed line; `security-check` recognises PKCS#8 private keys. `ci-local` does not stamp a partial run (`--job`, `--workflow`) as a full pass; stamps written earlier by partial runs stay until deleted. `diff-risk` rates both sides of a rename. `ai-deliver` stops `BLOCKED` for hand review when a change is 61,440 bytes or more, is binary, or cannot be shown by `git diff`, and shows the reviewer staged content that differs from the worktree.
+- **Review**: PRD/ADR cold reviews by another AI now need the owner's approval first.
+- **Removed 44 superseded files** (all in Git history): six old audits and blueprints in `docs/`, the retired OMP routing, model, agent and overlay files, 18 device reports replaced by newer ones, and three archive files. The MCP admission rules moved to `config/ai/README.md`. The Shopify repository map was rechecked against GitHub.
+- The repository is **private** since this date: each device needs GitHub authentication to pull (`gh auth login && gh auth setup-git`), and Actions minutes count against the plan.
+
 ## 2026-12-22 — `teman` launcher
 
 - New `bin/teman` (+ `teman-test`): `teman [N]` opens tmux session `main` or `terminal-N` on the `teman` desktop and reconnects after a dropped connection (ssh exit 255 only); `teman tunnel [port...]` forwards its localhost ports over a separate connection; `teman ls` lists sessions.

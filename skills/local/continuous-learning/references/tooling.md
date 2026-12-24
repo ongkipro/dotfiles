@@ -93,7 +93,7 @@ The harvester must:
 - create only a local candidate, never tracked memory;
 - preserve provenance: run, head, task, requirement, risk, worker/model, and verification checks;
 - compute advisory novelty and reusability scores;
-- recommend `memory`, `project-memory`, `skill`, `discard-or-merge`, or `review-conflict`;
+- recommend `memory`, `project-memory`, `skill`, `discard-or-merge`, `review-conflict`, or `already-reviewed` (a decided candidate is never recreated);
 - remain idempotent for the same run.
 
 Scores are review aids, not truth. Never auto-delete, auto-merge, auto-promote, or rewrite policy from a score.

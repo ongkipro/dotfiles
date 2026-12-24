@@ -11,7 +11,8 @@ battery_macos() {
   if echo "$batt_info" | grep -q "Now drawing from 'AC Power'"; then
     # Sedang charging atau full
     pct="$(echo "$batt_info" | grep -oE '[0-9]+%' | head -1)"
-    if echo "$batt_info" | grep -q 'charging'; then
+    [ -n "$pct" ] || return 0
+    if echo "$batt_info" | grep -q '; charging'; then
       printf '⚡ %s' "$pct"
     else
       printf '🔌 %s' "$pct"

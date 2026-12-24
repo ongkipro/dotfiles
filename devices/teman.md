@@ -14,7 +14,7 @@
 | Kernel | 7.0.0-56-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
-| Dotfiles | `b451c771` · 2026-12-23 |
+| Dotfiles | `69f2fe8a` · 2026-12-23 |
 
 ## Hardware
 
@@ -23,7 +23,7 @@
 | CPU | AMD Ryzen 9 9950X 16-Core Processor (32 thread) |
 | RAM | 120.9 GB |
 | GPU | NVIDIA Corporation GB203 [GeForce RTX 5080] (rev a1) + Advanced Micro Devices, Inc. [AMD/ATI] Granite Ridge [Radeon Graphics] (rev c1) |
-| Disk (/) | 1.8T total, 1.7T free (2% used) |
+| Disk (/) | 1.8T total, 1.7T free (4% used) |
 
 ## AI CLI
 
@@ -31,9 +31,9 @@
 |---|---|---|
 | `claude` | terpasang | ~/.local/share/mise/shims/claude |
 | `codex` | terpasang | ~/.local/share/mise/shims/codex |
-| `pi` | — | — |
+| `pi` | terpasang | ~/.local/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
-| `omp` | — | — |
+| `omp` | terpasang | ~/.local/bin/omp |
 | `devin` | — | — |
 
 ## Toolchain
@@ -83,8 +83,8 @@
 | skills → pi | `~/.pi/agent/skills` | ✅ ok |
 | skills → agy | `~/.gemini/config/skills` | ✅ ok |
 | skills → omp | `~/.omp/agent/skills` | ✅ ok |
-| OMP config | `~/.omp/agent/config.yml` | — belum ada |
-| OMP models | `~/.omp/agent/models.yml` | — belum ada |
+| OMP config | `~/.omp/agent/config.yml` | ⚠️ file lokal (bukan symlink) |
+| OMP models | `~/.omp/agent/models.yml` | ⚠️ file lokal (bukan symlink) |
 | OMP specialist agents | `~/.omp/agent/agents` | — belum ada |
 | mise toolchain | `~/.config/mise/config.toml` | ✅ ok |
 | starship | `~/.config/starship.toml` | ✅ ok |

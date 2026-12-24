@@ -98,6 +98,18 @@ from pathlib import Path
 assert stat.S_IMODE(Path(sys.argv[1]).stat().st_mode)==0o644
 PYTEST
 chmod 600 "$INBOX/learning-RUN-test.md"
+# A reviewed candidate stays decided; only the same repository and signal match it.
+AI_MEMORY_INBOX_DIR="$INBOX" "$ROOT/bin/ai-learn" reject learning-RUN-test.md --reason 'not reusable' --yes >/dev/null
+python3 "$ROOT/bin/ai-memory-harvest" --repo "$REPO" --run RUN-test --dotfiles "$DOT" --inbox "$INBOX" --json > "$TMP/reviewed.json"
+python3 - "$TMP/reviewed.json" <<'PYTEST'
+import json,sys
+r=json.load(open(sys.argv[1]))['results'][0]
+assert r['created'] is False, r
+assert r['recommendation']=='already-reviewed', r
+PYTEST
+[ ! -e "$INBOX/learning-RUN-test.md" ] || { echo 'FAIL reviewed candidate became pending again' >&2; exit 1; }
+python3 "$ROOT/bin/ai-memory-harvest" --repo "$TMP/other-repo" --run RUN-test --dotfiles "$DOT" --inbox "$INBOX" >/dev/null
+[ -f "$INBOX/learning-RUN-test.md" ] || { echo 'FAIL same-named run from another repository was skipped' >&2; exit 1; }
 # A path traversal selector is not an alternative source of verified evidence.
 if python3 "$ROOT/bin/ai-memory-harvest" --repo "$REPO" --run ../outside --dotfiles "$DOT" --inbox "$INBOX" >/dev/null 2>&1; then echo 'FAIL traversal run accepted' >&2; exit 1; fi
 rm "$DOT/bin/delivery-learning"

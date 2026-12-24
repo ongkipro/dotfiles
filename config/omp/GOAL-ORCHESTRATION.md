@@ -28,10 +28,14 @@ OMP user explicitly starts a goal in a repository containing `TASKS.md`.
    semantic owner concurrently. Give each child explicit paths, constraints,
    acceptance evidence, and non-scope. Treat child results as proposals; inspect
    and integrate one isolated result at a time. For every native `task` item
-   that will edit files, explicitly pass `isolated: true`. On OMP 18.1.13,
-   `task.isolation.enabled: true` makes isolation available; it does not make
-   an omitted item flag isolated. `task.isolation.apply: false` only withholds
-   application for tasks that actually requested isolation. Require the
+   that will edit files, explicitly pass `isolated: true`. On OMP 19.8.9
+   the upstream defaults are `task.isolation.enabled: false` (a requested isolated
+   task is refused) and `task.isolation.apply: true` (a successful isolated result
+   is applied to the parent checkout automatically). Dispatch editing workers only
+   in a session started with an explicit `omp --config <file>` that sets `enabled:
+   true` and `apply: false`; otherwise keep the edits in the parent. `enabled`
+   only permits isolation: an item without the flag runs in the shared checkout,
+   and `apply: false` affects only tasks that requested isolation. Require the
    actual emitted item flag and returned patch/branch artifact, inspect their
    paths and the parent diff before
    applying it, and verify integration. Never retry a failed isolation setup
@@ -42,6 +46,7 @@ OMP user explicitly starts a goal in a repository containing `TASKS.md`.
 6. Run repository verification after integration. R0–R2 routine work uses the
    fast lane and finishes with parent verification (no ledger or separate review).
    R3/R4 and every sensitive trigger above require separate-agent correctness/security review
+   (launched only with the owner's approval; otherwise report `REVIEW_REQUIRED` and ask)
    plus recorded delivery-ledger boundary approval; `DONE` requires `PASS`.
 7. Secret access, destructive operations, system-wide changes, production/live
    mutations, and material scope expansion stop for explicit user approval even

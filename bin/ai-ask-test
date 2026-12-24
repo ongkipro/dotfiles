@@ -66,6 +66,18 @@ argv pi | grep -q "=== $TMP/a.txt ===" && argv pi | grep -q 'secretless body' &&
 head -c 100000 /dev/zero | tr '\0' 'x' > "$TMP/big.txt"
 ask pi --attach "$TMP/big.txt" -- look >/dev/null
 [ "$(argv pi | wc -c)" -lt 63000 ] && ok "attachments are capped at 60 KB" || bad "attachment not capped"
+# The cap counts bytes: a multibyte file under 61440 characters is still cut, and says so.
+notice='[attachments truncated at 60 KB]'
+UTF8="$(locale -a 2>/dev/null | grep -iE '^(C|en_US)\.utf-?8$' | head -n 1)"
+{ head -c 20000 /dev/zero | tr '\0' 'x' | sed "s/x/$(printf '\303\251')/g"; head -c 30000 "$TMP/big.txt"; } > "$TMP/multibyte.txt"
+LC_ALL="${UTF8:-C}" ask pi --attach "$TMP/multibyte.txt" -- look >/dev/null
+argv pi | grep -qF "$notice" && ok "a cut multibyte attachment carries the notice" || bad "multibyte attachment cut without a notice"
+head -c 61440 "$TMP/big.txt" > "$TMP/exact.txt"
+ask pi --attach "$TMP/exact.txt" -- look >/dev/null
+! argv pi | grep -qF "$notice" && ok "an attachment that fits exactly gets no notice" || bad "false truncation notice"
+ask pi --attach "$TMP/exact.txt" --attach "$TMP/a.txt" -- look >/dev/null
+argv pi | grep -qF "$notice" && ! argv pi | grep -q 'secretless body' \
+  && ok "a file after a spent budget is reported as cut" || bad "file after a spent budget handled wrong"
 
 # --write: only claude/codex, only in a linked worktree.
 ask codex --cwd "$R" --write -- edit >/dev/null 2>&1 && bad "--write accepted the main checkout" || ok "--write refuses the main checkout"
@@ -95,6 +107,9 @@ start=$(date +%s); STUB_SLEEP=30 PATH="$STUB:$NOTIMEOUT" bash "$ASK" pi --timeou
 [ "$rc" -eq 124 ] && [ "$took" -lt 12 ] && ok "perl fallback enforces the timeout (exit $rc, ${took}s)" || bad "perl fallback: exit $rc after ${took}s"
 
 # Usage errors.
+OUT="$(ask --help)"
+grep -q -- '--dry-run' <<<"$OUT" && grep -q '^# Exit:' <<<"$OUT" && ! grep -q 'set -euo' <<<"$OUT" \
+  && ok "--help prints the whole usage header" || bad "--help is cut or overruns the header"
 ask nope -- x >/dev/null 2>&1; [ $? -eq 2 ] && ok "unknown runtime is a usage error" || bad "unknown runtime accepted"
 ask codex >/dev/null 2>&1; [ $? -eq 2 ] && ok "empty prompt is a usage error" || bad "empty prompt accepted"
 ask codex --timeout abc -- x >/dev/null 2>&1; [ $? -eq 2 ] && ok "non-numeric timeout is rejected" || bad "bad timeout accepted"

@@ -4,7 +4,7 @@ description: "Headless rich Ubuntu dev server (Dell OptiPlex 7050): host facts, 
 metadata:
   node_type: memory
   type: reference
-  modified: 2026-12-18
+  modified: 2026-12-24
 ---
 
 # Linux `rich` Maintenance
@@ -16,7 +16,7 @@ different machine with different hardware and its own file — see
 
 ## Host facts that change what is safe
 
-Verified on disk 2026-11-16, except BIOS AC power recovery (not readable
+Re-verified over SSH 2026-12-23, except BIOS AC power recovery (not readable
 without root; last confirmed in 2026-08). These are the facts a fix should be checked
 against before it is applied, because each one makes some remedy safe that
 would be destructive on a different box.
@@ -26,8 +26,9 @@ would be destructive on a different box.
   needs a passphrase prompt at boot, which is what makes removing the graphical
   splash safe. On a machine with an encrypted root, removing it would take away
   the prompt the user types into.
-- **Headless since 2026-11-03**: GNOME, gdm, xorg, snapd and the audio/portal
-  daemons were purged; default target is `multi-user.target` and
+- **Headless since 2026-11-03**: GNOME, gdm, xorg, snapd, PipeWire and the portal
+  daemons were purged (that same purge pulled `pulseaudio` in as an automatic
+  package; its user service is enabled and running); default target is `multi-user.target` and
   sleep/suspend/hibernate are masked. A broken network or sshd now means a
   physical console visit, so keep `network-manager`, `openssh-server` and
   `tailscale` marked manual and simulate (`apt-get -s`) every purge/autoremove.
@@ -54,7 +55,7 @@ would be destructive on a different box.
   LAN IP. Server sshd is key-only with `ClientAliveInterval 15` x 20.
 - The home ISP uses CGNAT (router WAN is a private address), so router UPnP
   works but cannot open the ISP NAT: off-LAN peers relay through DERP Singapore
-  (about 55 ms) unless the other side has easy NAT. Remedies in order: router
+  (55-62 ms) unless the other side has easy NAT. Remedies in order: router
   IPv6, a public IP from the ISP, or a Tailscale peer relay on a public VPS.
 - Default remote access is pure SSH + tmux (mosh was initially removed 2026-11-03 for no scrollback/forwarding; later `mosh 1.4.0` was added strictly **opt-in** on 2026-12-14 as `rich m [N|name]` for unstable CGNAT/DERP café links while default `rich` stays pure SSH). Session survival comes from tmux plus this client config, matching the server's `TCPKeepAlive no` and `ClientAliveInterval 15` x 20:
 
@@ -70,6 +71,8 @@ Host rich
   ControlPersist 10m
 ```
 
+- Check the effective client values with `ssh -G rich`; `teman` still resolves
+  to `tcpkeepalive yes` (2026-12-24).
 - Never put `RemoteCommand tmux ...` or `RequestTTY yes` in `Host rich`: they
   break `scp`, `sshfs`, `rsync` and `ssh rich <command>`. Attach explicitly
   (`ssh -t rich tmux new -A -s main`) or through the controlling device's
@@ -123,9 +126,19 @@ and the device-local `device.md`.
 - **Chrome DevTools MCP** runs with `--isolated --no-usage-statistics` so
   concurrent sessions never fight over Chrome's `SingletonLock`.
 - Per-repo compose moves to the registry port blocks are queued in the
-  blueprint, not here. Until a project has moved, its old port stays bound
-  (tokophi still binds `127.0.0.1:5433`), so check `ss -ltn` before assuming
-  `5432`/`5433` are vacant.
+  blueprint, not here. An unmoved project claims its old port whenever its
+  container runs (tokophi's compose still maps `127.0.0.1:5433`), so check the
+  compose file as well as `ss -ltn` before assuming `5432`/`5433` are vacant.
+
+## Root SSD pressure
+
+- The 218 GB root refills within days: 73% on 2026-12-18, 99% on 2026-12-24.
+  Read `df -h /` live; `devices/rich.md` is only a snapshot.
+- Check `docker buildx du` first (21.7 GB of rebuildable cache on 2026-12-24).
+  Never prune volumes without the owner's decision.
+- `/tmp/claude-<uid>/s/<id>` is session scratch. An old folder date and no
+  attached process do not prove it is idle: check the newest file times inside
+  and `git worktree list` in each repo.
 
 ## Cold archives and `/data/backups` discovery
 

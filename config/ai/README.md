@@ -6,7 +6,7 @@ megaprompt for every CLI.
 
 ```text
 CORE.md             Shared policy every runtime needs in nearly every session (≤ 8 KB)
-adapters/<rt>.md    Runtime facts only: paths, hooks, skills, ownership (6 runtimes)
+adapters/<rt>.md    Runtime facts only: paths, hooks, skills, ownership (5 runtimes)
 context/<rt>.md     GENERATED: header + CORE.md + adapters/<rt>.md (committed, ≤ 10 KB)
 policies/           Shared policy referenced by several skills (planning artifacts)
 claude-home-memory/ Minimal bootstrap loaded only for Claude sessions at $HOME
@@ -39,7 +39,6 @@ the byte budgets, and `ai-doctor` checks the live links.
 | `~/.codex/AGENTS.md` | `context/codex.md` | Codex CLI | `codex debug prompt-input` renders it (Codex 0.154, 2026-09-15; needs no model quota) |
 | `~/.gemini/GEMINI.md` | `context/antigravity.md` | Antigravity (`agy`) | strace, agy 1.2.0, 2026-09-15 |
 | `~/.omp/agent/AGENTS.md` | `context/omp.md` | OMP | strace, OMP 18.1.x, 2026-09-15 |
-| `~/.config/devin/AGENTS.md` | `context/devin.md` | Devin CLI | `devin rules list`, Devin 3000.14.30821, 2026-11-22 |
 | `pi()` `--append-system-prompt` | `context/pi.md` | Pi | `config/shell-tools.sh` |
 
 agy opens only `~/.gemini/GEMINI.md` and probes `~/.gemini/AGENTS.md` and
@@ -49,8 +48,7 @@ removes them when they are dotfiles-managed links and leaves anything else alone
 `~/AGENTS.md` must remain absent because it would duplicate the policy for every
 session below the home directory; `ai-memory-link` also removes dotfiles-managed
 duplicate/shadow links (`~/AGENTS.md`, `~/.gemini/AGENTS.md`, `~/.pi/agent/AGENTS.md`,
-`~/.agents/AGENTS.md`, etc.), warns on unmanaged shadow files, and warns if
-Devin's `read_config_from` would load more than one core render.
+`~/.agents/AGENTS.md`, etc.) and warns on unmanaged shadow files.
 
 To change policy: edit `CORE.md` (only if nearly every session in every runtime
 needs it) or one adapter, run `ai-memory-link`, and commit the source together
@@ -99,6 +97,18 @@ OMP otherwise stays upstream-native. Dotfiles does not install its
 `config.yml`, `models.yml`, or `agents/`, does not wrap the `omp` command, and
 does not inject `PI_CONFIG_FILES`. See `config/omp/README.md`.
 
+### Admitting an MCP server
+
+An MCP server enlarges both the capability surface and the trust boundary. Before adding one to `config/ai/mcp-servers.json` or any global default:
+
+- Require a capability gap that native tools or an installed deterministic CLI cannot already fill.
+- Keep project-specific servers project-scoped.
+- Pin the server version or source revision; do not admit a floating `latest` dependency.
+- Inventory every exposed tool as read-only, source-writing, destructive, networked, or secret-bearing, and expose only the minimum set.
+- Prefer stdio or loopback transport. Non-loopback transport requires authentication unless the server is public and read-only; credentials stay outside the repository.
+- Reject nested-agent or nested-LLM tools unless they add a proven capability and their provider, cost, and data boundary are explicit.
+- Require a bounded pilot, a health check, and a clean removal path before promotion.
+
 ### Keep CLI authentication independent
 
 9Router is used by **Pi, OMP and Codex**. Each runtime owns its provider definitions,
@@ -143,9 +153,10 @@ Sources: [Claude authentication](https://code.claude.com/docs/en/authentication)
 `config/ai/locked-rules.json` lists rules the owner fixed for every device and
 every AI that uses these dotfiles (TASK-170, TASK-171): the form of address
 **Paduka Ongki**, and the meanings of `dotads` (the `dotads-<platform>` ads CLI
-family) and `dotuiux` (the UI/UX CLI). `ai-memory-link` (and so `dotsync
-autopull`) restores them before it renders, so a local rename such as "Paduka
-Olan" or "Olan" is replaced on the next link; `--check` and CI report drift.
+family) and `dotuiux` (a retired name; UI/UX work is `bin/ui-audit`).
+`ai-memory-link` (and so `dotsync autopull`) restores them before it renders, so
+a local rename such as "Paduka Olan" or "Olan" is replaced on the next link;
+`--check` and CI report drift.
 
 The rule set is signed with Ed25519; the private key is derived from the owner's
 password (scrypt) and never stored. Each device pins the owner's public key in
@@ -208,13 +219,10 @@ working tree is this repository.
   `ai-hooks-install --runtime codex`. Codex also requires trusting each exact
   hook definition through `/hooks` in an interactive session. Antigravity (`agy`)
   wires `hooks/git-guard.sh` (`PreToolUse` on `run_command`) into
-  `~/.gemini/config/hooks.json` via `ai-hooks-install --runtime agy`. Devin CLI
-  wires the same guard (`PreToolUse` on `exec`) into the `hooks` key of
-  `~/.config/devin/config.json` via `ai-hooks-install --runtime devin`; Devin
-  cannot ask, so the guard blocks where Claude Code would prompt. `ai-doctor`
-  verifies wiring, not trust or actual execution, and warns when Devin's
-  `read_config_from.claude` is not `false` (the policy would load twice). OMP
-  and Pi rely on the Git rules in `CORE.md` alone.
+  `~/.gemini/config/hooks.json` via `ai-hooks-install --runtime agy`. `ai-doctor`
+  verifies wiring, not trust or actual execution. OMP
+  relies on the Git rules in `CORE.md` alone. Pi has no dotfiles hooks; its
+  `cc-safety-net` package blocks destructive commands and secret-file reads.
 
 ## Learning loop
 

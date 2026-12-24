@@ -24,6 +24,10 @@ gh api repos/ongkipro/dotfiles --jq .visibility
   check the live value rather than read this list.
 - **Public 2026-10-21.** Owner instruction (`gh repo edit --visibility public`).
 - **Private 2026-10-26.** Owner instruction (`gh repo edit --visibility private`).
+- **Public, owner rule 2026-12-05** (`config/ai/memory/preferences.md`); verified
+  live by the GitHub API on 2026-12-23. No flip was recorded.
+- **Private 2026-12-23.** Owner approval; flipped with `gh repo edit` and verified
+  (API `private`, anonymous request 404). It had no forks or stars.
 
 ## Why visibility is not a secrets boundary
 

@@ -10,7 +10,8 @@
 # Anything it does not recognise falls through silently (exit 0 = no opinion).
 #
 # lazy: matches command text, it does not parse shell. Heredoc bodies are
-# dropped and a match must sit in command position, which covers ordinary use.
+# dropped, a small scanner handles quotes and line continuations, and a match
+# must sit in command position, which covers ordinary use.
 # What still slips past is an invocation wrapped in another interpreter
 # (`bash -c "git push --force"`) or hidden behind an alias. This guards against
 # our own slips, not against someone deliberately routing around it; the
@@ -93,7 +94,9 @@ parsed=0
 if command -v jq >/dev/null 2>&1 \
   && cmd=$(printf '%s' "$payload" | jq -r '.tool_input.command // .toolCall.args.CommandLine // ""' 2>/dev/null); then
   parsed=1
-  hook_cwd=$(printf '%s' "$payload" | jq -r '.cwd // ""' 2>/dev/null) || hook_cwd=""
+  # agy carries the directory of the command in args.Cwd; a relative one does
+  # not replace the session cwd.
+  hook_cwd=$(printf '%s' "$payload" | jq -r '(.toolCall.args.Cwd // "" | strings | select(startswith("/"))) // .cwd // ""' 2>/dev/null) || hook_cwd=""
 fi
 # A jq that is present but broken must not count as a successful read — that was
 # the same fail-open in a different coat. Retry with python3 whenever the first
@@ -105,7 +108,8 @@ print((d.get("tool_input") or {}).get("command") or ((d.get("toolCall") or {}).g
   parsed=1
   hook_cwd=$(printf '%s' "$payload" | python3 -c 'import json,sys
 d = json.load(sys.stdin)
-print(d.get("cwd") or "")' 2>/dev/null) || hook_cwd=""
+c = str(((d.get("toolCall") or {}).get("args") or {}).get("Cwd") or "")
+print(c if c.startswith("/") else d.get("cwd") or "")' 2>/dev/null) || hook_cwd=""
 fi
 if [ "$parsed" -eq 0 ]; then
   decide ask "git-guard could not read the hook payload: no working jq or python3, so destructive-git protection is OFF on this machine. Verify the command yourself."
@@ -140,6 +144,18 @@ printf 'git push' | grep -Eq '^git[[:space:]]+push$' || screen_failed grep
 # Drop heredoc bodies (all when $1=0; only non-commit bodies when $1=1).
 strip_heredocs() {
   awk -v keep_commits="${1:-0}" '
+    function continued(x) { return match(x, /\\+$/) && RLENGTH % 2 }
+    # The body starts after the whole opener command, so a continued opener
+    # still carries arguments. A lone marker line means the backslash was not a
+    # continuation (a comment); stop there rather than skip what follows.
+    opener {
+      print
+      line = $0
+      if (strip_tabs) sub(/^\t+/, "", line)
+      if (line == marker) opener = 0
+      else if (!continued($0)) { opener = 0; skip = 1 }
+      next
+    }
     skip {
       line = $0
       if (strip_tabs) sub(/^\t+/, "", line)
@@ -148,11 +164,15 @@ strip_heredocs() {
       next
     }
     {
-      if (match($0, /<<-?[[:space:]]*["'"'"'\\]?[A-Za-z_][A-Za-z0-9_]*["'"'"']?/)) {
+      # A here-string (<<<) has no body. Blank it at equal length so RSTART
+      # still points into $0.
+      hs = $0; gsub(/<<</, "   ", hs)
+      if (match(hs, /<<-?[[:space:]]*["'"'"'\\]?[A-Za-z_][A-Za-z0-9_]*["'"'"']?/)) {
         m = substr($0, RSTART, RLENGTH)
         strip_tabs = (m ~ /^<<-/) ? 1 : 0
         sub(/^<<-?[[:space:]]*/, "", m); gsub(/["'"'"'\\]/, "", m)
-        marker = m; skip = 1
+        marker = m
+        if (continued($0)) opener = 1; else skip = 1
         keep = (keep_commits && $0 ~ /(^|[;&|[:space:]])\\?([^[:space:]]*\/)?git([[:space:]]+[^;&|]+)*[[:space:]]+commit([[:space:]]|$)/) ? 1 : 0
       }
       print
@@ -166,7 +186,112 @@ cmd=$(printf '%s\n' "$cmd" | strip_heredocs 0) || screen_failed awk
 
 # Evaluate each shell segment on its own so an unrelated `rm -f` later in a
 # chained command cannot be mistaken for `git push -f`.
-segments=$(printf '%s\n' "$cmd" | sed -E 's/(\|\||&&|[;&|])/\n/g') || screen_failed sed
+#
+# The raw text is split on every separator, quoted or not. That alone loses the
+# tail of `git commit -m "a; b" --amend` and of a continued line, so a second
+# copy is screened too: continuations joined, comments dropped, and each quoted
+# string that holds a space or separator replaced by Q (a trailer keeps its key
+# and the option quoted with it, a single quoted word stays, because it may be an
+# option or a refspec).
+scan_quotes() {
+  LC_ALL=C awk '
+    function dq(i,    c) { # index of the double quote that closes the string
+      while (i <= n) {
+        c = substr(s, i, 1)
+        if (c == "\\") i += 2
+        else if (c == "\"") return i
+        else if (substr(s, i, 2) == "$(") i = paren(i + 2) + 1
+        else if (substr(s, i, 2) == "${") i = brace(i + 2) + 1
+        else i++
+      }
+      return n + 1
+    }
+    function sq(i, esc,    c) { # same for a single quote; esc for ANSI-C strings
+      while (i <= n) {
+        c = substr(s, i, 1)
+        if (esc && c == "\\") i += 2
+        else if (c == "\047") return i
+        else i++
+      }
+      return n + 1
+    }
+    # Index of the closing brace. bash pairs single quotes here even inside
+    # double quotes; an unpaired one is an ordinary character in other shells.
+    function brace(i,    c, j) {
+      while (i <= n) {
+        c = substr(s, i, 1)
+        if (c == "\\") i += 2
+        else if (c == "\"") i = dq(i + 1) + 1
+        else if (c == "\047") { j = sq(i + 1, 0); i = (j > n) ? i + 1 : j + 1 }
+        else if (substr(s, i, 2) == "$(") i = paren(i + 2) + 1
+        else if (substr(s, i, 2) == "${") i = brace(i + 2) + 1
+        else if (c == "}") return i
+        else i++
+      }
+      return n + 1
+    }
+    # Index of the closing parenthesis. start is 1 where a # opens a comment.
+    function paren(i,    c, start, dollar, ansi) {
+      start = 1; dollar = 0
+      while (i <= n) {
+        c = substr(s, i, 1)
+        if (c == "\\") {
+          if (substr(s, i + 1, 1) != "\n") start = dollar = 0
+          i += 2
+          continue
+        }
+        if (c == "#" && start) {
+          while (i <= n && substr(s, i, 1) != "\n") i++
+          continue
+        }
+        start = index(" \t\n;&|(", c); ansi = dollar; dollar = (c == "$")
+        if (c == "\"") i = dq(i + 1) + 1
+        else if (c == "\047") i = sq(i + 1, ansi) + 1
+        else if (substr(s, i, 2) == "${") { i = brace(i + 2) + 1; dollar = 0 }
+        else if (c == "(") { i = paren(i + 1) + 1; start = 0 }
+        else if (c == ")") return i
+        else i++
+      }
+      return n + 1
+    }
+    function emit(x) { printf "%s", x; last = substr(x, length(x), 1) }
+    { s = s $0 "\n" }
+    END {
+      n = length(s); last = "\n"
+      for (i = 1; i <= n; i++) {
+        c = substr(s, i, 1)
+        if (c == "\\") {
+          c = substr(s, ++i, 1)
+          # quoted or escaped text never opens a comment or an ANSI-C string
+          if (c != "\n") { emit(index(" \t;&|#\"\047", c) ? "Q" : "\\" c); last = "Q" }
+        } else if (c == "#" && index(" \t\n;&|()", last)) {
+          while (i < n && substr(s, i + 1, 1) != "\n") i++
+        } else if (c == "\"" || c == "\047") {
+          j = (c == "\"") ? dq(i + 1) : sq(i + 1, last == "$")
+          q = substr(s, i + 1, j - i - 1); i = j
+          if (tolower(q) ~ /^[[:space:]]*(--trailer=|--message=|-[a-z]*m)?(co-authored-by|generated-by|ai-assisted-by|assisted-by)[:=]/) {
+            sub(/^[[:space:]]+/, "", q); sub(/[[:space:];&|].*/, "", q)
+          } else if (q == "" || q ~ /[[:space:];&|]/) q = "Q"
+          emit(q); last = "Q"
+        } else emit(c)
+      }
+    }'
+}
+scanned=$(printf '%s\n' "$cmd" | scan_quotes) || screen_failed awk
+# Shell keywords, `!` and `{` may precede a command. They are stripped only from
+# the scanned copy, where a commit message line such as "if git push --force"
+# is already blanked.
+segments=$(printf '%s\n\001\n%s\n' "$cmd" "$scanned" | awk '
+  $0 == "\001" { kw = 1; next }
+  {
+    m = split($0, part, /[;&|]/)
+    for (k = 1; k <= m; k++) {
+      if (kw) sub(/^([[:space:](]|(if|then|elif|else|while|until|do|[!{])[[:space:]])+/, "", part[k])
+      # Every rule needs git, so other segments are not worth the subprocesses.
+      bare = part[k]; gsub(/["\047]/, "", bare)
+      if (bare ~ /git/ && !seen[part[k]]++) print part[k]
+    }
+  }') || screen_failed awk
 
 screened=0
 while IFS= read -r seg; do

@@ -26,7 +26,7 @@ set -euo pipefail
 
 die() { printf 'ai-ask: %s\n' "$*" >&2; exit 2; }
 [ "$#" -ge 1 ] || die "usage: ai-ask RUNTIME [options] -- PROMPT (see header)"
-case "$1" in -h|--help) sed -n '2,22p' "$0"; exit 0 ;; esac
+case "$1" in -h|--help) sed -n '2,24p' "$0"; exit 0 ;; esac
 runtime="$1"; shift
 review=""
 if [ "$runtime" = review ]; then
@@ -71,10 +71,11 @@ if [ "${#attach[@]}" -gt 0 ]; then
   budget=61440
   for f in "${attach[@]}"; do
     [ -f "$f" ] || die "cannot attach $f: not a file"
-    body="$(head -c "$budget" "$f")"
-    budget=$(( budget - ${#body} ))
+    # BSD head rejects a zero count, so an exactly spent budget reads nothing.
+    body=""; [ "$budget" -eq 0 ] || body="$(head -c "$budget" "$f")"
+    budget=$(( budget - $(wc -c < "$f") ))
     prompt+=$'\n\n=== '"$f"$' ===\n'"$body"
-    [ "$budget" -gt 0 ] || { prompt+=$'\n[attachments truncated at 60 KB]'; break; }
+    [ "$budget" -ge 0 ] || { prompt+=$'\n[attachments truncated at 60 KB]'; break; }
   done
 fi
 

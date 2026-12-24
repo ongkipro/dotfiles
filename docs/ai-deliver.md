@@ -30,7 +30,7 @@ git worktree add ../myrepo-objective -b objective/cart   # never the main checko
 cd ../myrepo-objective
 ai-deliver start --dry-run --objective "Cart v2" --task TASK-12 --task TASK-13   # bound plan, writes nothing
 ai-deliver start --objective "Cart v2" --task TASK-12 --task TASK-13 \
-  --runtime claude --reviewer codex --detach
+  --runtime claude --detach
 ai-deliver status            # or --json
 ai-deliver pause | resume | cancel
 ```
@@ -105,11 +105,20 @@ not repository task status.
 - Cost telemetry is exact only for Claude Code (`total_cost_usd`); Codex reports
   tokens; `--max-cost-usd` counts only reported cost.
 - A later task that edits a file an earlier task produced touches accepted
-  dirty work, which the ledger always sends to independent review. Configure
-  `--reviewer` for such objectives or expect a review block.
+  dirty work, which the ledger always sends to independent review. Without
+  `--reviewer` the task stops as BLOCKED (review). Pass `--reviewer` at start, or
+  `ai-deliver resume --reviewer RUNTIME` later, only when the owner explicitly asked
+  for a reviewer (`config/ai/CORE.md`, Independent review routing).
+- The automated reviewer gets the whole change, never a cut one. Changes of
+  61,440 bytes or more are not sent: the task stops `BLOCKED` (`review`); review it by
+  hand or split the task. A changed file with NUL bytes (binary), staged or not,
+  stops it the same way. A new untracked symlink is shown as its target path, not
+  followed.
 - The automated reviewer is a separate agent process; the ledger records it but
-  cannot prove its independence beyond the separate identity. For R3+ prefer a
-  reviewer runtime different from the worker runtime.
+  cannot prove its independence beyond the separate identity. `--reviewer claude`
+  and `--reviewer codex` run plain read-only `ai-ask claude|codex`, not the
+  `ai-ask review FAMILY` route that `config/ai/CORE.md` prescribes. Never choose the
+  worker's own runtime as reviewer.
 - A supervisor killed in the instant between launching a worker and saving its
   pid leaves that worker untracked; the next supervisor cannot kill it.
 - `resume-brief --json` lists `###` task contracts only — the records ai-deliver

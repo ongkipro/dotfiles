@@ -16,6 +16,7 @@ own subject. Do not restate one inside another.
 - ✅ [Tasks](./TASKS.md) — execution contract, one task per requirement
 - 📊 [Status](./STATUS.md) — current workflow state and review contract
 - 🏗️ [Architecture](./ARCHITECTURE.md) — the shape actually built
+- 🗺️ [Code map](./CODEMAP.md) — where things live in the code
 - 📝 [Decisions](./DECISIONS.md) — accepted decisions and their supersession trail
 - 🚀 [Release](./RELEASE.md) — release boundary, declared risk, rollback evidence
 - 📡 [Observability](./OBSERVABILITY.md) — post-deploy probe contract

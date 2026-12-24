@@ -92,19 +92,19 @@ or unexpectedly dirty worktree.
 Opening a shell already runs `dotsync autopull` in the background (main
 branch, clean tree, at most every 6 hours): it fast-forwards, re-links every
 runtime's context and executable commands (`ai-memory-link`), and reconciles
-owned skills into every runtime (`skill-update`). An up-to-date run also retries
-reconciliation, so an interrupted migration does not need another commit. To update now instead of waiting:
+companion modules (`dot-eco link`), skills (`skill-update`), MCP servers
+(`ai-mcp-sync`), Pi config where Pi is configured, and the hooks of the AI CLIs
+already set up. An up-to-date run also retries reconciliation, so an interrupted migration does not need another commit. To update now instead of waiting:
 
 ```bash
 cd ~/dotfiles
-dotsync pull             # ff-only pull, then context/command links + skill-update
+dotsync pull             # ff-only pull, then links, companion modules, skills, MCP, Pi config and hooks
 ai-doctor                # links, contexts, skills, last autopull result
 cat ~/.local/state/dotsync/last-result   # outcome of the last autopull
 ```
 
-A plain `git pull --ff-only` skips the relink and skill sync; if you used it,
-run `ai-memory-link && skill-update` afterwards. Pull only from a clean
-worktree.
+A plain `git pull --ff-only` skips that reconciliation; if you used it, run
+`dotsync pull` afterwards. Pull only from a clean worktree.
 
 Command links in `~/.local/bin` follow `config/ai/runtime-commands.txt`.
 Reconciliation installs newly listed executables and prunes dangling links that
@@ -218,11 +218,12 @@ pushes remain explicit reviewed actions.
 A directory collision at a runtime context path preserves that directory and
 returns nonzero after processing other runtimes. Autopull records incomplete
 reconciliation rather than an up-to-date success. Inspect the conflicting path
-and rerun `ai-memory-link && skill-update` after resolving ownership.
+and rerun `dotsync pull` after resolving ownership.
 
-Fresh installers wire both Claude and Codex. Existing devices can explicitly run
-`ai-hooks-install --runtime claude` and `ai-hooks-install --runtime codex`, then
-check each runtime with `--check`. Codex requires interactive `/hooks` trust for
+Fresh installers wire Claude, Codex, and agy, plus Devin where it is installed;
+`dotsync` rewires each AI CLI already set up after a pull. To repair one by hand,
+run `ai-hooks-install --runtime <claude|codex|agy|devin>`, then check it with
+`--check`. Codex requires interactive `/hooks` trust for
 the exact definitions; file wiring alone is not execution evidence.
 
 The canonical Git guard launcher emits an explicit deny decision when its

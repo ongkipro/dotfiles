@@ -185,4 +185,26 @@ assert data['risk'] == 'R1', (sys.argv[1], data)
 PY
 done
 
+# A rename out of a sensitive path keeps the old path's floor, staged or committed.
+mkdir rename && cd rename
+git init -q
+git config user.email test@example.invalid
+git config user.name test
+mkdir -p src/auth src/lib
+printf 'export const a = 1\nexport const b = 2\n' > src/auth/session.ts
+git add . && git commit -qm base
+RBASE="$(git rev-parse HEAD)"
+git mv src/auth/session.ts src/lib/helper.ts
+check_rename() {
+  python3 - "$1" <<'PY'
+import json, sys
+data = json.load(open(sys.argv[1]))
+assert data['risk'] == 'R3', data
+assert {'src/auth/session.ts', 'src/lib/helper.ts'} <= set(data['files']), data
+PY
+}
+"$DR" --json . > ../rename-staged.json; check_rename ../rename-staged.json
+git commit -qm move
+"$DR" --json --base "$RBASE" . > ../rename-base.json; check_rename ../rename-base.json
+
 echo "diff-risk-test: PASS"

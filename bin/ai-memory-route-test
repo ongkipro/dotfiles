@@ -571,6 +571,19 @@ real_router = str(real_root / "bin/ai-memory-route")
 def real_cli(args):
     return json.loads(subprocess.check_output([sys.executable, real_router, "--json", *args], text=True))
 
+# Bare "rich", "role", "profile" and "target" are everyday words, not host or owner references.
+for query, name, expected in (
+    ("bikin rich text editor di admin", "linux-rich-maintenance.md", False),
+    ("google rich results schema", "linux-rich-maintenance.md", False),
+    ("cek kesehatan rich", "linux-rich-maintenance.md", True),
+    ("ssh rich", "linux-rich-maintenance.md", True),
+    ("role based access control", "identity.md", False),
+    ("buat halaman profile user", "identity.md", False),
+    ("fix the target directory of the build", "goals.md", False),
+):
+    selected = [Path(x["path"]).name for x in real_cli([query])["files"]]
+    assert (name in selected) is expected, (query, selected)
+
 rmy = real_cli(["mystore10"])
 assert all(
     not any(bad in json.dumps(rmy.get(k, [])) for bad in ("pixsgo", "petcue"))

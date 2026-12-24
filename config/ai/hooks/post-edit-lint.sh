@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""post-edit-lint — PostToolUse(Edit|Write) fast single-file feedback hook.
+"""post-edit-lint — PostToolUse(Edit|Write|apply_patch) fast feedback hook.
 
-Feeds real deterministic syntax/lint/security findings on the single file just
+Feeds real deterministic syntax/lint/security findings on the file(s) just
 edited back into the agent's context in the same turn, catching hallucinated
 variables/imports, broken JSON, shell traps, and workflow issues immediately.
 
@@ -10,6 +10,7 @@ skips missing linters, caps output at 2,000 chars, and always exits 0.
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -136,26 +137,40 @@ def main() -> int:
     if not isinstance(tool_input, dict):
         return 0
     raw_path = tool_input.get("file_path") or tool_input.get("path") or ""
-    if not isinstance(raw_path, str) or not raw_path.strip():
+    if not isinstance(raw_path, str):
         return 0
+    command = tool_input.get("command")
+    raw_paths = [raw_path]
+    from_patch = not raw_path and payload.get("tool_name") == "apply_patch" and isinstance(command, str)
+    if from_patch:  # Codex sends the patch text instead of a path.
+        found = re.findall(r"^\*\*\* (?:Add File|Update File|Move to): (.+)$", command, re.MULTILINE)
+        raw_paths = [p.strip() for p in found]
 
     cwd = payload.get("cwd")
-    path = Path(raw_path)
-    if not path.is_absolute() and isinstance(cwd, str) and cwd:
-        path = Path(cwd) / path
-    if path.is_symlink() or not path.is_file():
+    blocks = []
+    flagged = []
+    for raw in dict.fromkeys(raw_paths):
+        if not raw.strip():
+            continue
+        path = Path(raw)
+        if not path.is_absolute() and isinstance(cwd, str) and cwd:
+            path = Path(cwd) / path
+        if path.is_symlink() or not path.is_file():
+            continue
+        findings = lint_file(path, cwd if isinstance(cwd, str) else None)
+        if findings:
+            flagged.append(path.name)
+        label = f" {raw}" if from_patch else ""
+        blocks += [f"[{tool}]{label}\n{text}" for tool, text in findings]
+    if not blocks:
         return 0
 
-    findings = lint_file(path, cwd if isinstance(cwd, str) else None)
-    if not findings:
-        return 0
-
-    blocks = [f"[{tool}]\n{text}" for tool, text in findings]
+    where = flagged[0] if len(flagged) == 1 else f"{len(flagged)} files"
     body = "\n\n".join(blocks)
     if len(body) > CAP:
         body = body[:CAP] + "\n... (truncated)"
     msg = (
-        f"[post-edit-lint] Deterministic check found issue(s) in {path.name}:\n"
+        f"[post-edit-lint] Deterministic check found issue(s) in {where}:\n"
         f"{body}\n"
         "Fix real errors before claiming completion."
     )

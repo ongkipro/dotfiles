@@ -21,7 +21,7 @@ python3 -m json.tool "$DOT/config/ai/mcp-servers.json" >/dev/null \
   || fail "config/ai/mcp-servers.json is not valid JSON"
 
 # 2. Test sandbox initial sync with repo manifest (preserves existing user config)
-mkdir -p "$TMP/.claude" "$TMP/.gemini/config" "$TMP/.codex" "$TMP/.omp/agent" "$TMP/.pi/agent" "$TMP/.config/devin"
+mkdir -p "$TMP/.claude" "$TMP/.gemini/config" "$TMP/.codex" "$TMP/.omp/agent" "$TMP/.pi/agent"
 printf '{"mcpServers":{"existing-tool":{"command":"echo"}}}' > "$TMP/.claude.json"
 printf 'model = "gpt-5"\n' > "$TMP/.codex/config.toml"
 
@@ -72,7 +72,6 @@ check_stdio(json.load(open(f"{home}/.claude.json"))["mcpServers"]["astro-docs"],
 check_stdio(json.load(open(f"{home}/.gemini/config/mcp_config.json"))["mcpServers"]["astro-docs"], "antigravity")
 check_url(json.load(open(f"{home}/.omp/agent/mcp.json"))["mcpServers"]["astro-docs"], "omp")
 check_url(json.load(open(f"{home}/.pi/agent/mcp.json"))["mcpServers"]["astro-docs"], "pi", expect_description=True)
-check_stdio(json.load(open(f"{home}/.config/devin/mcp_config.json"))["mcpServers"]["astro-docs"], "devin")
 check_url(tomllib.load(open(f"{home}/.codex/config.toml", "rb"))["mcp_servers"]["astro-docs"], "codex")
 PY
 
@@ -84,7 +83,7 @@ home, dot = sys.argv[1:]
 spec = json.load(open(f"{dot}/config/ai/mcp-servers.json"))["mcpServers"]["dottask"]
 assert spec["module"] == "dottask"
 assert "dottask" in json.load(open(f"{dot}/config/dot-ecosystem.json"))["modules"]
-for rel in (".claude.json", ".gemini/config/mcp_config.json", ".omp/agent/mcp.json", ".pi/agent/mcp.json", ".config/devin/mcp_config.json"):
+for rel in (".claude.json", ".gemini/config/mcp_config.json", ".omp/agent/mcp.json", ".pi/agent/mcp.json"):
     servers = json.load(open(f"{home}/{rel}"))["mcpServers"]
     assert "dottask" not in servers and "ai-memory" in servers, rel
 servers = tomllib.load(open(f"{home}/.codex/config.toml", "rb"))["mcp_servers"]
@@ -245,7 +244,7 @@ write_manifest()
 (dot/'config/dot-ecosystem.json').write_text(json.dumps({'schemaVersion':1,'defaultProfiles':['workstation'],
     'modules':{'teammod':{'repo':'https://example.test/team.git','profiles':['team'],'autoClone':False}}}))
 home=root/'home'; eco=home/'.config/ai-local/ecosystem.json'; eco.parent.mkdir(parents=True)
-json_rts=['.claude.json','.gemini/config/mcp_config.json','.omp/agent/mcp.json','.pi/agent/mcp.json','.config/devin/mcp_config.json']
+json_rts=['.claude.json','.gemini/config/mcp_config.json','.omp/agent/mcp.json','.pi/agent/mcp.json']
 managed={'team':{'command':'team-cmd','args':['mcp'],'env':{}},'remote':{'command':'npx','args':['bridge'],'env':{}}}
 for rel in json_rts:
     p=home/rel; p.parent.mkdir(parents=True,exist_ok=True)

@@ -104,9 +104,11 @@ source ~/.bashrc
 
 1. **Symlink config** ke lokasi live — memori AI (`~/.config/ai`), skills, mise,
    starship, helix, lazygit, gh, tmux, ripgrep.
-2. **Sambungkan memori ke semua AI CLI** — `AGENTS.md` di-link ke `~/.claude/CLAUDE.md`,
-   `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` (dibaca `agy`), dan OMP. Pi memuatnya
-   lewat wrapper `pi()` di tracked `config/shell-tools.sh` yang di-source oleh `~/.bashrc`.
+2. **Sambungkan memori ke semua AI CLI** — `ai-memory-link` me-render `CORE.md` + adapter
+   tiap runtime ke `config/ai/context/`, lalu me-link `~/.claude/CLAUDE.md`,
+   `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` (agy), `~/.omp/agent/AGENTS.md`, dan
+   `~/.config/devin/AGENTS.md`. Pi memuat `context/pi.md` lewat wrapper `pi()` di tracked
+   `config/shell-tools.sh` yang di-source oleh `~/.bashrc`.
 3. **Daftarkan device ini** ke [`devices/`](../devices/) — spek + status tiap symlink.
 4. Setup tmux (TPM + plugin).
 
@@ -230,8 +232,15 @@ claude                 # login lewat browser saat pertama jalan
 codex login
 ```
 
-Identitas git sudah ikut dotfiles (`ongkipro` + email GitHub-noreply, sama di semua
-device). Cek saja:
+Di Linux `install.sh` tidak menulis `~/.gitconfig`; set sekali:
+
+```bash
+git config --global user.name ongkipro
+git config --global user.email 82156528+ongkipro@users.noreply.github.com
+git config --global core.excludesfile ~/.gitignore_global
+```
+
+Cek:
 
 ```bash
 git config --get user.email     # harus: <id>+ongkipro@users.noreply.github.com
@@ -301,6 +310,9 @@ curl -fsSL https://pi.dev/install.sh | sh && mise reshim
 
 # 5 — Login & cek
 gh auth login && gh auth setup-git
+git config --global user.name ongkipro
+git config --global user.email 82156528+ongkipro@users.noreply.github.com
+git config --global core.excludesfile ~/.gitignore_global
 codex login
 device-register && dotsync doctor
 ```

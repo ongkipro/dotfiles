@@ -85,6 +85,31 @@ allow	git stash pop
 ask	git -C ~ add -A
 ask	git -C "$HOME" add .
 allow	git -C /tmp/repo add -A
+deny	git commit -m "a; b" --amend
+deny	git commit -m "a & b" --amend
+deny	git commit -m 'a | b' "--amend"
+deny	git commit -m a\;b --amend
+deny	git commit -m "$(printf "a; b")" --amend
+deny	git commit -m "a; b" --trailer "Co-Authored-By: Claude <a@b>"
+deny	git commit -m "a;b" "--trailer=Co-Authored-By: X"
+deny	git commit -m "a;b" "--message=Co-Authored-By: X"
+deny	git commit -m "a;b" '-mCo-Authored-By: X'
+deny	git -C "/a b" push --force
+deny	git -C /a\ b push --force
+deny	if git push --force; then echo; fi
+deny	if ! git push --force; then echo; fi
+deny	! git push --force
+deny	{ git push --force; }
+deny	for i in 1; do git push --force; done
+ask	while git reset --hard; do :; done
+deny	git commit -m "${x:-"a; b"}" --amend
+deny	git commit -m "${x:-${y:-"a; b"}}" --amend
+deny	git commit -m "${x:-it's; b}" --amend
+deny	git commit -m "${x:-'"'}" -m "a; b" --amend
+deny	git commit -m "${x%'"'}" -m "a; b" --amend
+deny	git commit -m "$(echo ${x/ #/\"} "a; b")" --amend
+deny	git commit -m "$(echo \ #"a; b")" --amend
+deny	git commit -m "$(echo a#"b; c" $#)" --amend
 CASES
 )
 
@@ -95,6 +120,17 @@ allow	echo git push --force
 allow	grep -n "git commit --amend" notes.md
 allow	git commit -m "mentions git push --force in the message"
 allow	git push origin main && rm -f /tmp/x
+allow	echo "if git push --force"
+allow	rg -n 'git (push --force|reset --hard)' docs
+allow	git commit -m "a; b --amend c"
+allow	git commit -m 'docs: a & b' -m "why; --amend is denied"
+allow	git log --grep "a; b" --oneline -- "--amend"
+allow	git diff --stat "a b" && ls --force
+allow	if git push origin main; then rm --force x; fi
+allow	git commit -m "${x:-"a; b --amend"}"
+allow	git commit -m "${x:-"if git push --force; b"}" && git push origin main
+allow	echo "${x#'"'}" "a; git commit" && ls --amend
+allow	git commit -m "a;b" "--message=docs: mention Co-Authored-By: rule"
 CASES
 )
 
@@ -117,6 +153,59 @@ done <<EOF
 $cases
 $mentions
 EOF
+
+# Multi-line commands: "\n" below is a real newline in the command.
+while IFS="$(printf '\t')" read -r want cmd; do
+  [ -n "${want:-}" ] || continue
+  out=$(jq -nc --argjson c "\"$cmd\"" '{tool_name:"Bash",tool_input:{command:$c}}' | "$guard" 2>/dev/null)
+  got=allow
+  [ -z "$out" ] || got=$(printf '%s' "$out" | jq -r '.hookSpecificOutput.permissionDecision')
+  if [ "$got" = "$want" ]; then pass=$((pass + 1)); else fail=$((fail + 1)); printf 'FAIL  multi-line want=%s got=%s  %s\n' "$want" "$got" "$cmd" >&2; fi
+done <<'CASES'
+deny	git push origin main \\\n  --force
+deny	git commit \\\n --amend
+ask	git reset \\\n --hard
+deny	git commit \\\n  -m 'Co-Authored-By: Claude <a@b>'
+deny	git commit -m \"a\nb\" --amend
+deny	echo a\\\\\ngit push --force
+deny	# note \\\ngit push --force
+deny	cat <<< abc\ngit push --force
+deny	cat <<< \"abc\"\ngit push --force
+deny	cat <<EOF\nbody\nEOF\ngit push --force
+deny	if true; then\n  git push --force\nfi
+deny	git commit -m $'it\\'s; b' --amend
+deny	git commit -F - <<EOF \\\n --amend\nbody\nEOF
+deny	git push origin main <<EOF \\\n --force\nEOF
+deny	git push origin main <<EOF \\\n -q \\\n --force\nEOF
+deny	cat <<EOF \\\n > x\nbody\nEOF\ngit push --force
+deny	cat <<EOF # note \\\nEOF\ngit push --force
+deny	cat <<-EOF # note \\\n\tEOF\ngit push --force
+deny	cat <<-EOF \\\n > x\n\tbody\n\tEOF\ngit push --force
+deny	x=\"$(\n  # don't fail\n  true\n)\"\ngit push origin main \\\n  --force
+deny	x=\"$(foo # don't\n)\"\nif git push --force; then :; fi
+deny	git commit -m \"$(gen # it's; x\n)\" --amend
+deny	git commit -m \"a; b\" -m \"(\"#x --amend
+deny	git commit -m \"a; b\" -m \"$\"'x\\' --amend
+deny	git commit -m \"$(echo $'it\\'s; x')\" --amend
+deny	git commit -m \"$(echo \\\\$'it\\'s')\" --amend
+deny	git commit -m \"$(echo a; echo ${x}'\\')\" --amend
+deny	x=\"$(echo $'it\\'s')\"\ngit push \\\n --force
+deny	x=\"$(foo \\\n # don't (\n)\"\ngit push origin main \\\n  --force
+allow	x=\"$(\n  # don't git push --force\n  true\n)\"\ngit push origin main \\\n  -q
+allow	git commit -m \"$(gen # it's; --amend\n)\"
+allow	cat <<-'EOF' \\\n > x.md\n\tgit push --force\n\tEOF\ngit push origin main
+allow	cat <<'EOF' \\\n > x.md\ngit push --force\ngit push \\\n --force\nEOF
+allow	git commit -F - <<'EOF' \\\n -q\ngit commit --amend\nEOF
+allow	git push origin main # it's fine; \"x
+allow	git push \\\n  origin main
+allow	git commit -m \"title\n\nif git push --force is used\n! git reset --hard\"
+allow	git commit -m \"$(printf \"title\nif git push --force is used\")\"
+allow	git commit -m \"$(cat <<'EOF'\nit's --amend; if\ngit push --force\nEOF\n)\"
+allow	cat <<'EOF' > x.md\nif git push --force\ngit reset \\\n --hard\nEOF
+allow	# don't stop\ngit push origin main # it's ok\nrm 'x' --force
+allow	git log \\\n  --oneline\ngit diff \\\n --stat
+allow	cat <<< \"git push --force\"\ngit push origin main
+CASES
 
 # Codex cannot "ask" (an ask fails the hook and the command runs), so under
 # AI_HOOK_RUNTIME=codex every "ask" must become "deny" (TASK-106).
@@ -150,6 +239,27 @@ for cmd in 'git push --mirror' 'git push origin :old' 'git push origin +main'; d
   got=$(printf '%s' "$cmd" | jq -Rc '{hookEventName:"PreToolUse",toolCall:{name:"run_command",args:{CommandLine:.}}}' | AI_HOOK_RUNTIME=agy "$guard" | jq -r '.decision')
   [ "$got" = force_ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL  agy ask want=force_ask got=%s  %s\n' "$got" "$cmd" >&2; }
 done
+# agy carries the directory of the command in args.Cwd, and an absolute one wins
+# over the session cwd. NOJQ covers the python3 reader.
+NOJQ="$(mktemp -d)" || { echo "cannot create a fixture directory" >&2; exit 2; }
+for t in cat awk sed grep tr python3; do ln -s "$(command -v "$t")" "$NOJQ/$t"; done
+while read -r want dir cwd; do
+  payload=$(jq -nc --arg d "$dir" --arg cwd "$cwd" '{cwd:$cwd,toolCall:{name:"run_command",args:{CommandLine:"git add -A",Cwd:$d}}}')
+  for path in "$PATH" "$NOJQ"; do
+    got=$(printf '%s' "$payload" | env PATH="$path" AI_HOOK_RUNTIME=agy /bin/bash "$guard" | jq -r '.decision')
+    [ "$got" = "$want" ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL  agy Cwd=%s cwd=%s want=%s got=%s\n' "$dir" "$cwd" "$want" "$got" >&2; }
+  done
+done <<EOF
+force_ask $HOME /tmp/repo
+allow /tmp/repo $HOME
+force_ask sub $HOME
+EOF
+# A Cwd that is not a string falls back to the session cwd in both readers.
+for path in "$PATH" "$NOJQ"; do
+  got=$(jq -nc --arg cwd "$HOME" '{cwd:$cwd,toolCall:{args:{CommandLine:"git add -A",Cwd:5}}}' | env PATH="$path" AI_HOOK_RUNTIME=agy /bin/bash "$guard" | jq -r '.decision')
+  [ "$got" = force_ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  agy numeric Cwd got $got" >&2; }
+done
+rm -rf "$NOJQ"
 # Auto-detect agy from toolCall payload even when AI_HOOK_RUNTIME is unset.
 got=$(printf '%s' 'git push --mirror' | jq -Rc '{hookEventName:"PreToolUse",toolCall:{name:"run_command",args:{CommandLine:.}}}' | "$guard" | jq -r '.decision')
 [ "$got" = force_ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  agy payload without AI_HOOK_RUNTIME got $got" >&2; }

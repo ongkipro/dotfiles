@@ -87,6 +87,24 @@ if "$learn" capture \
   exit 1
 fi
 
+# Text larger than the pipe buffer must not slip past either guard. Keep each
+# argument under 128 KiB, the Linux per-argument limit.
+filler="$(printf '%0100000d' 0)"
+for large_lead in "$secret_label=$secret_value" "internal memory only: account routing"; do
+  if large_out="$("$learn" capture \
+    --title "Large pasted log" --symptom "$large_lead
+$filler" \
+    --root-cause "Unsafe copying" --invariant "Guards read the whole text" \
+    --fix "Summarize only" --check "Scan the candidate" 2>&1)"; then
+    echo "FAIL: guarded text in a large field was captured" >&2
+    exit 1
+  fi
+  case "$large_out" in
+    *"looks like it contains a secret"*|*"explicitly non-public"*) ;;
+    *) echo "FAIL: large field was refused for another reason" >&2; exit 1 ;;
+  esac
+done
+
 before="$(cat "$DOTFILES_DIR/config/ai/project-memory/example.md")"
 before_mode="$(stat -c '%a' "$DOTFILES_DIR/config/ai/project-memory/example.md" 2>/dev/null || stat -f '%Lp' "$DOTFILES_DIR/config/ai/project-memory/example.md")"
 if "$learn" promote "$(basename "$candidate")" --target project:example >/dev/null 2>&1; then

@@ -6,8 +6,9 @@
 > - Linux (laptop, primary): hostname **`dot`** — Lenovo Yoga Book 9 13IRU8 (`82YQ`, i7-1355U, 15.3GB RAM, Dual-OLED), Ubuntu 26.04.1 LTS, kernel 7.0.0.
 > - Linux (laptop): hostname **`cuan`** — ThinkPad T480, Ubuntu 26.04, kernel 7.0.0.
 > - Linux (desktop): hostname **`rich`** — Dell OptiPlex 7050 (i7-7700T, 32GB RAM), Ubuntu 24.04 LTS. Root SSD (`/dev/sda2`, 240GB) houses OS, AI CLI runtimes, and active `~/Projects` for zero-latency terminal development; secondary 1TB drive (`/data`) stores heavy AI models (`/data/ai`), backups, and cold archives.
-> - Mac (secondary): hostname **`feris-MacBook-Air`** — MacBook Air M1 8GB (OS version in `devices/`). This is the same `MacBookAir10,1` previously registered as **`ongkis-MacBook-Air`**; the generated `devices/` registry records both names and is authoritative for current device facts.
-> `brew` instructions = MAC ONLY. On `dot`, `cuan`, and `rich` use mise/apt.
+> - Linux (desktop): hostname **`teman`** — MSI MS-7E84 (Ryzen 9 9950X, 120.9GB RAM, RTX 5080), Ubuntu 26.04.1 LTS; user `pc`, second NVMe at `/data`.
+> - Mac (laptops): **`ongkis-MacBook-Air`** (primary Mac) and **`feris-MacBook-Air`** (secondary) — two separate MacBook Air M1 8GB machines with separate `devices/` records (OS version and CLIs there).
+> `brew` instructions = MAC ONLY. On `dot`, `cuan`, `rich`, and `teman` use mise/apt.
 
 ## Installed tools (DO NOT reinstall)
 - mise (no-sudo): the tool list is `config/mise-config.toml`; check with `mise ls`.
@@ -19,9 +20,8 @@
 - Native OMP binary at `~/.local/bin/omp`; resolve the current version with
   `omp --version` because runtime versions are machine-local and change faster
   than shared memory.
-- pipx: python-lsp-server (pylsp).
-- Mac only — Homebrew (system): gh, tmux, pnpm, chromium, pipx.
-- Browser: Mac only — Chromium (`brew install chromium`); otherwise the device's installed browser.
+- Mac only — Homebrew (system): gh, tmux, pnpm, google-chrome (cask), pipx.
+- Browser: Mac: Google Chrome (`brew install --cask google-chrome`), required by the Playwright MCP `--browser chrome`; otherwise the device's installed browser.
 - Git + delta diff pager + `~/.gitignore_global`.
 
 ## tmux (mandatory part of the dotfiles bootstrap)

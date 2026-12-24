@@ -66,6 +66,8 @@ AI_CAPACITY_HOME="$h" AI_CAPACITY_RAM_GB=31.2 AI_CAPACITY_THREADS=8 bin/ai-capac
 [ "$(ls -d "$h"/.config/ai-local/backups/ai-capacity-* | wc -l)" -ge 3 ]
 grep -l '"maxTasks": 9' "$h"/.config/ai-local/backups/ai-capacity-*/config.json | xargs grep -L concurrency | grep -q .
 if [ "$(uname)" = Linux ]; then grep -q '^MemoryMax=8192M' "$h/.config/systemd/user/ai-heavy.slice"; grep -q 'NOT loaded' "$t/apply.out"; fi
+# The parent slice carries the low weight: it, not ai-heavy.slice, competes with app.slice.
+if [ "$(uname)" = Linux ]; then grep -q '^CPUWeight=20' "$h/.config/systemd/user/ai.slice"; fi
 HOME="$h" AI_HEAVY_DIR="$t/state" bin/heavy-run --status --json | python3 -c "import json,sys; assert json.load(sys.stdin)['pool_size'] == 2"
 HOME="$h" AI_HEAVY_DIR="$t/state" AI_HEAVY_SLOTS=3 bin/heavy-run --status --json | python3 -c "import json,sys; assert json.load(sys.stdin)['pool_size'] == 3"
 
@@ -104,6 +106,16 @@ grep -q '# mine' "$h3/.config/ai-local/capacity.env"
 AI_CAPACITY_HOME="$h3" bin/ai-capacity apply --force >/dev/null || [ $? = 3 ]
 grep -q '^# Written by ai-capacity' "$h3/.config/ai-local/capacity.env" && ls "$h3"/.config/ai-local/backups/ai-capacity-*/capacity.env >/dev/null
 
+# A hand-written ai.slice is refused with nothing written; --force replaces it and keeps a backup.
+if [ "$(uname)" = Linux ]; then
+  h5="$t/h5"; mkdir -p "$h5/.config/systemd/user"; printf '[Slice]\nCPUWeight=50\n' > "$h5/.config/systemd/user/ai.slice"
+  set +e; AI_CAPACITY_HOME="$h5" AI_CAPACITY_RAM_GB=31.2 AI_CAPACITY_THREADS=8 bin/ai-capacity apply >/dev/null 2>"$t/h5.err"; rc=$?; set -e
+  [ "$rc" = 1 ]; grep -q 'ai.slice exists and was not written by ai-capacity' "$t/h5.err"
+  grep -qx 'CPUWeight=50' "$h5/.config/systemd/user/ai.slice"; [ ! -e "$h5/.config/ai-local" ]; [ ! -e "$h5/.config/systemd/user/ai-heavy.slice" ]
+  AI_CAPACITY_HOME="$h5" AI_CAPACITY_RAM_GB=31.2 AI_CAPACITY_THREADS=8 bin/ai-capacity apply --force >/dev/null || [ $? = 3 ]
+  grep -qx 'CPUWeight=20' "$h5/.config/systemd/user/ai.slice"; grep -qx 'CPUWeight=50' "$h5"/.config/ai-local/backups/ai-capacity-*/ai.slice
+fi
+
 # Process classification: installed runner path, absolute and node-launched agents, empty argv.
 python3 - <<'PY'
 import importlib.machinery, importlib.util
@@ -113,7 +125,7 @@ c = m.classify
 assert c(['node', '/x/node_modules/pi-subagents/src/runs/background/subagent-runner-bootstrap.js']) == 'subagent'
 assert c(['/usr/local/bin/pi']) == 'agent' and c(['pi']) == 'agent' and c(['/home/u/.local/bin/claude', '--resume', 'x']) == 'agent'
 assert c(['node', '--enable-source-maps', '/opt/bin/codex']) == 'agent' and c(['omp']) == 'agent'
-assert c(['/home/u/.local/bin/agy']) == 'agent' and c(['/home/u/.local/bin/devin']) == 'agent'
+assert c(['/home/u/.local/bin/agy']) == 'agent'
 assert c([]) is None and c(['']) is None and c(['node', '/x/next-server']) is None and c(['pipewire']) is None
 # Measurement: unreadable PSS is missing evidence; quiet terminals never lower the default terminal cost.
 if m.Path('/proc/self/smaps_rollup').exists():

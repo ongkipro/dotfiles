@@ -1,8 +1,9 @@
 # Local execution evaluation
 
 TASK-119 extends the decision-only evaluator with one small observed coding
-exercise. It reuses the existing `ai-workflow-eval` command and owned `ui-ref`
-browser transport. It installs no dependency, invokes no model/provider, and
+exercise. It reuses the existing `ai-workflow-eval` command and the shared browser
+client `bin/_ui-cdp.mjs` (through `ui-ref.mjs`). It installs no dependency, invokes
+no model/provider, and
 does not change CLI settings. OMP has no special role.
 
 Use Python 3.10+ for the local app/oracle. The browser lane reuses the existing
@@ -118,6 +119,7 @@ application delivery continues to require project-native checks and review.
 - [Chrome DevTools protocol](https://chromedevtools.github.io/devtools-protocol/):
   native browser input, runtime/network events and screenshots.
 - [Python SQLite transactions](https://docs.python.org/3.12/library/sqlite3.html#transaction-control):
-  explicit commit/rollback semantics; tested against installed Python 3.12.
+  explicit commit/rollback semantics. Each `report.json` records the Python version
+  that ran the checker.
 - [Owned browser validation](../skills/local/ui-validation/SKILL.md) and
   [skill evaluation contract](../skills/local/development-kit/references/skill-evaluation.md).

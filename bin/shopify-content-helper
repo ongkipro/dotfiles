@@ -47,7 +47,7 @@ case "$cmd" in
       'jsonld|<script type="application/ld\+json">[^<]+</script>' ; do
       label="${sel%%|*}"; pat="${sel#*|}"
       echo "[$label]"
-      curl -sL --max-time 15 "$url" 2>/dev/null | grep -oE "$pat" | head -3 | sed 's/^/  /'
+      curl -sL --max-time 15 "$url" 2>/dev/null | { grep -oE "$pat" || true; } | head -3 | sed 's/^/  /'
       echo
     done
     ;;
@@ -57,9 +57,9 @@ case "$cmd" in
     url="${1:?usage: shopify-content-helper seo-check <url>}"
     echo "→ Strict SEO check: $url"
     html=$(curl -sL --max-time 15 "$url" 2>/dev/null)
-    title=$(echo "$html" | grep -oE '<title>[^<]+</title>' | head -1 | sed 's@</\?title>@@g')
-    meta=$(echo "$html" | grep -oE '<meta name="description" content="[^"]+"' | head -1 | sed -E 's@.*content="([^"]+)".*@\1@')
-    h1=$(echo "$html" | grep -oE '<h1[^>]*>[^<]+</h1>' | head -1 | sed 's@</\?h1[^>]*>@@g')
+    title=$(echo "$html" | { grep -oE '<title>[^<]+</title>' || true; } | head -1 | sed 's@</\?title>@@g')
+    meta=$(echo "$html" | { grep -oE '<meta name="description" content="[^"]+"' || true; } | head -1 | sed -E 's@.*content="([^"]+)".*@\1@')
+    h1=$(echo "$html" | { grep -oE '<h1[^>]*>[^<]+</h1>' || true; } | head -1 | sed 's@</\?h1[^>]*>@@g')
 
     [ -n "$title" ] && {
       tl=${#title}

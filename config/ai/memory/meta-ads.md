@@ -6,7 +6,7 @@ Naming (owner rule, locked): "dotads" always means the standalone companion repo
 
 The old commerce-engine repo that used the name was deleted on 2026-11-01 and
 backed up as `/data/backups/platform-iklan-commerce-2026-11-01/`
-(`platform-iklan-commerce`).
+(`/data/backups` is the vault on `rich`, not present on other devices).
 
 The standalone `dotads` companion repository (`ongkipro/dotads`, synced via `dot-eco`, exposed to AI runtimes via the unified skill farm) owns the reusable Meta Ads CLI (`dotads-meta`, `dotads-meta-mcp`), primary-sourced platform algorithm ledger (`dotads changelog`), anti-bias collective empirical corpus (`dotads learn`), and operating skills (`dotads`, `meta-ads-cli`, `meta-ads-scout`). Start with skill `meta-ads-cli`, then load only the reference needed for the task (under `dotads/skills/meta-ads-cli/references/`):
 

@@ -41,3 +41,4 @@ zizmor = "1.33.1"                # GitHub Actions security scanner (complements 
 yara-x = "1.25.0"                # pattern/signature scanner (`yr`) for REA 7.2+ fallback & triage
 "github:WebAssembly/wabt" = "1.0.42" # WebAssembly toolkit (`wasm2wat`, `wasm-objdump`) for REA WASM lane (aqua expects old ubuntu-x64 name)
 "npm:rea-agents" = "7.2.0"       # pinned CLI-first REA binary (`rea`) matching skills/local/black-magic
+cloudflared = "latest"

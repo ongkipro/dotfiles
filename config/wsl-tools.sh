@@ -55,10 +55,6 @@ if ! command -v tailscale >/dev/null && [ -x "/mnt/c/Program Files/Tailscale/tai
   alias tailscale='"/mnt/c/Program Files/Tailscale/tailscale.exe"'
 fi
 
-# Distro name (helpful when running multiple distros)
-export WSL_DISTRO_NAME
-WSL_DISTRO_NAME=$(grep ^NAME /etc/os-release 2>/dev/null | cut -d= -f2 | tr -d '"')
-
 # Quick reload of bashrc
 alias reload='source ~/.bashrc && echo "✓ bashrc reloaded"'
 

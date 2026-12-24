@@ -58,8 +58,10 @@
       "triggers": [
         "identity",
         "who am i",
-        "role",
-        "profile",
+        "my role",
+        "my profile",
+        "owner profile",
+        "public profile",
         "ongki",
         "irwan"
       ]
@@ -84,7 +86,8 @@
         "future",
         "roadmap",
         "direction",
-        "target"
+        "business target",
+        "target bisnis"
       ]
     },
     {
@@ -1187,7 +1190,25 @@
         "is-system-running",
         "grub",
         "splash",
-        "rich",
+        "ssh rich",
+        "host rich",
+        "server rich",
+        "rich server",
+        "mesin rich",
+        "di rich",
+        "on rich",
+        "restart rich",
+        "reboot rich",
+        "kesehatan rich",
+        "rich health",
+        "rich backup",
+        "backup rich",
+        "rich maintenance",
+        "device rich",
+        "disk rich",
+        "rich disk",
+        "ssd rich",
+        "optiplex",
         "/data/backups",
         "data/backups",
         "cold archive",
