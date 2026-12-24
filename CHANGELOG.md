@@ -12,6 +12,10 @@ evidence outrank anything written here; where this file and `TASKS.md` disagree,
 - **`codemap --find`** prints up to three files whose text matches after the map entries. JSON output and exit status are unchanged.
 - `.codegraph/` is ignored globally.
 
+## 2026-12-24 — Repository is public again
+
+- The repository is **public** again, so pulling no longer needs GitHub authentication. This replaces the private note under 2026-12-23. Details: `docs/repo-visibility.md`.
+
 ## 2026-12-24 — Finish retiring Devin CLI
 
 - CI on `main` failed because `dotsync-test` and `installer-link-test` still expected the Devin wiring that `dotsync` and `install.sh` had dropped. `install-macos.sh` and `skill-update` drop it too, and the tests now fail if an installer or `dotsync` wires Devin again.

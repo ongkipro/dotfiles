@@ -23,7 +23,7 @@ Want to work on a project? `git clone` it first into **`~/Projects/<name>/`** (t
 - Main machine: Linux. macOS = secondary device for mobile/sync.
 
 ## dotfiles
-- `~/dotfiles` → backup of all config, repo `github.com/ongkipro/dotfiles` — **private** since 2026-12-23, written as if public (see [preferences.md](preferences.md)); keep server addresses, credentials, and client names out of new commits (see `config/ai/AGENTS.md`).
+- `~/dotfiles` → backup of all config, repo `github.com/ongkipro/dotfiles` — **public** again since 2026-12-24 (see [preferences.md](preferences.md)); keep server addresses, credentials, and client names out of new commits (see `config/ai/AGENTS.md`).
 - `install.sh` for new-device setup (idempotent).
 - `bin/dotsync` = a semi-auto helper to sync across Linux/macOS for review → commit → optional push of shared memory/config.
 - `install-macos.sh` = lightweight macOS bootstrap for shared memory, skill linking, and basic workflow sync.

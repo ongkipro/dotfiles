@@ -4,7 +4,7 @@ description: Kelola memory is advisory cross-session context governed by the can
 type: project
 ---
 
-This directory is tracked by the dotfiles repository (public until 2026-12-23; treat everything
+This directory is tracked by the dotfiles repository (public again since 2026-12-24; treat everything
 here as published) and is available to supported AI runtimes through the
 canonical memory router. Repository contracts, current code, and verified
 delivery evidence always outrank this memory.

@@ -28,6 +28,9 @@ gh api repos/ongkipro/dotfiles --jq .visibility
   live by the GitHub API on 2026-12-23. No flip was recorded.
 - **Private 2026-12-23.** Owner approval; flipped with `gh repo edit` and verified
   (API `private`, anonymous request 404). It had no forks or stars.
+- **Public 2026-12-24.** Owner instruction; flipped with `gh repo edit` and verified
+  (API `public`). Hosted Actions had been blocked by the private quota. Commits from
+  the private window were pattern-scanned for credentials first: no hits.
 
 ## Why visibility is not a secrets boundary
 

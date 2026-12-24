@@ -8,7 +8,7 @@
   - **Reasoning/conversation with the user** stays Indonesian; technical terms stay English everywhere.
   - **Kamus** (`kamus.ongki.pro`) → **Bahasa Indonesia** (not Malay/Melayu); technical & development terms stay English (*home* not "beranda", *campaign* not "kampanye", dashboard, deploy, commit, funnel).
   - **Husbank** (`~/Projects/Husbank`, private family finance app) → planning docs (PRD, PLAN, TASKS, DESIGN, FLOWS, ADR) in **English**, edited with skill `writer` for plain, clear wording; **app UI copy in casual everyday Bahasa Indonesia** (santai, not formal; no "Anda") (owner decision 2026-12-01).
-- **Write dotfiles as if it were PUBLIC** (owner rule 2026-12-05; the repository is private since 2026-12-23, but its earlier history was public and visibility can change). Commits, `CHANGELOG.md`, `TASKS.md`, ledger runs and tags record behaviour changes only: no router/proxy names, model ids, local endpoints/ports, personal paths, private project names, or a partner's private-doc findings; that detail goes to `~/Documents/work/` or `~/.config/ai-local/`. Pushed history is not rewritten.
+- **Write dotfiles as if it were PUBLIC** (owner rule 2026-12-05; the repository is public again since 2026-12-24, and visibility can change). Commits, `CHANGELOG.md`, `TASKS.md`, ledger runs and tags record behaviour changes only: no router/proxy names, model ids, local endpoints/ports, personal paths, private project names, or a partner's private-doc findings; that detail goes to `~/Documents/work/` or `~/.config/ai-local/`. Pushed history is not rewritten.
 - Priority: lightweight, fast, simple, terminal-first.
 - Install: prefer no-sudo (mise). sudo only when the system truly needs it.
 - Terminal appearance: PLAIN prompt without Nerd Font/icons.
