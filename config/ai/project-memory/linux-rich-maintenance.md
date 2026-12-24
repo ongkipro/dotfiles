@@ -134,8 +134,10 @@ and the device-local `device.md`.
 
 - The 218 GB root refills within days: 73% on 2026-12-18, 99% on 2026-12-24.
   Read `df -h /` live; `devices/rich.md` is only a snapshot.
-- Check `docker buildx du` first (21.7 GB of rebuildable cache on 2026-12-24).
-  Never prune volumes without the owner's decision.
+- Docker keeps up to 20.49 GiB of build cache by default (`docker buildx
+  inspect`). With no build running and owner approval, `docker builder prune
+  --filter until=24h` freed 11.75 GB on 2026-12-24 and left containers, images
+  and volumes unchanged. Never prune volumes without the owner's decision.
 - `/tmp/claude-<uid>/s/<id>` is session scratch. An old folder date and no
   attached process do not prove it is idle: check the newest file times inside
   and `git worktree list` in each repo.
