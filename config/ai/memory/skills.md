@@ -127,7 +127,7 @@ in prose. Read the map for coverage; read this file for calibration.
   browser-validation responsibilities.
 - `lean-code-review` owns evidence-backed simplification review.
 - `codebase-navigation` owns search-first call/dependency tracing with optional
-  code-only Graphify extraction; it does not replace source verification.
+  CodeGraph (TS/JS) or code-only Graphify (shell, scripts); it does not replace source verification.
 - `black-magic` owns shipped-artifact and runtime reverse engineering (`morluto/rea`
   / `rea-agents` across native binaries, Electron/JS bundles, web/browser
   captures, `.har`/`.saz`/`.qlog`, Android `.apk`s, `.sqlite` snapshots, `.wasm`,

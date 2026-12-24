@@ -88,7 +88,11 @@
 - `ocg/` is a NATIVE pi provider prefix (opencode-go), NOT 9router. Do not set `defaultModel: "ocg/..."` while `defaultProvider: "9router"` — invalid combination. `ocg/*` models are accessed via the `opencode-go` provider.
 
 
-### Graphify — optional code navigation, no global installer
+### Graphify and CodeGraph — optional code navigation, no global installer
+- 2026-12-24: CodeGraph joined as a second pinned, on-demand CLI lane (TS/JS);
+  Graphify stays for shell and extensionless scripts. CodeGraph's MCP server,
+  prompt hook, daemon, and installer are rejected. Evidence:
+  [review](../../../docs/research/codegraph-review-2026-12-24.md).
 - The initial no-global-install decision remains. TASK-115 added an optional
   code-only pilot and query lane; it did not install runtime hooks or replace
   canonical AI configuration.

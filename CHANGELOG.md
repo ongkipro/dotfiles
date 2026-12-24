@@ -4,6 +4,14 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-24 — CodeGraph as an optional navigation lane
+
+- **`codebase-navigation`**: added a pinned, on-demand CodeGraph CLI lane for TypeScript/JavaScript next to Graphify, a table for choosing between them and `rg`, and `scripts/check-codegraph-pilot.py`. No MCP server, hook, daemon, or installer. Measurements: `docs/research/codegraph-review-2026-12-24.md`.
+- **Fixed**: the skill no longer recommends `graphify tests`, which reports "no tests found" for tested TypeScript functions.
+- **`codemap --owners [PATH...]`** (new): the entry, and so the rule, that covers each path, from arguments or stdin: `rg -lw name | codemap --owners`. `--find` with a path named the right owner only about half the time.
+- **`codemap --find`** prints up to three files whose text matches after the map entries. JSON output and exit status are unchanged.
+- `.codegraph/` is ignored globally.
+
 ## 2026-12-23 — Codemap audit: stale documents and small tool fixes
 
 - Audited the repository against `CODEMAP.md` and corrected statements that no longer matched the code: the map, README, `STATUS.md`, `TASKS.md`, install guides, OMP/Pi references, durable and project memory (Indonesian project notes are now English), and skill references. Broad memory triggers (`rich`, `role`, `profile`, `target`) no longer route unrelated work.

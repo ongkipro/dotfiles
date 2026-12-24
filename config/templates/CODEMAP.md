@@ -8,6 +8,8 @@ them.
 
 - **Find before scanning:** `codemap --find <terms>` (from anywhere in the repository) ranks the
   entries below; open the named path instead of searching the tree.
+- **Rules a change reaches:** `rg -lw <symbol> | codemap --owners` prints the
+  entry covering each file that uses the symbol, edited or not.
 - **Keep it current:** after a task, `codemap --changed <base>`
   lists the entries whose paths changed (re-read their notes) and the changed
   paths no entry covers (add one). `codemap --check` fails on an

@@ -40,7 +40,13 @@ the map is kept current as development runs.
                           memory, broken link or noteless entry; writes nothing
                           (ai-policy-lint)
   codemap --stdout        print the rendered map without writing
-  codemap --find T...     print the best entries for the terms (--limit, --json)
+  codemap --find T...     print the best entries for the terms (--limit, --json),
+                          then up to three files whose text matches but which no
+                          printed entry names (text output only; the exit status
+                          still says whether the map itself had a hit)
+  codemap --owners [P...] the entry, and so the rule, that covers each path; paths
+                          come from the arguments or, without any, from stdin:
+                          `rg -lw name | codemap --owners` (--json)
   codemap --changed [BASE]  entries to re-read and members to add since BASE
                           (default HEAD; --json)
   codemap --brief [BASE]  a few capped lines for a session or task start: the
@@ -57,6 +63,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 from urllib.parse import unquote
 import os
 from pathlib import Path, PurePosixPath
@@ -674,6 +681,32 @@ def find(root: Path, terms: list[str], limit: int) -> list[dict]:
     return best[:limit]
 
 
+def text_matches(root: Path, terms: list[str], shown: set[str], limit: int = 3) -> list[str]:
+    """Files whose words match, for what the notes do not say. The map and the
+    text miss different files: on 39 commits, five entries plus three of these
+    found a changed file more often than eight entries (docs/research/
+    codegraph-review-2026-12-24.md). Rare words weigh more. Records of past work
+    are skipped: they mention everything. A failing grep only drops these."""
+    words = [w for w in dict.fromkeys(re.findall(r"[a-z0-9]+", " ".join(terms).lower()))
+             if len(w) > 2 and w not in STOP][:8]
+    try:
+        files = [f for f in tracked(root)
+                 if not f.startswith(".delivery/") and "/archive/" not in f and f not in SOURCES
+                 and not re.fullmatch(r"[^/]+\.md", f) and f not in shown
+                 and ("test" in words or not re.search(r"[-.]test(\.\w+)?$", f))]
+        scores = dict.fromkeys(files, 0.0)
+        for word in words:
+            proc = subprocess.run(["git", "-C", str(root), "grep", "-zlIiwF", "--untracked", "-e", word],
+                                  capture_output=True, timeout=5)
+            hits = set(os.fsdecode(proc.stdout).split("\0"))
+            found = [f for f in files if f in hits or word in re.findall(r"[a-z0-9]+", f.lower())]
+            for f in found:
+                scores[f] += math.log((len(files) + 1) / len(found))
+    except (OSError, subprocess.SubprocessError):
+        return []
+    return [f for f in sorted(files, key=lambda f: (-scores[f], f)) if scores[f] > 0][:limit]
+
+
 def _slug(heading: str) -> str:
     """GitHub's heading anchor: lowercase, punctuation dropped, spaces to hyphens."""
     return re.sub(r"[^\w\- ]", "", heading.strip().lower()).replace(" ", "-")
@@ -686,6 +719,40 @@ def render(text: str, block: str) -> str:
         raise ValueError(f"{MAP} needs exactly one {START!r} followed by one {END!r}")
     head, rest = text.split(START, 1)
     return head + block + rest.split(END, 1)[1]
+
+
+def owning(items: list[dict], paths: set[str]) -> dict[str, int]:
+    """Path -> line of the one entry that covers it: the most specific (a change
+    in src/lib/db.ts asks for the src/lib note, not every ancestor's), and of
+    equally specific ones the first outside Quick find, which only points."""
+    def depth(item: dict, path: str) -> int:
+        return max((len(t) for t in item["paths"] if path == t or path.startswith(t + "/")),
+                   default=-1)
+    owner: dict[str, int] = {}
+    for path in paths:
+        best = [(QUICK_FIND in i["section"], i["line"], d) for i in items if (d := depth(i, path)) >= 0]
+        if best:
+            top = max(d for *_, d in best)
+            owner[path] = min((q, line) for q, line, d in best if d == top)[1]
+    return owner
+
+
+def owners(root: Path, text: str, given: list[str]) -> dict:
+    """The entries covering `given` paths, relative to the root or absolute
+    inside it. The answer to "which rules hold where my change reaches"."""
+    paths = set()
+    for raw in given:
+        path = raw.strip()
+        if os.path.isabs(path):
+            path = os.path.relpath(path, root)
+        if path:
+            paths.add(os.path.normpath(path))
+    items = entries(text)
+    owner = owning(items, paths)
+    return {"owners": [{"name": i["name"], "line": i["line"], "note": i["note"],
+                        "paths": sorted(p for p, line in owner.items() if line == i["line"])}
+                       for i in items if i["line"] in owner.values()],
+            "unmapped": sorted(paths - owner.keys())}
 
 
 def changed(root: Path, text: str, files: list[str], base: str) -> dict:
@@ -706,18 +773,7 @@ def changed(root: Path, text: str, files: list[str], base: str) -> dict:
     paths = {p for p in paths if not p.startswith(".delivery/")}
     members = {m for *_, ms, owner in collections(files) if owner == "map" for m in ms}
     items = entries(text)
-    # Each changed path is reviewed under one entry: the most specific (a change
-    # in src/lib/db.ts asks for the src/lib note, not every ancestor's), and of
-    # equally specific ones the first outside Quick find, which only points.
-    def depth(item: dict, path: str) -> int:
-        return max((len(t) for t in item["paths"] if path == t or path.startswith(t + "/")),
-                   default=-1)
-    owner: dict[str, int] = {}
-    for path in paths:
-        best = [(QUICK_FIND in i["section"], i["line"], d) for i in items if (d := depth(i, path)) >= 0]
-        if best:
-            top = max(d for *_, d in best)
-            owner[path] = min((q, line) for q, line, d in best if d == top)[1]
+    owner = owning(items, paths)
     review = []
     for item in items:
         hits = sorted(p for p, line in owner.items() if line == item["line"])
@@ -866,6 +922,8 @@ def main() -> int:
     mode.add_argument("--check", action="store_true")
     mode.add_argument("--stdout", action="store_true")
     mode.add_argument("--find", nargs="+", metavar="TERM")
+    mode.add_argument("--owners", nargs="*", metavar="PATH",
+                      help="the entry (and rule) covering each path; without paths, read stdin")
     mode.add_argument("--changed", nargs="?", const="HEAD", metavar="BASE",
                       help="entries to re-read and paths to add after a task (default base: HEAD)")
     mode.add_argument("--brief", nargs="?", const="HEAD", metavar="BASE",
@@ -893,7 +951,7 @@ def main() -> int:
         current = target.read_text(encoding="utf-8")
         files: list[str] = []
         fresh = current
-        if not a.find:  # ranking reads the page only; listing the tree is for the other modes
+        if not a.find and a.owners is None:  # these read the page only
             files = tracked(root)
             fresh = render(current, render_block(files))
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
@@ -910,7 +968,25 @@ def main() -> int:
             also = f"\n    also: {', '.join(hit['also'])}" if hit["also"] else ""
             where = hit["section"] or hit["source"]
             print(f"{hit['page']}\n    {hit['name']}: {hit['note'][:160]}{also}\n    [{where}]")
+        if not a.json:
+            shown = {hit["page"] for hit in hits} | {p for hit in hits for p in hit["also"]}
+            if more := text_matches(root, a.find, shown):
+                print("Text matches the entries above do not name (unranked by the map):\n    "
+                      + "\n    ".join(more))
         return 0 if hits else 1
+    if a.owners is not None:
+        report = owners(root, current, a.owners or sys.stdin.read().splitlines())
+        if a.json:
+            print(json.dumps(report, indent=2))
+            return 0
+        for item in report["owners"]:
+            extra = len(item["paths"]) - 6
+            print(f"{MAP}:{item['line']} {item['name']}: {item['note']}\n"
+                  f"    covers: {', '.join(item['paths'][:6])}"
+                  + (f" (+{extra} more; --json lists all)" if extra > 0 else ""))
+        for path in report["unmapped"]:
+            print(f"no entry {path}")
+        return 0
     if a.brief is not None:
         print(brief(root, current, files, fresh, a.brief))
         return 0

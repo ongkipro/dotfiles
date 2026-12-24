@@ -742,6 +742,31 @@ out="$(python3 "$MAP" --root "$B" --brief HEAD)"; grep -qx 'Since HEAD: Git coul
 for i in 1 2 3 4 5 6 7; do printf 'z\n' > "$P/src/lib/new$i.ts"; done
 out="$(pmap --changed HEAD)"; grep -q 'changed: .* (+2 more; --json lists all)$' <<<"$out" \
   && ok "codemap: --changed says how many paths its text output leaves to --json" || fail "--changed text cut paths silently: $out"
+
+# --owners: a path (from a graph or rg) back to the one entry whose rule covers it.
+mapped_proj
+after_line "$P/CODEMAP.md" '^One line per question' '- [Where queries run](src/lib): a pointer, not the owner.'
+printf 'src/lib/db.ts\n%s/src/app/x.ts\n\nnowhere/y.ts\n' "$P" | pmap --owners --json > "$TMP/owners.json" && python3 - "$TMP/owners.json" <<'PY' \
+  && ok "codemap: --owners maps stdin paths to the most specific entry and names the uncovered" || fail "--owners: $(cat "$TMP/owners.json")"
+import json, sys
+r = json.load(open(sys.argv[1]))
+got = {i["name"]: (i["paths"], i["note"]) for i in r["owners"]}
+assert got["src/lib"] == (["src/lib/db.ts"], "database access; every query goes through db.ts."), got
+assert got["src/app"][0] == ["src/app/x.ts"] and set(got) == {"src/lib", "src/app"}, got
+assert r["unmapped"] == ["nowhere/y.ts"], r
+PY
+out="$(pmap --owners src/lib/db.ts)"; grep -q '^CODEMAP.md:[0-9]* src/lib: database access; every query goes through db.ts\.$' <<<"$out" \
+  && ok "codemap: --owners prints the whole rule" || fail "--owners text: $out"
+
+# --find adds files by their text, never as a map hit.
+printf 'export const retry = "quokka backoff";\n' > "$P/src/lib/retry.ts"
+mkdir -p "$P/.delivery/runs"; printf 'quokka\n' > "$P/.delivery/runs/RUN-3.jsonl"; printf 'quokka\n' > "$P/NOTES.md"
+out="$(pmap --find quokka)"; rc=$?
+[ "$rc" -eq 1 ] && grep -qx '    src/lib/retry.ts' <<<"$out" && ! grep -q 'RUN-3\|NOTES' <<<"$out" \
+  && ok "codemap: --find names a file by its text, skips records, and still exits 1 without a map hit" || fail "text match: rc=$rc $out"
+[ "$(pmap --find quokka --json)" = "[]" ] && ok "codemap: --find --json holds map entries only" || fail "--find --json carries text matches"
+out="$(pmap --find database quokka)"; [ "$(head -1 <<<"$out")" = "src/lib" ] && grep -qx '    src/lib/retry.ts' <<<"$out" \
+  && ok "codemap: map entries come before text matches" || fail "text match order: $out"
 A="$TMP/audit"; rm -rf "$A"; mkdir -p "$A/plain"
 proj; cp -R "$P" "$A/failing"; mapped_proj; cp -R "$P" "$A/current"
 mkdir -p "$A/none"; git -C "$A/none" init -q

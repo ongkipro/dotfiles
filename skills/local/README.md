@@ -121,7 +121,7 @@ resolves, so an entry here is a mention, not a gated reference.
 | [`native-first`](native-first/SKILL.md) |  | Per-stack platform-native cheatsheet, smallest validation command, and current-API docs lookup order (Context7); use before adding deps or writing library APIs. | `application-security`, `nextjs-development`, `ui-validation` |
 | [`continuous-learning`](continuous-learning/SKILL.md) |  | Route session memory/recall before work and turn verified fixes into reviewed memory/skill candidates. | — |
 | [`cross-cli`](cross-cli/SKILL.md) |  | Hand one lane (research, review, second opinion, bulk draft) to another installed AI CLI — claude, codex, agy, pi, omp — via ai-ask, read-only by default. | — |
-| [`codebase-navigation`](codebase-navigation/SKILL.md) |  | Trace cross-file calls, dependencies, and change impact via repo search or optional Graphify. | `black-magic` |
+| [`codebase-navigation`](codebase-navigation/SKILL.md) |  | Trace cross-file calls, dependencies, and change impact via repo search or an optional code graph (CodeGraph, Graphify). | `black-magic` |
 | [`black-magic`](black-magic/SKILL.md) | F | Reverse engineer native, Electron/JS, web, HAR, APK, SQLite, WASM, and firmware targets with REA; build AgentEnv bundles from captures. | `application-security`, `codebase-navigation`, `design-taste`, `full-stack-development`, `google-ads-signal-engine`, `gsap-core`, `gsap-scrolltrigger`, `meta-ads-signal-engine`, `openapi-spec`, `postgres-drizzle`, `prd-taskbreaker`, `storefront-development`, `storefront-ux`, `supabase-stack`, `testing-engineering`, `tiktok-ads-signal-engine`, `ui-validation` |
 
 ## Infrastructure and runtime
