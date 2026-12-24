@@ -93,8 +93,6 @@
       <text x="63" y="88" text-anchor="middle" fill="#1f2328">omp</text>
       <rect x="121" y="70" width="98" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
       <text x="170" y="88" text-anchor="middle" fill="#1f2328">pi</text>
-      <rect x="228" y="70" width="98" height="28" rx="6" fill="#f6f8fa" stroke="#d0d7de" stroke-width="1"/>
-      <text x="277" y="88" text-anchor="middle" fill="#1f2328">devin</text>
     </g>
 
     <!-- Portable Terminal Stack Card -->

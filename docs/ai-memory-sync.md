@@ -220,9 +220,9 @@ returns nonzero after processing other runtimes. Autopull records incomplete
 reconciliation rather than an up-to-date success. Inspect the conflicting path
 and rerun `dotsync pull` after resolving ownership.
 
-Fresh installers wire Claude, Codex, and agy, plus Devin where it is installed;
+Fresh installers wire Claude, Codex, and agy;
 `dotsync` rewires each AI CLI already set up after a pull. To repair one by hand,
-run `ai-hooks-install --runtime <claude|codex|agy|devin>`, then check it with
+run `ai-hooks-install --runtime <claude|codex|agy>`, then check it with
 `--check`. Codex requires interactive `/hooks` trust for
 the exact definitions; file wiring alone is not execution evidence.
 

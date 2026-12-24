@@ -3,7 +3,7 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/readme-hero-dark.svg">
   <source media="(prefers-color-scheme: light)" srcset="docs/readme-hero-light.svg">
-  <img src="docs/readme-hero-light.svg" alt="dotfiles — One control plane. Six AI runtimes. Zero drift." width="100%">
+  <img src="docs/readme-hero-light.svg" alt="dotfiles — One control plane. Five AI runtimes. Zero drift." width="100%">
 </picture>
 
 <br>
@@ -29,7 +29,7 @@
 
 ### Highlights
 
-- **Thin policy core, native adapters** — one [`CORE.md`](config/ai/CORE.md) (`≤ 8 KB`) renders with six runtime-specific adapters into native contexts (`≤ 10 KB`), keeping every CLI's auth, models, and workflow independent.
+- **Thin policy core, native adapters** — one [`CORE.md`](config/ai/CORE.md) (`≤ 8 KB`) renders with five runtime-specific adapters into native contexts (`≤ 10 KB`), keeping every CLI's auth, models, and workflow independent.
 - **Scoped memory & local FTS5 recall** — prompt/path routing stays within a strict `3 files / 12 KB` budget via [`memory-router.json`](config/ai/memory-router.json), backed by cited offline recall (`ai-recall`).
 - **68 single-source skills & 5 global MCP servers** — authored once in [`skills/local/`](skills/local) and [`mcp-servers.json`](config/ai/mcp-servers.json), reconciled across all installed CLIs via `skill-update` and `ai-mcp-sync`.
 - **Fail-closed safety & cryptographic rule locks** — Git safety hooks (`git-guard.sh`), isolated `0600` credentials (`secrets-env`), and Ed25519-signed owner rules (`ai-rule-lock`).
@@ -159,7 +159,6 @@ Every runtime retains independent login, provider config, and session ownership.
 | **Antigravity** (`agy`) | `~/.gemini/GEMINI.md` | `~/.gemini/config/skills` *(dir link)* | `~/.gemini/config/mcp_config.json` | Wired (`~/.gemini/config/hooks.json`: `git-guard`) |
 | **OMP** (`omp`) | `~/.omp/agent/AGENTS.md` | `~/.omp/agent/skills` *(dir link)* | `~/.omp/agent/mcp.json` | Policy-enforced (upstream-native config untouched) |
 | **Pi** (`pi`) | `pi()` wrapper → `context/pi.md` | `~/.pi/agent/skills` *(dir link)* | `~/.pi/agent/mcp.json` | Policy-enforced (`CORE.md`) |
-| **Devin CLI** (`devin`) | `~/.config/devin/AGENTS.md` | `~/.config/devin/skills` *(dir link)* | `~/.config/devin/mcp_config.json` | Wired (`~/.config/devin/config.json`: `git-guard`; keep `read_config_from.claude: false`) |
 
 ---
 
@@ -171,7 +170,7 @@ Interactive shells run a background `dotsync autopull` (ff-only, clean `main`, t
 # Sync & health
 dotsync pull                    # ff-only pull + ai-memory-link + skill-update + ai-mcp-sync + Pi config + AI CLI hooks
 ai-doctor                       # read-only check of symlinks, contexts, hooks, skills, MCP
-dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|pi|omp|devin
+dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|pi|omp
 
 # Discovery, learning & recall
 codemap --find <terms>          # search the code map, project memory, owned and companion skills (--json)
@@ -251,11 +250,11 @@ Full generated skill map: [`skills/local/README.md`](skills/local/README.md) · 
 3. **`git push` fails with `"could not read Username"`:**
    `gh auth login && gh auth setup-git`
 4. **Context, skill, hook, or MCP drift after a pull or new CLI install:**
-   `ai-memory-link && skill-update && ai-mcp-sync && ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && ai-hooks-install --runtime agy && ai-hooks-install --runtime devin && ai-doctor` *(re-trust Codex definitions via `/hooks`)*.
+   `ai-memory-link && skill-update && ai-mcp-sync && ai-hooks-install --runtime claude && ai-hooks-install --runtime codex && ai-hooks-install --runtime agy && ai-doctor` *(re-trust Codex definitions via `/hooks`)*.
 5. **Wrong commit email inside one repo:**
    `git config --local --unset user.email` *(local repo config overrides `~/.gitconfig`)*.
 6. **Global npm CLIs missing after a Node pin upgrade in `mise`:**
-   Re-check `command -v claude codex pi agy omp devin` and follow [`docs/research/dotfiles-reliability-sources.md`](docs/research/dotfiles-reliability-sources.md).
+   Re-check `command -v claude codex pi agy omp` and follow [`docs/research/dotfiles-reliability-sources.md`](docs/research/dotfiles-reliability-sources.md).
 
 </details>
 

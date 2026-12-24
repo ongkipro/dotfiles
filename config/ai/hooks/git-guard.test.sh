@@ -273,55 +273,32 @@ NOPARSE="$(mktemp -d)"; ln -s "$(command -v cat)" "$NOPARSE/cat"
 got=$(printf '%s' '{"hookEventName":"PreToolUse","toolCall":{"name":"run_command","args":{"CommandLine":"git push --force"}}}' | env PATH="$NOPARSE" AI_HOOK_RUNTIME=agy /bin/bash "$guard" | jq -r '.decision'); rm -rf "$NOPARSE"
 [ "$got" = force_ask ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  unparseable agy payload got $got" >&2; }
 
-# Devin CLI (TASK-225) sends tool_name "exec" with tool_input.command and reads a
-# top-level {"decision":"block"}. It cannot ask, so deny and ask both block; a
-# safe command stays silent.
-devin_payload() { printf '%s' "$1" | jq -Rc '{hook_event_name:"PreToolUse",tool_name:"exec",tool_input:{command:.},session_id:"s",prompt_id:"p"}'; }
-for cmd in 'git push --force' 'git commit --amend -m x' 'git push origin :feature' "git push origin '+main:main'"; do
-  out=$(devin_payload "$cmd" | AI_HOOK_RUNTIME=devin "$guard")
-  got=$(printf '%s' "$out" | jq -r '.decision')
-  case "$out" in *hookSpecificOutput*) got="claude-shape" ;; esac
-  [ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL  devin want=block got=%s  %s\n' "$got" "$cmd" >&2; }
-done
-for cmd in 'git status' 'git push origin main' 'echo git push --force'; do
-  out=$(devin_payload "$cmd" | AI_HOOK_RUNTIME=devin "$guard")
-  [ "$out" = git-guard:screened ] && pass=$((pass + 1)) || { fail=$((fail + 1)); printf 'FAIL  devin safe command did not report screening: %s\n' "$cmd" >&2; }
-done
-got=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"exec","tool_input":{"command":"git push --force"},"session_id":"turn_id","prompt_id":"toolCall"}' | AI_HOOK_RUNTIME=devin "$guard" | jq -r '.decision')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  a marker string in the command misrouted the devin decision: $got" >&2; }
+# A tool that is missing or broken must block, never read as "nothing matched".
+codex_payload() { printf '%s' "$1" | jq -Rc '{turn_id:"t1",tool_name:"Bash",tool_input:{command:.}}'; }
+want_unscreened() { # <label> <PATH>
+  got=$(codex_payload 'git status' | env PATH="$2" AI_HOOK_RUNTIME=codex /bin/bash "$guard" 2>/dev/null | jq -r '.hookSpecificOutput | if .permissionDecision == "deny" and (.permissionDecisionReason | test("git-guard (cannot|could not) screen")) then "deny" else "unscreened reason missing" end')
+  [ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  $1 got $got" >&2; }
+}
 # No cat at all: the payload cannot be read, so the guard must not stay silent.
-got=$(printf '' | AI_HOOK_RUNTIME=devin "$guard" | jq -r '.decision')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  empty devin payload got $got" >&2; }
 EMPTYBIN="$(mktemp -d)" || { echo "cannot create a fixture directory" >&2; exit 2; }
-got=$(devin_payload 'git push --force' | env PATH="$EMPTYBIN" AI_HOOK_RUNTIME=devin /bin/bash "$guard" 2>/dev/null | jq -r '.decision')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  unreadable stdin under devin got $got" >&2; }
+got=$(codex_payload 'git push --force' | env PATH="$EMPTYBIN" AI_HOOK_RUNTIME=codex /bin/bash "$guard" 2>/dev/null | jq -r '.hookSpecificOutput.permissionDecision')
+[ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  unreadable stdin got $got" >&2; }
 NOPARSE="$(mktemp -d)" || { echo "cannot create a fixture directory" >&2; exit 2; }
-ln -s "$(command -v cat)" "$NOPARSE/cat"
-got=$(devin_payload 'git push --force' | env PATH="$NOPARSE" AI_HOOK_RUNTIME=devin /bin/bash "$guard" | jq -r '.decision')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  unparseable devin payload got $got" >&2; }
-# cat and a JSON reader but no awk: the command cannot be screened, so block.
-ln -s "$(command -v python3)" "$NOPARSE/python3"
-got=$(devin_payload 'git status' | env PATH="$NOPARSE" AI_HOOK_RUNTIME=devin /bin/bash "$guard" 2>/dev/null | jq -r 'if .decision == "block" and (.reason | test("git-guard (cannot|could not) screen")) then "block" else . end')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  devin without awk got $got" >&2; }
-# awk present but failing at run time.
+for t in cat python3; do ln -s "$(command -v "$t")" "$NOPARSE/$t"; done
+want_unscreened "missing awk" "$NOPARSE"
 for t in sed grep tr; do ln -s "$(command -v "$t")" "$NOPARSE/$t"; done
 printf '#!/bin/sh\nexit 1\n' > "$NOPARSE/awk"; chmod +x "$NOPARSE/awk"
-got=$(devin_payload 'git status' | env PATH="$NOPARSE" AI_HOOK_RUNTIME=devin /bin/bash "$guard" 2>/dev/null | jq -r 'if .decision == "block" and (.reason | test("git-guard (cannot|could not) screen")) then "block" else . end')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  devin with a failing awk got $got" >&2; }
+want_unscreened "failing awk" "$NOPARSE"
 # grep present but failing at run time (status 2 is an error, not "no match").
 ln -sf "$(command -v awk)" "$NOPARSE/awk"
 printf '#!/bin/sh\nexit 2\n' > "$NOPARSE/grep.tmp"; chmod +x "$NOPARSE/grep.tmp"; mv -f "$NOPARSE/grep.tmp" "$NOPARSE/grep"
-got=$(devin_payload 'git status' | env PATH="$NOPARSE" AI_HOOK_RUNTIME=devin /bin/bash "$guard" 2>/dev/null | jq -r 'if .decision == "block" and (.reason | test("git-guard (cannot|could not) screen")) then "block" else . end')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  devin with a failing grep got $got" >&2; }
+want_unscreened "failing grep" "$NOPARSE"
 # grep that always answers "no match".
 printf '#!/bin/sh\nexit 1\n' > "$NOPARSE/grep.tmp"; chmod +x "$NOPARSE/grep.tmp"; mv -f "$NOPARSE/grep.tmp" "$NOPARSE/grep"
-got=$(devin_payload 'git status' | env PATH="$NOPARSE" AI_HOOK_RUNTIME=devin /bin/bash "$guard" 2>/dev/null | jq -r 'if .decision == "block" and (.reason | test("git-guard (cannot|could not) screen")) then "block" else . end')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  devin with a grep that never matches got $got" >&2; }
+want_unscreened "grep that never matches" "$NOPARSE"
 rm -rf "$EMPTYBIN" "$NOPARSE"
 # Not covered: a here-document that cannot be created. bash falls back from
 # TMPDIR to /tmp, so the failure needs every temp directory to be unwritable.
-got=$(printf '%s' '{"hook_event_name":"PreToolUse","tool_name":"exec","tool_input":{}}' | AI_HOOK_RUNTIME=devin "$guard" | jq -r '.decision')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  devin payload without a command got $got" >&2; }
 
 # Heredoc commit message carrying an AI-attribution trailer must still be denied.
 heredoc_cmd=$(printf 'git commit -F - <<'"'"'EOF'"'"'\nfix: body\n\nCo-Authored-By: Claude <a@b>\nEOF')
@@ -372,8 +349,6 @@ done
 # Non-Claude runtimes convert destructive ask gates into deny/block.
 got=$(printf '%s' 'git reset --hard' | jq -Rc '{tool_name:"Bash",tool_input:{command:.}}' | AI_HOOK_RUNTIME=codex "$guard" | jq -r '.hookSpecificOutput.permissionDecision')
 [ "$got" = deny ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  codex reset --hard got $got" >&2; }
-got=$(devin_payload 'git clean -fd' | AI_HOOK_RUNTIME=devin "$guard" | jq -r '.decision')
-[ "$got" = block ] && pass=$((pass + 1)) || { fail=$((fail + 1)); echo "FAIL  devin clean -fd got $got" >&2; }
 
 printf 'git-guard: %d passed, %d failed\n' "$pass" "$fail"
 [ "$fail" -eq 0 ]

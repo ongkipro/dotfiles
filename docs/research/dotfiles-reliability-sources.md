@@ -67,10 +67,10 @@ The lock protects one local filesystem workspace, not separate devices/copies.
 ### Device migration
 
 After publication, `dotsync pull` reconciles commands, context, and skills.
-`install.sh` and `install-macos.sh` wire the Claude, Codex and Antigravity hooks, and
-Devin's where Devin is installed; `dotsync` reconciles them after every pull for each
+`install.sh` and `install-macos.sh` wire the Claude, Codex and Antigravity hooks;
+`dotsync` reconciles them after every pull for each
 AI CLI already set up there. After a settings reset, run
-`ai-hooks-install --runtime <claude|codex|agy|devin>` for each affected runtime, then
+`ai-hooks-install --runtime <claude|codex|agy>` for each affected runtime, then
 the same command with `--check`. Codex still requires
 trusting the exact hook definitions through `/hooks` interactively. Wiring checks
 do not establish trust or prove that a runtime executed the hooks.

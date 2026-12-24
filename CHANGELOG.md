@@ -12,6 +12,12 @@ evidence outrank anything written here; where this file and `TASKS.md` disagree,
 - **`codemap --find`** prints up to three files whose text matches after the map entries. JSON output and exit status are unchanged.
 - `.codegraph/` is ignored globally.
 
+## 2026-12-24 — Finish retiring Devin CLI
+
+- CI on `main` failed because `dotsync-test` and `installer-link-test` still expected the Devin wiring that `dotsync` and `install.sh` had dropped. `install-macos.sh` and `skill-update` drop it too, and the tests now fail if an installer or `dotsync` wires Devin again.
+- README, `CODEMAP.md`, install guides, diagrams, and skills list five runtimes. The Git and package guards no longer speak Devin's format, and `ai-hooks-install --runtime devin` is gone.
+- **On a device that still has Devin CLI**, its old hook now blocks every shell command it runs. Nothing is removed automatically: ask any other AI CLI on that device to clean it with the steps in `config/ai/memory/environment-ai-runtimes.md`.
+
 ## 2026-12-23 — Codemap audit: stale documents and small tool fixes
 
 - Audited the repository against `CODEMAP.md` and corrected statements that no longer matched the code: the map, README, `STATUS.md`, `TASKS.md`, install guides, OMP/Pi references, durable and project memory (Indonesian project notes are now English), and skill references. Broad memory triggers (`rich`, `role`, `profile`, `target`) no longer route unrelated work.

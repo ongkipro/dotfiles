@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" width="1200" height="320" role="img" aria-labelledby="hero-title hero-desc">
   <title id="hero-title">dotfiles — Cross-CLI AI Engineering Control Plane</title>
-  <desc id="hero-desc">One control plane. Six AI runtimes. Zero drift. Shared policy, scoped memory, 79 owned skills, and a pinned mise terminal stack for Linux, WSL2, and macOS.</desc>
+  <desc id="hero-desc">One control plane. Five AI runtimes. Zero drift. Shared policy, scoped memory, 79 owned skills, and a pinned mise terminal stack for Linux, WSL2, and macOS.</desc>
   <defs>
     <pattern id="grid-dark" width="32" height="32" patternUnits="userSpaceOnUse">
       <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#30363d" stroke-width="1" opacity="0.28"/>
@@ -46,7 +46,7 @@
   </g>
 
   <!-- Engineering Headline -->
-  <text x="52" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.4" fill="#f0f6fc">One control plane. Six AI runtimes. Zero drift.</text>
+  <text x="52" y="176" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.4" fill="#f0f6fc">One control plane. Five AI runtimes. Zero drift.</text>
 
   <!-- Subheadline -->
   <text x="52" y="206" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="14.5" fill="#9198a1">Shared policy, scoped memory, 79 owned domain skills, safety hooks,</text>

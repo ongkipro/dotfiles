@@ -58,7 +58,7 @@ work, continue across sessions, retrieve current knowledge, and improve the
 shared dotfiles through verified changes. Adapt assistance to observed task and
 runtime capabilities, not a fixed model age, vendor, or mandatory workflow tier.
 
-Claude, Codex, Antigravity, Pi, OMP and Devin consume shared canonical
+Claude, Codex, Antigravity, Pi and OMP consume shared canonical
 skills/context through native adapters. OMP is one consumer, not a dependency
 of the others. A future CLI needs an explicit tested discovery adapter; this does not claim
 arbitrary runtimes already work automatically.
@@ -132,7 +132,7 @@ Codex trust still requires its interactive `/hooks` flow. Pi instruction injecti
 must be checked in the calling shell. No command here prints credentials or
 resets native provider/session/model state.
 
-`dev-ready [--runtime auto|claude|codex|agy|pi|omp|devin] [repo]` retains positional
+`dev-ready [--runtime auto|claude|codex|agy|pi|omp] [repo]` retains positional
 repository usage. Auto uses supported native markers or exactly one discovered
 CLI. Conflicting markers or several possible CLIs produce an explicit advisory
 unknown; select a runtime instead of guessing.

@@ -65,10 +65,6 @@ ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--json]
 - Check wiring without calling a model: `ai-ask codex --dry-run -- test`.
 - `codex exec` refuses to run outside a git repository, so point `--cwd` at a
   repository (or use `claude`/`pi`, or attach files to `agy`/`omp`).
-- **6th dotfiles runtime (`devin`):** dotfiles wires `devin` adapters, hooks,
-  and skills, but `bin/ai-ask` does not wrap it yet. When needed as a read-only
-  lane, invoke it directly with `devin -p --permission-mode auto -- "<prompt>"`
-  (add `--respect-workspace-trust false` outside trusted workspaces).
 
 ## Rules
 
@@ -122,8 +118,7 @@ skill does not manage credentials.
 
 The read-only flags, `pi` read-only tools + `context/pi.md` wiring, and `--json`
 flags above match `~/dotfiles/bin/ai-ask`; installed CLIs' `--help` confirmed
-them (including `devin 3000.15.14` `-p/--print`, `--permission-mode auto`,
-`--respect-workspace-trust false`). Vendor docs: `codex exec` defaults to a
+them. Vendor docs: `codex exec` defaults to a
 read-only sandbox, `--sandbox workspace-write` allows edits, and a git
 repository is required unless `--skip-git-repo-check`
 (https://learn.chatgpt.com/docs/non-interactive-mode); Antigravity headless

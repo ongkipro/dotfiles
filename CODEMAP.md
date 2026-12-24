@@ -84,11 +84,11 @@ Each line answers one question with the page that owns it.
 
 ## 1. System Topology Overview
 
-The `dotfiles` repository shares developer configuration, AI policy, owned skills, and verified tooling across Linux and macOS. Native adapters connect **Claude Code**, **Codex**, **Antigravity `agy`**, **OMP**, **Pi**, and **Devin CLI**; each runtime keeps ownership of its execution and provider configuration.
+The `dotfiles` repository shares developer configuration, AI policy, owned skills, and verified tooling across Linux and macOS. Native adapters connect **Claude Code**, **Codex**, **Antigravity `agy`**, **OMP**, and **Pi**; each runtime keeps ownership of its execution and provider configuration.
 
 ```mermaid
 graph TD
-    Kernel["Shared Policy<br/><code>config/ai/CORE.md</code>"] --> Runtimes["AI CLI Runtimes<br/>Claude · Codex · Antigravity · OMP · Pi · Devin"]
+    Kernel["Shared Policy<br/><code>config/ai/CORE.md</code>"] --> Runtimes["AI CLI Runtimes<br/>Claude · Codex · Antigravity · OMP · Pi"]
     Kernel --> Memory["Durable Memory<br/><code>config/ai/memory/</code>"]
     Kernel --> ProjectMemory["Project Memory<br/><code>config/ai/project-memory/</code>"]
     Kernel --> Skills["Owned Skills Registry<br/><code>skills/local/</code>"]
@@ -120,7 +120,7 @@ Rules that hold by absence; the code rarely states them.
 - Each collection has one index; no second list of the same members exists.
 - Recall and harvest are advisory: they cite and propose, never apply canonical changes.
 - Each runtime keeps its own execution and provider configuration; the shared core only sets policy.
-- Canonical hooks are wired for Claude Code, Codex, Antigravity (`agy` — `git-guard`), and Devin CLI (`git-guard`, blocks instead of asking); Codex also requires trust of the exact definitions. OMP relies on policy text; Pi has tracked extensions instead (compaction model, code-map brief).
+- Canonical hooks are wired for Claude Code, Codex, and Antigravity (`agy` — `git-guard`); Codex also requires trust of the exact definitions. OMP relies on policy text; Pi has tracked extensions instead (compaction model, code-map brief).
 
 ### Inventory
 
@@ -162,7 +162,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Section | Directory / File | Description & Function | Target Audience / Consumer |
 |---|---|---|---|
 | **Core Kernel** | [`config/ai/CORE.md`](config/ai/CORE.md) | Canonical cross-CLI operating rules, approval gates, coding standards. | All AI CLIs & Developers |
-| **CLI Adapters** | [`config/ai/adapters/`](config/ai/adapters) | Runtime-specific context adapters (`claude`, `codex`, `antigravity`, `omp`, `pi`, `devin`). | AI CLI Runtimes |
+| **CLI Adapters** | [`config/ai/adapters/`](config/ai/adapters) | Runtime-specific context adapters (`claude`, `codex`, `antigravity`, `omp`, `pi`). | AI CLI Runtimes |
 | **Durable Memory** | [`config/ai/memory/`](config/ai/memory) | Cross-session, durable operational facts. | `ai-memory-access`, AI sessions |
 | **Project Memory** | [`config/ai/project-memory/`](config/ai/project-memory) | Project reference documents indexed by [`MEMORY.md`](config/ai/project-memory/MEMORY.md); a file count is not a count of client systems. | On-demand context retrieval |
 | **Kelola Memory** | [`config/ai/project-memory-kelola/`](config/ai/project-memory-kelola) | Specialized knowledge pack for Kelola HRIS infrastructure. | Kelola deployment & maintenance |
@@ -198,7 +198,7 @@ Central repository for AI behavior, context distribution, and safety guards.
   **Function:** Memory budget, scope, privacy-marker, stale-claim, authority, and duplicate/conflict rules; link and secret checks have separate owners.
 - [`config/ai/MEMORY-MAP.md`](config/ai/MEMORY-MAP.md): Generated graph index of tracked memory nodes, summaries, links, backlinks, hubs, and superseded entries; rendered by `ai-memory-map`.
 - [`config/ai/claude-hooks.json`](config/ai/claude-hooks.json):
-  **Function:** Canonical Claude Code hook declarations, adapted by `ai-hooks-install` for Codex, and for Antigravity (`agy`) and Devin CLI (`git-guard` only): `PreToolUse` git-guard and pkg-guard, `PostToolUse` post-edit-lint, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore (compact, resume) and codemap-brief (startup, clear).
+  **Function:** Canonical Claude Code hook declarations, adapted by `ai-hooks-install` for Codex, and for Antigravity (`agy`, `git-guard` only): `PreToolUse` git-guard and pkg-guard, `PostToolUse` post-edit-lint, `UserPromptSubmit` memory-usage, and `SessionStart` session-restore (compact, resume) and codemap-brief (startup, clear).
 - [`config/ai/claude-home-memory/MEMORY.md`](config/ai/claude-home-memory/MEMORY.md):
   **Function:** Read-only bootstrap for Claude sessions started at `$HOME` to prevent accidental auto-memory clutter in dotfiles.
 
@@ -218,7 +218,7 @@ Central repository for AI behavior, context distribution, and safety guards.
 
 ### 3.3 Security & Telemetry Hooks (`config/ai/hooks/`)
 - [`config/ai/hooks/git-guard.sh`](config/ai/hooks/git-guard.sh):
-  **Function:** Inspects recognized shell Git invocations. Denies force flags, `--amend`, and AI-attribution commit trailers (`Co-Authored-By`, `Generated-By`, `AI-Assisted-By`, `Assisted-By`); requests approval for forced refspecs, remote deletion, `git reset --hard`, `git clean -f`, `git stash drop/clear`, and `git add -A/.` from `HOME` (Codex/Devin convert asks to denials/blocks). Interpreter wrappers and aliases remain outside its parser coverage.
+  **Function:** Inspects recognized shell Git invocations. Denies force flags, `--amend`, and AI-attribution commit trailers (`Co-Authored-By`, `Generated-By`, `AI-Assisted-By`, `Assisted-By`); requests approval for forced refspecs, remote deletion, `git reset --hard`, `git clean -f`, `git stash drop/clear`, and `git add -A/.` from `HOME` (Codex converts asks to denials). Interpreter wrappers and aliases remain outside its parser coverage.
 - [`config/ai/hooks/memory-usage.sh`](config/ai/hooks/memory-usage.sh):
   **Function:** `UserPromptSubmit` hook that records selected memory paths and byte sizes without logging prompts. Selection does not prove a model opened or benefited from a file.
 
@@ -349,12 +349,12 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-memory-check`](bin/ai-memory-check) (+ [`test`](bin/ai-memory-check-test)): Verifies Markdown links in canonical memory by default, explicit paths, or the repository with `--all`.
 - [`ai-memory-hygiene`](bin/ai-memory-hygiene) (+ [`test`](bin/ai-memory-hygiene-test)): Checks memory budgets, scope, privacy markers, volatile or stale claims, authority conflicts, and duplicate/conflicting content. Routing coverage belongs to `ai-policy-lint`; secret scanning to `security-check`.
 - [`ai-memory-lifecycle`](bin/ai-memory-lifecycle) (+ [`test`](bin/ai-memory-lifecycle-test)): Analyzes memory access logs to recommend file retention or pruning.
-- [`ai-memory-link`](bin/ai-memory-link) (+ [`test`](bin/ai-memory-link-test)): Renders and links native contexts; reconciles manifest command links and prunes only dangling repository-owned links, removes managed duplicate/shadow instruction links, warns on unmanaged shadows or Devin `read_config_from` duplicate-render configs, and handles the first upgrade from older sync code.
+- [`ai-memory-link`](bin/ai-memory-link) (+ [`test`](bin/ai-memory-link-test)): Renders and links native contexts; reconciles manifest command links and prunes only dangling repository-owned links, removes managed duplicate/shadow instruction links, warns on unmanaged shadows, and handles the first upgrade from older sync code.
 - [`ai-memory-map`](bin/ai-memory-map) (+ [`test`](bin/ai-memory-map-test)): Generates and checks `config/ai/MEMORY-MAP.md` with deterministic link, backlink, hub, and supersede summaries (`--check`, `--stdout`, `--json`).
 - [`ai-memory-mcp`](bin/ai-memory-mcp) (+ [`test`](bin/ai-memory-mcp-test)): Read-only MCP stdio server exposing `memory_route` and `memory_recall` across all MCP-capable AI CLIs.
 - [`ai-memory-route`](bin/ai-memory-route) (+ [`test`](bin/ai-memory-route-test)): Selects scoped memory references using prompt/path triggers and file/byte budgets; resolves `Supersedes` links and returns bounded 1-hop `related` pointers within project isolation.
 - [`ai-skill-evolution`](bin/ai-skill-evolution) (+ [`test`](bin/ai-skill-evolution-test)): Reports advisory recurring-pattern candidates for skill improvement; it does not promote or rewrite skills automatically.
-- [`ai-hooks-install`](bin/ai-hooks-install) (+ [`test`](bin/ai-hooks-install-test)): Installs and checks canonical Claude Code and Codex hooks, plus the `git-guard` hook for Antigravity (`agy`) and Devin CLI; native Codex trust remains an interactive runtime step.
+- [`ai-hooks-install`](bin/ai-hooks-install) (+ [`test`](bin/ai-hooks-install-test)): Installs and checks canonical Claude Code and Codex hooks, plus the `git-guard` hook for Antigravity (`agy`); native Codex trust remains an interactive runtime step.
 - [`ai-mcp-sync`](bin/ai-mcp-sync) (+ [`test`](bin/ai-mcp-sync-test)): Synchronizes and checks global MCP servers across AI CLI runtimes.
 - [`ai-ask`](bin/ai-ask) (+ [`test`](bin/ai-ask-test)): Hands one lane of work to another AI CLI, read-only by default.
 - [`ai-health-daily`](bin/ai-health-daily) (+ [`test`](bin/ai-health-daily-test)): Daily read-only health report for this device, built from existing checks.

@@ -13,15 +13,12 @@
 #
 # Confirmed 404 -> deny (fail-closed across all runtimes).
 # Newly published (< PKG_GUARD_MIN_AGE_DAYS) or unreachable registry -> ask
-# (Claude/AGY) or deny/block (Codex/Devin, which cannot prompt).
+# (Claude/AGY) or deny (Codex, which cannot prompt).
 set -u
 
 allow_pass() {
   if [ "${AI_HOOK_RUNTIME:-claude}" = agy ]; then
     printf '{"decision":"allow"}\n'
-  fi
-  if [ "${AI_HOOK_RUNTIME:-claude}" = devin ]; then
-    printf 'pkg-guard:screened\n'
   fi
   exit 0
 }
@@ -58,18 +55,15 @@ from pathlib import Path
 payload_raw = sys.argv[1]
 runtime = os.environ.get("AI_HOOK_RUNTIME", "claude")
 
-if runtime != "devin":
-    if '"turn_id"' in payload_raw:
-        runtime = "codex"
-    elif '"toolCall"' in payload_raw:
-        runtime = "agy"
+if '"turn_id"' in payload_raw:
+    runtime = "codex"
+elif '"toolCall"' in payload_raw:
+    runtime = "agy"
 
 
 def allow_pass():
     if runtime == "agy":
         print(json.dumps({"decision": "allow"}, separators=(",", ":")))
-    elif runtime == "devin":
-        print("pkg-guard:screened")
     sys.exit(0)
 
 
@@ -77,12 +71,6 @@ def decide(action: str, reason: str):
     if runtime == "agy":
         agy_dec = "force_ask" if action == "ask" else action
         print(json.dumps({"decision": agy_dec, "reason": reason}, separators=(",", ":")))
-        sys.exit(0)
-    if runtime == "devin":
-        why = reason
-        if action == "ask":
-            why = f"{reason} (Devin cannot ask for confirmation, so this is blocked; run it yourself if intended.)"
-        print(json.dumps({"decision": "block", "reason": why}, separators=(",", ":")))
         sys.exit(0)
     if action == "ask" and runtime == "codex":
         action = "deny"

@@ -86,7 +86,7 @@ for command_name in claude codex pi agy omp; do
 done
 ```
 
-Owned AI capabilities are changed only in `skills/local/`. Run `skill-update` after adding or removing a capability, after installing a runtime, or when `ai-doctor` reports drift. Pi, OMP, Antigravity, and Devin link to one skill farm (`~/.local/share/dot/skills`); Claude and Codex get one managed link per skill beside their own runtime data (`synced/` for Claude, `.system` for Codex). Edits to an existing skill are visible through every link; a new or removed skill needs `skill-update`.
+Owned AI capabilities are changed only in `skills/local/`. Run `skill-update` after adding or removing a capability, after installing a runtime, or when `ai-doctor` reports drift. Pi, OMP, and Antigravity link to one skill farm (`~/.local/share/dot/skills`); Claude and Codex get one managed link per skill beside their own runtime data (`synced/` for Claude, `.system` for Codex). Edits to an existing skill are visible through every link; a new or removed skill needs `skill-update`.
 
 ## Verification
 

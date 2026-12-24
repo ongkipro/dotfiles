@@ -5,7 +5,7 @@
 # Unified Skill Symlink Farm (~/.local/share/dot/skills):
 #   Contains one managed symlink per canonical skill (core dotfiles/skills/local/*
 #   plus enabled companion modules' skillsDir/* declared via dot-module.json).
-#   Directory-link runtimes (Pi, OMP, Antigravity, Devin, ~/.agents/local-skills)
+#   Directory-link runtimes (Pi, OMP, Antigravity, ~/.agents/local-skills)
 #   point at this farm so companion repo skills reach every runtime without ever
 #   polluting dotfiles/skills/local/.
 #
@@ -133,7 +133,6 @@ DIRECTORY_TARGETS=(
   "$HOME/.agents/local-skills"
   "$HOME/.gemini/config/skills"
   "$HOME/.omp/agent/skills"
-  "$HOME/.config/devin/skills"
 )
 
 linked=0

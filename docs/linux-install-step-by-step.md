@@ -106,8 +106,8 @@ source ~/.bashrc
    starship, helix, lazygit, gh, tmux, ripgrep.
 2. **Sambungkan memori ke semua AI CLI** — `ai-memory-link` me-render `CORE.md` + adapter
    tiap runtime ke `config/ai/context/`, lalu me-link `~/.claude/CLAUDE.md`,
-   `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` (agy), `~/.omp/agent/AGENTS.md`, dan
-   `~/.config/devin/AGENTS.md`. Pi memuat `context/pi.md` lewat wrapper `pi()` di tracked
+   `~/.codex/AGENTS.md`, `~/.gemini/GEMINI.md` (agy), dan
+   `~/.omp/agent/AGENTS.md`. Pi memuat `context/pi.md` lewat wrapper `pi()` di tracked
    `config/shell-tools.sh` yang di-source oleh `~/.bashrc`.
 3. **Daftarkan device ini** ke [`devices/`](../devices/) — spek + status tiap symlink.
 4. Setup tmux (TPM + plugin).

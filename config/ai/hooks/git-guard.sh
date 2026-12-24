@@ -22,12 +22,6 @@ allow_pass() {
   if [ "${AI_HOOK_RUNTIME:-claude}" = agy ]; then
     printf '{"decision":"allow"}\n'
   fi
-  # Devin's launcher (ai-hooks-install) allows a command only on this token, so
-  # a guard that printed nothing because it never ran its screening (an empty
-  # or truncated script) is not mistaken for "safe". The launcher swallows it.
-  if [ "${AI_HOOK_RUNTIME:-claude}" = devin ]; then
-    printf 'git-guard:screened\n'
-  fi
   exit 0
 }
 
@@ -38,14 +32,6 @@ decide() { # <allow|deny|ask> <reason>
     local agy_dec="$1"
     [ "$agy_dec" = ask ] && agy_dec="force_ask"
     printf '{"decision":"%s","reason":"%s"}\n' "$agy_dec" "$2"
-    exit 0
-  fi
-  # Devin CLI (TASK-225) reads a top-level {"decision":"block"} and has no
-  # "ask", so deny and ask both block; the reason says how to proceed.
-  if [ "${AI_HOOK_RUNTIME:-claude}" = devin ]; then
-    local why="$2"
-    [ "$1" = ask ] && why="$2 (Devin cannot ask for confirmation, so this is blocked; run it yourself if intended.)"
-    printf '{"decision":"block","reason":"%s"}\n' "$why"
     exit 0
   fi
   # Codex cannot ask: an "ask" there fails the hook and the command RUNS
@@ -72,18 +58,10 @@ decide() { # <allow|deny|ask> <reason>
 if ! payload=$(cat); then
   decide ask "git-guard could not read the hook payload from stdin, so destructive-git protection is OFF for this command. Verify the command yourself."
 fi
-# Devin always sends a payload for an exec call; an empty one means the command
-# was never seen, so it is not waved through there (TASK-225).
-if [ -z "$payload" ] && [ "${AI_HOOK_RUNTIME:-}" = devin ]; then
-  decide ask "git-guard received an empty hook payload, so this command was not screened. Verify the command yourself."
-fi
 [ -n "$payload" ] || allow_pass
 # Codex payloads carry `turn_id`; Antigravity payloads carry `toolCall`.
 # Detect both from the payload too, so a lost AI_HOOK_RUNTIME cannot misroute decisions.
-# An explicit devin runtime is never overridden: its payload has no marker of its
-# own, and command text containing one of these strings must not switch the
-# output to a shape Devin ignores (TASK-225).
-[ "${AI_HOOK_RUNTIME:-}" = devin ] || case "$payload" in
+case "$payload" in
   *'"turn_id"'*) AI_HOOK_RUNTIME=codex ;;
   *'"toolCall"'*) AI_HOOK_RUNTIME=agy ;;
 esac
@@ -113,12 +91,6 @@ print(c if c.startswith("/") else d.get("cwd") or "")' 2>/dev/null) || hook_cwd=
 fi
 if [ "$parsed" -eq 0 ]; then
   decide ask "git-guard could not read the hook payload: no working jq or python3, so destructive-git protection is OFF on this machine. Verify the command yourself."
-fi
-# The Devin entry matches only the exec tool, which always carries a command.
-# A whitespace-only command reads as empty here and is blocked too; it is a
-# no-op, so nothing is lost.
-if [ -z "$cmd" ] && [ "${AI_HOOK_RUNTIME:-}" = devin ]; then
-  decide ask "git-guard found no command in the hook payload, so nothing was screened. Verify the command yourself."
 fi
 [ -n "$cmd" ] || allow_pass
 raw_cmd="$cmd"

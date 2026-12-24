@@ -289,10 +289,11 @@ mkdir -p "$HOME/.claude" "$HOME/.codex"; printf '{}\n' > "$HOME/.claude/settings
 upstream "auto hooks"; ap
 check "after a fast-forward, autopull rewires Claude Code hooks" "$(grep -c -- "--runtime claude --settings $HOME/.claude/settings.json --dotfiles" "$TMP/hooks-ran")" "1"
 check "and Codex hooks" "$(grep -c -- "--runtime codex --settings $HOME/.codex/hooks.json --dotfiles" "$TMP/hooks-ran")" "1"
-check "but not Antigravity or Devin, which are not set up" "$(grep -cE -- '--runtime (agy|devin)' "$TMP/hooks-ran")" "0"
+check "but not Antigravity, which is not set up" "$(grep -cE -- '--runtime (agy|devin)' "$TMP/hooks-ran")" "0"
 mkdir -p "$HOME/.gemini/config" "$HOME/.config/devin"; printf '{}\n' > "$HOME/.config/devin/config.json"; rm -f "$TMP/hooks-ran"
 upstream "auto hooks all"; ap
-check "where Antigravity and Devin are set up, their hooks follow too" "$(grep -cE -- '--runtime (agy --settings '"$HOME"'/.gemini/config/hooks.json|devin) --dotfiles' "$TMP/hooks-ran")" "2"
+check "where Antigravity is set up, its hooks follow too" "$(grep -c -- "--runtime agy --settings $HOME/.gemini/config/hooks.json --dotfiles" "$TMP/hooks-ran")" "1"
+check "but a leftover config of the retired Devin CLI is not rewired" "$(grep -c -- '--runtime devin' "$TMP/hooks-ran")" "0"
 printf '#!/usr/bin/env bash\nexit 7\n' > "$P/bin/ai-hooks-install"
 upstream "hooks fail"; ap; rc=$?
 check "a failing ai-hooks-install fails the autopull" "$rc" "1"

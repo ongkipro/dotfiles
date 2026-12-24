@@ -249,15 +249,10 @@ for dst in "$HOME/.local/bin"/*; do
     "$DOT/bin/"*) [ -e "$target" ] || { unlink "$dst"; say "   pruned stale command link: $dst"; } ;;
   esac
 done
-say "==> Wire canonical Claude Code, Codex, Antigravity, and Devin hooks..."
+say "==> Wire canonical Claude Code, Codex, and Antigravity hooks..."
 "$HOME/.local/bin/ai-hooks-install" --runtime claude --settings "$HOME/.claude/settings.json"
 "$HOME/.local/bin/ai-hooks-install" --runtime codex --settings "$HOME/.codex/hooks.json"
 "$HOME/.local/bin/ai-hooks-install" --runtime agy --settings "$HOME/.gemini/config/hooks.json"
-# Devin CLI keeps its hooks in its own user config; only touch it where Devin
-# is installed, so a device without Devin gets no Devin config file.
-if devin_bin="$(type -P devin 2>/dev/null)" && [ -f "$devin_bin" ] && [ -x "$devin_bin" ]; then
-  "$HOME/.local/bin/ai-hooks-install" --runtime devin
-fi
 
 
 say "==> Link local skills + skill commands..."
@@ -277,7 +272,7 @@ if [ -x "$DOT/bin/dot-eco" ] && [ -f "$DOT/config/dot-ecosystem.json" ]; then
   "$DOT/bin/dot-eco" --dotfiles "$DOT" link || say "   ⚠️  dot-eco link gagal — lanjut. Jalankan manual: dot-eco link"
 fi
 
-# Runtime-native adapters: unified skill farm for Pi/OMP/Antigravity/Devin and
+# Runtime-native adapters: unified skill farm for Pi/OMP/Antigravity and
 # per-skill Claude/Codex links that preserve ~/.claude/skills/synced and .system.
 "$DOT/skills/agents-bin/skill-update"
 say "==> Synchronize global MCP servers..."

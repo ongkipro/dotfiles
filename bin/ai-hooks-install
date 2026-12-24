@@ -89,32 +89,6 @@ AGY_GUARD_CMD = (
 )
 
 
-DEVIN_GUARD_CMD = (
-    'export AI_HOOK_RUNTIME=devin; g="$HOME/dotfiles/config/ai/hooks/git-guard.sh"; '
-    # Only a guard that ran cleanly and printed its "screened" token allows the
-    # command (silently). Every other outcome exits 2, which Devin treats as a
-    # block whatever is on stdout, so an empty or truncated guard, one answering
-    # in another runtime's shape, or broken JSON cannot wave a command through.
-    # The guard's own block object is passed on for its reason (best effort: the
-    # exit code, not the JSON, is what blocks); anything else gets the fallback.
-    # A hook that outlives Devin's own timeout is logged and the command runs,
-    # so the guard gets a shorter deadline of its own.
-    # lazy: needs coreutils `timeout`; without it (stock macOS) a hung guard is
-    # not blocked. Upgrade path: a shell watchdog around the guard.
-    # The answer goes through a file, not a pipe: a stray child of the guard
-    # that keeps the pipe open would otherwise hold the launcher past the
-    # deadline even after the guard itself was killed.
-    't=; command -v timeout >/dev/null 2>&1 && t="timeout -k 1 5"; o=$(mktemp) || o=; decision=; '
-    'if [ -n "$o" ] && [ -x "$g" ] && $t "$g" >"$o" 2>/dev/null && decision=$(cat "$o") '
-    # cmp, not a string test: a shell drops NUL bytes from $(...), so a
-    # corrupted token could otherwise compare equal.
-    '&& printf \'git-guard:screened\\n\' | cmp -s - "$o"; then rm -f "$o"; exit 0; fi; '
-    '[ -z "$o" ] || rm -f "$o" & '
-    'case "$decision" in \'{"decision":"block",\'*\'}\') printf \'%s\\n\' "$decision";; '
-    '*) printf \'%s\\n\' \'{"decision":"block","reason":"Git guard is missing, not executable, failed, or answered in a form Devin does not read. Restore the guard before running shell commands."}\';; esac; exit 2'
-)
-
-
 def for_runtime(manifest: dict, runtime: str) -> dict:
     """Adapt the canonical Claude Code hook manifest for Codex or Antigravity.
 
@@ -153,34 +127,6 @@ def for_runtime(manifest: dict, runtime: str) -> dict:
                     },
                 }
             ],
-        }
-    if runtime == "devin":
-        # Devin CLI (TASK-225): Claude-style groups under the "hooks" key of the
-        # user config, shell tool named "exec", top-level {"decision":"block"}.
-        # Only the guard: the other hooks read Claude-shaped payloads.
-        guard_spec = next((s for s in manifest.get("hooks", []) if s.get("id") == "git-guard"), None)
-        if guard_spec is None:
-            raise ValueError("hook manifest missing required 'git-guard' entry for devin")
-        return {
-            "schemaVersion": manifest.get("schemaVersion", 1),
-            "hooks": [{
-                "id": "git-guard",
-                "event": "PreToolUse",
-                # Stricter than the shared pattern: a Claude- or Codex-shaped
-                # launcher answers in a form Devin ignores, and a group that
-                # does not match `exec` never runs the guard at all.
-                "match": r"export AI_HOOK_RUNTIME=devin; [^\n]*git\-guard\.sh",
-                "strict": True,
-                "entry": {
-                    # Anchored: the matcher is a regex on the tool name, and
-                    # an MCP tool named `…exec…` carries no shell command.
-                    "matcher": "^exec$",
-                    # Well above the launcher's own 5 s + 1 s deadline: even a
-                    # guard whose child ignores TERM and holds stdout is killed
-                    # and answered with exit 2 long before Devin gives up.
-                    "hooks": [{"type": "command", "command": DEVIN_GUARD_CMD, "timeout": 30}],
-                },
-            }],
         }
     out = json.loads(json.dumps(manifest))
     for spec in out.get("hooks", []):
@@ -267,14 +213,6 @@ def reconcile(settings: dict, manifest: dict, force: bool) -> list:
         elif force and groups[index] != spec["entry"]:
             groups[index] = spec["entry"]
             actions.append((spec["id"], "replaced"))
-        elif spec.get("strict") and not any(
-                isinstance(g, dict) and g.get("matcher") == spec["entry"]["matcher"]
-                and isinstance(g.get("hooks"), list) and spec["entry"]["hooks"][0] in g["hooks"]
-                for g in groups):
-            # The matcher decides whether the guard runs, the launcher carries
-            # the fail-closed fallback, and the hook timeout must outlast the
-            # launcher's own deadline, so the whole hook must be canonical.
-            actions.append((spec["id"], "wrong matcher or launcher (--force to replace)"))
         elif migrated:
             # Migrate only the known unsafe launcher. Keep local matchers,
             # timeouts, and unrelated hooks; arbitrary customization needs --force.
@@ -290,8 +228,8 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="report drift, write nothing")
     parser.add_argument("--force", action="store_true", help="replace matching entries with the canonical form")
-    parser.add_argument("--runtime", choices=["claude", "codex", "agy", "devin"], default="claude",
-                        help="claude: ~/.claude/settings.json (default); codex: ~/.codex/hooks.json; agy: ~/.gemini/config/hooks.json; devin: ~/.config/devin/config.json")
+    parser.add_argument("--runtime", choices=["claude", "codex", "agy"], default="claude",
+                        help="claude: ~/.claude/settings.json (default); codex: ~/.codex/hooks.json; agy: ~/.gemini/config/hooks.json")
     parser.add_argument("--settings")
     parser.add_argument("--dotfiles")
     args = parser.parse_args()
@@ -308,9 +246,6 @@ def main() -> int:
     ).expanduser() / "settings.json"
     if args.runtime == "codex":
         default_settings = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex")).expanduser() / "hooks.json"
-        settings_path = Path(args.settings or default_settings).expanduser()
-    elif args.runtime == "devin":
-        default_settings = Path.home() / ".config" / "devin" / "config.json"
         settings_path = Path(args.settings or default_settings).expanduser()
     elif args.runtime == "agy":
         default_settings = Path(os.environ.get("AGY_CONFIG_DIR", Path.home() / ".gemini" / "config")).expanduser() / "hooks.json"

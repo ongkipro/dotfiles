@@ -69,6 +69,12 @@
   affect OMP.
 - **Gemini CLI: DELIBERATELY REMOVED** — user decision: the Gemini stack is used via **Antigravity (`agy`)**, not the `gemini` CLI. The `@google/gemini-cli` package has been `npm uninstall -g`'d. **DO NOT reinstall it.**
 - ⚠️ **`~/.gemini/` IS STILL KEPT** even though the `gemini` CLI was removed — it holds `GEMINI.md` (symlink → `~/.config/ai/context/antigravity.md`, created by `ai-memory-link`), the global rules file agy reads (`adapters/antigravity.md`; `~/.antigravity/AGENTS.md` and `~/.gemini/antigravity-cli/*.md` are never read). **Deleting `~/.gemini` = breaking agy.**
+- **Devin CLI: RETIRED** (owner decision 2026-12-24). **Do not reinstall or wire it.** Nothing removes it automatically; clean each device by hand, from another AI CLI, when the owner asks:
+  1. Check: `command -v devin; ls -d ~/.config/devin ~/.local/share/devin ~/.devin`. No output means the device is clean.
+  2. Uninstall: `devin uninstall --clean` (deletes login, settings, and session history for good). On a Mac with the Homebrew cask, also run `brew uninstall --cask devin-cli`.
+  3. Repeat the check. Remove leftovers only after showing them to the owner; `~/.config/devin/skills` is a link, so unlink it and never delete its target.
+  4. Run `device-register` to refresh `devices/<host>.md`.
+  Until then a leftover Devin blocks every shell command it runs, because the Git guard no longer answers its old hook. Devin Desktop shares `~/.local/share/devin`. Seen earlier on `dot`, `rich`, and `ongkis-MacBook-Air`; `teman` is clean.
 - **agy**: a flat native binary from the official installer, at `~/.local/bin/agy` on every registered device that has it. Check: `command -v agy && agy --version`.
 - **9Router status:** verify the device-configured endpoint for Pi or OMP; do not infer its host or service state from shared memory.
 - Optional Pi provider metadata, credentials, and sync status are independent
