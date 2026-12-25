@@ -7,9 +7,9 @@ On-demand graph index; advisory only — repository files, tests, and `ai-memory
 
 ## Overview
 
-- **Nodes:** 108 total (30 shared, 15 cross-project lessons, 45 project, 16 kelola, 2 index)
+- **Nodes:** 100 total (30 shared, 14 cross-project lessons, 38 project, 16 kelola, 2 index)
 - **Non-index directed edges:** 97 (links-to: 85, related: 12; 16 cross-project `↗`)
-- **Connectivity (non-index):** 73 connected, 33 isolated
+- **Connectivity (non-index):** 73 connected, 25 isolated
 - **Superseded notes:** 0
 - **Unresolved wikilinks:** 0
 
@@ -91,7 +91,6 @@ _None._
 | [`additive-commits-no-history-rewrite`](project-memory/additive-commits-no-history-rewrite.md) | `feedback` | Commit harus MENAMBAH, tidak menimpa — jangan rewrite history / force-push tanpa diminta eksplisit | — | `claude-code-permission-matcher-limits` |
 | [`antigravity-cli-agy`](project-memory/antigravity-cli-agy.md) | `reference` | The Antigravity CLI is the agy binary (not gemini); its subcommand is plugin, not extensions | — | — |
 | [`bahasa-indonesia-not-malay`](project-memory/bahasa-indonesia-not-malay.md) | `feedback` | Per-repo content language — Kamus=Indonesian(not Malay), dotfiles=English for skills/system; conversation stays Indon... | — | — |
-| [`beauty-clinic-saas`](project-memory/beauty-clinic-saas.md) | `project` | Pointer to the Clinic Dashboard (beauty clinic SaaS: admin, CRM, RME, WABA, accounting) repository and its sibling do... | — | — |
 | [`cf-api-token-hijacks-wrangler`](project-memory/cf-api-token-hijacks-wrangler.md) | `reference` | A stale CF_API_TOKEN can override Wrangler OAuth; unset token variables for interactive OAuth checks instead of assig... | — | `cloudflare-pages-direct-upload-lock` |
 | [`claude-code-model-selection`](project-memory/claude-code-model-selection.md) | `reference` | Opus 4.8 is entitled on this account but absent from the /model picker; reach it by full model name via settings.json... | — | — |
 | [`claude-code-permission-matcher-limits`](project-memory/claude-code-permission-matcher-limits.md) | `reference` | Claude Code permission rules cannot carve an exception out of a denied directory, and prefix rules ignore flags — use... | `additive-commits-no-history-rewrite` | — |
@@ -117,14 +116,11 @@ _None._
 | `autolaris (+1)` | [`autolaris-payment-integration`](project-memory/autolaris-payment-integration.md) | AutoLaris fee behaviour observed in TokoΦ: /submit total equals grand_total (provider fee nets against settlement) wh... | `tokophi ↗` | `tokophi ↗` |
 | `beautyinu (+1)` | [`beautyinu`](project-memory/beautyinu.md) | Beautyinu Skincare (beautyinu.co) — Gen-Z & Millennial bodycare brand. Shopify Hydrogen storefront (React Router/Oxyg... | `beautyinu-catalog` | — |
 | `beautyinu` | [`beautyinu-catalog`](project-memory/beautyinu-catalog.md) | Beautyinu product catalog truth (15 active SKUs, hero singles, bundles/routine sets) and collections/content taxonomy | — | `beautyinu` |
-| `bukalaris` | [`bukalaris-docs-phase`](project-memory/bukalaris-docs-phase.md) | Bukalaris (~/Projects/bukalaris, public GitHub ongkipro/bukalaris): pointer only; the 2026-11-01 documents-only direc... | — | — |
 | `dealerhinoofficial` | [`dealerhinoofficial`](project-memory/dealerhinoofficial.md) | dealerhinoofficial.com — Hino truck dealer lead-generation site (Astro 6 + Tailwind v4 on Cloudflare Workers static a... | `dealertrukhino ↗`, `folder-convention-dev` | — |
 | `dealertrukhino` | [`dealertrukhino`](project-memory/dealertrukhino.md) | dealertrukhino.com — live product-intent Hino catalogue & East Java official dealer authority, deliberately separated... | — | `dealerhinoofficial ↗` |
 | `formalin (+1)` | [`formalin`](project-memory/formalin.md) | Formalin — VolumX engine monorepo (ID direct-response commerce); canonical repo is irwansyah10/formalin, NOT ongkipro... | `folder-convention-dev`, `related:formalinads-malaysia-gateway`, `pixsgo-layout-width ↗`, `tokophi ↗` | `formalinads-malaysia-gateway` |
 | `formalin (+2)` | [`formalinads-malaysia-gateway`](project-memory/formalinads-malaysia-gateway.md) | FormalinADS Malaysia payment gateway is senangPay, a DOKU company (DOKU Malaysia), distinct from the Indonesian DOKU... | `formalin` | `related:formalin` |
-| `geraicuan` | [`geraicuan-repo-layout`](project-memory/geraicuan-repo-layout.md) | GeraiCuan (ongkipro/geraicuan) local layout after the 2026-12-07 consolidation; where unfinished work lives (wip/* br... | — | — |
 | `geraiexpress (+1)` | [`geraiexpress-cfv2-architecture`](project-memory/geraiexpress-cfv2-architecture.md) | Canonical pointer for GeraiExpress v2 (geraiexpress-cfv2): 100% Cloudflare Serverless + geraimitra.com SaaS zone + re... | — | — |
-| `hydrogen-theme` | [`hydrogen-theme-project`](project-memory/hydrogen-theme-project.md) | hydrogen-theme — modular plug-and-play Shopify Hydrogen theme (React Router v7 + Vite on Shopify Oxygen); canonical r... | — | — |
 | `jasawebsite` | [`jasawebsite-project`](project-memory/jasawebsite-project.md) | JASAWEBSITE.co — Digital Brochure/Living Folio Next.js 16 SSG, no DB, WhatsApp funnel; repo ongkipro/jasawebsite, dep... | `petcue-dawn-rebuild ↗`, `petcue-shopify-site ↗` | — |
 | `kamus` | [`kamus-almanak`](project-memory/kamus-almanak.md) | Kamus = almanak/memori kedua Ongki di kamus.ongki.pro (repo ongkipro/kamus) — markdown di-render jadi dashboard Astro... | `related:tokophi ↗` | `projects-sites`, `tokophi ↗` |
 | `kiriminaja` | [`kiriminaja-docs-project`](project-memory/kiriminaja-docs-project.md) | ~/Documents/kiriminaja (ongkipro/kiriminaja-documentation, PUBLIC) — reference docs for the KiriminAja shipping API (... | `mengantar-documentation ↗` | — |
@@ -132,7 +128,6 @@ _None._
 | `mengantar-documentation` | [`mengantar-documentation`](project-memory/mengantar-documentation.md) | Mengantar Public API integration documentation and TypeScript toolkit; canonical repo ongkipro/mengantar-documentation | — | `kiriminaja-docs-project ↗` |
 | `mystore10` | [`mystore10-furniture-shopify`](project-memory/mystore10-furniture-shopify.md) | My Store 10 (jwy0qz-ic) furniture Shopify store: listing decisions and the currency-switch gotcha; catalog state must... | `petcue-shopify-site ↗`, `pixsgo-shopify-store ↗` | — |
 | `ongki-pro (+1)` | [`ongki-pro-site`](project-memory/ongki-pro-site.md) | ongki.pro portfolio: Astro + GSAP ScrollTrigger scroll-story with a time-of-day (WIB) phase palette; deployed on Verc... | `folder-convention-dev` | — |
-| `panna-coffee` | [`panna-coffee-work-project`](project-memory/panna-coffee-work-project.md) | What "project akun kerja" refers to and where it lives | — | — |
 | `petanisejahtera` | [`petanisejahtera`](project-memory/petanisejahtera.md) | petanisejahtera.com is the domain of the AdsBookCMS install beranda-tani; the earlier Scalev landing-page repo is sup... | `adsbookcms-install-fleet ↗` | — |
 | `petcue (+1)` | [`petcue-dawn-rebuild`](project-memory/petcue-dawn-rebuild.md) | PetCue theme rebuild on Dawn base (legal alternative to licensed Olivia theme) | — | `jasawebsite-project ↗` |
 | `petcue (+1)` | [`petcue-shopify-site`](project-memory/petcue-shopify-site.md) | PetCue (petcue.co) = Astro site on Cloudflare backed by Shopify store yn80fb-mb; blog publishing flow + cache:fetch b... | `pixsgo-categories-from-producttype ↗` | `jasawebsite-project ↗`, `mystore10-furniture-shopify ↗` |
@@ -145,14 +140,11 @@ _None._
 | `pixsgo` | [`pixsgo-layout-width`](project-memory/pixsgo-layout-width.md) | Pixs&Go layout width convention (1200px content, 1920px body) + Tailwind v4 arbitrary-value gotcha | `related:pixsgo-rebrand-play-and-go` | `formalin ↗`, `related:pixsgo-rebrand-play-and-go` |
 | `pixsgo` | [`pixsgo-rebrand-play-and-go`](project-memory/pixsgo-rebrand-play-and-go.md) | pixsgo.com rebranded from retro gaming to "Play & Go" Toys & Hobbies; brand name stays Pixs&Go | `related:pixsgo-layout-width`, `related:pixsgo-shopify-store` | `pixsgo-categories-from-producttype`, `related:pixsgo-layout-width`, `related:pixsgo-shopify-store` |
 | `pixsgo` | [`pixsgo-shopify-store`](project-memory/pixsgo-shopify-store.md) | Pix&Go Shopify store details, CLI auth, and listing-optimization log location | `related:pixsgo-rebrand-play-and-go` | `mystore10-furniture-shopify ↗`, `pixsgo-categories-from-producttype`, `related:pixsgo-rebrand-play-and-go` |
-| `punyasitus` | [`punyasitus`](project-memory/punyasitus.md) | Orientation only: when this note and the PunyaSitus repository disagree, the repository wins. | — | — |
 | `revenleather (+1)` | [`revenleather-catalog-data`](project-memory/revenleather-catalog-data.md) | Ads/COD landing-page funnel (page.revenleather.com): repo ~/Projects/revenleather (AdsBookCMS install, see adsbookcms... | `adsbookcms-install-fleet` | — |
 | `revenleather (+1)` | [`revenleather-shopify-hk-payments`](project-memory/revenleather-shopify-hk-payments.md) | Company Entity: Hong Kong (HK) registered business. | — | — |
 | `rtqalhadi` | [`rtqalhadi-project`](project-memory/rtqalhadi-project.md) | Compro Ribath Tahfidh Al-Qur'an Al-Hadi — Astro site at ~/Projects/rtqalhadi | — | — |
-| `toko-online-builder` | [`toko-online-builder`](project-memory/toko-online-builder.md) | Plan to build an online-store template sold as a service (1 client = 1 store = 1 admin), stack Astro + CF Pages (stor... | — | — |
 | `tokophi` | [`tokophi`](project-memory/tokophi.md) | TokoΦ commerce SaaS — pointer file: checkout ~/Projects/tokophi, repo contracts own status/deploy/visibility; pull-fi... | `autolaris-payment-integration ↗`, `kamus-almanak ↗`, `kiriminaja-integration ↗`, `tokophi-dev-gotchas` | `projects-sites`, `autolaris-payment-integration ↗`, `formalin ↗`, `related:kamus-almanak ↗`, `kiriminaja-integration ↗`, `related:tokophi-dev-gotchas` |
 | `tokophi` | [`tokophi-dev-gotchas`](project-memory/tokophi-dev-gotchas.md) | TokoΦ dev and deploy gotchas the repo does not record — worktree node_modules traps, deploy-verification signals, loc... | `related:coolify-vps-dev`, `related:tokophi` | `tokophi` |
-| `travelos` | [`travelos`](project-memory/travelos.md) | TravelOS memory supplies orientation only; repository specifications, decisions, task state, and executable evidence... | — | — |
 
 ## Kelola project memory
 
@@ -178,11 +170,11 @@ _None._
 ## Index files (excluded from 1-hop bridges)
 
 - [`project-memory-kelola/MEMORY.md`](project-memory-kelola/MEMORY.md) — 16 outgoing corpus link(s)
-- [`project-memory/MEMORY.md`](project-memory/MEMORY.md) — 60 outgoing corpus link(s)
+- [`project-memory/MEMORY.md`](project-memory/MEMORY.md) — 52 outgoing corpus link(s)
 
 ## Isolated nodes
 
-`memory/business.md`, `memory/communication.md`, `memory/goals.md`, `memory/identity.md`, `memory/parallel-research.md`, `memory/shopify.md`, `memory/skills.md`, `project-memory-kelola/feedback_baseui_store_crash.md`, `project-memory-kelola/project_disk_uploads_growth.md`, `project-memory-kelola/project_dotfiles_memory_sync.md`, `project-memory-kelola/project_notif_workspace_backfill.md`, `project-memory-kelola/project_recurrence_dup_cleanup.md`, `project-memory-kelola/reference_agent_space_scope.md`, `project-memory-kelola/reference_local_backup.md`, `project-memory-kelola/reference_tatacuan_api.md`, `project-memory-kelola/reference_telegram_bot_pool.md`, `project-memory/antigravity-cli-agy.md`, `project-memory/bahasa-indonesia-not-malay.md`, `project-memory/beauty-clinic-saas.md`, `project-memory/bukalaris-docs-phase.md`, `project-memory/claude-code-model-selection.md`, `project-memory/geraicuan-repo-layout.md`, `project-memory/geraiexpress-cfv2-architecture.md`, `project-memory/hydrogen-theme-project.md`, `project-memory/local-skills-registry.md`, `project-memory/panna-coffee-work-project.md`, `project-memory/pi-src.md`, `project-memory/punyasitus.md`, `project-memory/revenleather-shopify-hk-payments.md`, `project-memory/rtqalhadi-project.md`, `project-memory/toko-online-builder.md`, `project-memory/travelos.md`, `project-memory/worktrunk-worktree-tooling.md`
+`memory/business.md`, `memory/communication.md`, `memory/goals.md`, `memory/identity.md`, `memory/parallel-research.md`, `memory/shopify.md`, `memory/skills.md`, `project-memory-kelola/feedback_baseui_store_crash.md`, `project-memory-kelola/project_disk_uploads_growth.md`, `project-memory-kelola/project_dotfiles_memory_sync.md`, `project-memory-kelola/project_notif_workspace_backfill.md`, `project-memory-kelola/project_recurrence_dup_cleanup.md`, `project-memory-kelola/reference_agent_space_scope.md`, `project-memory-kelola/reference_local_backup.md`, `project-memory-kelola/reference_tatacuan_api.md`, `project-memory-kelola/reference_telegram_bot_pool.md`, `project-memory/antigravity-cli-agy.md`, `project-memory/bahasa-indonesia-not-malay.md`, `project-memory/claude-code-model-selection.md`, `project-memory/geraiexpress-cfv2-architecture.md`, `project-memory/local-skills-registry.md`, `project-memory/pi-src.md`, `project-memory/revenleather-shopify-hk-payments.md`, `project-memory/rtqalhadi-project.md`, `project-memory/worktrunk-worktree-tooling.md`
 
 ## Edge conventions
 

@@ -614,6 +614,86 @@ def path_score(item: dict, paths: list[str]) -> int:
     return 1000 + int(item.get("priority", 0)) if hit else 0
 
 
+def device_home(root: Path) -> Path | None:
+    try:
+        home = Path.home().resolve()
+        return home if root.resolve() == (home / 'dotfiles').resolve() else None
+    except (OSError, RuntimeError):
+        return None
+
+
+def private_candidates(home: Path, repo: Path | None, query: str, scope: str, project: str | None) -> list[dict]:
+    """Device consent is outside both checkouts. Never discover projects by basename."""
+    if not repo or scope == 'execution' or is_arithmetic(query):
+        return []
+    consent = home / '.config/ai-local/dotmemory.json'
+    store = home / 'Projects/dotmemory'
+    routes = store / 'memory-router.json'
+    try:
+        repo = repo.resolve()
+        if not consent.exists() or not Path.cwd().resolve().is_relative_to(repo):
+            return []
+        for path in (consent, store, routes):
+            info = path.lstat()
+            if path.resolve() != path or info.st_uid != os.getuid() or info.st_mode & 0o022:
+                return []
+            if path != store and (not path.is_file() or info.st_nlink != 1 or info.st_size > 262144):
+                return []
+        if consent.stat().st_mode & 0o077 or store.stat().st_mode & 0o077:
+            return []
+        grant = json.loads(consent.read_text(encoding='utf-8')).get(str(repo))
+        if not isinstance(grant, dict):
+            return []
+        key = grant.get('project')
+        if project and (not isinstance(key, str) or project.lower() != key.lower()):
+            return []
+        data = json.loads(routes.read_text(encoding='utf-8'))
+        if not isinstance(data, dict) or type(data.get('schemaVersion')) is not int or data['schemaVersion'] != 1:
+            return []
+        groups = []
+        projects = data.get('projects')
+        if scope in ('auto', 'project') and isinstance(key, str) and key and isinstance(projects, dict):
+            groups.append(('project', projects.get(key)))
+        for kind, name in [('shared', 'shared'), ('lesson', 'lessons')]:
+            if scope in ('auto', kind) and grant.get(name) is True:
+                groups.append((kind, data.get(name, [])))
+        matches = []
+        for kind, entries in groups:
+            if not isinstance(entries, list):
+                continue
+            for i, entry in enumerate(entries):
+                if not isinstance(entry, dict) or not isinstance(entry.get('path'), str):
+                    continue
+                rel = entry['path']
+                folder = 'memory' if kind == 'shared' else 'project-memory'
+                if not re.fullmatch(folder + r'/[\w-][\w.-]*\.md', rel):
+                    continue
+                path = store / rel
+                try:
+                    info = path.lstat()
+                    if path.resolve() != path or not path.is_file() or info.st_nlink != 1:
+                        continue
+                    if info.st_uid != os.getuid() or info.st_mode & 0o022:
+                        continue
+                except (OSError, RuntimeError):
+                    continue
+                triggers = entry.get('triggers', [])
+                if not isinstance(triggers, list) or not all(isinstance(t, str) for t in triggers):
+                    continue
+                hit = score(query, {'triggers': triggers})
+                if kind == 'project':
+                    if not (hit or project or scope == 'project' or score(query, {'triggers': [key, 'project memory', 'project reference']})):
+                        continue
+                    hit = max(94 - i, 91) if hit else max(90 - i, 70)
+                if hit:
+                    matches.append({'path': str(path), 'scope': 'private', 'priority': min(hit, 94),
+                                    'reason': 'device-approved ' + kind})
+        return matches
+    except (OSError, ValueError, TypeError, AttributeError, KeyError, RecursionError, RuntimeError):
+        # Absent, unreadable or malformed private data must not break public routing.
+        return []
+
+
 def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None, project: str | None, max_files: int, max_bytes: int, references=()) -> dict:
     candidates: list[dict] = []
     reasons = []
@@ -735,12 +815,13 @@ def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None
         if admitted:
             reasons.append(f"explicit foreign reference {other}: {admitted} note(s) admitted")
 
+    home = device_home(root)
     if scope in {"auto", "shared"}:
         local_dir = os.environ.get("AI_LOCAL_DIR")
         if local_dir:
             local_profile = Path(local_dir).expanduser() / "profile.md"
-        elif root == (Path.home() / "dotfiles").resolve():
-            local_profile = Path.home() / ".config" / "ai-local" / "profile.md"
+        elif home:
+            local_profile = home / ".config" / "ai-local" / "profile.md"
         else:
             local_profile = None
         if local_profile and local_profile.is_file():
@@ -880,6 +961,11 @@ def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None
             else:
                 resolved_candidates.append(item)
         candidates = resolved_candidates
+
+    # Keep private notes out of the public graph, related summaries and telemetry.
+    # Use the same execution precedence, deduplication and total budget as public notes.
+    if home:
+        candidates.extend(private_candidates(home, repo, query, scope, project))
 
     # Exact duplicates removed, higher-priority form retained.
     by_path = {}

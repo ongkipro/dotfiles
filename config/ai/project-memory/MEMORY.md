@@ -10,8 +10,6 @@
 - [Dealer Truk Hino](dealertrukhino.md) — `dealertrukhino.com` product-intent catalogue; private repository `ongkipro/dealertrukhino`. It is distinct from Dealer Hino Official.
 - [AUSSIE Sawit Malaysia](aussie-sawit-malaysia.md) — Malaysian COD palm-care storefront; repository `ongkipro/aussiemalaysia`. Repository contracts own execution truth.
 - [Petani Sejahtera](petanisejahtera.md) — petanisejahtera.com is the domain of the AdsBookCMS install beranda-tani; the earlier Scalev landing-page repo is superseded
-- [PunyaSitus](punyasitus.md) — multi-tenant business-profile (compro) CMS for Indonesian businesses; repository `ongkipro/punyasitus`. Repository contracts own execution truth.
-- [TravelOS](travelos.md) — AI-native travel discovery, planning, and affiliate platform; repository `ongkipro/travelos`. Separate product, not part of PunyaSitus/CMSPRO. Repository specifications and task records are authoritative.
 - [Formalin](formalin.md) — VolumX engine monorepo; canonical repository `irwansyah10/formalin`; production decommissioned 2026-10-09; invariants, provider facts and gotchas merged from the retired formalin-volumx note.
 - [TokoΦ](tokophi.md) — TokoΦ commerce SaaS pointer: checkout `~/Projects/tokophi`; repo contracts own status, deploy and visibility (DEC-009); pull-first rule, white-label rule (ADR 0004/0018/0023), vendor-private docs off-repo, market direction.
 - [Linux `rich` maintenance](linux-rich-maintenance.md) — headless OptiPlex dev server: host facts that decide whether a fix is safe, boot failure cases, remote access (Tailscale CGNAT, `ssh rich` + tmux client config), and `/data/backups/INDEX.md` cold archive discovery. `cuan` is a different machine with its own file.
@@ -25,9 +23,7 @@
 - [Antigravity CLI = `agy`](antigravity-cli-agy.md) — binary `agy`, NOT `gemini`; subcommand `plugin` not `extensions`. Gemini CLI is deliberately not installed. Also: the "⚠ Eligibility Check / profile picture TLS timeout" is cosmetic — restart, don't re-login.
 - [worktrunk (`wt`)](worktrunk-worktree-tooling.md) — Mac only: worktrunk (`wt`) worktree tooling; the agy plugin needs the Homebrew binary first.
 - [PetCue Dawn rebuild](petcue-dawn-rebuild.md) — legal Dawn-based theme (a licensed Olivia alternative) for store `2mpt3p-xv`, paused mid-build.
-- [Beauty clinic SaaS](beauty-clinic-saas.md) — pointer to `~/Projects/clinic-dashboard` and its sibling docs repository `clinic-dashboard-docs` (spec pack, `spec/DECISION-REGISTER.md`, research); status lives there.
 - [Beautyinu Skincare](beautyinu.md) — `beautyinu.co` Gen-Z & Millennial bodycare brand; Shopify Hydrogen storefront (React Router/Oxygen/Tailwind v4); design tokens, asset inventory, conventions.
-- [Hydrogen theme](hydrogen-theme-project.md) — modular Shopify Hydrogen theme (React Router + Vite on Oxygen); repository `ongkipro/hydrogen-theme`.
 - [Beautyinu catalog](beautyinu-catalog.md) — product catalog snapshot (12 of 15 SKUs listed), bundles/routine sets, collections and content taxonomy; `products.json` wins.
 - [Batas permission matcher Claude Code](claude-code-permission-matcher-limits.md) — a denied directory admits no carve-out (extglob negation was tested and fails), and prefix rules cannot see flags; use `ssh -G` and a PreToolUse hook.
 
@@ -39,7 +35,6 @@
 - [Mengantar documentation](mengantar-documentation.md) — Mengantar Public API integration documentation and TypeScript toolkit; canonical repo ongkipro/mengantar-documentation
 - [KiriminAja docs](kiriminaja-docs-project.md) — ~/Documents/kiriminaja (ongkipro/kiriminaja-documentation, PUBLIC); reference docs for the KiriminAja shipping API; sister of mengantar; say "capture", not "scrape"; pixel-art SVG banner
 - [Coolify VPS](coolify-vps-dev.md) — where server facts live (`~/.config/ai-local/fleet-inventory.md`), the one setup runbook (`vps-deploy` → `coolify-behind-cloudflare.md`, which also owns the verified lessons), and durable Coolify invariants.
-- [Panna Coffee work project](panna-coffee-work-project.md) — "project akun kerja" = local Shopify theme prototype, not the Kelola workspace
 - [Pixs&Go rebrand to Play & Go](pixsgo-rebrand-play-and-go.md) — pixsgo.com is now Toys & Hobbies "Play & Go" (name stays Pixs&Go); offline game players + toys for kids
 - [Pix&Go Shopify store](pixsgo-shopify-store.md) — store 2mpt3p-xv (cart.pixsgo.com), 125 toys; CLI auth scopes; listing log in ~/Documents/Shopify/PixsGo/
 - [Pix&Go categories and collections](pixsgo-categories-from-producttype.md) — Pix&Go storefront categories = real Shopify collections (14 as of 2026-06-29); productType taxonomy was the earlier interim
@@ -52,7 +47,6 @@
 - [My Store 10 furniture Shopify](mystore10-furniture-shopify.md) — My Store 10 (jwy0qz-ic) furniture Shopify store: listing decisions and the currency-switch gotcha; catalog state must be read from Shopify
 - [PetCue Shopify site](petcue-shopify-site.md) — PetCue (petcue.co) = Astro site on Cloudflare backed by Shopify store yn80fb-mb; blog publishing flow + cache:fetch behavior
 - [Local skills registry](local-skills-registry.md) — Canonical owned-skill discovery, update boundaries, and executable verification pointers
-- [Toko online builder](toko-online-builder.md) — store-template service plan (Astro + Next.js + Supabase, one deploy per client); spec repo `toko-online-builder`, code repo `toko-online-builder-app`; build state lives in those repos.
 - [Folder convention (dev)](folder-convention-dev.md) — `~/Projects/<slug>` holds code and repo contracts; `~/Documents/work/{prd,research,content,notes}` holds drafts; the repo copy wins after promotion.
 - [RTQ Al-Hadi compro](rtqalhadi-project.md) — Astro multi-page tahfidz-putri site (`~/Projects/rtqalhadi`); 7 pages, data in src/data/, original photos; domain rtqalhadi.com on Vercel (auto-deploy on push to main; www→apex); research in docs/research-online.md
 - [ongki.pro site](ongki-pro-site.md) — ongki.pro portfolio: Astro + GSAP ScrollTrigger scroll-story with a time-of-day (WIB) phase palette; deployed on Vercel from `main`.
@@ -67,5 +61,3 @@
 - [99ribu URL slugs and admin ids](99ribu-url-slugs.md) — owner rule: clean title slugs on the public storefront (no UUID/hash/long codes), numeric ids in admin URLs; 99ribu-cf: `ddmmyy1001` catalog ids shared by Meta/Google/TikTok, `INV99-` invoices; the repository owns the scheme.
 - [Customer messaging decision (pending)](customer-messaging-pending.md) — email + WhatsApp provider for legacy 99ribu and Bukalaris is UNDECIDED (geraiexpress-cfv2 decided per DEC-227, 99ribu-cf per DEC-036: Cloudflare Email Sending); discussion note in `~/Documents/work/notes/`.
 - [GeraiExpress v2 architecture & domains](geraiexpress-cfv2-architecture.md) — `~/Projects/geraiexpress-cfv2` on Cloudflare Serverless, dedicated Cloudflare account (`geraiexpress.com` + `*.geraimitra.com` SaaS zone); dedicated Vultr VPS retired, `partner-relay` co-hosts on `99ribu-prod`.
-- [Bukalaris docs phase](bukalaris-docs-phase.md) — pointer only: documents-only direction ended 2026-11-16; state and queue in repo `STATUS.md` and `docs/TASKS.md`.
-- [GeraiCuan repo layout](geraicuan-repo-layout.md) — `~/Projects/geraicuan` consolidated 2026-12-07 on `main` (parked); unfinished work archived on GitHub as `wip/*` branches.

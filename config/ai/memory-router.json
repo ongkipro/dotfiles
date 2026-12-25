@@ -541,8 +541,6 @@
       }
     ],
     "beautyinu-hydrogen": "config/ai/project-memory/beautyinu.md",
-    "travelos": "config/ai/project-memory/travelos.md",
-    "punyasitus": "config/ai/project-memory/punyasitus.md",
     "aussiemalaysia": "config/ai/project-memory/aussie-sawit-malaysia.md",
     "aussie-sawit-malaysia": "config/ai/project-memory/aussie-sawit-malaysia.md",
     "dealerhinoofficial": [
@@ -738,13 +736,6 @@
     "mystore10": [
       "config/ai/project-memory/mystore10-furniture-shopify.md"
     ],
-    "toko-online-builder": [
-      "config/ai/project-memory/toko-online-builder.md"
-    ],
-    "hydrogen-theme": "config/ai/project-memory/hydrogen-theme-project.md",
-    "panna-coffee": [
-      "config/ai/project-memory/panna-coffee-work-project.md"
-    ],
     "petcue": [
       "config/ai/project-memory/petcue-dawn-rebuild.md",
       "config/ai/project-memory/petcue-shopify-site.md"
@@ -853,9 +844,6 @@
           "csv"
         ]
       }
-    ],
-    "bukalaris": [
-      "config/ai/project-memory/bukalaris-docs-phase.md"
     ],
     "bavenshop": [
       {
@@ -1094,9 +1082,6 @@
           "cloudflare"
         ]
       }
-    ],
-    "geraicuan": [
-      "config/ai/project-memory/geraicuan-repo-layout.md"
     ]
   },
   "lessons": [
@@ -1286,17 +1271,6 @@
         "playwright",
         "browser setup",
         "chromium"
-      ]
-    },
-    {
-      "path": "config/ai/project-memory/beauty-clinic-saas.md",
-      "priority": 50,
-      "triggers": [
-        "beauty clinic",
-        "klinik kecantikan",
-        "clinic saas",
-        "clinic crm",
-        "rme klinik"
       ]
     }
   ],

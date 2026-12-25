@@ -15,6 +15,88 @@ assert 'freshnessDays' not in defaults, defaults
 PY
 
 
+# An optional private checkout is never discovered by a matching project name alone.
+python3 - "$ROUTER" "$TMP" <<'PY'
+import json, os, runpy, shutil, subprocess, sys
+from pathlib import Path
+from unittest.mock import patch
+home = Path(sys.argv[2]).resolve() / 'home'
+root = home / 'dotfiles'
+repo = home / 'work/demo'
+other = home / 'untrusted/demo'
+store = home / 'Projects/dotmemory'
+grant = home / '.config/ai-local/dotmemory.json'
+for folder in (repo, other, store/'project-memory', store/'memory', grant.parent, root/'config/ai', root/'bin'):
+    folder.mkdir(parents=True, exist_ok=True)
+store.chmod(0o700)
+router = root/'bin/ai-memory-route'
+shutil.copyfile(sys.argv[1], router)
+public = root/'config/ai/public.md'
+public.write_text('public')
+public_routes = {'schemaVersion':1, 'projects':{'demo':[]}, 'shared':[{'path':'config/ai/public.md','triggers':['public']}]}
+(root/'config/ai/memory-router.json').write_text(json.dumps(public_routes))
+select = runpy.run_path(str(router))['select']
+with patch.object(Path, 'home', side_effect=RuntimeError('no home')):
+    assert select(root, public_routes, 'public', 'auto', None, None, 3, 12000)['files'][0]['path']==str(public)
+def run(q, *opts, cwd=repo, target=repo):
+    return json.loads(subprocess.check_output([sys.executable, str(router), q, '--repo', str(target), '--json', *opts], cwd=cwd, env={**os.environ,'HOME':str(home)}))
+note = store/'project-memory/demo.md'
+note.write_text('body never sent')
+shared = store/'memory/shared.md'
+shared.write_text('shared note')
+manifest = store/'memory-router.json'
+lesson = store/'project-memory/incident.md'
+lesson.write_text('private lesson')
+project_entries = [{'path':'project-memory/demo.md','triggers':['alpha']},
+                   {'path':'project-memory/../../outside.md','triggers':['alpha']}, None, {}, {'path':42}]
+routes = {'schemaVersion':1, 'projects':{'Demo':project_entries},
+          'shared':[{'path':'memory/shared.md','triggers':['alpha','status','alpha']}],
+          'lessons':[{'path':'project-memory/incident.md','triggers':['incident','status','status']}]}
+manifest.write_text(json.dumps(routes))
+(store.parent/'outside.md').write_text('outside')
+assert not run('alpha')['files']
+grant.write_text(json.dumps({str(repo):{'project':'Demo'}})); grant.chmod(0o600)
+result = run('alpha')
+assert [x['path'] for x in result['files']] == [str(note)] and 'body never sent' not in str(result)
+assert not run('alpha', cwd=other, target=other)['files'] and not run('alpha', cwd=other)['files']
+assert not run('alpha','--project','other')['files'] and not run('alpha','--scope','shared')['files']
+assert run('alpha','--project','demo')['files']==result['files']
+assert not run('alpha','--reference','demo',cwd=other,target=other)['files']
+assert not run('incident','--scope','lesson')['files']
+telemetry = home/'usage'
+access = Path(sys.argv[1]).resolve().with_name('ai-memory-access')
+output = json.loads(subprocess.check_output([sys.executable, str(access), 'alpha public', '--dotfiles', str(root),
+    '--repo', str(repo), '--telemetry-dir', str(telemetry), '--json'], cwd=repo, env={**os.environ,'HOME':str(home)}))
+assert {x['scope'] for x in output['files']} == {'private','shared'}
+assert not output.get('related') and 'body never sent' not in str(output)
+events = (telemetry/'events.jsonl').read_text()
+assert [x['path'] for x in json.loads(events)['selected']]==['config/ai/public.md']
+assert 'demo.md' not in events and 'dotmemory' not in events
+assert not run('thanks')['files'] and not run('alpha','--max-bytes','3')['files']
+assert run('project memory')['files'][0]['scope']=='private'
+(repo/'STATUS.md').write_text('current')
+assert run('status alpha','--max-files','1')['files'][0]['scope']=='execution'
+grant.write_text(json.dumps({str(repo):{'project':'Demo','shared':True,'lessons':True}}))
+assert run('incident','--scope','lesson')['files'][0]['path']==str(lesson)
+assert not run('incident','--scope','shared')['files']
+assert run('status alpha incident','--max-files','1')['files'][0]['scope']=='execution'
+manifest.write_text(json.dumps(dict(routes,shared=None)))
+assert run('alpha')['files']==result['files']
+manifest.write_text(json.dumps(dict(routes,schemaVersion=True)))
+assert not run('alpha')['files']
+manifest.write_text(json.dumps(routes))
+assert len(run('alpha public')['files']) == 3
+assert len(run('alpha public','--max-files','2')['files']) == 2
+note.unlink(); note.symlink_to(public)
+assert not run('alpha','--scope','project')['files']
+note.unlink(); os.link(public,note)
+assert not run('alpha','--scope','project')['files']
+grant.chmod(0o644); assert not run('alpha')['files']; grant.chmod(0o600)
+manifest.write_text('{'); assert [x['path'] for x in run('alpha public')['files']] == [str(public)]
+manifest.unlink(); assert not run('alpha')['files']
+print('ai-memory-route-test: optional private routing and isolation PASS')
+PY
+
 python3 "$ROUTER" 'format and tone preference' --json > "$TMP/shared.json"
 python3 - "$TMP/shared.json" <<'PY'
 import json,sys

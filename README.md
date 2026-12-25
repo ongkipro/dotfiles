@@ -30,6 +30,8 @@
 ### Highlights
 
 - **Thin policy core, native adapters** — one [`CORE.md`](config/ai/CORE.md) (`≤ 8 KB`) renders with five runtime-specific adapters into native contexts (`≤ 10 KB`), keeping every CLI's auth, models, and workflow independent.
+- **Evidence and reasoning** — the [shared rules](config/ai/CORE.md#evidence--reasoning-integrity) ask each CLI to distinguish facts from assumptions, challenge unsupported premises, and report failed or unverified checks instead of claiming completion.
+- **Adaptive skill selection** — `writer` guides every exchange. Each CLI selects other skills by intent, affected surfaces, and risk, then reassesses as evidence changes. For example, changing admin permissions calls for both `admin-product-ux` and `application-security`. Selecting a skill never grants permission to act.
 - **Scoped memory & local FTS5 recall** — prompt/path routing stays within a strict `3 files / 12 KB` budget via [`memory-router.json`](config/ai/memory-router.json), backed by cited offline recall (`ai-recall`).
 - **68 single-source skills & 5 global MCP servers** — authored once in [`skills/local/`](skills/local) and [`mcp-servers.json`](config/ai/mcp-servers.json), reconciled across all installed CLIs via `skill-update` and `ai-mcp-sync`.
 - **Fail-closed safety & cryptographic rule locks** — Git safety hooks (`git-guard.sh`), isolated `0600` credentials (`secrets-env`), and Ed25519-signed owner rules (`ai-rule-lock`).
@@ -164,6 +166,8 @@ Every runtime retains independent login, provider config, and session ownership.
 
 ## Daily Workflow and Verification
 
+**Memory storage:** `ai-learn capture` writes to the device-local `~/.config/ai-local/memory-inbox/`. The recall index is local too, but the canonical files in `config/ai/memory/` and `config/ai/project-memory/` are **tracked by this repository**. A public clone works without private access. Keep private notes in a separate private checkout, never in this repository or through its `~/.config/ai/` symlinks. [Optional private routing](docs/ai-memory-sync.md#optional-private-memory) requires a local grant per project. `dotsync` does not clone or publish private notes.
+
 Interactive shells run a background `dotsync autopull` (ff-only, clean `main`, throttled to every 6 hours; disable with `DOTSYNC_AUTOPULL=0`) and print a one-shot summary when updates land.
 
 ```bash
@@ -176,7 +180,7 @@ dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|p
 codemap --find <terms>          # search the code map, project memory, owned and companion skills (--json)
 codemap --changed [BASE]        # after a task: entries to re-read and members to add
 ai-learn capture ...            # stage a verified lesson into mode-0600 local inbox
-ai-learn promote FILE --target shared:NAME --yes  # review & promote into canonical memory (or project:NAME; never auto-commits)
+ai-learn promote FILE --target shared:NAME --yes  # after review: writes tracked memory (also project:NAME); no commit
 ai-recall "<terms>"             # cited local SQLite FTS5 search over contracts & ledger history
 
 # Gates & CI parity

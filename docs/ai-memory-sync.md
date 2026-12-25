@@ -20,6 +20,53 @@ name, while a project-memory document is loaded only when the manifest maps one.
 Live configuration is connected to these sources with symlinks. Pulling a
 reviewed Git change therefore updates the consumers immediately.
 
+## Optional private memory
+
+A public install needs no additional repository, credentials or network calls for routing.
+Keep system dependencies, locked rules and public-safe reference material in dotfiles.
+Keep personal or client-specific notes in a separate private checkout at
+`~/Projects/dotmemory` (directory mode 0700). Verify its remote and visibility
+before sharing. Pull reviewed changes separately; no dotfiles sync step grants access.
+
+For a trusted device, create `~/.config/ai-local/dotmemory.json` with mode 0600.
+Use canonical absolute project roots, not shell variables or names. Example:
+
+```json
+{"/home/example/Projects/demo": {"project":"demo","shared":false,"lessons":false}}
+```
+
+The separate checkout's `memory-router.json` uses this shape:
+
+```json
+{
+  "schemaVersion": 1,
+  "projects": {"demo": [{"path":"project-memory/demo.md","triggers":["handover"]}]},
+  "shared": [{"path":"memory/style.md","triggers":["writing style"]}],
+  "lessons": [{"path":"project-memory/lesson.md","triggers":["prior lesson"]}]
+}
+```
+
+From the approved root, run `ai-memory-route "project memory" --repo "$PWD"`.
+The process must be in or below that root. A grant allows its named project bundle;
+shared and lesson triggers each require explicit opt-in. A matching basename,
+prompt, foreign reference or Git remote alone is insufficient. The private file
+list is not part of the public graph or durable path telemetry. Selected paths
+are visible to the calling CLI, and an agent may read those notes: only enable
+routing for trusted workflows. This is not a sandbox against local file access.
+
+Missing, invalid or unsafe private configuration leaves public routing available.
+Use the standard ~/dotfiles checkout. Keep the grant and private checkout on
+real paths, not symlinks. Shared entries use `memory/*.md`; project and lesson
+entries both use `project-memory/*.md`. Only regular, owner-controlled files
+directly in those directories qualify. A malformed entry is skipped; invalid
+JSON or an unsupported schema disables the private source. Both sources share one request budget. The public memory map, plain
+`ai-recall --memory`, and `ai-learn promote` remain public-only. For a deliberate
+cross-project private search use `ai-recall "terms" --memory-root "$HOME/Projects/dotmemory" --index "$HOME/.config/ai-local/recall/dotmemory.sqlite3"`.
+
+Removing the device grant stops automatic selection, not local file access.
+Revoking GitHub access cannot erase prior clones, history or caches.
+Moving a previously public note does not make its Git history private.
+
 ## Capture is local; canonical memory is reviewed
 
 The shared system auto-loads policy but does not silently rewrite canonical
