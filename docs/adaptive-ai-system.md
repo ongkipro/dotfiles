@@ -69,6 +69,26 @@ missing browser/vision/tool capabilities through prompt wording. Here, bypassing
 friction means reducing lost context, stale advice and unnecessary ceremony;
 existing user authorization and runtime boundaries remain in force.
 
+## Learning across devices
+
+Share the method, not every observation. A new machine should be productive before it has any personal history.
+
+| Question | Authority | What travels |
+|---|---|---|
+| What can run here? | Installed tools, `mise`, runtime adapters, local checks | Configuration, not login sessions |
+| How should work be done? | Reviewed skills and approval rules | Shared methodology |
+| What happened? | Repository evidence and a verified lesson | Project facts in the project; personal candidates stay local by default |
+| What does a term mean? | Source, context and current definition | Optional private glossary, not an instruction |
+| Which conclusion is still supported? | Current evidence and links back to each source | Reviewed synthesis, never an automatic policy change |
+
+**Available in this repository:** start with `ai-memory-route "project memory" --repo "$PWD"`. No match is valid. Use `ai-learn capture` for a verified lesson that is not already documented. A candidate is not canonical. See [private routing](ai-memory-sync.md#optional-private-memory) for explicitly granted notes. The public system does not fetch device notebooks or execute definitions.
+
+**Optional companion design, not bundled:** separate devices record sources independently. A summary can reference both without merging their histories. Correcting a source retires the old version from ordinary lookup and flags dependent summaries for review. Usage helps rank notes; it cannot settle contradictory meanings or trigger deletion. Device folders provide attribution, not isolation from other readers of the same private repository.
+
+For example, an editor and an order operator can both use *draft*. A lookup without context should show the alternatives. In an order context, it can explain the order state, but it cannot submit the order. With no supporting definition it should abstain. This is the difference between learning vocabulary and changing an approval rule.
+
+**Promotion test:** strip identifying data and reproduce the lesson independently. If it only holds for one project, keep it there. For a general method, propose a small change to the owning skill with a positive and a negative example. Never promote merely because a pattern occurs often. See the [research rationale](research/adaptive-ai-sources.md#source-linked-memory-and-vocabulary).
+
 ## One connected workflow
 
 ```text

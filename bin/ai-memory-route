@@ -627,19 +627,28 @@ def private_candidates(home: Path, repo: Path | None, query: str, scope: str, pr
     if not repo or scope == 'execution' or is_arithmetic(query):
         return []
     consent = home / '.config/ai-local/dotmemory.json'
-    store = home / 'Projects/dotmemory'
+    store = home / '.local/share/dot/repos/dotmemory'
+    ecosystem = consent.with_name('ecosystem.json')
     routes = store / 'memory-router.json'
     try:
         repo = repo.resolve()
         if not consent.exists() or not Path.cwd().resolve().is_relative_to(repo):
             return []
-        for path in (consent, store, routes):
+        for path in (ecosystem, consent, store, routes):
             info = path.lstat()
             if path.resolve() != path or info.st_uid != os.getuid() or info.st_mode & 0o022:
                 return []
             if path != store and (not path.is_file() or info.st_nlink != 1 or info.st_size > 262144):
                 return []
         if consent.stat().st_mode & 0o077 or store.stat().st_mode & 0o077:
+            return []
+        config = json.loads(ecosystem.read_text(encoding='utf-8'))
+        if not isinstance(config, dict):
+            return []
+        enabled, disabled = config.get('enabledModules', []), config.get('disabledModules', [])
+        if not isinstance(enabled, list) or not isinstance(disabled, list):
+            return []
+        if 'dotmemory' not in enabled or 'dotmemory' in disabled:
             return []
         grant = json.loads(consent.read_text(encoding='utf-8')).get(str(repo))
         if not isinstance(grant, dict):

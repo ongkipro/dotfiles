@@ -2,10 +2,17 @@
   "schemaVersion": 1,
   "reposRoot": "~/.local/share/dot/repos",
   "skillsFarm": "~/.local/share/dot/skills",
-  "defaultProfiles": [
-    "workstation"
-  ],
+  "defaultProfiles": [],
   "modules": {
+    "dotmemory": {
+      "repo": "https://github.com/ongkipro/dotmemory.git",
+      "branch": "main",
+      "profiles": [],
+      "autoClone": true,
+      "autoPull": true,
+      "required": false,
+      "description": "Private data only; explicit device opt-in and verified owner required"
+    },
     "dotads": {
       "repo": "https://github.com/ongkipro/dotads.git",
       "branch": "main",

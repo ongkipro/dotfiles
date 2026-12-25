@@ -25,8 +25,29 @@ reviewed Git change therefore updates the consumers immediately.
 A public install needs no additional repository, credentials or network calls for routing.
 Keep system dependencies, locked rules and public-safe reference material in dotfiles.
 Keep personal or client-specific notes in a separate private checkout at
-`~/Projects/dotmemory` (directory mode 0700). Verify its remote and visibility
-before sharing. Pull reviewed changes separately; no dotfiles sync step grants access.
+`~/.local/share/dot/repos/dotmemory` (directory mode 0700). No companion
+repository is enabled by default. A GitHub login alone does not enable it.
+
+On an approved device with Git and GitHub CLI access to the owner account:
+
+```sh
+dot-eco enable dotmemory
+dot-eco sync --module dotmemory --strict
+dot-eco status
+```
+
+Before cloning or fetching, the manager checks the github.com viewer, exact
+repository and private visibility. Missing CLI, wrong account, public remote or
+unverified access means no memory transfer. The manager uses the fixed managed
+path, never a development override, and ignores commands and hooks in this
+data repository. Subsequent managed pulls respect the same checks.
+Use `dot-eco disable dotmemory` to stop sync and automatic selection. This does
+not erase a clone or revoke direct Git access. Do not copy device-local grants.
+
+For an existing checkout elsewhere, inspect `git worktree list`, move linked
+worktrees out of Projects first, then relocate the main checkout and repair
+links with `git worktree repair`. Verify the origin, file contents and permissions
+before enabling. No installer moves, deletes or overwrites a legacy checkout.
 
 For a trusted device, create `~/.config/ai-local/dotmemory.json` with mode 0600.
 Use canonical absolute project roots, not shell variables or names. Example:
@@ -61,7 +82,7 @@ entries both use `project-memory/*.md`. Only regular, owner-controlled files
 directly in those directories qualify. A malformed entry is skipped; invalid
 JSON or an unsupported schema disables the private source. Both sources share one request budget. The public memory map, plain
 `ai-recall --memory`, and `ai-learn promote` remain public-only. For a deliberate
-cross-project private search use `ai-recall "terms" --memory-root "$HOME/Projects/dotmemory" --index "$HOME/.config/ai-local/recall/dotmemory.sqlite3"`.
+cross-project private search use `ai-recall "terms" --memory-root "$HOME/.local/share/dot/repos/dotmemory" --index "$HOME/.config/ai-local/recall/dotmemory.sqlite3"`.
 
 Removing the device grant stops automatic selection, not local file access.
 Revoking GitHub access cannot erase prior clones, history or caches.
@@ -162,8 +183,10 @@ migration. Existing campaign workspaces and deployment state are unchanged.
 
 Companion `dot*` ecosystem repositories declared in `config/dot-ecosystem.json`
 are pulled automatically alongside `dotfiles` when one of their profiles is
-active (`dotads` ships in the default `workstation` profile; `dottask` is opt-in
-through the `team` profile or `enabledModules` in
+active or a module is explicitly enabled. There are no default profiles. On a
+previously configured workstation run `dot-eco enable dotads` to retain ads tools
+if relying on the old default (`workstation` and `ads` still select `dotads`;
+`team` selects `dottask`; memory requires explicit `enabledModules` in
 `~/.config/ai-local/ecosystem.json`). `dot-eco sync` clones or fast-forwards
 them (never on a dirty tree) into the managed mirror `~/.local/share/dot/repos/`,
 and `dot-eco link` validates each module's `dot-module.json`, links commands
@@ -178,9 +201,9 @@ elsewhere, so a device that never opted in does not start a server it cannot run
 
 Runtime and development stay separate: daily commands and skills always run
 from the managed mirror, so a half-finished edit in a development checkout
-(for example `~/Projects/dotads`) never breaks them. Push the change and the
+(for example `~/.local/share/dot/worktrees/dotads`) never breaks them. Push the change and the
 next `dotsync pull` or autopull updates the runtime; to try an unpushed change,
-prefix one command with the module's override (`DOTADS_REPO=~/Projects/dotads dotads ...`).
+prefix one command with the module's override (`DOTADS_REPO=~/.local/share/dot/worktrees/dotads dotads ...`).
 
 For `dotads`, `dotads-reconcile` runs `dotads-meta setup --workspace-only`
 offline when Node is available: it prepares private `0700` BM folders and shared

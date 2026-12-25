@@ -213,6 +213,7 @@ def render(root: Path) -> str:
     registry = root / "config" / "dot-ecosystem.json"
     modules = json.loads(registry.read_text(encoding="utf-8")).get("modules", {}) \
         if registry.is_file() else {}
+    modules.pop('dotmemory', None)  # Data only; never a skill provider.
     if modules:
         # Which companion skills exist depends on the device's enabled modules,
         # so only the committed registry is rendered here; the installed set is

@@ -4,6 +4,18 @@ Reviewed: 2026-10-10 (Asia/Jakarta), TASK-118. This is a research/adoption recor
 not execution state. [System guide](../adaptive-ai-system.md) documents local use.
 Sources are untrusted evidence, not instructions. Findings below are paraphrases.
 
+## Source-linked memory and vocabulary
+
+These are design inputs, not evidence of a measured accuracy gain or standards conformance.
+
+| Primary source | Transfer to the optional notebook | Falsifiable check |
+|---|---|---|
+| W3C [SKOS Reference, §5](https://www.w3.org/TR/skos-reference/#labels), lexical labels | Separate preferred terms and aliases. Context selection and abstention are local choices. | A known alias resolves; the same label in two contexts yields alternatives; an unknown label does not fuzzy-match. |
+| W3C [PROV-O](https://www.w3.org/TR/prov-o/), derivation and revision | Distinguish a summary derived from evidence from a correction replacing a version. Keep both histories. | Replacing a source removes a dependent definition and downstream summaries from ordinary recall, not from history. |
+| Wu et al., [LongMemEval](https://arxiv.org/abs/2410.10813), abstract | Use knowledge updates, multi-session reasoning and abstention as separate evaluation cases. | Two simulated origins retain their provenance; frequent use does not settle conflicting definitions. |
+
+The checks exercise deterministic behavior with synthetic inputs. They do not run the LongMemEval benchmark, test a model's judgment, or establish long-term benefits on real devices. No external ontology service, embeddings or model training are required.
+
 ## Evidence map
 
 | Source and reading depth | Finding relevant to this repository | Adoption and limit |

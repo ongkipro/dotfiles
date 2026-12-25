@@ -24,11 +24,12 @@ home = Path(sys.argv[2]).resolve() / 'home'
 root = home / 'dotfiles'
 repo = home / 'work/demo'
 other = home / 'untrusted/demo'
-store = home / 'Projects/dotmemory'
+store = home / '.local/share/dot/repos/dotmemory'
 grant = home / '.config/ai-local/dotmemory.json'
 for folder in (repo, other, store/'project-memory', store/'memory', grant.parent, root/'config/ai', root/'bin'):
     folder.mkdir(parents=True, exist_ok=True)
 store.chmod(0o700)
+os.umask(0o077)  # Fixtures must pass ownership/mode checks unless explicitly testing failures.
 router = root/'bin/ai-memory-route'
 shutil.copyfile(sys.argv[1], router)
 public = root/'config/ai/public.md'
@@ -56,6 +57,12 @@ manifest.write_text(json.dumps(routes))
 (store.parent/'outside.md').write_text('outside')
 assert not run('alpha')['files']
 grant.write_text(json.dumps({str(repo):{'project':'Demo'}})); grant.chmod(0o600)
+assert not run('alpha')['files']
+eco = grant.with_name('ecosystem.json')
+eco.write_text(json.dumps({'enabledModules':['dotmemory'],'disabledModules':['dotmemory']}))
+eco.chmod(0o600)
+assert not run('alpha')['files']
+eco.write_text(json.dumps({'enabledModules':['dotmemory']}))
 result = run('alpha')
 assert [x['path'] for x in result['files']] == [str(note)] and 'body never sent' not in str(result)
 assert not run('alpha', cwd=other, target=other)['files'] and not run('alpha', cwd=other)['files']

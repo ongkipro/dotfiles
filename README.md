@@ -25,7 +25,11 @@
 
 ---
 
-**dotfiles** is a symlink-first developer environment and cross-CLI AI control plane for Linux, WSL2, and macOS. It keeps policy, scoped memory, owned skills, MCP servers, safety hooks, and a pinned `mise` toolchain synchronized across machines without touching vendor authentication or duplicating configuration.
+**dotfiles** is a portable, learning-oriented developer environment for Linux, WSL2, and macOS. It brings the same tools, skills, AI policies and configuration to multiple devices without treating every device's experience as shared knowledge.
+
+[How the system learns](docs/adaptive-ai-system.md#learning-across-devices): a verified fix can become a local candidate. Review decides whether it belongs in a project, a private notebook, a reusable skill, or nowhere. A tool runs a command; a skill explains how to use it; memory records what happened. None of them grants permission to act.
+
+The setup uses symlinks, native CLI adapters, MCP servers, safety hooks and a pinned `mise` toolchain. Vendor logins remain device-owned. A public install does not require a private notebook.
 
 ### Highlights
 
@@ -166,7 +170,7 @@ Every runtime retains independent login, provider config, and session ownership.
 
 ## Daily Workflow and Verification
 
-**Memory storage:** `ai-learn capture` writes to the device-local `~/.config/ai-local/memory-inbox/`. The recall index is local too, but the canonical files in `config/ai/memory/` and `config/ai/project-memory/` are **tracked by this repository**. A public clone works without private access. Keep private notes in a separate private checkout, never in this repository or through its `~/.config/ai/` symlinks. [Optional private routing](docs/ai-memory-sync.md#optional-private-memory) requires a local grant per project. `dotsync` does not clone or publish private notes.
+**Memory storage:** `ai-learn capture` writes to the device-local `~/.config/ai-local/memory-inbox/`. The recall index is local too, but the canonical files in `config/ai/memory/` and `config/ai/project-memory/` are **tracked by this repository**. A public clone works without private access. Keep private notes in a separate private checkout, never in this repository or through its `~/.config/ai/` symlinks. [Optional private routing](docs/ai-memory-sync.md#optional-private-memory) requires a local grant per project. Fresh installs enable no companion repositories. Only after `dot-eco enable dotmemory` can sync retrieve private notes, and only with verified owner access to a private remote. Sync never pushes notes. Enable `dotads` separately for ads tools.
 
 Interactive shells run a background `dotsync autopull` (ff-only, clean `main`, throttled to every 6 hours; disable with `DOTSYNC_AUTOPULL=0`) and print a one-shot summary when updates land.
 

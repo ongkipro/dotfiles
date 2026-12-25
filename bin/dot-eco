@@ -144,7 +144,7 @@ def load_ecosystem(dotfiles: Path, home: Path) -> dict[str, Any]:
             "schemaVersion": 1,
             "reposRoot": home / ".local" / "share" / "dot" / "repos",
             "skillsFarm": home / ".local" / "share" / "dot" / "skills",
-            "defaultProfiles": ["workstation"],
+            "defaultProfiles": [],
             "modules": {},
             "manifestMissing": True,
         }
@@ -176,7 +176,7 @@ def load_ecosystem(dotfiles: Path, home: Path) -> dict[str, Any]:
         if farm_env
         else resolve_data_path(str(raw.get("skillsFarm", "~/.local/share/dot/skills")))
     )
-    default_profiles = raw.get("defaultProfiles", ["workstation"])
+    default_profiles = raw.get("defaultProfiles", [])
     if not isinstance(default_profiles, list) or not all(isinstance(p, str) and p.strip() for p in default_profiles):
         raise EcoError(f"{manifest_path}: defaultProfiles must be a list of non-empty strings")
 
@@ -278,7 +278,7 @@ def resolve_module_runtime(
     elif mod_name in enabled_list:
         enabled = True
         reason = "explicitly enabled in local config"
-    elif any(p in profiles for p in spec["profiles"]):
+    elif mod_name != "dotmemory" and any(p in profiles for p in spec["profiles"]):
         enabled = True
         reason = "profile match"
     else:
@@ -308,6 +308,11 @@ def resolve_module_runtime(
             auto_pull = bool(mod_override["autoPull"])
         if "autoClone" in mod_override:
             auto_clone = bool(mod_override["autoClone"])
+
+    if mod_name == "dotmemory":
+        # Private storage is fixed, never a development override or a Projects checkout.
+        checkout = home / '.local/share/dot/repos/dotmemory'
+        source_kind = 'managed'
 
     return {
         **spec,
@@ -350,6 +355,8 @@ def safe_repo_path(repo_root: Path, rel: str, label: str) -> Path:
 
 def load_module_manifest(mod: dict[str, Any]) -> dict[str, Any] | None:
     checkout: Path = mod["checkout"]
+    if mod['name'] == 'dotmemory':
+        return None  # Sync-only: a notebook cannot install commands, skills or hooks.
     manifest_path = checkout / "dot-module.json"
     if not manifest_path.exists():
         return None
@@ -508,8 +515,47 @@ def git_state(checkout: Path) -> dict[str, Any]:
         "dirty": dirty_wt or dirty_idx,
     }
 
+def memory_access_allowed(mod: dict[str, Any]) -> bool:
+    """Require an authenticated owner and private visibility before any memory transfer."""
+    path = mod['checkout']
+    url = 'https://github.com/ongkipro/dotmemory.git'
+    try:
+        if mod['repo'] != url or path.resolve() != path or mod['branch'] != 'main' or mod.get('ref'):
+            return False
+        if path.exists():
+            info = path.stat()
+            if info.st_uid != os.getuid() or info.st_mode & 0o077 or not (path / '.git').is_dir() or (path / '.git').is_symlink():
+                return False
+            origin = run_git(['remote', 'get-url', '--all', 'origin'], cwd=path)
+            if origin.returncode or origin.stdout.strip() != url:
+                return False
+        result = subprocess.run([
+            'gh', 'api', '--hostname', 'github.com', 'graphql', '-f',
+            'query=query { viewer { login } repository(owner:"ongkipro",name:"dotmemory") { nameWithOwner isPrivate } }',
+        ], env={**os.environ, 'GH_PROMPT_DISABLED': '1'}, capture_output=True, text=True, timeout=12)
+        if result.returncode:
+            return False
+        payload = json.loads(result.stdout)
+        data = payload['data']
+        return (not payload.get('errors') and data['viewer']['login'] == 'ongkipro'
+                and data['repository']['nameWithOwner'] == 'ongkipro/dotmemory'
+                and data['repository']['isPrivate'] is True)
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+        return False
+
+
 def sync_one_module(mod: dict[str, Any], autopull: bool, no_clone: bool) -> tuple[str, str, str | None]:
-    """Return (status, message, notice_or_none). status in ok|skip|warn|fail."""
+    """Restrict the full notebook transaction, including subsequent ff-only merges."""
+    if mod['name'] != 'dotmemory':
+        return _sync_module(mod, autopull, no_clone)
+    mask = os.umask(0o077)
+    try:
+        return _sync_module(mod, autopull, no_clone)
+    finally:
+        os.umask(mask)
+
+
+def _sync_module(mod: dict[str, Any], autopull: bool, no_clone: bool) -> tuple[str, str, str | None]:
     name = mod["name"]
     checkout: Path = mod["checkout"]
     branch = mod["branch"]
@@ -517,6 +563,12 @@ def sync_one_module(mod: dict[str, Any], autopull: bool, no_clone: bool) -> tupl
 
     if not mod["enabled"]:
         return "skip", f"{name}: disabled ({mod['enableReason']})", None
+
+    if name == 'dotmemory':
+        if not checkout.exists() and (no_clone or not mod['effectiveAutoClone']):
+            return 'skip', 'dotmemory: clone disabled', None
+        if not memory_access_allowed(mod):
+            return 'warn', 'dotmemory: private owner access or safe checkout not verified; no transfer', None
 
     timeout = 30 if autopull else GIT_TIMEOUT_SEC
 
@@ -531,7 +583,18 @@ def sync_one_module(mod: dict[str, Any], autopull: bool, no_clone: bool) -> tupl
             return "skip", f"{name}: not cloned (autoClone disabled or --no-clone)", notice
         clone_args = ["clone", "-q", "--branch", branch, "--", mod["repo"], str(checkout)]
         try:
-            res = run_git(clone_args, timeout=timeout)
+            if name == 'dotmemory':
+                checkout.parent.mkdir(parents=True, exist_ok=True)
+                with tempfile.TemporaryDirectory(dir=checkout.parent) as tmp:
+                    staged = Path(tmp) / name
+                    res = run_git([*clone_args[:-1], str(staged)], timeout=timeout)
+                    if res.returncode == 0:
+                        staged.chmod(0o700)
+                        if checkout.exists() or checkout.is_symlink():
+                            return 'warn', 'dotmemory: destination changed; not installed', None
+                        staged.rename(checkout)
+            else:
+                res = run_git(clone_args, timeout=timeout)
         except subprocess.TimeoutExpired:
             msg = f"dot-eco: timed out cloning {name}"
             return ("fail" if mod["required"] else "warn"), msg, msg
