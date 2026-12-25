@@ -40,7 +40,7 @@ the map is kept current as development runs.
                           memory, broken link or noteless entry; writes nothing
                           (ai-policy-lint)
   codemap --stdout        print the rendered map without writing
-  codemap --find T...     print the best entries for the terms (--limit, --json),
+  codemap --find T...     list paths with three previews (--limit, --full, --json),
                           then up to three files whose text matches but which no
                           printed entry names (text output only; the exit status
                           still says whether the map itself had a hit)
@@ -655,6 +655,8 @@ def find(root: Path, terms: list[str], limit: int) -> list[dict]:
             continue
         score = sum(10 * (t in named) + 3 * (t in where["section"])
                     + (t in where["note"]) for t in hits)
+        if not PROJECT and "-" in text and text.strip() == Path(item["page"]).name.lower():
+            score += 50  # Exact command beats a broader Quick find entry.
         if slug and compact == slug:
             score += 10
         if QUICK_FIND in item["section"]:
@@ -932,6 +934,7 @@ def main() -> int:
                       help="adoption status of the Git repositories in each DIR; read-only")
     parser.add_argument("--expect-profile", choices=("dotfiles", "project"),
                         help="with --check: fail unless the map's effective profile is this one")
+    parser.add_argument("--full", action="store_true", help="show notes and sections for every --find hit")
     parser.add_argument("--limit", type=lambda v: max(1, int(v)), default=8)
     parser.add_argument("--json", action="store_true")
     a = parser.parse_args()
@@ -964,15 +967,23 @@ def main() -> int:
         hits = find(root, a.find, a.limit)
         if a.json:
             print(json.dumps(hits, indent=2))
-        for hit in [] if a.json else hits:
-            also = f"\n    also: {', '.join(hit['also'])}" if hit["also"] else ""
-            where = hit["section"] or hit["source"]
-            print(f"{hit['page']}\n    {hit['name']}: {hit['note'][:160]}{also}\n    [{where}]")
-        if not a.json:
-            shown = {hit["page"] for hit in hits} | {p for hit in hits for p in hit["also"]}
-            if more := text_matches(root, a.find, shown):
-                print("Text matches the entries above do not name (unranked by the map):\n    "
-                      + "\n    ".join(more))
+            return 0 if hits else 1
+        for index, hit in enumerate(hits):
+            print(hit["page"])
+            note = hit["note"]
+            if a.full:
+                print(f"    {hit['name']}: {note[:160]}")
+            elif index < 3:
+                print("    " + (note if len(note) <= 120 else note[:119].rstrip() + "…"))
+            if hit["also"]:
+                print("    also: " + ", ".join(hit["also"]))
+            if a.full:
+                print(f"    [{hit['section'] or hit['source']}]")
+        shown = {hit["page"] for hit in hits} | {p for hit in hits for p in hit["also"]}
+        if not hits:
+            print("No map hit; verify in source.", file=sys.stderr)
+        if more := text_matches(root, a.find, shown):
+            print("Unranked text matches:\n    " + "\n    ".join(more))
         return 0 if hits else 1
     if a.owners is not None:
         report = owners(root, current, a.owners or sys.stdin.read().splitlines())

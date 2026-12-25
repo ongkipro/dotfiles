@@ -181,7 +181,7 @@ ai-doctor                       # read-only check of symlinks, contexts, hooks, 
 dev-ready --runtime claude .    # explicit runtime readiness: claude|codex|agy|pi|omp
 
 # Discovery, learning & recall
-codemap --find <terms>          # search the code map, project memory, owned and companion skills (--json)
+codemap --find <terms>          # paths + top 3 previews; --full for sections, --json for complete map entries
 codemap --changed [BASE]        # after a task: entries to re-read and members to add
 ai-learn capture ...            # stage a verified lesson into mode-0600 local inbox
 ai-learn promote FILE --target shared:NAME --yes  # after review: writes tracked memory (also project:NAME); no commit

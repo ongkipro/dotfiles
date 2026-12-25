@@ -303,6 +303,16 @@ for query, target in [("dotmap", "bin/codemap"), ("security-check-test", "bin/se
                       ("test", "skills/local/testing-engineering/SKILL.md")]:
     assert module.find(Path(root), [query], 1)[0]["page"] == target, query
 assert not module.find(Path(root), ["develomntkit"], 1)
+for query in ("ubah hak akses dashboard", "izin pengguna admin"):
+    assert {h["page"] for h in module.find(Path(root), [query], 2)} == {
+        "skills/local/admin-product-ux/SKILL.md", "skills/local/application-security/SKILL.md"}, query
+for query, target in [
+    ("peta memori", "bin/ai-memory-map"), ("memori usang", "bin/ai-memory-lifecycle"),
+    ("kamus pribadi", "docs/adaptive-ai-system.md"), ("sinkronisasi memori privat", "docs/ai-memory-sync.md"),
+    ("checkout", "skills/local/storefront-ux/SKILL.md"), ("git checkout", "config/ai/CORE.md"),
+    ("ai-memory-route", "bin/ai-memory-route"), ("cek status dotfiles", "STATUS.md"),
+]:
+    assert module.find(Path(root), [query], 1)[0]["page"] == target, query
 rows = [line.split("\t") for line in """
 memory routing	config/ai/memory-router.json
 approval gates	config/ai/CORE.md
@@ -388,6 +398,20 @@ for query, want in rows:
 print(f"  live queries: {top1}/{len(rows)} first, {top3}/{len(rows)} top 3")
 sys.exit(0 if top3 == len(rows) and top1 >= 0.9 * len(rows) else 1)
 QUERIES
+
+python3 - "$MAP" "$ROOT" <<'PREVIEW' && ok "compact lookup retains paths and reduces output" || fail "compact lookup lost context"
+import subprocess, sys
+cmd = [sys.executable, sys.argv[1], "--root", sys.argv[2], "--find", "memory routing"]
+def result(*flags):
+    return subprocess.check_output(cmd + list(flags), text=True)
+short, full = result(), result("--full")
+def paths(output):
+    return [s for s in output.splitlines() if not s.startswith(" ") or s.startswith("    also: ")]
+assert paths(short) == paths(full)
+assert len(short.encode()) < 0.75 * len(full.encode())
+assert "    [Quick find]" in full and "    [Quick find]" not in short
+assert result("--json") == result("--full", "--json")
+PREVIEW
 
 out="$(python3 "$MAP" --root "$ROOT" --check 2>&1)" && ok "repository sitemap passes" \
   || fail "repository sitemap: $out"

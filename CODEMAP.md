@@ -55,9 +55,10 @@ Each line answers one question with the page that owns it.
 - [Add, update, or expose a skill](skills/agents-bin/skill-update): links `skills/local` into every runtime; check with [`skill-check`](skills/agents-bin/skill-check).
 - [See what is queued or next](TASKS.md): the sole executable task queue and its contracts.
 - [Find code with codemap](bin/codemap): `dotmap` is a search term, not another executable. Start with `codemap --find`, then verify callers in source.
-- [Application security](skills/local/application-security/SKILL.md): test the defensive contract (uji keamanan, scurity); verify allowed and denied outcomes.
+- [Admin permissions](skills/local/admin-product-ux/SKILL.md): role changes (hak akses, izin pengguna); check actor, scope and recovery.
+- [Application security](skills/local/application-security/SKILL.md): test the defensive contract (uji keamanan, scurity, hak akses, izin pengguna); verify allowed and denied outcomes.
 - [Regression testing](skills/local/testing-engineering/SKILL.md): turn accepted security contracts into local fixtures and state assertions (uji keamanan, scurity).
-- [Know the current state](STATUS.md): status authority; memory never overrides it.
+- [Know the current state](STATUS.md): dotfiles status authority; memory never overrides it.
 - [Start, scope, or finish a task run](docs/task-change-boundary.md): ledger boundary contract enforced by [`delivery-ledger`](bin/delivery-ledger).
 - [Run an authorized objective to verified completion](docs/ai-deliver.md): [`ai-deliver`](bin/ai-deliver) works the accepted task graph unattended; the ledger still decides PASS.
 - [Rate the risk of a diff](bin/diff-risk): R0 to R4 tiers that decide review depth.
@@ -78,6 +79,12 @@ Each line answers one question with the page that owns it.
 - [Sync companion `dot*` repos (`dotads`, `dottask`, future `dotagent`)](bin/dot-eco) (+ [`registry`](config/dot-ecosystem.json)): manifest-driven companion repo sync, `dot-module.json` validation, command linking, and skill discovery.
 - [Gate a production deploy](bin/production-gate): safety verification before anything live.
 - [Understand learning, recall, and scheduled checks](docs/adaptive-ai-system.md): how verified lessons, recall, and offline jobs fit together.
+- [Checkout flow](skills/local/storefront-ux/SKILL.md): cart, order handoff and recovery.
+- [Git working tree](config/ai/CORE.md): checkout safety and approval boundaries before discarding changes.
+- [Peta memori](bin/ai-memory-map): rebuild or verify the public knowledge graph; inspect [links](config/ai/MEMORY-MAP.md) on demand.
+- [Memori usang](bin/ai-memory-lifecycle): review infrequently used notes; low use alone never authorizes deletion.
+- [Sinkronisasi memori privat](docs/ai-memory-sync.md): device opt-in, owner checks and per-project grants for private notes.
+- [Kamus pribadi](docs/adaptive-ai-system.md): private vocabulary, sources and conflicting meanings; definitions are not permissions.
 - [Update this map](bin/codemap): renders the inventory, gates coverage, answers `--find`, `--owners`, `--changed`, and `--brief`, and audits project adoption (`--audit`); design sources in [map references](docs/research/system-map-references-2026-10-25.md) and [keeping it active](docs/research/codemap-auto-2026-12-16.md).
 
 ---
