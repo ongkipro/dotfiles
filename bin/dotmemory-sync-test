@@ -1,14 +1,17 @@
 #!/usr/bin/env python3
 """Two isolated homes and a local bare remote. Never use live owner credentials."""
+import hashlib
 import json
 import os
+import sqlite3
+from datetime import timedelta
 import runpy
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 BIN = Path(__file__).resolve().parent
 ECO = runpy.run_path(str(BIN / 'dot-eco'))
@@ -61,6 +64,91 @@ class Notebook(unittest.TestCase):
                    repo=str(self.remote), effectiveAutoClone=True, effectiveAutoPull=True,
                    sourceKind='managed', required=False)
         return SYNC(mod, home, cfg or {}, True, False, home / 'dotfiles')[0]
+
+    def cache(self):
+        os.environ['HOME'] = str(self.a)
+        folder = self.a / '.config/ai-local/recall'
+        folder.mkdir(parents=True, mode=0o700)
+        path = folder / 'index.sqlite3'
+        db = runpy.run_path(str(BIN / 'ai-recall'))['prepare_index'](sqlite3.connect(path))
+        self.addCleanup(db.close)
+        fields = ['memory/sample.md', 'shared-memory', '', 'Title', 'Legacy sample', '{"scope": "shared-memory"}']
+        old = [str(self.a/'dotfiles/config/ai'), *fields]
+        local = [['elsewhere', *fields], [*old[:5], 'Edited locally', old[-1]], [*old[:-1], 'custom']]
+        db.executemany('INSERT INTO documents VALUES (?,?,?,?,?,?,?)', [old, *local])
+        db.commit()
+        digest = hashlib.sha256(json.dumps(['public', *fields], separators=(',', ':')).encode()).hexdigest()
+        # Production checks the pinned inventory; only substitute the in-memory match set.
+        rows = TOOLS['legacy_rows']
+        for key, value in [('legacy_rows', lambda home, path, approved, apply: rows(home, path, {digest}, apply)),
+                           ('campaign_active', lambda: True)]:
+            change = patch.dict(TOOLS['legacy_cleanup'].__globals__, {key: value})
+            change.start()
+            self.addCleanup(change.stop)
+        return path, db, local
+
+    def test_global_campaign_cutoff_no_per_device_timer(self):
+        active = TOOLS['campaign_active']
+        start, end = TOOLS['START'], TOOLS['END']
+        self.assertEqual(end-start, timedelta(days=30))
+        for now, expected in [(start-timedelta(seconds=1), False), (start, True),
+                              (end-timedelta(seconds=1), True), (end, False), (end+timedelta(days=10), False)]:
+            clock = Mock()
+            clock.now.return_value = now
+            with patch.dict(active.__globals__, {'datetime': clock}):
+                self.assertEqual(active(), expected)
+                if not expected:
+                    self.assertEqual(TOOLS['legacy_cleanup'](self.a, self.a/'dotfiles', True), 'inactive')
+
+    def test_cleanup_is_automatic_only_on_unsynced_notebook_runs(self):
+        command = ECO['cmd_sync']
+        event = Mock(return_value=None)
+        registry = {'modules': {'dotmemory': {}}}
+        root = self.a / 'dotfiles'
+        for status, target, active, expected in [('ok', root, True, False), ('skip', root, True, True),
+                                                  ('warn', root, True, True), ('warn', root, False, False),
+                                                  ('warn', None, True, False)]:
+            event.reset_mock()
+            tools = {'campaign_active': lambda: active, 'legacy_cleanup': event}
+            with patch.dict(command.__globals__, {'resolve_module_runtime': Mock(return_value={}),
+                                                  'sync_notebook': Mock(return_value=(status, 'fixture', None)),
+                                                  'notebook_tools': lambda: tools}):
+                command(registry, {}, self.a, None, True, False, False, target)
+            self.assertEqual(event.called, expected)
+            if expected:
+                event.assert_called_once_with(self.a, root, apply=True)
+
+    def test_only_exact_backed_up_cache_rows_are_removed(self):
+        path, db, local = self.cache()
+        cleanup = TOOLS['legacy_cleanup']
+        root = self.a / 'dotfiles'
+        self.assertIn('1 legacy cache rows matched', cleanup(self.a, root))
+        self.assertEqual(db.execute('SELECT count(*) FROM documents').fetchone(), (4,))
+        self.assertEqual(self.sync(self.a), 'ok')
+        self.assertIn('current', cleanup(self.a, root, True))
+        self.allowed = False
+        self.assertEqual(self.sync(self.a), 'warn')
+        self.assertIn('1 legacy cache rows removed', cleanup(self.a, root, True))
+        self.assertEqual(db.execute('SELECT * FROM documents ORDER BY rowid').fetchall(), list(map(tuple, local)))
+        self.assertIsNone(cleanup(self.a, root, True))
+        self.assertTrue(path.is_file())
+        self.assertTrue((TOOLS['state'](self.a) / 'device').is_file())
+
+    def test_untrusted_or_busy_state_is_not_cleaned(self):
+        path, db, _ = self.cache()
+        cleanup = TOOLS['legacy_cleanup']
+        root = self.a / 'dotfiles'
+        self.assertIn('unmanaged', cleanup(self.a, self.b/'dotfiles', True))
+        link = path.with_name('dotmemory.sqlite3')
+        os.link(path, link)
+        self.assertIn('2 indexes skipped', cleanup(self.a, root, True))
+        link.unlink()
+        db.execute('BEGIN IMMEDIATE')
+        self.assertIn('1 indexes skipped', cleanup(self.a, root, True))
+        db.rollback()
+        db.execute('CREATE TABLE local(value)')
+        self.assertIn('1 indexes skipped', cleanup(self.a, root, True))
+        self.assertEqual(db.execute('SELECT count(*) FROM documents').fetchone(), (4,))
 
     def test_two_devices_and_private_only_recall(self):
         self.assertEqual(self.sync(self.a), 'ok')

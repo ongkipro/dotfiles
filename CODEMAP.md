@@ -84,7 +84,7 @@ Each line answers one question with the page that owns it.
 - [Peta memori](bin/ai-memory-map): rebuild or verify the public knowledge graph; inspect [links](config/ai/MEMORY-MAP.md) on demand.
 - [Memori usang](bin/ai-memory-lifecycle): review infrequently used notes; low use alone never authorizes deletion.
 - [Sinkronisasi memori privat](docs/ai-memory-sync.md): dotmemory owner sync, stale-memory handling and per-project grants.
-- [`_dotmemory.py`](bin/_dotmemory.py) (+ [`test`](bin/dotmemory-sync-test)): private device registration, reviewed outbox, isolated Git publication and expiring read leases for `dot-eco`, routing and recall.
+- [`_dotmemory.py`](bin/_dotmemory.py) (+ [`test`](bin/dotmemory-sync-test), [`legacy cache digests`](config/ai/legacy-recall.sha256)): private device registration, reviewed outbox, isolated Git publication, expiring read leases and time-limited `dot-eco memory audit` / cache cleanup.
 - [Kamus pribadi](docs/adaptive-ai-system.md): private vocabulary, sources and conflicting meanings; definitions are not permissions.
 - [Update this map](bin/codemap): renders the inventory, gates coverage, answers `--find`, `--owners`, `--changed`, and `--brief`, and audits project adoption (`--audit`); design sources in [map references](docs/research/system-map-references-2026-10-25.md) and [keeping it active](docs/research/codemap-auto-2026-12-16.md).
 
@@ -150,7 +150,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Device profiles | [`devices/`](devices/) | 11 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 15 | linked from this page |
-| AI control files | [`config/ai/`](config/ai/) | 44 | linked from this page |
+| AI control files | [`config/ai/`](config/ai/) | 45 | linked from this page |
 | Runtime references | [`config/omp/`](config/omp/) | 15 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |

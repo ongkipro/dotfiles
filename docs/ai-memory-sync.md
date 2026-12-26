@@ -76,6 +76,31 @@ available. Disable also invalidates the lease. This is NOT remote wipe: previous
 Git history, older indexes, pending work and direct file access remain. Devices that never
 receive this update cannot be changed remotely by Git.
 
+### Legacy cache migration: one global 30-day window
+
+From **2026-12-26 08:17:15 UTC** until **2027-01-25 08:17:15 UTC** (exclusive),
+a successful public `dotsync pull` or shell `autopull` that cannot sync the
+private notebook also checks the two legacy `ai-recall` indexes. There is no
+per-device timer, renewal or daemon. An offline device that misses the window
+will not run this cleanup later. After the cutoff the cleanup is inert; normal
+Git updates and the 24-hour private read lease continue. The code and digest
+inventory can then be removed in an ordinary development change.
+
+`dot-eco memory audit` reports matching row counts without deleting anything.
+Only the canonical owner repository at `~/dotfiles` participates, regardless of
+which GitHub account is currently active. A current verified notebook is skipped.
+The only targets are `index.sqlite3` and `dotmemory.sqlite3` in the owner-only
+`~/.config/ai-local/recall/` directory. Unknown schemas, links, busy databases
+and unexpected permissions are skipped. A row must have the original repository
+root and an exact digest match including source, kind, run ID, title, body and
+provenance. The pinned inventory covers the 49 changed, indexable public notes
+from `c5a69377` and eight original private notes verified against the private
+backup. It contains no note text or private paths. No directory sweep, database
+replacement, Git history rewrite, clone deletion or session cleanup occurs.
+Modified or unrelated records stay local. This is logical cache removal, not
+secure erasure. The ordinary public fast-forward already replaces the tracked
+legacy Markdown; local edits are never forced through that update.
+
 For an existing checkout elsewhere, inspect `git worktree list`, move linked
 worktrees out of Projects first, then relocate the main checkout and repair
 links with `git worktree repair`. Verify the origin, file contents and permissions

@@ -15,6 +15,7 @@ Usage:
   dot-eco status [--json]
   dot-eco sync [--module NAME] [--autopull] [--no-clone] [--strict] [--notebooks]
   dot-eco remember SOURCE TOPIC --reviewed < reviewed.txt
+  dot-eco memory audit
   dot-eco link [--check] [--module NAME]
   dot-eco skill-dirs [--json]
   dot-eco commands [--json]
@@ -799,6 +800,12 @@ def cmd_sync(
         mod = resolve_module_runtime(eco, local_cfg, home, name)
         if name == 'dotmemory':
             status, msg, notice = sync_notebook(mod, home, local_cfg, autopull, no_clone, notebook_root)
+            if notebook_root and status != 'ok' and not no_clone:
+                tools = notebook_tools()
+                if tools['campaign_active']():
+                    result = tools['legacy_cleanup'](home, notebook_root, apply=True)
+                    if result:
+                        print(f'NOTICE: dotmemory: {result}')
         else:
             status, msg, notice = sync_one_module(mod, autopull=autopull, no_clone=no_clone)
         print(f"{status}: {msg}")
@@ -1194,6 +1201,8 @@ def main(argv: list[str] | None = None) -> int:
     p_sync.add_argument("--no-clone", action="store_true")
     p_sync.add_argument("--strict", action="store_true")
     p_sync.add_argument('--notebooks', action='store_true', help='Register owner devices and send approved notes')
+    memory = sub.add_parser('memory', help='Inspect the temporary legacy memory cleanup')
+    memory.add_argument('action', choices=['audit'])
     remember = sub.add_parser('remember', help='Queue reviewed private text from stdin for the next device sync')
     remember.add_argument('source')
     remember.add_argument('topic')
@@ -1233,6 +1242,11 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "sync":
             return cmd_sync(eco, local_cfg, home, args.module, args.autopull, args.no_clone, args.strict,
                             dotfiles if args.notebooks else None)
+        if args.command == 'memory':
+            tools = notebook_tools()
+            print('Legacy cache audit (read only), UTC:', tools['START'].isoformat(), 'to', tools['END'].isoformat())
+            print(tools['legacy_cleanup'](home, dotfiles))
+            return 0
         if args.command == 'remember':
             if 'dotmemory' in local_cfg.get('disabledModules', []):
                 raise EcoError('Private sync is disabled')
