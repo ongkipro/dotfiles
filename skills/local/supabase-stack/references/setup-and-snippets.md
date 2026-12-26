@@ -35,7 +35,7 @@ supabase db push --remote
 supabase db pull --remote
 ```
 
-CLI v3 notes (`v3.0.0`–`v3.5.0`; [migration guide](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3)):
+CLI v3 notes (`v3.0.0`–`v3.8.0`; [migration guide](https://supabase.com/docs/guides/local-development/cli/migrating-to-v3)):
 - Database commands target the local stack by default; pass `--remote` for hosted projects (`--linked`, `--project-ref`, and `--db-url` warn in v3 and are removed in v4), and pass `--yes` for non-interactive hosted confirmations.
 - `supabase init` creates `supabase/config.jsonc` by default since `v3.4.0` (existing projects keep `supabase/config.toml`).
 - `[inbucket]` was removed in v3 — rename it to `[local_smtp]` in pre-v2.108.0 configs or v3 refuses to load the config.
@@ -381,9 +381,9 @@ SUPABASE_SECRET_KEY=<secret key from Dashboard → API keys>
 
 `sb_publishable_…` / `sb_secret_…` are the current keys (short strings, not JWTs). A long `eyJ…` value is a legacy `anon`/`service_role` JWT key, which Supabase is deprecating in early 2027; both systems work side by side until legacy keys are disabled in the dashboard. A secret key is rejected (HTTP 401) when sent from a browser `User-Agent` — a 401 from browser code usually means the wrong key, not a policy bug ([API keys](https://supabase.com/docs/guides/api/api-keys)). Self-hosted Docker also uses `SUPABASE_PUBLISHABLE_KEY` / `SUPABASE_SECRET_KEY`.
 
-## Sources (checked 2026-12-07)
+## Sources (checked 2026-12-26)
 
-- Versions via npm registry: `supabase` CLI `3.5.0` (`v2.stable: 2.122.1`, `beta: 3.6.0-beta.27`, `next: 4.0.0-next.99`), `@supabase/supabase-js` `2.120.0`,
+- Versions via npm registry: `supabase` CLI `3.8.0` (2026-12-22), `@supabase/supabase-js` `2.121.0`,
   `@supabase/ssr` `0.12.7`, `@supabase/server` `1.10.0` — re-check; installed versions win.
 - [API keys](https://supabase.com/docs/guides/api/api-keys) ·
   [RLS](https://supabase.com/docs/guides/database/postgres/row-level-security) ·

@@ -25,7 +25,7 @@ interface CapiEventPayload {
     fn?: string[]; // SHA-256 hashed
     ln?: string[]; // SHA-256 hashed
     external_id?: string[]; // SHA-256 hashed
-    fbp?: string; // RAW
+    fbp?: string; // RAW — send only from stored _fbp cookie (never mint server-side; SDK setRequestContext omits it when absent)
     fbc?: string; // RAW
     client_ip_address?: string; // RAW
     client_user_agent?: string; // RAW

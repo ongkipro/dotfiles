@@ -30,7 +30,7 @@ Primary starting points:
 - [Google common crawlers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-common-crawlers)
 - [OpenAI crawlers](https://developers.openai.com/api/docs/bots)
 - [Anthropic crawler controls](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler)
-- [Perplexity crawlers](https://docs.perplexity.ai/guides/bots)
+- [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers)
 - [Applebot](https://support.apple.com/en-us/119829)
 - [Google user-triggered fetchers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-user-triggered-fetchers)
 - [OpenAI publishers FAQ](https://web.archive.org/web/20261004224023/https://help.openai.com/en/articles/12627856-publishers-and-developers-faq) (archived 2026-10-04: the live URL now serves an unrelated article)

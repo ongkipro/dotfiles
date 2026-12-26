@@ -178,9 +178,10 @@ Verified 2026-12-07 against official docs and `better-auth@1.7.30`:
   `onExistingUserSignUp` (configured on `emailAndPassword`, requires
   `requireEmailVerification`):
   https://www.better-auth.com/docs/concepts/session-management and the
-  email/password page above. Current releases on npm (2026-12-07):
-  `better-auth@1.7.30` (`latest`), `1.8.0-beta.12` (`beta`, adds upcoming
-  `revokeGrantsOnPasswordReset`), and `1.6.35` (`release-1.6`).
+  email/password page above. Current releases on npm (checked 2026-12-26):
+  `better-auth@1.7.32` (`latest`, 2026-12-23; `1.7.30` config examples verified
+  2026-12-07), `1.8.0-beta.x` (`beta`, adds upcoming
+  `revokeGrantsOnPasswordReset`), and `1.6.x` (`release-1.6`).
 
 Not stated in the docs today: the default verification-token `expiresIn`;
 read it from the installed package before promising a link lifetime.

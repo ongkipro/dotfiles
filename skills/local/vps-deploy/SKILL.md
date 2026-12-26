@@ -23,8 +23,8 @@ host before acting; the inventory is memory, the server is disk.
 The `vultr` skill only provisions the machine. Do not improvise a second
 procedure from this file's summary below.
 
-Facts verified against official docs and upstream releases on **2026-12-07**
-(Coolify `v4.7.10` + `v4.8.0-rc.1`, Docker Compose `v5.8.1`, PostgreSQL 17–19,
+Facts verified against official docs and upstream releases on **2026-12-26**
+(Coolify `v4.7.13` + `v4.8.0-rc.2`, Docker Compose `v5.8.1`, PostgreSQL 17–19,
 Ubuntu 24.04 LTS verified / 26.04 LTS compatible). Re-check version-specific
 behavior before relying on it.
 
@@ -42,7 +42,7 @@ zero-downtime guarantee. They are **blocked** when the app publishes a host
 port, uses "Consistent Container Names", a custom container name or IP, is a PR
 preview, or is a Docker Compose app. The app must shut down gracefully and
 tolerate old and new versions running side by side. New Coolify proxies default
-to `traefik:v3.8` (`v4.7.9+`); `v4.8.0-rc.1` adds up to 20 replicas on one
+to `traefik:v3.8` (`v4.7.9+`); `v4.8.0-rc.2` adds up to 20 replicas on one
 server (plus Compose `deploy.replicas`/`scale` and proxy LB strategies) subject
 to the same blockers.
 
@@ -65,9 +65,10 @@ to the same blockers.
   while port 8000 is closed (never leave `/register` reachable; if `install.sh`
   received `ROOT_USER_PASSWORD`, scrub it from `/data/coolify/source/.env`
   before backing `.env` up off-host — see runbook §2); stay on the latest
-  v4.x (`v4.7.6`–`v4.7.10` ship critical PHP/nginx/Node/Laravel CVE fixes,
-  loopback-bound PHP-FPM, scoped PR git creds, and public-PR prod-var leak
-  blocks; `v4.8.0-rc.1` gates fork PR previews behind admin approval by
+  v4.x stable (`v4.7.13` as of 2026-12-26 — `v4.7.11`–`v4.7.13` ship
+  access-control, secret-exposure, deploy-key, backup-upload, and critical
+  PHP/nginx/Node/cloudflared/Laravel CVE fixes superseding `v4.7.10` and
+  older; `v4.8.0-rc.2` gates fork PR previews behind admin approval by
   default); set webhook secrets and rotate API tokens.
 - **Hardening**: follow the runbook §1. Key points: the drop-in is
   `/etc/ssh/sshd_config.d/10-hardening.conf` **and** cloud-init's

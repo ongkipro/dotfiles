@@ -1,4 +1,4 @@
 watch: adr/madr
 watch: google/elephant-goldfish-model skills
-verified: 2026-12-07
+verified: 2026-12-26
 note: Markdown Architecture Decision Record template and conventions (MADR 4.0.0 + main bbe2ae63 rejected-options rationale; 0aeec91a YAML frontmatter tags skipped); cold review before acceptance (EGM, adopted 2026-12-04).

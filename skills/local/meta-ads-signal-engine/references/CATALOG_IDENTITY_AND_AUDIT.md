@@ -15,8 +15,8 @@ system. No platform hands one back that you should use:
   Graph API product item `id`) when the item enters the catalog; ignore it for
   tracking. The id that matters is the merchant's: the `id` column of a data
   feed, shown in Commerce Manager as **Content ID**, called `retailer_id` in the
-  Catalog `/items_batch` API (Meta deprecated `/batch` in v27.0; migrate to
-  `/items_batch`; WhatsApp: `product_retailer_id`). The Pixel's
+  Catalog `/items_batch` API (use `/items_batch` for catalog batch writes;
+  WhatsApp: `product_retailer_id`). The Pixel's
   `content_ids` / `contents[].id` and CAPI must equal this value exactly. If two
   catalog items share it, Meta ignores **all** of them.
 - **Google:** the feed `id` / `<g:id>` (Merchant API `offerId`).
@@ -102,14 +102,14 @@ The reliable check is end-to-end: fire a real event, then confirm the value, `co
 
 - Meta catalog fields (`id` ≤100 chars, unique, duplicates all ignored, must match Pixel content ID; `item_group_id` for variants): https://developers.facebook.com/docs/commerce-platform/catalog/fields/
 - Meta Pixel for Advantage+ catalog ads (`content_ids` / `contents[].id` must match catalog ids on ViewContent, AddToCart, Purchase): https://developers.facebook.com/docs/meta-pixel/get-started/advantage-catalog-ads/
-- Meta Items Batch API (`retailer_id`; `/batch` deprecated in v27.0 -> use `/items_batch`): https://developers.facebook.com/docs/marketing-api/catalog-batch/reference/
+- Meta Items Batch API (`retailer_id`, current endpoint `/items_batch`): https://developers.facebook.com/documentation/ads-commerce/marketing-api/reference/product-catalog/items_batch
 - Google Merchant `id` (1–50 chars, stable, never recycled, unique per variant, parent in `item_group_id`): https://support.google.com/merchants/answer/6324405
 - TikTok catalog match rate (`content_id` must equal catalog `sku_id`): https://ads.tiktok.com/resources/help/article/how-to-troubleshoot-catalog-match-rate-issues
 
 - Graph API changelog (version/expiry dates): https://developers.facebook.com/docs/graph-api/changelog
 - Deduplication (event_id+event_name, 48 h, first-received kept; fbp/external_id fallback only browser-first): https://developers.facebook.com/docs/marketing-api/conversions-api/deduplicate-pixel-and-server-events
 - Customer information parameters (ph: digits with country code, no symbols; external_id hashing recommended, not required; fbp/fbc never hashed): https://developers.facebook.com/docs/marketing-api/conversions-api/parameters/customer-information-parameters
-- Official SDK release tracking the Graph version (`facebook-nodejs-business-sdk` v26.0.2 on 2026-09-21; npm `latest` is 27.0.0 on 2026-11-19, whose `FacebookAdsApi.VERSION` is `v27.0`): https://github.com/facebook/facebook-nodejs-business-sdk/releases
+- Official SDK release tracking the Graph version (`facebook-nodejs-business-sdk` npm `latest` is `27.0.1` on 2026-12-18, whose `FacebookAdsApi.VERSION` is `v27.0`): https://github.com/meta/facebook-nodejs-business-sdk/releases
 - WebKit tracking prevention (cookie caps used in the parity reference): https://webkit.org/tracking-prevention/
 
 No official vendor agent skill for Meta CAPI was found on GitHub on that date; nothing borrowed.

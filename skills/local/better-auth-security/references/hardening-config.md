@@ -1,10 +1,10 @@
 # Better Auth hardening — configuration reference
 
-Option names, defaults, and security behaviors below were verified against `better-auth@1.7.30` (2026-12-07). Always confirm the installed package version first (`node -e "console.log(require('better-auth/package.json').version)"`) before applying changes. Each section cites its official Better Auth documentation or source path.
+Option names, defaults, and security behaviors below were verified against `better-auth@1.7.30` on 2026-12-07 (latest stable `1.7.32` checked 2026-12-26; no new advisories since 2026-11-03). Always confirm the installed package version first (`node -e "console.log(require('better-auth/package.json').version)"`) before applying changes. Each section cites its official Better Auth documentation or source path.
 
 ## Patch floor (1.7.x security baseline)
 
-- **Minimum production floor on 1.7.x: `>= 1.7.16` (prefer `1.7.30` latest stable).**
+- **Minimum production floor on 1.7.x: `>= 1.7.16` (prefer `1.7.32` latest stable as of 2026-12-23).**
   - `1.7.7` patched OAuth state reuse as a magic link (`CVE-2026-114607` / `GHSA-965c-763c-88jm`), OAuth Proxy account takeover (`GHSA-r4xp-prcw-77qf`), and Drizzle PG rate-limit concurrency (`GHSA-44jh-23m7-hpcf`).
   - `1.7.12` enforced stored-key `alg` verification for JWT/cookie-cache tokens and added warnings when `issuer`/`audience` are omitted; `1.7.15` stopped echoing `BETTER_AUTH_SECRETS` on error and stopped following HTTP redirects on social token/JWKS fetches.
   - `1.7.16` patched a coordinated advisory wave covering revoked-session persistence with `secondaryStorage`/`cookieCache` (`GHSA-fvxx-76fc-893x`), OAuth string `"false"` `email_verified` handling (`GHSA-9hm7-xhfp-cx58`), whitespace-padded org role escalation (`GHSA-c85h-5mrr-mgx4`), stale email-change links (`GHSA-hwq2-v29r-p69r`), email OTP attempt races (`GHSA-2f9c-7xj7-gh55`), pre-verification phone claiming (`GHSA-q747-mqgr-4gh7`), admin phone update authorization (`GHSA-g95c-wqvr-8c3j`, requiring `user:set-phone`), and passkey origin / `userVerification: "required"` enforcement (`GHSA-gv75-j3v8-3crm`, refined in `1.7.21`). Upgrade companion packages (`@better-auth/passkey`, `@better-auth/expo`, `@better-auth/electron`, `@better-auth/stripe`, `@better-auth/kysely-adapter`) past the same `1.7.16` floor.

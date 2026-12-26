@@ -32,9 +32,9 @@ def require(condition, message):
 
 def resolve_cli():
     if shutil.which("pipx"):
-        return ("pipx", "run", "--spec", "graphifyy==0.9.128", "graphify")
+        return ("pipx", "run", "--spec", "graphifyy==0.9.133", "graphify")
     if shutil.which("uvx"):
-        return ("uvx", "--from", "graphifyy==0.9.128", "--python", ">=3.11.5,<3.15", "graphify")
+        return ("uvx", "--from", "graphifyy==0.9.133", "--python", ">=3.11.5,<3.15", "graphify")
     raise RuntimeError("Missing pipx or uvx; no system install attempted")
 
 

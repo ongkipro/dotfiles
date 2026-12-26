@@ -193,7 +193,7 @@ What each setting actually does (checked against Vite `8.3.1` types and the offi
 - `build.assetsInlineLimit: 0` is in the official template ("Allow a strict Content-Security-Policy without inlining assets as base64"). Keep it.
 - `envDir: false` (Vite 8 type `string | false`) stops Vite reading `.env*` files. The official template does **not** set it. Classic Hydrogen on Vite 8 prints `The \`envFile\` option is deprecated, please use \`envDir: false\` instead.` during `shopify hydrogen build`/`debug cpu`; set it then, because MiniOxygen supplies worker bindings itself.
 - Neither setting is the secret boundary. Vite only exposes `VITE_`-prefixed (`envPrefix`) variables to client code, so `PRIVATE_STOREFRONT_API_TOKEN` and `SESSION_SECRET` must stay unprefixed and server-only; the `dist/client` grep in the CI template is the proof.
-- **`@shopify/mini-oxygen@4.4.0` `compatibilityDate` warning (`6127d88`)**: `oxygen()` now sets `compatibilityDate` from its bundled Workers runtime (`2026-07-30` in `4.4.0`) instead of Hydrogen's CalVer (`2026-10-01`). Set `compatibilityDate` explicitly if your storefront relied on `2026-10-01`.
+- **`@shopify/mini-oxygen >= 4.5.0` security & `compatibilityDate` note**: `4.5.0` fixes the `workerd` inspector socket opening when `debug` is `false` (default) and exposes validated `oxygen({ compatibilityDate: 'YYYY-MM-DD' })` (since `4.4.0` shifted the default from Hydrogen's CalVer `2026-10-01` to the bundled Workers runtime date).
 
 ```ts
 // vite.config.ts

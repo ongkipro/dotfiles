@@ -1,4 +1,4 @@
 watch: Graphify-Labs/graphify
 watch: colbymchenry/codegraph
-verified: 2026-12-07
+verified: 2026-12-26
 note: Optional code-graph CLIs. codegraph first reviewed 2026-12-24 at 6b9839fe (npm 1.6.7).

@@ -1,4 +1,4 @@
 watch: Fission-AI/OpenSpec docs
 watch: google/elephant-goldfish-model skills
-verified: 2026-12-07
+verified: 2026-12-26
 note: requirements delta (OpenSpec delta specs), cold document review and drift pass (EGM goldfish review, egm-drift-report).

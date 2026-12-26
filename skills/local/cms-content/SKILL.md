@@ -78,8 +78,9 @@ TinaCloud's media CDN, branch switching, and search. `@tinacms/datalayer` is
 not MIT ("SEE LICENSE IN LICENSE" on npm): read it before self-hosting.
 
 **Payload v3.** MIT, installs into a Next.js app (admin, auth, REST/GraphQL).
-Stay on stable v3 (`3.94.2+` for security fixes) for production while v4 is in
-beta (`4.0.0-beta.12`). `@payloadcms/db-postgres` is built on Drizzle and uses
+Stay on stable v3 (`3.94.2+` for security fixes; `latest` is `3.97.0` as of
+2026-12-26) for production while v4 is in beta (`4.0.0-beta.15`; note v4
+changes `admin.preview` and `livePreview.url` to receive `frontendURL`). `@payloadcms/db-postgres` is built on Drizzle and uses
 migrations in production.
 Access control is functions you write (no built-in RBAC); drafts, autosave, and
 scheduled publish exist; multi-step approval is built from status fields plus

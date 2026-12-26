@@ -128,9 +128,9 @@ Derivation, grain, and the verification method are shared with Meta and are
 documented once, in `meta-ads-signal-engine` → "Catalog identity: the id that
 must match". Do not restate them here.
 
-## Sources (accessed 2026-10-02; versions/Data Manager re-checked 2026-12-07)
+## Sources (accessed 2026-10-02; versions/Data Manager re-checked 2026-12-26)
 
-- Google Ads API versions (`v26.2` latest on 2026-12-07): https://developers.google.com/google-ads/api/docs/sunset-dates
+- Google Ads API versions (`v26_3` latest via `google-ads` 35.2.0 on 2026-12-09; re-check sunset dates before pinning): https://developers.google.com/google-ads/api/docs/sunset-dates
 - Developer token sunset (2026-09-09): https://developers.google.com/google-ads/api/docs/api-policy/developer-token
 - Data Manager limits and conversion adjustments: https://developers.google.com/data-manager/api/devguides/limits
 - Shopify integration via Data Manager: https://support.google.com/google-ads-data-manager/answer/15496063

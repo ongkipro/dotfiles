@@ -61,4 +61,4 @@ This skill covers Workers-specific best practices and code review. For related t
 
 - **Durable Objects**: load the `durable-objects` skill
 - **Workflows**: see [Rules of Workflows](https://developers.cloudflare.com/workflows/build/rules-of-workflows/index.md)
-- **CLI commands**: consult the [official cf-cli skill](https://github.com/cloudflare/skills/tree/main/skills/cf-cli), or the `wrangler` skill in a project with a Wrangler configuration file
+- **CLI commands**: consult the [official cf-cli skill](https://github.com/cloudflare/skills/tree/main/skills/cf-cli), or the `wrangler` skill in a project that still has a Wrangler configuration file (`cf` 1.0 is the default for new projects; migrate an existing one only when asked)

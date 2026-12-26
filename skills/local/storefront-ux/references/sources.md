@@ -63,7 +63,7 @@ Accessed 2026-10-02. Use these figures to rank findings, not as targets.
   creation 18%, long or complicated checkout 17%, errors or crashes 17%, returns
   policy 13%, total cost not visible upfront 12%, card declined 10%, too few
   payment methods 9%:
-  https://baymard.com/lists/cart-abandonment-rate
+  https://baymard.com/blog/cart-abandonment-rate
 - Baymard's public checkout research summary:
   https://baymard.com/research/checkout-usability
 

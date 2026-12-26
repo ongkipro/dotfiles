@@ -1,4 +1,4 @@
 watch: googleads/google-ads-python
 watch: googleads/data-manager-python
-verified: 2026-12-07
-note: Official Google client libraries for the two APIs this skill sends through: google-ads-python (35.1.0, 2026-11-11, adds Google Ads API v26_2) and data-manager-python (google-ads-datamanager 0.9.5, 2026-11-12; commit ba46f7ea on 2026-12-04 fixed _MAX_EVENTS_PER_REQUEST to 2_000; Data Manager API v1.9 on 2026-11-04 added call_info, lead_id, and record_indices). Consent Mode and gtag behavior live in Google help pages, not in these repos.
+verified: 2026-12-26
+note: Official Google client libraries for the two APIs this skill sends through: google-ads-python (35.2.0, 2026-12-09, adds Google Ads API v26_3) and data-manager-python (google-ads-datamanager 0.9.5, 2026-11-12; commit ba46f7ea on 2026-12-04 fixed _MAX_EVENTS_PER_REQUEST to 2_000; unreleased b41b2d33 adds prefix/suffix stripping for 0.9.6+; Data Manager API v1.9 on 2026-11-04 added call_info, lead_id, and record_indices). Consent Mode and gtag behavior live in Google help pages, not in these repos.

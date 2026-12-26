@@ -35,7 +35,7 @@ visitor ─► shop.customer.com  (CNAME ► cname.platform.cc)
    Worker's job (read `Host`).
 8. **API token for the app**: zone-scoped to the SaaS zone, the least permission the custom
    hostname create/get/edit/delete (and quota) endpoints accept — "SSL and Certificates Write"
-   in our setup; confirm on the [API reference](https://developers.cloudflare.com/api/resources/custom_hostnames/methods/create/)
+   in our setup; confirm on the [API reference](https://developers.cloudflare.com/api/custom-hostnames/methods/create/)
    before relying on it. Never an account-wide token in the Worker.
 
 ## Location

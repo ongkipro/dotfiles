@@ -8,7 +8,8 @@ and `secrets-env`, never here.
 Verified end to end on 2026-10-30: Ubuntu 24.04, vultr-cli 3.11, Coolify 4.5.3,
 Traefik 3.7, Docker 29.9. Re-applied 2026-11-10 on a second host (Coolify 4.7.2,
 Traefik 3.7.17): `DOCKER-USER` guard and SSL-mode ordering below. Upstream
-re-audited 2026-12-07: Coolify `v4.7.10` (defaults new proxies to `traefik:v3.8`
+re-audited 2026-12-07 at Coolify `v4.7.10`; install `v4.7.13` or newer for the
+later security fixes (`v4.7.10` defaults new proxies to `traefik:v3.8`
 since `v4.7.9`; Ubuntu 24.04 LTS verified and 26.04 LTS compatible via
 `MIN_DOCKER_VERSION=24`) and `install.sh` root-password persistence hazard fixed
 in §2.2 below. To update: re-verify the step, change it in place, and bump the

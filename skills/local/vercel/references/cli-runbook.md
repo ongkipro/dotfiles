@@ -1,6 +1,6 @@
 # Vercel CLI runbook
 
-Flags verified against local Vercel CLI 68.0.0 (native binary default on macOS/Linux x64/arm64 since 65.4.0; latest npm `vercel@68.7.0`) on 2026-12-07. When a flag is missing or behaves differently, trust the local `--help` and https://vercel.com/docs/cli. Open only the section the current step needs.
+Flags verified against local Vercel CLI 69.10.0 (native binary default on macOS/Linux x64/arm64 since 65.4.0) on 2026-12-26. When a flag is missing or behaves differently, trust the local `--help` and https://vercel.com/docs/cli. Open only the section the current step needs.
 
 ## Step 1: Inspect Project State First
 
@@ -55,7 +55,7 @@ vercel deploy -y --no-wait --scope <team-slug>
 
 Useful CLI 65+ deploy flags:
 - `vercel deploy --dry` — inspect resolved framework and upload file list without uploading or creating a deployment.
-- `vercel deploy --verify` — after `READY`, fetches the deployed URL (even behind Deployment Protection) and exits `1` on load failure; incompatible with `--no-wait` and `--dry`.
+- `vercel deploy --verify` — after `READY`, fetches the deployed URL (even behind Deployment Protection) and exits `1` on load failure; incompatible with `--no-wait` and `--dry`. Repeat `--verify-path <path>` (CLI 69+) to verify specific routes (implies `--verify`).
 - `vercel build` (since 65.4.0) reads Next.js custom `deploymentId` from `routes-manifest.json` inside the configured Output Directory (fixing monorepo / custom `distDir` skew-protection builds).
 
 Follow up by inspecting status (`--wait` blocks until the deployment finishes, default timeout 3m). **Exit code at the timeout changed**: the 62.7.0 help said `124`; the 66.6.0 help says `1` ("exits 1 if --timeout is reached first"), which is also the code for a failed deployment. So do not read the exit code alone: on a nonzero exit run `vercel inspect <url> --json` and read `readyState` (`BUILDING` or `QUEUED` means still building, `ERROR` or `CANCELED` means it did not ship, `READY` means done). Measured 66.6.0 on 2026-11-22: `vercel inspect <url> --wait` exits `0` for a `READY` deployment and `1` for a `CANCELED` one, and `vercel inspect <url> --json` carries the state in `readyState`. The timeout exit code itself was not triggered (no deployment was in flight), so it rests on the installed `--help`:
@@ -117,7 +117,7 @@ vercel env pull .env.local --scope <team-slug>
 vercel project token [name] --scope <team-slug>
 
 # Remove variable (confirm with user first)
-vercel env rm VAR_NAME production --scope <team-slug> -y
+vercel env rm VAR_NAME production --scope <team-slug> --confirm-name VAR_NAME
 ```
 
 **Discipline:**
@@ -126,7 +126,8 @@ vercel env rm VAR_NAME production --scope <team-slug> -y
 - **OIDC (`VERCEL_OIDC_TOKEN`):** `vercel env pull` writes a short-lived `VERCEL_OIDC_TOKEN` into `.env.local`, and `vercel project token [name]` mints one on demand — reinforce never committing or printing `.env.local`.
 - **Sensitive values are never returned by `vercel env pull`**: the CLI keeps a real value already in the local file or writes a placeholder — a missing value locally is expected, not a bug. Pull merges into an existing file (local-only keys are kept). Re-pull after adding/rotating.
 - Prefer `vercel env run -e preview -- <cmd>` over writing a `.env` file when a command only needs the values transiently. `vercel build`/`vercel dev` read `.vercel/` state from `vercel pull`, not `vercel env pull`.
-- Source: https://vercel.com/docs/cli/env and local `vercel@68.0.0 --help` (verified 2026-12-07).
+- Source: https://vercel.com/docs/cli/env and local `vercel@69.10.0 --help` (verified 2026-12-26).
+- **Destructive commands take `--confirm-name <NAME>`, not `-y`** (CLI 69 help for `env rm`, `remove`, `project rm`, `domains rm`, `cache purge`): `--yes` is deprecated there and agents cannot approve with it. The flag answers the CLI, not the owner: get approval for that exact name first. `-y` still works on `deploy`, `link`, and `env add`.
 - Preview deployments must NOT point to the production database.
 - For per-tenant databases (Neon), use separate connection strings scoped per environment.
 
@@ -164,7 +165,7 @@ vercel logs --deployment <deployment-url> --query 'requestId:"<id>"' --json
 vercel logs function-invocations --deployment <deployment-url> --since 1h --json
 ```
 - **Removed/deprecated flags in CLI 68:** `--level`, `--status-code`, and `--request-id` were **removed** (use `-q/--query` KQL instead); `--follow` is **deprecated and no longer streams** (returns a bounded result — drop `--follow`).
-- **CLI 68 `vercel logs` data sources & flags:** subcommands `runtime` (default), `requests` (CDN), `function-invocations`; flags `--deployment <url-or-id>`, `-e/--environment`, `-q/--query '<KQL>'`, `-s/--since`, `-u/--until`, `-n/--limit` (default 100, max 10000), `--next <cursor>`, `-p/--project`, `--json` (`--non-interactive` implies `--json`).
+- **CLI 68+ `vercel logs` data sources & flags:** subcommands `runtime` (default), `requests` (CDN), `function-invocations`; flags `--deployment <url-or-id>`, `-e/--environment`, `-q/--query '<KQL>'`, `-s/--since`, `-u/--until`, `-n/--limit` (default 100, max 10000), `--next <cursor>`, `-p/--project` (or `--all` across team projects), `--fields <fields>` (with `--json`), `--json` (`--non-interactive` implies `--json`).
 - **Traces (`vercel traces inspect --json`):** since CLI 65.0.0, `status.code` is an OTel string (`"Error"`, `"Ok"`, `"Unset"`) rather than numeric `1`/`0`.
 
 **Cache debugging:** `curl -sSI <url> | grep -iE 'x-vercel-cache|x-matched-path|cache-control|vary|age|set-cookie'` gives the outcome (`HIT`/`MISS`/`STALE`/`BYPASS`/…); a `set-cookie` response forces `BYPASS`. The finer `cacheReason` (e.g. `draft_mode`, `crawler`, `stale_error`) is read from `vercel logs` or the dashboard Logs "Reason" row — the `x-vercel-cache-reason` header is internal and not visible via `curl`.

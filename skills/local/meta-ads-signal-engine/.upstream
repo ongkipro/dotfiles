@@ -1,3 +1,3 @@
-watch: facebook/facebook-nodejs-business-sdk
-verified: 2026-12-07
-note: Meta Conversions API and Marketing API SDK contract changes (verified against facebook-nodejs-business-sdk@27.0.0 / Graph & Marketing API v27.0; Catalog /batch deprecated in v27.0 -> use /items_batch).
+watch: meta/facebook-nodejs-business-sdk
+verified: 2026-12-26
+note: Meta Conversions API and Marketing API SDK contract changes (verified against facebook-nodejs-business-sdk@27.0.1 / Graph & Marketing API v27.0; uses /items_batch for catalog batch writes).

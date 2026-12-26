@@ -1,5 +1,5 @@
 upstream: https://raw.githubusercontent.com/greensock/gsap-skills/main/skills/gsap-timeline/SKILL.md
-verified: 2026-12-07
+verified: 2026-12-26
 scope: directory
 reason: local adds GSAP 3.15 facts the upstream skill lacks
 note: Local edit 2026-10-08: `easeReverse` in timeline defaults (gsap.com/blog/3-15/),

@@ -1,12 +1,16 @@
 # Hydrogen 2026-10 Architecture & Packaged Skills Reference
 
-Last verified 2026-12-07 against `@shopify/hydrogen@2026.10.4` (`latest` on npm; its published `.d.mts` types, bundled skills and `CHANGELOG.md`), `@shopify/mini-oxygen@4.4.0`, `https://shopify.dev/docs/storefronts/hydrogen`, and `https://shopify.dev/docs/storefronts/hydrogen/migrate`. Sections written against `2026.10.1`–`2026.10.3` were rechecked; breaking and notable changes through `2026.10.4` are listed in section 0.
+Last verified 2026-12-26 against `@shopify/hydrogen@2026.10.5` (`latest` on npm; its published `.d.mts` types, bundled skills and `CHANGELOG.md`), `@shopify/mini-oxygen@4.5.0`, `https://shopify.dev/docs/storefronts/hydrogen`, and `https://shopify.dev/docs/storefronts/hydrogen/migrate`. Sections written against `2026.10.1`–`2026.10.4` were rechecked; breaking and notable changes through `2026.10.5` are listed in section 0.
 
 Starting with `2026.10.0` (promoted to npm `latest` in October 2026; `2026.4.x` is now labeled **Legacy Hydrogen** on `shopify.dev`), `@shopify/hydrogen` is a **framework-agnostic storefront toolkit and server-handler library** rather than a framework wrapper that owns your server entry and build. Your framework (React Router 7 with `future.v8_middleware: true` on RR 7.x only, Next.js App Router, Astro, Nuxt, SvelteKit, or SolidStart) owns routing, rendering, and builds; Hydrogen provides per-request context, Storefront/Customer Account GraphQL clients, pre-router and post-404 request handlers, observable client stores, and Shopify Standard Actions.
 
 ---
 
-## 0. What changed between `2026.10.1` and `2026.10.4` (verified 2026-12-07)
+## 0. What changed between `2026.10.1` and `2026.10.5` (verified 2026-12-26)
+
+### `2026.10.5` & `@shopify/mini-oxygen@4.5.0` (verified 2026-12-26)
+- **App Proxy handlers (`2026.10.5`)**: New `createAppProxyServerHandlers()` proxies Shopify app-proxy paths (`/apps/*`, `/a/*`, `/community/*`, `/tools/*`) on headless storefronts (opt-in; pass `personalized: true` for customer-specific pages).
+- **Security fix (`@shopify/mini-oxygen@4.5.0`)**: MiniOxygen no longer opens the `workerd` inspector socket when `debug` is `false` (the default for dev and preview servers); prefer `@shopify/mini-oxygen >= 4.5.0`. `4.5.0` also exposes a validated `compatibilityDate` option directly on `oxygen({ compatibilityDate: 'YYYY-MM-DD' })`.
 
 ### `2026.10.4` (2026-12-01) — Breaking Cache, Cart, Proxy & New APIs
 - **CRITICAL — `cartHandlers.get()` unconditionally marks responses personalized (`1d8f2e3`, `b846983`)**: Calling `cartHandlers.get()` now always marks the response personalized (`Cache-Control: private, no-store`, strips `Oxygen-Cache-Control`/`*-Cache-Control`). **Do NOT call `cartHandlers.get()` in the root loader** — it breaks full-page caching on every route! Read the cart **only** in the `/cart` route loader to seed `<CartProvider>` there; on all other routes let `<CartProvider>` fetch `/api/cart` in the browser (cart mutations submitted before or during initial load now queue and apply onto the loaded cart: `b846983`, `c7019f0`).

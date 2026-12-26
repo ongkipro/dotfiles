@@ -73,7 +73,7 @@ Vultr-specific facts that runbook relies on:
 - Attach the firewall group at `instance create` (`--firewall-group <id>`) so the
   machine is never public without it; Docker-published ports bypass UFW
   ([Docker and UFW](https://docs.docker.com/engine/network/packet-filtering-firewalls/#docker-and-ufw),
-  [Coolify firewall](https://coolify.io/docs/knowledge-base/server/firewall)).
+  [Coolify firewall](https://coolify.io/docs/core/infrastructure/servers/firewall)).
 - Monorepo apps on Coolify: Docker Compose build pack (base directory `/`) with
   per-service `build.context: .` and `dockerfile: apps/<app>/Dockerfile`; Nixpacks
   base-directory fails on npm workspaces.

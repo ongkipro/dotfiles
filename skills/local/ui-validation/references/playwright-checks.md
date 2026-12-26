@@ -1,7 +1,7 @@
 # Playwright check recipes
 
-Detail behind SKILL.md §3–§5. Verified against playwright.dev on 2026-12-07
-(`@playwright/test` 1.65.2, `@axe-core/playwright` 4.14.1); re-check APIs
+Detail behind SKILL.md §3–§5. Verified against playwright.dev on 2026-12-26
+(`@playwright/test` 1.66.1, `@axe-core/playwright` 4.14.1); re-check APIs
 against the installed version.
 
 ## Overflow assertion

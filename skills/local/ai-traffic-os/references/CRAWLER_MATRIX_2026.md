@@ -22,7 +22,7 @@ Check a draft `robots.txt` before deploying: `node scripts/ai-bots.mjs robots.tx
 | `Bingbot` | search | honored, incl. `Crawl-delay` | Feeds Bing, Copilot and grounding API results | [Bing crawlers](https://www.bing.com/webmasters/help/which-crawlers-does-bing-use-8c184ec0) |
 | `OAI-SearchBot` | search | honored | ChatGPT search; opted-out sites can still show as navigational links. With `GPTBot` also allowed, one crawl may serve both purposes; robots.txt fetches may carry a `; robots.txt;` UA marker (added 2026-12-10); changes take ~24 h | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
 | `Claude-SearchBot` | search | honored | | [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) |
-| `PerplexityBot` | search | honored | Not used for foundation-model training (Perplexity) | [Perplexity](https://docs.perplexity.ai/guides/bots) |
+| `PerplexityBot` | search | honored | Not used for foundation-model training (Perplexity) | [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) |
 | `Applebot` | search | honored; follows the `Googlebot` group if it is not named | Data may also train Apple models unless `Applebot-Extended` is disallowed. `nosnippet` (meta or `X-Robots-Tag: applebot: nosnippet`) keeps content out of AI world-knowledge answers in Siri/Search; `isAccessibleForFree: false` pages stay searchable but are not used as AI context (page level only) | [About Applebot](https://support.apple.com/en-us/119829) |
 | `Amzn-SearchBot` | search | honored | Alexa; not used for training. Unnamed, it follows the rules for "other search bots"; robots.txt cached up to 30 days | [Amazonbot](https://developer.amazon.com/amazonbot) |
 | `DuckDuckBot` | search | honored | | [DuckDuckBot](https://duckduckgo.com/duckduckgo-help-pages/results/duckduckbot/) |
@@ -37,7 +37,7 @@ Check a draft `robots.txt` before deploying: `node scripts/ai-bots.mjs robots.tx
 | `Bytespider` | training | **unverified** | No ByteDance page was read; listed on Cloudflare's managed AI block list only | [Cloudflare managed robots.txt](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/) |
 | `ChatGPT-User` | user | "robots.txt rules may not apply" | Not used to decide Search appearance | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) |
 | `Claude-User` | user | honored | Disabling it may reduce visibility for user-directed search | [Anthropic](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler) |
-| `Perplexity-User` | user | "generally ignores robots.txt rules" | | [Perplexity](https://docs.perplexity.ai/guides/bots) |
+| `Perplexity-User` | user | "generally ignores robots.txt rules" | | [Perplexity](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) |
 | `Amzn-User` | user | "may not follow all robots.txt directives" | Alexa live lookups; not used for training | [Amazonbot](https://developer.amazon.com/amazonbot) |
 | `Meta-ExternalFetcher` | user | "may bypass robots.txt" | Includes agentic navigation tasks | [Meta crawlers](https://developers.facebook.com/docs/sharing/webmasters/web-crawlers/) |
 | `Google-GeminiNotebook` | user | user-triggered fetchers "generally ignore robots.txt" | Replaced `Google-NotebookLM` (until August 2026) | [Google fetchers](https://developers.google.com/crawling/docs/crawlers-fetchers/google-user-triggered-fetchers) |

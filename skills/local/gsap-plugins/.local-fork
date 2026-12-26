@@ -1,5 +1,5 @@
 upstream: https://raw.githubusercontent.com/greensock/gsap-skills/main/skills/gsap-plugins/SKILL.md
-verified: 2026-12-07
+verified: 2026-12-26
 scope: directory
 reason: local retains the formerly upstream MotionPath reference and corrects its export name
 note: The locally retained MotionPathHelper example now registers the documented

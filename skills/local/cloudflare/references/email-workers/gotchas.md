@@ -7,7 +7,7 @@
 | Unverified destination or disabled rule | [Routing rules and addresses](https://developers.cloudflare.com/email-service/configuration/email-routing-addresses/index.md) |
 | Sender identity or authentication failure | [Email authentication](https://developers.cloudflare.com/email-service/concepts/email-authentication/index.md) and [troubleshooting](https://developers.cloudflare.com/email-service/reference/troubleshooting/index.md) |
 | Sending validation, attachment, or recipient error | [Sending API errors](https://developers.cloudflare.com/email-service/api/send-emails/workers-api/index.md) |
-| Local test or binary attachment issue | [Local routing](https://developers.cloudflare.com/email-service/local-development/routing/index.md) and [local sending](https://developers.cloudflare.com/email-service/local-development/sending/index.md) |
+| Local test or binary attachment issue | [Local routing](https://developers.cloudflare.com/email-service/observability/local-development/routing/index.md) and [local sending](https://developers.cloudflare.com/email-service/observability/local-development/sending/index.md) |
 | CPU, memory, message-size, or reply limits | [Email limits](https://developers.cloudflare.com/email-service/platform/limits/index.md) and [Workers limits](https://developers.cloudflare.com/workers/platform/limits/index.md) |
 | Background work or unhandled error | [Execution context](https://developers.cloudflare.com/workers/runtime-apis/context/index.md) and [Workers logs](https://developers.cloudflare.com/workers/observability/logs/index.md) |
 | Mail accepted but missing at the destination | [Email activity logs](https://developers.cloudflare.com/email-service/observability/logs/index.md) |

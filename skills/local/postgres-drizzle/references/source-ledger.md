@@ -134,7 +134,7 @@ implementation. Project scripts and configuration win.
     from PG index builders** (manage concurrent index builds outside migration
     transactions); `drizzle-kit` is now **ESM-only** (CJS builds and `require` export
     conditions removed; requires Node `^20.19.0 || >=22.12.0`).
-- [Relations v2](https://orm.drizzle.team/docs/relations-v2) and
+- [Relations v2](https://orm.drizzle.team/docs/relations) and
   [v1 → v2 migration](https://orm.drizzle.team/docs/relations-v1-v2) — `defineRelations`
   passed as `drizzle(url, { relations })`; object filters (`where: { id: 1 }`, `AND`/`OR`/
   `NOT`/`RAW`, `EmptyFilter`) and `orderBy: { id: "asc" }` replace callbacks; `.through()`

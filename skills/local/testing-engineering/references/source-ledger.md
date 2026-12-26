@@ -1,6 +1,6 @@
 # Primary-source ledger
 
-Last reviewed: **2026-12-07** (Vitest 5.1.2, Playwright 1.65.2, Node 24/26 `node:test`).
+Last reviewed: **2026-12-26** (Vitest 5.1.2, Playwright 1.66.1, Node 24/26 `node:test`).
 
 This ledger supports tool selection and the small number of direct commands in
 `SKILL.md`; it is not a substitute for inspecting the repository. Runner,
@@ -130,7 +130,7 @@ snapshots. When a suite breaks on upgrade, fix the test that relied on the old
 default rather than reverting the default; update CI artifact paths for the new
 report location.
 
-For an installed Playwright Test suite (verified through `v1.65.2`; see the ledger):
+For an installed Playwright Test suite (verified through `v1.66.1`; `1.66` adds conditional `retries: [{ count, condition }]`, `retryStrategy: 'deferred'`, and project-scoped `testProject.webServer`; see the ledger):
 
 - Run non-interactively with `PLAYWRIGHT_HTML_OPEN=never` so the HTML report
   never opens and blocks the shell.

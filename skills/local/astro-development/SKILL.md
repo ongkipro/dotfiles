@@ -255,7 +255,7 @@ Deliver complete file changes with a one-line reason per architecture choice.
   `shadcn info --json`; use the official Astro install guide rather than
   adapting a Next.js snippet blindly.
 - Load `workers-best-practices` for runtime code and `wrangler` before Wrangler
-  commands. Deployment and remote binding writes retain their approval gates.
+  commands (adapter 14.x; adapter 15 uses `cf`, see platform versions). Deployment and remote binding writes retain their approval gates.
 - Load `storefront-development` for storefront pages, cart, and checkout
   handoff, and `hydrogen-development` first when the store is Shopify headless
   (Hydrogen toolkit wiring, Storefront API, tokens, cache, accounts).

@@ -25,8 +25,8 @@ tenant isolation proofs stay with `application-security`.
 
 Installed `better-auth` version (`package.json`, lockfile) — verify the patch
 floor first: production `1.7.x` deployments must be `>= 1.7.16` (2026-11-03
-session-revocation, OAuth, passkey, and org-role security wave; `1.7.30`
-latest stable, and `>= 1.7.29`/`1.7.30` when using `secondaryStorage`, 2FA, or
+session-revocation, OAuth, passkey, and org-role security wave; `1.7.32`
+latest stable on 2026-12-23, and `>= 1.7.29`/`1.7.30` when using `secondaryStorage`, 2FA, or
 the JWT plugin). Option names also changed between 1.6 and 1.7 (rate-limit
 storage `consume` vs `get/set`, versioned `secrets` rotation). Inspect the
 existing `betterAuth({...})` config, where it is served (framework route,

@@ -1,5 +1,5 @@
 watch: anthropics/skills skills
 watch: openai/skills skills
 watch: agentskills/agentskills
-verified: 2026-12-07
+verified: 2026-12-26
 note: Cross-CLI portable skill packaging and evaluation patterns (agentskills donated to Linux Foundation AAIF 2026-11-04; format spec unchanged).

@@ -96,7 +96,7 @@ owns, and can add a prompt hook.
 ## Optional Graphify lane
 
 Upstream: [Graphify-Labs/graphify](https://github.com/Graphify-Labs/graphify).
-The verified package is `graphifyy==0.9.128` (Python >= 3.11.5, < 3.15; re-pinned from 0.9.127 on 2026-12-09 after the pilot passed; a bug-fix release for the terse lookups and the Go and Python extractors). `pipx run`
+The verified package is `graphifyy==0.9.133` (Python >= 3.11.5, < 3.15; re-pinned from 0.9.128 on 2026-12-26 after the pilot passed; `0.9.131` adds secret redaction before extraction backends, `validate_url` credential redaction, and CLI/MCP input hardening; `0.9.133` bumps AST cache schema 70→71). `pipx run`
 or `uvx` runs it in an isolated cached environment; the first run downloads dependencies.
 If neither `pipx` nor `uvx` is installed, use repository search and report that limitation rather than
 installing system packages. Recheck official CLI help before changing versions.
@@ -122,8 +122,8 @@ Example, with a real selected source directory substituted for `/project/src`:
 export GRAPHIFY_BACKEND=none GRAPHIFY_NO_AUTO_REFRESH=1 GRAPHIFY_NO_CTA=1
 graph_work=$(mktemp -d)
 # Use pipx when available, or uvx on machines without pipx:
-gfy() { uvx --from graphifyy==0.9.128 --python '>=3.11.5,<3.15' graphify "$@"; }
-# gfy() { pipx run --spec graphifyy==0.9.128 graphify "$@"; }
+gfy() { uvx --from graphifyy==0.9.133 --python '>=3.11.5,<3.15' graphify "$@"; }
+# gfy() { pipx run --spec graphifyy==0.9.133 graphify "$@"; }
 gfy extract /project/src --code-only --no-cluster --exclude 'vendor/' --out "$graph_work"
 graph="$graph_work/graphify-out/graph.json"
 
@@ -187,7 +187,7 @@ stale-file warning, exit 0 for a missing symbol, skipped shell scripts, a clean
 `git status`, and `uninit`. When re-pinning, change the version there and above.
 
 `python3 scripts/check-pilot.py` (path relative to this skill) runs the pinned
-upstream (`graphifyy==0.9.128`, via `pipx` or `uvx`) against synthetic Python
+upstream (`graphifyy==0.9.133`, via `pipx` or `uvx`) against synthetic Python
 files in a temporary directory. It verifies an imported alias call chain,
 directed path lookup, terse `def`/`callers`/`callees`/`chain` lookups,
 `affected` callers, `--exclude`, the `.env` filter, skipped Markdown, exit 3

@@ -1,6 +1,6 @@
 # Sources and Freshness
 
-Verified `2026-12-07` against `shopify.dev`, `@shopify/hydrogen@2026.10.4`, and `@shopify/cli@5.2.1`. Retrieve current official documentation before coding against any platform API, plan entitlement, extension target, field, limit, version, or migration date.
+Verified `2026-12-07` against `shopify.dev`; package versions rechecked `2026-12-26` (`@shopify/hydrogen@2026.10.5`, `@shopify/cli@5.2.9`). Retrieve current official documentation before coding against any platform API, plan entitlement, extension target, field, limit, version, or migration date.
 
 ## Shopify implementation sources
 

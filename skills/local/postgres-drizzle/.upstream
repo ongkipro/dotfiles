@@ -1,4 +1,4 @@
 watch: drizzle-team/drizzle-orm
 watch: supabase/agent-skills skills
-verified: 2026-12-07
+verified: 2026-12-26
 note: Drizzle ORM schema/migration semantics and Postgres best-practice skills.

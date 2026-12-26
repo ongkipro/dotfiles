@@ -267,41 +267,41 @@ map; a full audit outline is optional for a small repair.
 ### Option 1 — Generic Agent Skills directory
 
 ```bash
-git clone https://github.com/ongkipro/seo-website-builder-skill.git
+git clone https://github.com/ongkipro/dotfiles.git
 mkdir -p ~/.agents/skills
-ln -s "$PWD/seo-website-builder-skill" ~/.agents/skills/seo-website-builder
+ln -s "$PWD/dotfiles/skills/local/seo-website-builder" ~/.agents/skills/seo-website-builder
 ```
 
 ### Option 2 — Pi.dev
 
 ```bash
-git clone https://github.com/ongkipro/seo-website-builder-skill.git
+git clone https://github.com/ongkipro/dotfiles.git
 mkdir -p ~/.pi/agent/skills
-ln -s "$PWD/seo-website-builder-skill" ~/.pi/agent/skills/seo-website-builder
+ln -s "$PWD/dotfiles/skills/local/seo-website-builder" ~/.pi/agent/skills/seo-website-builder
 ```
 
 ### Option 3 — Claude Code
 
 ```bash
-git clone https://github.com/ongkipro/seo-website-builder-skill.git
+git clone https://github.com/ongkipro/dotfiles.git
 mkdir -p ~/.claude/skills
-ln -s "$PWD/seo-website-builder-skill" ~/.claude/skills/seo-website-builder
+ln -s "$PWD/dotfiles/skills/local/seo-website-builder" ~/.claude/skills/seo-website-builder
 ```
 
 ### Option 4 — OpenAI Codex CLI
 
 ```bash
-git clone https://github.com/ongkipro/seo-website-builder-skill.git
+git clone https://github.com/ongkipro/dotfiles.git
 mkdir -p ~/.codex/skills
-ln -s "$PWD/seo-website-builder-skill" ~/.codex/skills/seo-website-builder
+ln -s "$PWD/dotfiles/skills/local/seo-website-builder" ~/.codex/skills/seo-website-builder
 ```
 
 ### Option 5 — Gemini CLI
 
 ```bash
-git clone https://github.com/ongkipro/seo-website-builder-skill.git
+git clone https://github.com/ongkipro/dotfiles.git
 mkdir -p ~/.gemini/skills
-ln -s "$PWD/seo-website-builder-skill" ~/.gemini/skills/seo-website-builder
+ln -s "$PWD/dotfiles/skills/local/seo-website-builder" ~/.gemini/skills/seo-website-builder
 ```
 
 > If your agent does not auto-load skills, manually provide the path to `SKILL.md` and the `references/` folder.

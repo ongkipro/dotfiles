@@ -48,7 +48,7 @@ Add `"remote": true` to send real emails during `wrangler dev`:
 npx wrangler dev
 ```
 
-Emails are actually sent — use test addresses you control. Without `"remote": true`, `wrangler dev` simulates the binding and only logs/saves the message locally ([local email sending](https://developers.cloudflare.com/email-service/local-development/sending/index.md)).
+Emails are actually sent — use test addresses you control. Without `"remote": true`, `wrangler dev` simulates the binding and only logs/saves the message locally ([local email sending](https://developers.cloudflare.com/email-service/observability/local-development/sending/index.md)).
 
 ## Cloudflare MCP Server
 

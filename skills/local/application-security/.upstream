@@ -1,5 +1,5 @@
 watch: OWASP/ASVS
 watch: trailofbits/skills plugins
 watch: getsentry/skills plugins
-verified: 2026-12-07
+verified: 2026-12-26
 note: ASVS verification baseline and defensive AppSec skill patterns.

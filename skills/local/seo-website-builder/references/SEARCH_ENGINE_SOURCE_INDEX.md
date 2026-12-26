@@ -143,7 +143,7 @@ Key notes:
 - Bing Webmaster Blog  
   https://blogs.bing.com/webmaster
 - Keeping Content Discoverable with Sitemaps in AI Powered Search  
-  https://blogs.bing.com/webmaster/July-2025/Keeping-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search
+  https://blogs.bing.com/webmaster/2025/7/Keeping-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search
 - IndexNow  
   https://www.indexnow.org/
 - Bing Webmaster Tools  

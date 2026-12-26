@@ -8,7 +8,7 @@ Read the task's documentation before adding bindings or running database command
 | Configure binding fields and multiple databases | [Wrangler D1 configuration](https://developers.cloudflare.com/workers/wrangler/configuration/index.md#d1-databases) |
 | Separate staging and production databases | [D1 environments](https://developers.cloudflare.com/d1/configuration/environments/index.md) |
 | Create, track, and apply schema migrations | [Migrations](https://developers.cloudflare.com/d1/reference/migrations/index.md) |
-| Look up CLI flags for management, execution, and exports | [D1 Wrangler commands](https://developers.cloudflare.com/d1/wrangler-commands/index.md) |
+| Look up CLI flags for management, execution, and exports | [D1 CLI commands](https://developers.cloudflare.com/d1/cli-commands/index.md) |
 | Develop against local database state | [Local development](https://developers.cloudflare.com/d1/best-practices/local-development/index.md) |
 | Generate binding types | [Workers TypeScript](https://developers.cloudflare.com/workers/languages/typescript/index.md) |
 | Choose an ORM or query builder, including Drizzle | [Drizzle ORM with D1](https://orm.drizzle.team/docs/sqlite/connect-cloudflare-d1) and [Query D1 using Prisma ORM](https://developers.cloudflare.com/d1/tutorials/d1-and-prisma-orm/index.md) (Cloudflare's former community-projects page was removed; follow the integration's current setup guide) |

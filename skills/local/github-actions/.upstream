@@ -1,4 +1,4 @@
 watch: zizmorcore/zizmor
 watch: rhysd/actionlint
-verified: 2026-12-07
+verified: 2026-12-26
 note: GitHub Actions static security analysis and workflow linting.

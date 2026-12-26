@@ -1,4 +1,4 @@
 watch: Shopify/cli packages/store/src/cli/commands
 watch: Shopify/cli packages/theme/src/cli/flags.ts
-verified: 2026-12-07
-note: Narrow on purpose. Verified 2026-12-07 against @shopify/cli@5.2.1 (1 commit 2cda0191 in packages/store/src/cli/commands since 2026-11-22; 0 commits in packages/theme/src/cli/flags.ts). Live CLI --help check on shopify 5.2.1 verified 27 command forms and 16 flag sets with 0 mismatches; aligned Admin GraphQL examples to 2026-10 (2027-01 RC) and Shopify-AI-Toolkit@2.6.0. Hydrogen commands belong to hydrogen-development, which watches Shopify/hydrogen.
+verified: 2026-12-26
+note: Narrow on purpose. Verified 2026-12-26 against @shopify/cli@5.2.9 (0 commits in packages/store/src/cli/commands and packages/theme/src/cli/flags.ts between 5.2.1 and 5.2.9). Baseline live CLI --help check on shopify 5.2.1 verified 27 command forms and 16 flag sets with 0 mismatches; Admin GraphQL examples aligned to 2026-10 (2027-01 RC). Hydrogen commands belong to hydrogen-development, which watches Shopify/hydrogen.

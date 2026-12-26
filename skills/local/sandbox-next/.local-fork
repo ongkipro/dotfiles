@@ -1,5 +1,5 @@
 upstream: https://raw.githubusercontent.com/cloudflare/skills/main/skills/sandbox-next
-verified: 2026-12-07
+verified: 2026-12-26
 scope: directory
 reason: frontmatter description, SKILL.md body, and historical-reference banners diverge from upstream (cloudflare/skills still documents pre-GA @next getSandbox()/Sandbox class, while @cloudflare/sandbox@1.0.3 GA uses a user-authored Durable Object calling this.ctx.container + sandbox-shim; local also rejects upstream skill-feedback.md).
 description: 2026-12-07 GA 1.x pass — frontmatter description rewritten to ≤245 chars with front-loaded Not boundary for GA 1.x apps.

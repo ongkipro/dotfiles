@@ -87,7 +87,7 @@ Mengambil layanan ekspedisi, harga, kemampuan COD/asuransi/pickup, dan `courir_i
 | `width` | string | cm |
 | `height` | string | cm |
 
-Data ID area: [Google Sheet AutoLaris](https://docs.google.com/spreadsheets/d/130zcs6uHmEtHuPc-WFx0BjlVjo7Ag6WmeUGiYozvRAk/edit?usp=sharing).
+Data ID area: Google Sheet AutoLaris yang dulu ditautkan sudah dihapus (HTTP 410, dicek 2026-12-26); minta daftar terbaru ke AutoLaris.
 
 ### Response sukses
 
@@ -655,5 +655,4 @@ Konfirmasikan bagian tersebut kepada AutoLaris sebelum go-live.
 
 - [Koleksi Postman AutoLaris H2H](https://documenter.getpostman.com/view/25938923/2sB2iwFuwz)
 - [Dashboard seller](https://seller.autolaris.com)
-- [Data area](https://docs.google.com/spreadsheets/d/130zcs6uHmEtHuPc-WFx0BjlVjo7Ag6WmeUGiYozvRAk/edit?usp=sharing)
 - [OpenAPI snapshot repository](../../openapi/autolaris-h2h.openapi.json)

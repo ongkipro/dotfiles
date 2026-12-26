@@ -4,6 +4,17 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-26 — Skill refresh against upstream, motion references, MCP pins
+
+- **All 50 watched skills** were compared with their upstreams (`skill-upstream`) and the links of the 18 local-only ones were checked. Dead and moved documentation links are replaced.
+- **Astro on Cloudflare**: `@astrojs/cloudflare` 15 is stable and drops Wrangler. The skill keeps existing Wrangler projects on `^14.4.11` until a migration is requested, the same rule as `cloudflare` (TASK-226). `wrangler` and `workers-best-practices` now mention `cf` 1.0 GA under that rule.
+- **Cloudflare Containers**: `@cloudflare/containers` is deprecated. The references now teach the Durable Object Container API; upstream only swapped the URLs and left dead anchors.
+- **Vercel CLI 69**: destructive commands take `--confirm-name <NAME>`; `-y` is deprecated there and does not work for agents.
+- **Security floors**: Coolify `v4.7.13`, `@shopify/mini-oxygen` 4.5.0, `@astrojs/vercel` 12.0.2, `@astrojs/node` 11.2.0. `graphifyy` is pinned to 0.9.133 after its pilot passed. Mermaid guidance covers v13.
+- **`design-taste`**: new `motion-library.md` (Motion API rules) and `animation-vocabulary.md` (loose descriptions to effect names), interruption checks in `motion-craft.md` and `ui-validation`, and a review of Rewamp UI (reference only: unclear licence, unsafe CLI in shadcn projects).
+- **MCP pins**: `@playwright/mcp` 0.0.88, `mcp-remote` 0.19.1, `@upstash/context7-mcp` 4.9.20.
+- **Fixed**: `ai-policy-lint` failed because `dotmemory-sync-test` was missing from `runtime-commands.txt`.
+
 ## 2026-12-24 — CodeGraph as an optional navigation lane
 
 - **`codebase-navigation`**: added a pinned, on-demand CodeGraph CLI lane for TypeScript/JavaScript next to Graphify, a table for choosing between them and `rg`, and `scripts/check-codegraph-pilot.py`. No MCP server, hook, daemon, or installer. Measurements: `docs/research/codegraph-review-2026-12-24.md`.

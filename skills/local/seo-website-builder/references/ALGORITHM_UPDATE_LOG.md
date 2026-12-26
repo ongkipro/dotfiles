@@ -104,7 +104,7 @@ Source type: Official (Google Search Central docs, blog and changelog, retrieved
 
 Sources:
 - https://developers.google.com/search/updates (documentation changelog)
-- https://developers.google.com/search/docs/appearance/core-updates
+- https://developers.google.com/search/docs/ranking/core-updates
 - https://developers.google.com/search/blog/2026/04/back-button-hijacking
 - https://developers.google.com/search/blog/2026/08/update-site-reputation-policy
 - https://developers.google.com/search/docs/fundamentals/using-gen-ai-content
@@ -164,7 +164,7 @@ Sources:
 - https://developers.google.com/search/docs/appearance/structured-data/book
 - https://developers.google.com/search/updates
 - https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics
-- https://developers.google.com/search/docs/appearance/core-updates
+- https://developers.google.com/search/docs/ranking/core-updates
 - https://developers.google.com/search/docs/crawling-indexing/301-redirects
 
 Verified changes to the local guidance:
@@ -227,8 +227,8 @@ Validation:
 
 Source:
 - Google AI Optimization Guide (replaced retired `appearance/ai-features` on 2026-12-02): https://developers.google.com/search/docs/fundamentals/ai-optimization-guide
-- Google Search ranking systems guide: https://developers.google.com/search/docs/appearance/ranking-systems-guide
-- Bing sitemap guidance for AI-powered search: https://blogs.bing.com/webmaster/July-2025/Keeping-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search
+- Google Search ranking systems guide: https://developers.google.com/search/docs/ranking/ranking-systems-guide
+- Bing sitemap guidance for AI-powered search: https://blogs.bing.com/webmaster/2025/7/Keeping-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search
 - Yandex ranking improvement guidance: https://yandex.com/support/webmaster/en/yandex-indexing/rank
 - Pinterest Business / Help sources listed in `SEARCH_ENGINE_SOURCE_INDEX.md`
 

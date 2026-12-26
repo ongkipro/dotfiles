@@ -1,5 +1,5 @@
 upstream: https://raw.githubusercontent.com/cloudflare/skills/main/skills/wrangler/SKILL.md
-verified: 2026-12-07
+verified: 2026-12-26
 scope: directory
 reason: One deliberate line. SKILL.md body matches upstream through commit cf56dd4c (excluding skill-feedback.md);
   only the frontmatter description appends "Not for Worker code review (workers-best-practices)
@@ -20,3 +20,4 @@ recheck: 2026-10-02 — merged upstream b90d284 (skip this skill and follow the 
   Description boundary unchanged.
 description: 2026-10-30 skill-efficiency pass — frontmatter description rewritten to ≤250 chars (what + boundary front-loaded; Codex truncates at ~250). Body untouched by this pass. Re-apply after a byte-for-byte refresh; see docs/skill-efficiency-audit-2026-10-30.md.
 recheck-2026-12-07: merged cloudflare/skills cf56dd4c opening cf-default gate and Inspect wording; preserved local front-loaded description and rejected skill-feedback.md.
+recheck-2026-12-26: merged the facts of cloudflare/skills d1b6ab27 (cf 1.0 GA, cf migrate) as one short local paragraph; deviates from upstream wording on purpose, because owner rule TASK-226 keeps existing Wrangler projects on Wrangler until migration is requested. Upstream description not taken.

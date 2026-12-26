@@ -7,7 +7,7 @@ description: >-
 # Vercel
 
 `vercel --version` first. Commands and flags in
-[cli-runbook.md](references/cli-runbook.md) were verified against CLI 68.0.0 (latest 68.7.0) on 2026-12-07;
+[cli-runbook.md](references/cli-runbook.md) were verified against local CLI 69.10.0 on 2026-12-26;
 the local `--help` and https://vercel.com/docs/cli win when they differ.
 Vercel's own agent plugin and `vercel-labs/agent-skills` exist; this skill's
 gates apply when they conflict.
@@ -51,8 +51,9 @@ target project.
   or `.env` contents.
 - **Deployment Protection stays on.** Test a protected preview with
   `vercel curl /path --deployment <url>`.
-- **Destructive**: `vercel project rm`, `vercel rm`, `vercel env rm` — stop
-  and confirm.
+- **Destructive**: `vercel project rm`, `vercel rm`, `vercel env rm`,
+  `vercel domains rm`, `vercel cache purge` — stop and get approval for the
+  exact name, then pass `--confirm-name <NAME>` (`-y` is deprecated there).
 - `.vercel/` is CLI-managed; do not hand-edit it.
 
 ## 3. Verify before promotion

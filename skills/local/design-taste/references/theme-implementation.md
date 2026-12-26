@@ -131,9 +131,9 @@ consumed as CSS stay CSS custom properties:
 - Build: generate the CSS custom properties (and other targets) from that
   file; never hand-edit the generated output. Style Dictionary has DTCG
   support since v4, but its own docs state 2025.10 is not fully supported
-  yet (re-checked on Style Dictionary 5.8.0, 2026-12-07 — issue #1590 still
-  tracks 2025.10 completion; note v5.8.0 `source` replaces rather than merges
-  `include` tokens) — before relying on it, build every required target from a sample that
+  yet (re-checked on Style Dictionary 5.8.1, 2026-12-26 — issue #1590 still
+  tracks 2025.10 completion; 5.8.1 replaces object or array token values on
+  override instead of merging, within `include` and `source`) — before relying on it, build every required target from a sample that
   uses the token types, aliases, and per-theme overrides the project needs;
   check each theme's output values and CSS selectors (light values win in
   light mode, dark overrides win only while dark is active); and record which format version the token file follows.

@@ -21,7 +21,7 @@ Pin the version in **one** exported constant so a bump is a one-line change, nev
 
 ```typescript
 // Verified against the changelog on <date>. Re-check before bumping.
-export const META_GRAPH_API_VERSION = 'v27.0'; // latest on 2026-12-07 (released 2026-11-04; facebook-nodejs-business-sdk@27.0.0); example only
+export const META_GRAPH_API_VERSION = 'v27.0'; // latest on 2026-12-26 (released 2026-11-04; facebook-nodejs-business-sdk@27.0.1); example only
 const endpoint = `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pixelId}/events`;
 ```
 

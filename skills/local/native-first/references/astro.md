@@ -46,4 +46,4 @@ positives on desktop).
 
 ## Source notes
 
-Verified 2026-12-07 against Astro 6+/7.x (`7.4.14` latest; see `astro-development` `references/platform-versions.md` for 7.x additions and Node floor) native APIs (`astro:actions`, Fonts API, Live Content Collections, CSP API) and Pagefind (https://pagefind.app/docs/): post-build static indexer, no server component. Verify flags against the installed version.
+Verified 2026-12-26 against Astro 6+/7.x (`7.5.3` latest; see `astro-development` `references/platform-versions.md` for 7.x additions and Node floor) native APIs (`astro:actions`, Fonts API, Live Content Collections, CSP API) and Pagefind (https://pagefind.app/docs/): post-build static indexer, no server component. Verify flags against the installed version.

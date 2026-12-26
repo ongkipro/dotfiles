@@ -8,6 +8,8 @@ description: >-
 
 Use this skill only when the project has `wrangler.jsonc`, `wrangler.json`, or `wrangler.toml` and no `cloudflare.config.ts`, or when the user asks for Wrangler. For a new project, a project with `cloudflare.config.ts`, or a project with no Cloudflare configuration, use the Cloudflare CLI (`cf`) instead: follow [Use cf with coding agents](https://developers.cloudflare.com/cf/agents/index.md) (or the upstream [cf-cli skill](https://github.com/cloudflare/skills/tree/main/skills/cf-cli)) and do not add Wrangler to those projects.
 
+`cf` 1.0 is generally available and Cloudflare recommends it for existing projects too. An existing Wrangler project still stays on Wrangler until the owner asks to migrate: mention [`cf migrate`](https://developers.cloudflare.com/cf/wrangler/migrate/index.md) as an option and run it only with approval.
+
 Use the project's Wrangler version and retrieve the relevant documentation before writing commands or configuration. CLI flags and configuration fields change; do not rely on memorized examples.
 
 ## Inspect the Project
