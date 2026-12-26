@@ -3,11 +3,13 @@
 #
 # Node strips the TypeScript types (22.6+); the Pi package is imported only as
 # types, so no Pi install and no model call is needed. Covered today:
-# config/pi/extensions/codemap-brief.ts (TASK-245). agy-compaction.ts calls
+# config/pi/extensions/codemap-brief.ts (TASK-245) and
+# config/pi/extensions/google-ai-ultra-usage.ts. agy-compaction.ts calls
 # Pi's compact() against a live model and is verified over Pi's RPC instead.
 set -uo pipefail
 ROOT="${DOTFILES_DIR:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}"
 EXT="$ROOT/config/pi/extensions/codemap-brief.ts"
+ULTRA_EXT="$ROOT/config/pi/extensions/google-ai-ultra-usage.ts"
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 TMP="$(cd "$TMP" && pwd -P)"
 printf '[user]\n\tname = t\n\temail = t@example.invalid\n' > "$TMP/gitconfig"
@@ -90,7 +92,135 @@ console.log(results.map((r) => `  ${r}`).join("\n"));
 process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
 JS
 
-if DOTFILES_DIR="$ROOT" node --experimental-strip-types --no-warnings "$TMP/check.mjs" "$EXT" "$TMP" "$ROOT"; then
+cat > "$TMP/check-ultra.mjs" <<'JS'
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+
+const [extPath] = process.argv.slice(2);
+const ext = await import(pathToFileURL(extPath).href);
+const results = [];
+const check = async (name, fn) => {
+  try {
+    await fn();
+    results.push(`ok   ${name}`);
+  } catch (e) {
+    results.push(`FAIL ${name}: ${e.message}`);
+  }
+};
+
+const NOW = Date.parse("2026-12-25T12:00:00Z");
+const FAKE_TOKEN = "fake-secret-token-for-test-only";
+const okAuth = async () => ({ auth: { headers: { Authorization: `Bearer ${FAKE_TOKEN}` } } });
+
+await check("formats pooled allowance, reset time, and sorted model shares", async () => {
+  const out = ext.formatUltraUsage({
+    remainingPercentage: 75.2,
+    resetTime: "2027-01-01T08:00:00Z",
+    modelUsages: [
+      { modelId: "gemini-4-hydrogen", usedPercentage: 10.5 },
+      { modelId: "gemini-4-neon", usedPercentage: 89.5 },
+    ],
+  }, NOW);
+  assert.equal(out.ok, true);
+  assert.match(out.text, /24\.8% used · 75\.2% remaining/);
+  assert.match(out.text, /Resets: 2027-01-01T08:00:00Z \(in 6d 20h\)/);
+  assert.ok(out.text.indexOf("gemini-4-neon: 89.5%") < out.text.indexOf("gemini-4-hydrogen: 10.5%"));
+});
+
+await check("omits per-model breakdown when usage is 0%", async () => {
+  const out = ext.formatUltraUsage({
+    remainingPercentage: 100,
+    modelUsages: [{ modelId: "gemini-4-neon", usedPercentage: 100 }],
+  }, NOW);
+  assert.equal(out.ok, true);
+  assert.match(out.text, /0% used · 100% remaining/);
+  assert.doesNotMatch(out.text, /Share of used quota/);
+});
+
+await check("empty payload fails as unavailable instead of 0% or 100%", async () => {
+  const out = ext.formatUltraUsage({}, NOW);
+  assert.equal(out.ok, false);
+  assert.match(out.text, /unavailable/i);
+  assert.doesNotMatch(out.text, /\b0%|\b100%/);
+});
+
+await check("fetch sends Bearer only to exact endpoint with redirect error and no DPoP", async () => {
+  let seen;
+  const fakeFetch = async (url, init) => {
+    seen = { url, init };
+    return new Response(JSON.stringify({ remainingPercentage: 60 }), {
+      status: 200,
+      headers: { "content-type": "application/json" },
+    });
+  };
+  const out = await ext.fetchUltraUsage(okAuth, fakeFetch, 1000, NOW);
+  assert.equal(out.ok, true);
+  assert.equal(seen.url, "https://generativelanguage.googleapis.com/v1alpha:getUsagePerUserQuota");
+  assert.equal(seen.init.method, "GET");
+  assert.equal(seen.init.redirect, "error");
+  assert.equal(seen.init.headers.authorization, `Bearer ${FAKE_TOKEN}`);
+  assert.equal("dpop" in seen.init.headers, false);
+  assert.doesNotMatch(out.text, new RegExp(FAKE_TOKEN));
+});
+
+await check("missing auth returns login hint without calling fetch", async () => {
+  let called = false;
+  const out = await ext.fetchUltraUsage(async () => undefined, async () => { called = true; throw new Error("unexpected"); });
+  assert.equal(out.ok, false);
+  assert.equal(called, false);
+  assert.match(out.text, /pi auth login google-ai-ultra/);
+});
+
+await check("HTTP errors do not leak raw body or token", async () => {
+  for (const [status, pattern] of [
+    [401, /HTTP 401.*pi auth login google-ai-ultra/],
+    [403, /HTTP 403.*pi auth login google-ai-ultra/],
+    [429, /HTTP 429/],
+    [500, /HTTP 500/],
+  ]) {
+    const out = await ext.fetchUltraUsage(okAuth, async () => new Response(`secret ${FAKE_TOKEN}`, { status }));
+    assert.equal(out.ok, false);
+    assert.match(out.text, pattern);
+    assert.doesNotMatch(out.text, new RegExp(FAKE_TOKEN));
+  }
+});
+
+await check("invalid JSON and timeout return unavailable without leaking token", async () => {
+  const badJson = await ext.fetchUltraUsage(okAuth, async () => new Response(`not-json ${FAKE_TOKEN}`, { status: 200 }));
+  assert.equal(badJson.ok, false);
+  assert.match(badJson.text, /invalid JSON/);
+  assert.doesNotMatch(badJson.text, new RegExp(FAKE_TOKEN));
+
+  const timedOut = await ext.fetchUltraUsage(okAuth, async () => {
+    const err = new Error(`aborted ${FAKE_TOKEN}`);
+    err.name = "TimeoutError";
+    throw err;
+  });
+  assert.equal(timedOut.ok, false);
+  assert.match(timedOut.text, /timed out/);
+  assert.doesNotMatch(timedOut.text, new RegExp(FAKE_TOKEN));
+});
+
+await check("registers /google-ai-ultra.usage and emits via notify when UI is active", async () => {
+  const cmds = {};
+  ext.default({ registerCommand: (name, def) => { cmds[name] = def; } });
+  assert.ok(cmds["google-ai-ultra.usage"]);
+  const notes = [];
+  await cmds["google-ai-ultra.usage"].handler("", {
+    hasUI: true,
+    ui: { notify: (text, level) => notes.push({ text, level }) },
+    modelRegistry: { getProviderAuth: async () => undefined },
+  });
+  assert.equal(notes.at(-1)?.level, "warning");
+  assert.match(notes.at(-1)?.text ?? "", /pi auth login google-ai-ultra/);
+});
+
+console.log(results.map((r) => `  ${r}`).join("\n"));
+process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
+JS
+
+if DOTFILES_DIR="$ROOT" node --experimental-strip-types --no-warnings "$TMP/check.mjs" "$EXT" "$TMP" "$ROOT" \
+  && node --experimental-strip-types --no-warnings "$TMP/check-ultra.mjs" "$ULTRA_EXT"; then
   echo "pi-extensions-test: PASS"
 else
   echo "pi-extensions-test: FAIL" >&2; exit 1

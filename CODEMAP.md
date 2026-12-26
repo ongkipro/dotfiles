@@ -150,7 +150,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 15 | linked from this page |
 | AI control files | [`config/ai/`](config/ai/) | 44 | linked from this page |
-| Runtime references | [`config/omp/`](config/omp/) | 14 | linked from this page |
+| Runtime references | [`config/omp/`](config/omp/) | 15 | linked from this page |
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
 | Registry indexes | [`devices/`](devices/) | 1 | linked from this page |
@@ -256,7 +256,7 @@ OMP runs upstream-native; installers link none of these files.
 - [`config/pi/README.md`](config/pi/README.md): Optional Pi setup; Pi is a standalone fallback CLI, not an OMP prerequisite.
 - **Pi files:** [`settings.json`](config/pi/settings.json), [`models.template.json`](config/pi/models.template.json), [`pi-fff.json`](config/pi/pi-fff.json), [`pi-lsp.json`](config/pi/pi-lsp.json): the shared Pi stack (package set and version pins, `reviewer`/`oracle` subagent overrides, prompt directory, model cycling list, rewind retention) that `pi-9router-restore` applies on every device after each `dotsync` pull, the machine-local model template, the FFF opt-out of `$HOME` indexing, and the `pi-lsp` language-server routes.
 - **Pi prompt templates:** [`prompts/review.md`](config/pi/prompts/review.md): `/review`, a cross-family `ai-ask review` dispatch (AGY Neon or Claude Sonnet) loaded through `prompts` in `settings.json`.
-- **Pi extensions:** [`extensions/agy-compaction.ts`](config/pi/extensions/agy-compaction.ts): routes Pi's compaction summary to an Antigravity model (`PI_COMPACT_MODEL`, `off` disables) and falls back to Pi's default compaction on any failure. [`extensions/codemap-brief.ts`](config/pi/extensions/codemap-brief.ts): gives a session's first run in a repository with a `CODEMAP.md` the `codemap --brief` as a `codemap` prompt section, once per session; tested by [`pi-extensions-test`](bin/pi-extensions-test) without starting Pi.
+- **Pi extensions:** [`extensions/agy-compaction.ts`](config/pi/extensions/agy-compaction.ts): routes Pi's compaction summary to an Antigravity model (`PI_COMPACT_MODEL`, `off` disables) and falls back to Pi's default compaction on any failure. [`extensions/codemap-brief.ts`](config/pi/extensions/codemap-brief.ts): gives a session's first run in a repository with a `CODEMAP.md` the `codemap --brief` as a `codemap` prompt section, once per session; tested by [`pi-extensions-test`](bin/pi-extensions-test) without starting Pi. [`extensions/google-ai-ultra-usage.ts`](config/pi/extensions/google-ai-ultra-usage.ts): `/google-ai-ultra.usage`, checks the Google AI Ultra monthly allowance (`v1alpha:getUsagePerUserQuota`) via Pi's own Bearer auth header without DPoP or redirects, separate from `/antigravity.usage`; tested offline by [`pi-extensions-test`](bin/pi-extensions-test).
 
 ## 4. Durable Memory Dictionary (`config/ai/memory/`)
 

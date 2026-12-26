@@ -56,7 +56,8 @@
   ],
   "extensions": [
     "~/dotfiles/config/pi/extensions/agy-compaction.ts",
-    "~/dotfiles/config/pi/extensions/codemap-brief.ts"
+    "~/dotfiles/config/pi/extensions/codemap-brief.ts",
+    "~/dotfiles/config/pi/extensions/google-ai-ultra-usage.ts"
   ],
   "compaction": {
     "modelOverrides": {
