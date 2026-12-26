@@ -11,7 +11,7 @@
 - [Aussie sawit malaysia](aussie-sawit-malaysia.md)
 - [Petanisejahtera](petanisejahtera.md)
 - [Formalin](formalin.md)
-- [Tokophi](tokophi.md)
+- [Tokophi](tokophi.md) — Commerce repository contracts for deploy, visibility and product decisions.
 - [Linux rich maintenance](linux-rich-maintenance.md)
 - [Linux cuan maintenance](linux-cuan-maintenance.md)
 - [pi-src](pi-src.md) — upstream CLI source repository; keep no permanent local checkout and clone it again when needed.

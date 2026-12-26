@@ -66,6 +66,7 @@ diff-risk
 diff-risk-test
 dot-eco
 dot-eco-test
+dotmemory-sync-test
 dotpush
 dotpush-test
 dotsync

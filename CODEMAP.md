@@ -52,7 +52,7 @@ Each line answers one question with the page that owns it.
 - [UI/UX](skills/local/development-kit/SKILL.md): choose the workflow, visual direction and browser evidence owners by surface and change size.
 - [shadcn AI SDK chat](skills/local/shadcn-ui/SKILL.md): local scripted conversations with `@shadcn/helpers/ai-sdk`, `createChat` and `useChat`; not provider integration.
 - [Volum-admin dashboard starter template](skills/local/admin-dashboard/SKILL.md): starting a new admin UI from `ongkipro/volum-admin` (volumadmin); use the admin visual contract, not demo auth or data.
-- [Add, update, or expose a skill](skills/agents-bin/skill-update): links `skills/local` into every runtime; check with [`skill-check`](skills/agents-bin/skill-check).
+- [Add, update, or expose a skill](skills/agents-bin/skill-update): symlinks `skills/local` into every runtime; check with [`skill-check`](skills/agents-bin/skill-check).
 - [See what is queued or next](TASKS.md): the sole executable task queue and its contracts.
 - [Find code with codemap](bin/codemap): `dotmap` is a search term, not another executable. Start with `codemap --find`, then verify callers in source.
 - [Admin permissions](skills/local/admin-product-ux/SKILL.md): role changes (hak akses, izin pengguna); check actor, scope and recovery.
