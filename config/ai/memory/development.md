@@ -89,3 +89,26 @@ Before recommending a technical path, evaluate:
 ## Lessons
 
 Symptom / root cause / invariant lessons are in [development-lessons.md](development-lessons.md). Load it for Astro prerender and Node test-harness behavior; CSS layering, Tailwind, Headless UI and component geometry: [ui-lessons.md](ui-lessons.md); hover, click, menu and drawer interaction states: [ui-interaction-lessons.md](ui-interaction-lessons.md). Workers, D1, KV and caching lessons: [cloudflare-lessons.md](cloudflare-lessons.md). Coolify, Postgres dumps/migrations, PostgREST, Better Auth and mise lessons: [ops-lessons.md](ops-lessons.md).
+
+
+---
+
+
+## Lesson: A test that passes when run bare can still fail in CI
+
+### Symptom
+dotmemory-sync-test passed locally but failed every CI run with AttributeError: module __main__ has no attribute <repository path>
+
+### Root cause
+The CI gate (ai-doctor --self-test) passes the repository root as an argument to each test; unittest.main() without argv parsed that path as a test name
+
+### Durable invariant
+Before calling a CI failure fixed, run the failing gate with the same command and arguments the runner uses; a Python unittest script called by a runner sets argv=[sys.argv[0]]
+
+### Fix
+Pass argv=[sys.argv[0]] to unittest.main in the test script
+
+### Regression check
+The previous version run with the repository path as argument fails with errors=1 and the fixed version exits 0 on the same command
+
+> Promoted from a reviewed local candidate on 2026-12-26.

@@ -267,4 +267,5 @@ class Notebook(unittest.TestCase):
 
 
 if __name__ == '__main__':
-    unittest.main(verbosity=2)
+    # self-test passes the repository root as an argument; it is not a test name.
+    unittest.main(argv=[sys.argv[0]], verbosity=2)
