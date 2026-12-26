@@ -8,8 +8,8 @@ On-demand graph index; advisory only — repository files, tests, and `ai-memory
 ## Overview
 
 - **Nodes:** 100 total (30 shared, 14 cross-project lessons, 38 project, 16 kelola, 2 index)
-- **Non-index directed edges:** 97 (links-to: 85, related: 12; 16 cross-project `↗`)
-- **Connectivity (non-index):** 73 connected, 25 isolated
+- **Non-index directed edges:** 52 (links-to: 48, related: 4; 0 cross-project `↗`)
+- **Connectivity (non-index):** 38 connected, 60 isolated
 - **Superseded notes:** 0
 - **Unresolved wikilinks:** 0
 
@@ -21,48 +21,37 @@ _None._
 
 | Note | Category | Out | In | Total |
 |---|---|---|---|---|
-| [`tokophi`](project-memory/tokophi.md) | project | 4 | 6 | 10 |
 | [`development`](memory/development.md) | shared | 7 | 1 | 8 |
 | [`long-task-system`](memory/long-task-system.md) | shared | 3 | 4 | 7 |
 | [`pi-9router-setup`](project-memory/pi-9router-setup.md) | project | 4 | 3 | 7 |
 | [`development-lessons`](memory/development-lessons.md) | shared | 2 | 4 | 6 |
-| [`environment-ai-runtimes`](memory/environment-ai-runtimes.md) | shared | 2 | 4 | 6 |
-| [`projects-sites`](memory/projects-sites.md) | shared | 5 | 1 | 6 |
 | [`ui-lessons`](memory/ui-lessons.md) | shared | 2 | 3 | 5 |
-| [`pixsgo-rebrand-play-and-go`](project-memory/pixsgo-rebrand-play-and-go.md) | project | 2 | 3 | 5 |
 | [`preferences`](memory/preferences.md) | shared | 3 | 2 | 5 |
-| [`formalin`](project-memory/formalin.md) | project | 4 | 1 | 5 |
-| [`pixsgo-shopify-store`](project-memory/pixsgo-shopify-store.md) | project | 1 | 3 | 4 |
-| [`environment-devices-git`](memory/environment-devices-git.md) | shared | 2 | 2 | 4 |
+| [`environment-ai-runtimes`](memory/environment-ai-runtimes.md) | shared | 2 | 2 | 4 |
 | [`environment`](memory/environment.md) | shared | 2 | 2 | 4 |
 | [`feedback_deploy_collision`](project-memory-kelola/feedback_deploy_collision.md) | kelola | 2 | 2 | 4 |
-| [`projects`](memory/projects.md) | shared | 3 | 1 | 4 |
 | [`omp-pi-9router-runbook`](project-memory/omp-pi-9router-runbook.md) | project | 3 | 1 | 4 |
-| [`folder-convention-dev`](project-memory/folder-convention-dev.md) | lesson | 0 | 3 | 3 |
+| [`environment-devices-git`](memory/environment-devices-git.md) | shared | 1 | 2 | 3 |
 | [`long-task-debugging`](memory/long-task-debugging.md) | shared | 1 | 2 | 3 |
 | [`meta-ads`](memory/meta-ads.md) | shared | 1 | 2 | 3 |
 | [`ui-interaction-lessons`](memory/ui-interaction-lessons.md) | shared | 1 | 2 | 3 |
-| [`kamus-almanak`](project-memory/kamus-almanak.md) | project | 1 | 2 | 3 |
-| [`petcue-shopify-site`](project-memory/petcue-shopify-site.md) | project | 1 | 2 | 3 |
 | [`pi-9router-models-compaction`](project-memory/pi-9router-models-compaction.md) | project | 1 | 2 | 3 |
-| [`pixsgo-layout-width`](project-memory/pixsgo-layout-width.md) | project | 1 | 2 | 3 |
-| [`pixsgo-categories-from-producttype`](project-memory/pixsgo-categories-from-producttype.md) | project | 2 | 1 | 3 |
-| [`tokophi-dev-gotchas`](project-memory/tokophi-dev-gotchas.md) | project | 2 | 1 | 3 |
+| [`projects`](memory/projects.md) | shared | 3 | 0 | 3 |
 
 ## Shared memory
 
 | Note | Summary | Out | In |
 |---|---|---|---|
-| [`business`](memory/business.md) | Durable business context. Use this to avoid re-asking settled direction and to evaluate ideas against real strategic... | — | — |
+| [`business`](memory/business.md) | Check the target audience, costs, distribution, compliance and operational constraints before comparing proposals. Tr... | — | — |
 | [`cloudflare-lessons`](memory/cloudflare-lessons.md) | Workers, D1, KV and caching lessons; each states symptom, root cause, durable invariant, fix, and regression check. R... | `development-lessons` | `development` |
 | [`communication`](memory/communication.md) | Owner preference, 2026-10-29. Advisory; current task and repository contracts remain authoritative. Methodology belon... | — | — |
 | [`decisions`](memory/decisions.md) | Durable decisions and working assumptions. Update when a decision changes. Do not treat uncertain notes as final facts. | — | `development` |
 | [`development`](memory/development.md) | Durable rules for AI-assisted development. Use this before proposing stack, architecture, file structure, or implemen... | `cloudflare-lessons`, `decisions`, `development-lessons`, `ops-lessons`, `parallel-terminals`, `ui-interaction-lessons`, `ui-lessons` | `development-lessons` |
 | [`development-lessons`](memory/development-lessons.md) | Astro rendering, Node and PostgreSQL test-harness, git conflict-resolution, tmux format, and Next.js Server Action le... | `development`, `ui-lessons` | `cloudflare-lessons`, `development`, `ops-lessons`, `ui-lessons` |
 | [`environment`](memory/environment.md) | MULTI-MACHINE — OS-specific facts MUST name the machine. Check uname -a first. devices/ is the generated registry and... | `environment-ai-runtimes`, `environment-devices-git` | `environment-ai-runtimes`, `environment-devices-git` |
-| [`environment-ai-runtimes`](memory/environment-ai-runtimes.md) | Detailed shared reference for OMP, 9Router, optional Pi, and Antigravity. Machine-local availability and service stat... | `environment-devices-git`, `environment` | `environment-devices-git`, `environment`, `linux-cuan-maintenance`, `pi-9router-setup` |
-| [`environment-devices-git`](memory/environment-devices-git.md) | Detailed shared reference for device-specific facts, the generated device registry, and cross-device Git identity. Ve... | `environment-ai-runtimes`, `environment` | `environment-ai-runtimes`, `environment` |
-| [`goals`](memory/goals.md) | Maintain durable long-term goals, not temporary tasks. | — | — |
+| [`environment-ai-runtimes`](memory/environment-ai-runtimes.md) | Detailed shared reference for OMP, 9Router, optional Pi, and Antigravity. Machine-local availability and service stat... | `environment-devices-git`, `environment` | `environment`, `pi-9router-setup` |
+| [`environment-devices-git`](memory/environment-devices-git.md) | Detailed shared reference for device-specific facts, the generated device registry, and cross-device Git identity. Ve... | `environment` | `environment-ai-runtimes`, `environment` |
+| [`goals`](memory/goals.md) | Use the current request and repository requirements to determine success. Ask for current priorities rather than infe... | — | — |
 | [`identity`](memory/identity.md) | Preferred name / form of address: Paduka Ongki. | — | — |
 | [`long-task-debugging`](memory/long-task-debugging.md) | On-demand root-cause, DAP, LSP, and ai-doctor protocol split from long-task-system.md. | `long-task-system` | `long-task-system`, `workflow` |
 | [`long-task-efficiency`](memory/long-task-efficiency.md) | On-demand progressive-disclosure and minimal-diff protocol split from long-task-system.md. | `long-task-system` | `long-task-system` |
@@ -74,9 +63,9 @@ _None._
 | [`parallel-research`](memory/parallel-research.md) | Shared memory, loaded on demand. Status of the scraping defaults: proposal, awaiting owner confirmation (2026-11-07).... | — | — |
 | [`parallel-terminals`](memory/parallel-terminals.md) | Several AI terminals and projects run on one machine (first measured on rich: 8 threads, 31 GB). Without coordination... | — | `development` |
 | [`preferences`](memory/preferences.md) | Conversation language: casual Bahasa Indonesia (not Malay); technical and marketing terms stay English (campaign, pau... | `meta-ads`, `ui-design-invariants`, `99ribu-url-slugs` | `projects`, `ui-design-invariants` |
-| [`projects`](memory/projects.md) | Format: ## <project name> then bullets of important facts (path, stack, notes). | `preferences`, `projects-platforms`, `projects-sites` | `projects-sites` |
-| [`projects-platforms`](memory/projects-platforms.md) | Advisory portfolio map. Load this file only for the named platform; inspect its repository contracts and executable s... | — | `projects-sites`, `projects` |
-| [`projects-sites`](memory/projects-sites.md) | Verify the owning repository/runtime before relying on deployment, catalog, integration, or installed-tool state. Ret... | `projects-platforms`, `projects`, `aussie-sawit-malaysia`, `kamus-almanak`, `tokophi` | `projects` |
+| [`projects`](memory/projects.md) | Store private project details in the approved private notebook, not in this public guide. | `preferences`, `projects-platforms`, `projects-sites` | — |
+| [`projects-platforms`](memory/projects-platforms.md) | Verify the application, installation boundaries and shared dependencies against the current source. Distinguish reusa... | — | `projects` |
+| [`projects-sites`](memory/projects-sites.md) | Check routes, content sources, domains and deployment bindings in the owning checkout. Never infer local availability... | — | `projects` |
 | [`shopify`](memory/shopify.md) | Skill owners: shopify-development (store ops, Shopify CLI, Admin GraphQL catalog; Liquid theme content retired 2026-1... | — | — |
 | [`skills`](memory/skills.md) | For "what skills does dotfiles own?", open the generated catalog (~/dotfiles/skills/local/README.md). For "what can t... | — | — |
 | [`ui-design-invariants`](memory/ui-design-invariants.md) | UI & Design Invariant — Star Ratings: Whenever rendering star ratings or review stars (in hero sections, PDPs, review... | `preferences` | `preferences` |
@@ -95,56 +84,56 @@ _None._
 | [`claude-code-model-selection`](project-memory/claude-code-model-selection.md) | `reference` | Opus 4.8 is entitled on this account but absent from the /model picker; reach it by full model name via settings.json... | — | — |
 | [`claude-code-permission-matcher-limits`](project-memory/claude-code-permission-matcher-limits.md) | `reference` | Claude Code permission rules cannot carve an exception out of a denied directory, and prefix rules ignore flags — use... | `additive-commits-no-history-rewrite` | — |
 | [`cloudflare-pages-direct-upload-lock`](project-memory/cloudflare-pages-direct-upload-lock.md) | `reference` | Cloudflare Pages Direct Upload and Git integration are distinct setup paths; verify current project mode before chang... | `cf-api-token-hijacks-wrangler` | — |
-| [`coolify-vps-dev`](project-memory/coolify-vps-dev.md) | `project` | Where the Coolify/Vultr/Cloudflare server facts live, the canonical setup runbook (which also owns the verified lesso... | — | `customer-messaging-pending`, `related:tokophi-dev-gotchas` |
-| [`folder-convention-dev`](project-memory/folder-convention-dev.md) | `feedback` | Canonical staging and repository locations for development work | — | `dealerhinoofficial`, `formalin`, `ongki-pro-site` |
-| [`linux-cuan-maintenance`](project-memory/linux-cuan-maintenance.md) | `reference` | Safe maintenance rules for the cuan Ubuntu workstation: policy-based tmp cleanup, selective CLI updates, service veri... | `environment-ai-runtimes` | `linux-rich-maintenance` |
-| [`linux-rich-maintenance`](project-memory/linux-rich-maintenance.md) | `reference` | Headless rich Ubuntu dev server (Dell OptiPlex 7050): host facts, boot failure cases, remote access over Tailscale, a... | `linux-cuan-maintenance`, `playwright-browser-setup` | — |
+| [`coolify-vps-dev`](project-memory/coolify-vps-dev.md) | `lesson` | Verify the target environment, deploy owner and rollback path before making server changes. Machine inventory belongs... | — | — |
+| [`folder-convention-dev`](project-memory/folder-convention-dev.md) | `feedback` | Canonical staging and repository locations for development work | — | — |
+| [`linux-cuan-maintenance`](project-memory/linux-cuan-maintenance.md) | `lesson` | Check installed paths and versions before maintenance. Prefer selective upgrades, native cleanup policies and dry run... | — | — |
+| [`linux-rich-maintenance`](project-memory/linux-rich-maintenance.md) | `lesson` | Inspect disk pressure, active sessions and mounts before maintenance. Do not delete archives or interrupt remote work... | — | — |
 | [`local-skills-registry`](project-memory/local-skills-registry.md) | `project` | Canonical owned-skill discovery, update boundaries, and executable verification pointers | — | — |
-| [`playwright-browser-setup`](project-memory/playwright-browser-setup.md) | `reference` | Browser automation stack on this Linux box — agent-browser, Playwright, system Chrome; what's installed and how to la... | `pi-9router-setup` | `linux-rich-maintenance` |
+| [`playwright-browser-setup`](project-memory/playwright-browser-setup.md) | `reference` | Browser automation stack on this Linux box — agent-browser, Playwright, system Chrome; what's installed and how to la... | `pi-9router-setup` | — |
 | [`worktrunk-worktree-tooling`](project-memory/worktrunk-worktree-tooling.md) | `project` | Mac only: worktrunk (wt) is the worktree tooling on the Mac — the agy plugin needs the brew binary, not just the plugin | — | — |
 
 ## Project memory
 
 | Project | Note | Summary | Out | In |
 |---|---|---|---|---|
-| `99ribu` | [`99ribu-berlapak-catalog`](project-memory/99ribu-berlapak-catalog.md) | Pointer to the two local Berlapak data vaults (/data/berlapak-data pure catalog with the berlapak-sync CLI, /data/99r... | — | `99ribu-shop-com-ui-ux-pattern` |
-| `99ribu` | [`99ribu-shop-com-ui-ux-pattern`](project-memory/99ribu-shop-com-ui-ux-pattern.md) | Where the 99ribu storefront's shop.com-derived UI/UX research lives, and which repository documents own the design de... | `99ribu-berlapak-catalog` | `99ribu-url-slugs` |
-| `99ribu` | [`99ribu-url-slugs`](project-memory/99ribu-url-slugs.md) | 99ribu URL scheme owner rule: clean title slugs on the public storefront, numeric ids in admin, no long codes in URLs... | `99ribu-shop-com-ui-ux-pattern` | `preferences` |
-| `99ribu (+1)` | [`customer-messaging-pending`](project-memory/customer-messaging-pending.md) | Email provider and WhatsApp (WABA) choice for legacy 99ribu and bukalaris is still undecided (geraiexpress-cfv2 decid... | `coolify-vps-dev` | — |
-| `adsbookcms (+12)` | [`adsbookcms-install-fleet`](project-memory/adsbookcms-install-fleet.md) | AdsBookCMS is one maintained product with several store installs; the fleet registry is the product's docs/FLEET.md;... | — | `petanisejahtera ↗`, `revenleather-catalog-data` |
-| `aussie-sawit-malaysia (+1)` | [`aussie-sawit-malaysia`](project-memory/aussie-sawit-malaysia.md) | AUSSIE Sawit Malaysia active project reference; repository status remains authoritative | — | `projects-sites` |
-| `autolaris (+1)` | [`autolaris-payment-integration`](project-memory/autolaris-payment-integration.md) | AutoLaris fee behaviour observed in TokoΦ: /submit total equals grand_total (provider fee nets against settlement) wh... | `tokophi ↗` | `tokophi ↗` |
-| `beautyinu (+1)` | [`beautyinu`](project-memory/beautyinu.md) | Beautyinu Skincare (beautyinu.co) — Gen-Z & Millennial bodycare brand. Shopify Hydrogen storefront (React Router/Oxyg... | `beautyinu-catalog` | — |
-| `beautyinu` | [`beautyinu-catalog`](project-memory/beautyinu-catalog.md) | Beautyinu product catalog truth (15 active SKUs, hero singles, bundles/routine sets) and collections/content taxonomy | — | `beautyinu` |
-| `dealerhinoofficial` | [`dealerhinoofficial`](project-memory/dealerhinoofficial.md) | dealerhinoofficial.com — Hino truck dealer lead-generation site (Astro 6 + Tailwind v4 on Cloudflare Workers static a... | `dealertrukhino ↗`, `folder-convention-dev` | — |
-| `dealertrukhino` | [`dealertrukhino`](project-memory/dealertrukhino.md) | dealertrukhino.com — live product-intent Hino catalogue & East Java official dealer authority, deliberately separated... | — | `dealerhinoofficial ↗` |
-| `formalin (+1)` | [`formalin`](project-memory/formalin.md) | Formalin — VolumX engine monorepo (ID direct-response commerce); canonical repo is irwansyah10/formalin, NOT ongkipro... | `folder-convention-dev`, `related:formalinads-malaysia-gateway`, `pixsgo-layout-width ↗`, `tokophi ↗` | `formalinads-malaysia-gateway` |
-| `formalin (+2)` | [`formalinads-malaysia-gateway`](project-memory/formalinads-malaysia-gateway.md) | FormalinADS Malaysia payment gateway is senangPay, a DOKU company (DOKU Malaysia), distinct from the Indonesian DOKU... | `formalin` | `related:formalin` |
-| `geraiexpress (+1)` | [`geraiexpress-cfv2-architecture`](project-memory/geraiexpress-cfv2-architecture.md) | Canonical pointer for GeraiExpress v2 (geraiexpress-cfv2): 100% Cloudflare Serverless + geraimitra.com SaaS zone + re... | — | — |
-| `jasawebsite` | [`jasawebsite-project`](project-memory/jasawebsite-project.md) | JASAWEBSITE.co — Digital Brochure/Living Folio Next.js 16 SSG, no DB, WhatsApp funnel; repo ongkipro/jasawebsite, dep... | `petcue-dawn-rebuild ↗`, `petcue-shopify-site ↗` | — |
-| `kamus` | [`kamus-almanak`](project-memory/kamus-almanak.md) | Kamus = almanak/memori kedua Ongki di kamus.ongki.pro (repo ongkipro/kamus) — markdown di-render jadi dashboard Astro... | `related:tokophi ↗` | `projects-sites`, `tokophi ↗` |
-| `kiriminaja` | [`kiriminaja-docs-project`](project-memory/kiriminaja-docs-project.md) | ~/Documents/kiriminaja (ongkipro/kiriminaja-documentation, PUBLIC) — reference docs for the KiriminAja shipping API (... | `mengantar-documentation ↗` | — |
-| `kiriminaja` | [`kiriminaja-integration`](project-memory/kiriminaja-integration.md) | KiriminAja in TokoΦ is retired runtime (TokoΦ ships through Mengantar); kept: where the history lives and the API qui... | `tokophi ↗` | `tokophi ↗` |
-| `mengantar-documentation` | [`mengantar-documentation`](project-memory/mengantar-documentation.md) | Mengantar Public API integration documentation and TypeScript toolkit; canonical repo ongkipro/mengantar-documentation | — | `kiriminaja-docs-project ↗` |
-| `mystore10` | [`mystore10-furniture-shopify`](project-memory/mystore10-furniture-shopify.md) | My Store 10 (jwy0qz-ic) furniture Shopify store: listing decisions and the currency-switch gotcha; catalog state must... | `petcue-shopify-site ↗`, `pixsgo-shopify-store ↗` | — |
-| `ongki-pro (+1)` | [`ongki-pro-site`](project-memory/ongki-pro-site.md) | ongki.pro portfolio: Astro + GSAP ScrollTrigger scroll-story with a time-of-day (WIB) phase palette; deployed on Verc... | `folder-convention-dev` | — |
-| `petanisejahtera` | [`petanisejahtera`](project-memory/petanisejahtera.md) | petanisejahtera.com is the domain of the AdsBookCMS install beranda-tani; the earlier Scalev landing-page repo is sup... | `adsbookcms-install-fleet ↗` | — |
-| `petcue (+1)` | [`petcue-dawn-rebuild`](project-memory/petcue-dawn-rebuild.md) | PetCue theme rebuild on Dawn base (legal alternative to licensed Olivia theme) | — | `jasawebsite-project ↗` |
-| `petcue (+1)` | [`petcue-shopify-site`](project-memory/petcue-shopify-site.md) | PetCue (petcue.co) = Astro site on Cloudflare backed by Shopify store yn80fb-mb; blog publishing flow + cache:fetch b... | `pixsgo-categories-from-producttype ↗` | `jasawebsite-project ↗`, `mystore10-furniture-shopify ↗` |
+| `99ribu` | [`99ribu-berlapak-catalog`](project-memory/99ribu-berlapak-catalog.md) | Verify product records and media provenance against the current catalog. Catalog snapshots do not grant access to ass... | — | — |
+| `99ribu` | [`99ribu-shop-com-ui-ux-pattern`](project-memory/99ribu-shop-com-ui-ux-pattern.md) | Use references to compare navigation and interaction patterns. Recheck narrow and wide layouts against the current st... | — | — |
+| `99ribu` | [`99ribu-url-slugs`](project-memory/99ribu-url-slugs.md) | Separate public slugs from internal IDs. Check canonical links, redirects and sitemap entries together when a slug ch... | — | `preferences` |
+| `99ribu (+1)` | [`customer-messaging-pending`](project-memory/customer-messaging-pending.md) | Check the current channel decision and delivery requirements before implementing notifications. A pending proposal is... | — | — |
+| `adsbookcms (+12)` | [`adsbookcms-install-fleet`](project-memory/adsbookcms-install-fleet.md) | Confirm the target checkout, bindings and migration history for each installation independently. A shared codebase do... | — | — |
+| `aussie-sawit-malaysia (+1)` | [`aussie-sawit-malaysia`](project-memory/aussie-sawit-malaysia.md) | Check the current locale, product data and shipping integration in the owning repository. Dated launch records are no... | — | — |
+| `autolaris (+1)` | [`autolaris-payment-integration`](project-memory/autolaris-payment-integration.md) | Check the current provider contract and reconciliation behavior in the integration repository. Never infer payment su... | — | — |
+| `beautyinu (+1)` | [`beautyinu`](project-memory/beautyinu.md) | Check the Hydrogen storefront, Shopify catalog and design tokens together. Use the active store configuration, not a... | — | — |
+| `beautyinu` | [`beautyinu-catalog`](project-memory/beautyinu-catalog.md) | Read live product and collection relationships from an approved catalog source. Do not assume remembered inventory, b... | — | — |
+| `dealerhinoofficial` | [`dealerhinoofficial`](project-memory/dealerhinoofficial.md) | Use the owning repository for site routing and canonical domain decisions. Confirm contact copy with the owner before... | — | — |
+| `dealertrukhino` | [`dealertrukhino`](project-memory/dealertrukhino.md) | Confirm the site and content source before editing dealer pages. Do not reuse contact details across sites. | — | — |
+| `formalin (+1)` | [`formalin`](project-memory/formalin.md) | Check the current monorepo contracts, provider adapters and lifecycle status before changing commerce flows. Historic... | — | — |
+| `formalin (+2)` | [`formalinads-malaysia-gateway`](project-memory/formalinads-malaysia-gateway.md) | Keep payment integration behavior scoped to the intended market. Check the current gateway contract before changing c... | — | — |
+| `geraiexpress (+1)` | [`geraiexpress-cfv2-architecture`](project-memory/geraiexpress-cfv2-architecture.md) | Verify routing and resource bindings against the current Cloudflare configuration. Never infer production targets fro... | — | — |
+| `jasawebsite` | [`jasawebsite-project`](project-memory/jasawebsite-project.md) | Use the site repository for the current page structure and approved service descriptions. | — | — |
+| `kamus` | [`kamus-almanak`](project-memory/kamus-almanak.md) | Check the current content model and language contract before changing glossary entries or lookup behavior. | — | — |
+| `kiriminaja` | [`kiriminaja-docs-project`](project-memory/kiriminaja-docs-project.md) | Treat API documentation and the application integration as separate sources. Verify endpoint changes against the prov... | — | — |
+| `kiriminaja` | [`kiriminaja-integration`](project-memory/kiriminaja-integration.md) | Verify shipping estimates, booking and tracking independently. Test retries without creating duplicate shipments. | — | — |
+| `mengantar-documentation` | [`mengantar-documentation`](project-memory/mengantar-documentation.md) | Use the provider documentation for payload shapes and the current adapter for supported operations. Keep sandbox and... | — | — |
+| `mystore10` | [`mystore10-furniture-shopify`](project-memory/mystore10-furniture-shopify.md) | Verify Shopify product options and collection structure against the active catalog before editing storefront navigation. | — | — |
+| `ongki-pro (+1)` | [`ongki-pro-site`](project-memory/ongki-pro-site.md) | Use current approved site copy for public profiles. Do not infer biographical details from Git metadata. | — | — |
+| `petanisejahtera` | [`petanisejahtera`](project-memory/petanisejahtera.md) | Check current repository and reporting contracts before changing site or report delivery. | — | — |
+| `petcue (+1)` | [`petcue-dawn-rebuild`](project-memory/petcue-dawn-rebuild.md) | Compare theme changes against the current baseline and test in a preview before any publication. | — | — |
+| `petcue (+1)` | [`petcue-shopify-site`](project-memory/petcue-shopify-site.md) | Verify the current Storefront API contract and cart handoff independently of theme behavior. | — | — |
 | `pi` | [`omp-pi-9router-runbook`](project-memory/omp-pi-9router-runbook.md) | How OMP and Pi connect to a device-local 9Router; OMP needs only a five-line provider on upstream defaults, how 9Rout... | `pi-9router-autostart-incident`, `related:pi-9router-models-compaction`, `related:pi-9router-setup` | `pi-9router-setup` |
-| `pi` | [`pi-9router-autostart-incident`](project-memory/pi-9router-autostart-incident.md) | Lessons from the 2026-08 gateway exposure incident: two launchers racing for one port, tray mode enabling a public tu... | — | `omp-pi-9router-runbook`, `pi-9router-setup` |
+| `pi` | [`pi-9router-autostart-incident`](project-memory/pi-9router-autostart-incident.md) | Check startup order and listener availability before treating an unreachable gateway as an authentication failure. Ne... | — | `omp-pi-9router-runbook`, `pi-9router-setup` |
 | `pi` | [`pi-9router-models-compaction`](project-memory/pi-9router-models-compaction.md) | Pi compaction headroom semantics (reserveTokens); the summary is routed by the tracked agy-compaction extension; no l... | `pi-9router-setup` | `related:omp-pi-9router-runbook`, `pi-9router-setup` |
 | `pi` | [`pi-9router-setup`](project-memory/pi-9router-setup.md) | Pointer: Pi and 9Router ownership lives in shared memory and the tracked Pi adapter contract; credential-safe trouble... | `environment-ai-runtimes`, `omp-pi-9router-runbook`, `pi-9router-autostart-incident`, `pi-9router-models-compaction` | `related:omp-pi-9router-runbook`, `pi-9router-models-compaction`, `playwright-browser-setup` |
 | `pi` | [`pi-src`](project-memory/pi-src.md) | pi-src — source code base for CLI tooling, maintained off local worktree unless actively needed | — | — |
-| `pixsgo` | [`pixsgo-categories-from-producttype`](project-memory/pixsgo-categories-from-producttype.md) | Pix&Go storefront categories = real Shopify collections (14 as of 2026-06-29); productType taxonomy was the earlier i... | `pixsgo-rebrand-play-and-go`, `pixsgo-shopify-store` | `petcue-shopify-site ↗` |
-| `pixsgo` | [`pixsgo-layout-width`](project-memory/pixsgo-layout-width.md) | Pixs&Go layout width convention (1200px content, 1920px body) + Tailwind v4 arbitrary-value gotcha | `related:pixsgo-rebrand-play-and-go` | `formalin ↗`, `related:pixsgo-rebrand-play-and-go` |
-| `pixsgo` | [`pixsgo-rebrand-play-and-go`](project-memory/pixsgo-rebrand-play-and-go.md) | pixsgo.com rebranded from retro gaming to "Play & Go" Toys & Hobbies; brand name stays Pixs&Go | `related:pixsgo-layout-width`, `related:pixsgo-shopify-store` | `pixsgo-categories-from-producttype`, `related:pixsgo-layout-width`, `related:pixsgo-shopify-store` |
-| `pixsgo` | [`pixsgo-shopify-store`](project-memory/pixsgo-shopify-store.md) | Pix&Go Shopify store details, CLI auth, and listing-optimization log location | `related:pixsgo-rebrand-play-and-go` | `mystore10-furniture-shopify ↗`, `pixsgo-categories-from-producttype`, `related:pixsgo-rebrand-play-and-go` |
-| `revenleather (+1)` | [`revenleather-catalog-data`](project-memory/revenleather-catalog-data.md) | Ads/COD landing-page funnel (page.revenleather.com): repo ~/Projects/revenleather (AdsBookCMS install, see adsbookcms... | `adsbookcms-install-fleet` | — |
-| `revenleather (+1)` | [`revenleather-shopify-hk-payments`](project-memory/revenleather-shopify-hk-payments.md) | Company Entity: Hong Kong (HK) registered business. | — | — |
-| `rtqalhadi` | [`rtqalhadi-project`](project-memory/rtqalhadi-project.md) | Compro Ribath Tahfidh Al-Qur'an Al-Hadi — Astro site at ~/Projects/rtqalhadi | — | — |
-| `tokophi` | [`tokophi`](project-memory/tokophi.md) | TokoΦ commerce SaaS — pointer file: checkout ~/Projects/tokophi, repo contracts own status/deploy/visibility; pull-fi... | `autolaris-payment-integration ↗`, `kamus-almanak ↗`, `kiriminaja-integration ↗`, `tokophi-dev-gotchas` | `projects-sites`, `autolaris-payment-integration ↗`, `formalin ↗`, `related:kamus-almanak ↗`, `kiriminaja-integration ↗`, `related:tokophi-dev-gotchas` |
-| `tokophi` | [`tokophi-dev-gotchas`](project-memory/tokophi-dev-gotchas.md) | TokoΦ dev and deploy gotchas the repo does not record — worktree node_modules traps, deploy-verification signals, loc... | `related:coolify-vps-dev`, `related:tokophi` | `tokophi` |
+| `pixsgo` | [`pixsgo-categories-from-producttype`](project-memory/pixsgo-categories-from-producttype.md) | Check collection membership before deriving category navigation from product types. Validate URLs against actual coll... | — | — |
+| `pixsgo` | [`pixsgo-layout-width`](project-memory/pixsgo-layout-width.md) | Check container widths in the generated CSS. Tailwind arbitrary pixel values use brackets, e.g. max-w-[1200px]. | — | — |
+| `pixsgo` | [`pixsgo-rebrand-play-and-go`](project-memory/pixsgo-rebrand-play-and-go.md) | Recheck category labels, assets and metadata against current branding. Historical names are not a current copy brief. | — | — |
+| `pixsgo` | [`pixsgo-shopify-store`](project-memory/pixsgo-shopify-store.md) | Verify the active Shopify store and allowed scopes before catalog work. Use approved catalog exports rather than reme... | — | — |
+| `revenleather (+1)` | [`revenleather-catalog-data`](project-memory/revenleather-catalog-data.md) | Distinguish live catalog data from historical exports. Verify currency and variants before interpreting prices. | — | — |
+| `revenleather (+1)` | [`revenleather-shopify-hk-payments`](project-memory/revenleather-shopify-hk-payments.md) | Verify store currency and payment eligibility with the authorized store owner. Do not store account or payment detail... | — | — |
+| `rtqalhadi` | [`rtqalhadi-project`](project-memory/rtqalhadi-project.md) | Use the Astro project’s current data sources for multi-page content. Reconfirm contacts and publication rights before... | — | — |
+| `tokophi` | [`tokophi`](project-memory/tokophi.md) | Use the commerce repository contracts for deployment, visibility and product decisions. Check the active branch and r... | — | — |
+| `tokophi` | [`tokophi-dev-gotchas`](project-memory/tokophi-dev-gotchas.md) | Verify dependencies in the active worktree and confirm deployment health independently of the build result. Keep runt... | — | — |
 
 ## Kelola project memory
 
@@ -156,16 +145,16 @@ _None._
 | [`feedback_deploy_nginx_patch`](project-memory-kelola/feedback_deploy_nginx_patch.md) | nginx security-header patch step can abort the whole deploy before PM2 restart | `related:feedback_auto_deploy`, `related:feedback_deploy_collision` | — |
 | [`project_disk_uploads_growth`](project-memory-kelola/project_disk_uploads_growth.md) | Keep upload storage independent from deploy-managed source paths and verify capacity plus durability. | — | — |
 | [`project_dotfiles_memory_sync`](project-memory-kelola/project_dotfiles_memory_sync.md) | Kelola memory is advisory cross-session context governed by the canonical dotfiles memory policy. | — | — |
-| [`project_mcp_provider_fit`](project-memory-kelola/project_mcp_provider_fit.md) | Which external MCP providers are compatible with Kelola's MCP client (single static header limitation) | `project_repliz_integration_location` | — |
+| [`project_mcp_provider_fit`](project-memory-kelola/project_mcp_provider_fit.md) | Match the client authentication and transport capabilities against each server contract before enabling an integration. | — | — |
 | [`project_notif_workspace_backfill`](project-memory-kelola/project_notif_workspace_backfill.md) | Tenant-scope notifications at write and read boundaries, then backfill legacy rows from authoritative relations. | — | — |
 | [`project_parallel_dev`](project-memory-kelola/project_parallel_dev.md) | Uncommitted edits may already be in origin/main on a later turn — the user/their tooling commits & pushes in parallel | `feedback_deploy_collision` | — |
 | [`project_recurrence_dup_cleanup`](project-memory-kelola/project_recurrence_dup_cleanup.md) | Repair recurring-template forks only after the creation race is closed and a scoped backup exists. | — | — |
-| [`project_repliz_integration_location`](project-memory-kelola/project_repliz_integration_location.md) | Where Repliz social-account credential setup lives in the Kelola UI | — | `project_mcp_provider_fit` |
-| [`reference_agent_space_scope`](project-memory-kelola/reference_agent_space_scope.md) | AI Agent space access scope model (single/multiple/all) + chokepoint | — | — |
+| [`project_repliz_integration_location`](project-memory-kelola/project_repliz_integration_location.md) | Verify account configuration paths in the active settings UI. Do not record per-account credentials. | — | — |
+| [`reference_agent_space_scope`](project-memory-kelola/reference_agent_space_scope.md) | Enforce access scope on the server for each operation, including reads and tool dispatch. | — | — |
 | [`reference_deploy`](project-memory-kelola/reference_deploy.md) | Repository deployment and recovery truth belongs in the Kelola repository, not global memory. | — | `feedback_deploy_collision` |
 | [`reference_local_backup`](project-memory-kelola/reference_local_backup.md) | Keep backup topology and credentials device-local; retain only verification invariants here. | — | — |
-| [`reference_tatacuan_api`](project-memory-kelola/reference_tatacuan_api.md) | Real fields returned by Tatacuan metrics/ads summary endpoints + the net-profit "biaya lain" quirk | — | — |
-| [`reference_telegram_bot_pool`](project-memory-kelola/reference_telegram_bot_pool.md) | Telegram bot token stock (pool) feature — instant claim + Telegram limits | — | — |
+| [`reference_tatacuan_api`](project-memory-kelola/reference_tatacuan_api.md) | Check the current schema and handling of optional cost fields before aggregating metrics. Validate calculations with... | — | — |
+| [`reference_telegram_bot_pool`](project-memory-kelola/reference_telegram_bot_pool.md) | Keep credentials out of application logs and ensure concurrent claims cannot allocate the same resource twice. | — | — |
 
 ## Index files (excluded from 1-hop bridges)
 
@@ -174,7 +163,7 @@ _None._
 
 ## Isolated nodes
 
-`memory/business.md`, `memory/communication.md`, `memory/goals.md`, `memory/identity.md`, `memory/parallel-research.md`, `memory/shopify.md`, `memory/skills.md`, `project-memory-kelola/feedback_baseui_store_crash.md`, `project-memory-kelola/project_disk_uploads_growth.md`, `project-memory-kelola/project_dotfiles_memory_sync.md`, `project-memory-kelola/project_notif_workspace_backfill.md`, `project-memory-kelola/project_recurrence_dup_cleanup.md`, `project-memory-kelola/reference_agent_space_scope.md`, `project-memory-kelola/reference_local_backup.md`, `project-memory-kelola/reference_tatacuan_api.md`, `project-memory-kelola/reference_telegram_bot_pool.md`, `project-memory/antigravity-cli-agy.md`, `project-memory/bahasa-indonesia-not-malay.md`, `project-memory/claude-code-model-selection.md`, `project-memory/geraiexpress-cfv2-architecture.md`, `project-memory/local-skills-registry.md`, `project-memory/pi-src.md`, `project-memory/revenleather-shopify-hk-payments.md`, `project-memory/rtqalhadi-project.md`, `project-memory/worktrunk-worktree-tooling.md`
+`memory/business.md`, `memory/communication.md`, `memory/goals.md`, `memory/identity.md`, `memory/parallel-research.md`, `memory/shopify.md`, `memory/skills.md`, `project-memory-kelola/feedback_baseui_store_crash.md`, `project-memory-kelola/project_disk_uploads_growth.md`, `project-memory-kelola/project_dotfiles_memory_sync.md`, `project-memory-kelola/project_mcp_provider_fit.md`, `project-memory-kelola/project_notif_workspace_backfill.md`, `project-memory-kelola/project_recurrence_dup_cleanup.md`, `project-memory-kelola/project_repliz_integration_location.md`, `project-memory-kelola/reference_agent_space_scope.md`, `project-memory-kelola/reference_local_backup.md`, `project-memory-kelola/reference_tatacuan_api.md`, `project-memory-kelola/reference_telegram_bot_pool.md`, `project-memory/99ribu-berlapak-catalog.md`, `project-memory/99ribu-shop-com-ui-ux-pattern.md`, `project-memory/adsbookcms-install-fleet.md`, `project-memory/antigravity-cli-agy.md`, `project-memory/aussie-sawit-malaysia.md`, `project-memory/autolaris-payment-integration.md`, `project-memory/bahasa-indonesia-not-malay.md`, `project-memory/beautyinu-catalog.md`, `project-memory/beautyinu.md`, `project-memory/claude-code-model-selection.md`, `project-memory/coolify-vps-dev.md`, `project-memory/customer-messaging-pending.md`, `project-memory/dealerhinoofficial.md`, `project-memory/dealertrukhino.md`, `project-memory/folder-convention-dev.md`, `project-memory/formalin.md`, `project-memory/formalinads-malaysia-gateway.md`, `project-memory/geraiexpress-cfv2-architecture.md`, `project-memory/jasawebsite-project.md`, `project-memory/kamus-almanak.md`, `project-memory/kiriminaja-docs-project.md`, `project-memory/kiriminaja-integration.md`, `project-memory/linux-cuan-maintenance.md`, `project-memory/linux-rich-maintenance.md`, `project-memory/local-skills-registry.md`, `project-memory/mengantar-documentation.md`, `project-memory/mystore10-furniture-shopify.md`, `project-memory/ongki-pro-site.md`, `project-memory/petanisejahtera.md`, `project-memory/petcue-dawn-rebuild.md`, `project-memory/petcue-shopify-site.md`, `project-memory/pi-src.md`, `project-memory/pixsgo-categories-from-producttype.md`, `project-memory/pixsgo-layout-width.md`, `project-memory/pixsgo-rebrand-play-and-go.md`, `project-memory/pixsgo-shopify-store.md`, `project-memory/revenleather-catalog-data.md`, `project-memory/revenleather-shopify-hk-payments.md`, `project-memory/rtqalhadi-project.md`, `project-memory/tokophi-dev-gotchas.md`, `project-memory/tokophi.md`, `project-memory/worktrunk-worktree-tooling.md`
 
 ## Edge conventions
 

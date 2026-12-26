@@ -83,7 +83,8 @@ Each line answers one question with the page that owns it.
 - [Git working tree](config/ai/CORE.md): checkout safety and approval boundaries before discarding changes.
 - [Peta memori](bin/ai-memory-map): rebuild or verify the public knowledge graph; inspect [links](config/ai/MEMORY-MAP.md) on demand.
 - [Memori usang](bin/ai-memory-lifecycle): review infrequently used notes; low use alone never authorizes deletion.
-- [Sinkronisasi memori privat](docs/ai-memory-sync.md): device opt-in, owner checks and per-project grants for private notes.
+- [Sinkronisasi memori privat](docs/ai-memory-sync.md): dotmemory owner sync, stale-memory handling and per-project grants.
+- [`_dotmemory.py`](bin/_dotmemory.py) (+ [`test`](bin/dotmemory-sync-test)): private device registration, reviewed outbox, isolated Git publication and expiring read leases for `dot-eco`, routing and recall.
 - [Kamus pribadi](docs/adaptive-ai-system.md): private vocabulary, sources and conflicting meanings; definitions are not permissions.
 - [Update this map](bin/codemap): renders the inventory, gates coverage, answers `--find`, `--owners`, `--changed`, and `--brief`, and audits project adoption (`--audit`); design sources in [map references](docs/research/system-map-references-2026-10-25.md) and [keeping it active](docs/research/codemap-auto-2026-12-16.md).
 
@@ -145,7 +146,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Kelola memory | [`config/ai/project-memory-kelola/`](config/ai/project-memory-kelola/) | 16 | [`MEMORY.md`](config/ai/project-memory-kelola/MEMORY.md) |
 | Owned skills | [`skills/local/`](skills/local/) | 68 | [`README.md`](skills/local/README.md) |
 | Commands | [`bin/`](bin/) | 73 | linked from this page |
-| Command tests | [`bin/`](bin/) | 88 | linked from this page |
+| Command tests | [`bin/`](bin/) | 89 | linked from this page |
 | Device profiles | [`devices/`](devices/) | 11 | linked from this page |
 | Project templates | [`config/templates/`](config/templates/) | 11 | linked from this page |
 | Top-level docs | [`docs/`](docs/) | 15 | linked from this page |
@@ -154,7 +155,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
 | Registry indexes | [`devices/`](devices/) | 1 | linked from this page |
-| Command helpers | [`bin/`](bin/) | 5 | linked from this page |
+| Command helpers | [`bin/`](bin/) | 6 | linked from this page |
 | Research records | [`docs/research/`](docs/research/) | 9 | linked from this page |
 | Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
 | Device reports | [`docs/device-reports/`](docs/device-reports/) | 3 | count only |
@@ -264,10 +265,10 @@ Cross-project durable facts loaded selectively on demand by `ai-memory-access`.
 
 | Page / File | Purpose & Main Knowledge Content |
 |---|---|
-| [`identity.md`](config/ai/memory/identity.md) | Persona, tone, honorifics (Paduka Ongki), Indonesian chat style, English technical output. |
+| [`identity.md`](config/ai/memory/identity.md) | Signed form of address and the boundary for personal bios. |
 | [`preferences.md`](config/ai/memory/preferences.md) | Terminal-first preferences: Helix (`hx`), Bash, Mise, lazygit, formatting, diff conventions. |
-| [`goals.md`](config/ai/memory/goals.md) | High-level engineering roadmap, business objectives, milestones. |
-| [`business.md`](config/ai/memory/business.md) | Business landscape: client systems, dropshipping, affiliate platforms, e-commerce stores. |
+| [`goals.md`](config/ai/memory/goals.md) | How to check current objectives without inferring personal goals. |
+| [`business.md`](config/ai/memory/business.md) | Business evaluation criteria, not private strategy. |
 | [`development.md`](config/ai/memory/development.md) | House stack (Postgres + Drizzle + Better Auth, Astro, Next.js, Cloudflare Workers), lazy developer guidelines. |
 | [`parallel-terminals.md`](config/ai/memory/parallel-terminals.md) | Shared-machine heavy jobs: `heavy-run`, `ai-testdb`, `dev-freeze`, `ai-capacity` (split from `development.md`, TASK-207). |
 | [`development-lessons.md`](config/ai/memory/development-lessons.md) | Astro and Node test-harness lessons promoted via `ai-learn`. |
@@ -279,17 +280,17 @@ Cross-project durable facts loaded selectively on demand by `ai-memory-access`.
 | [`ops-lessons.md`](config/ai/memory/ops-lessons.md) | Coolify, Postgres, PostgREST, Better Auth and mise lessons promoted via `ai-learn`. |
 | [`workflow.md`](config/ai/memory/workflow.md) | Pre-dev staging contract (`~/Documents/work/prd/<slug>/` -> `~/Projects/<slug>/`), delivery ledger lifecycle. |
 | [`decisions.md`](config/ai/memory/decisions.md) | Advisory cross-project decisions, preferences, and working assumptions; each project's repository owns its technical decision records. |
-| [`skills.md`](config/ai/memory/skills.md) | The user's skill profile (development, marketing, SEO, affiliate) for calibrating explanation depth, plus where the owned skill set is mapped. |
+| [`skills.md`](config/ai/memory/skills.md) | Capability ownership, skill discovery and technical calibration. |
 | [`meta-ads.md`](config/ai/memory/meta-ads.md) | On-demand Meta Ads knowledge map: algorithm sources, campaign decisions, Indonesia priors, ROAS economics and reviewed private-to-shared learning. |
 | [`meta-ads-lessons.md`](config/ai/memory/meta-ads-lessons.md) | Reviewed Meta Ads lessons split from `meta-ads.md` to stay routable: CPAS purchase columns and creative swap, website-conversion liquidity and scaling, CPAS hybrid `1-1-2`. |
 | [`shopify.md`](config/ai/memory/shopify.md) | Shopify standards: Dawn baseline, Storefront API, Hydrogen, no CTA in descriptions, brand-generic SEO. |
 | [`environment.md`](config/ai/memory/environment.md) | Hardware & software toolchains, installed packages, mise plugins, cross-platform parity. |
 | [`environment-ai-runtimes.md`](config/ai/memory/environment-ai-runtimes.md) | OMP, optional Pi, 9Router, and Antigravity: availability, credential boundary, and the official install method. |
-| [`environment-devices-git.md`](config/ai/memory/environment-devices-git.md) | User machines, the generated device registry, and the one Git identity shared by all devices. |
+| [`environment-devices-git.md`](config/ai/memory/environment-devices-git.md) | Device registry conventions and shared Git identity. |
 | [`parallel-research.md`](config/ai/memory/parallel-research.md) | Parallel research agents, source order, polite scraping defaults (proposal) and browser concurrency. |
-| [`projects.md`](config/ai/memory/projects.md) | Master directory index of active repositories under `~/Projects/`. |
-| [`projects-platforms.md`](config/ai/memory/projects-platforms.md) | Advisory map of product platforms and admin applications (volumecms, adsbookcms); load only for the named platform. |
-| [`projects-sites.md`](config/ai/memory/projects-sites.md) | Historical reference for sites and commerce projects (Astro, Shopify Storefront), SEO knowledge, and repository history. |
+| [`projects.md`](config/ai/memory/projects.md) | Checkout and folder conventions under `~/Projects/`. |
+| [`projects-platforms.md`](config/ai/memory/projects-platforms.md) | How to verify platform and installation boundaries. |
+| [`projects-sites.md`](config/ai/memory/projects-sites.md) | How to verify website repository and domain ownership. |
 | [`long-task-system.md`](config/ai/memory/long-task-system.md) | Architecture for multi-hour autonomous tasks, state persistence, error boundaries. |
 | [`long-task-efficiency.md`](config/ai/memory/long-task-efficiency.md) | Token economics, context pruning, prompt compaction strategies. |
 | [`long-task-security.md`](config/ai/memory/long-task-security.md) | Security constraints during autonomous runs, preventing file creep and accidental leaks. |

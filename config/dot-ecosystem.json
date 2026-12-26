@@ -11,7 +11,7 @@
       "autoClone": true,
       "autoPull": true,
       "required": false,
-      "description": "Private data only; explicit device opt-in and verified owner required"
+      "description": "Private data only; verified owner enrollment or explicit pull, local disable wins"
     },
     "dotads": {
       "repo": "https://github.com/ongkipro/dotads.git",

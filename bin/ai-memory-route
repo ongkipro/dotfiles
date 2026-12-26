@@ -650,6 +650,9 @@ def private_candidates(home: Path, repo: Path | None, query: str, scope: str, pr
             return []
         if 'dotmemory' not in enabled or 'dotmemory' in disabled:
             return []
+        notebook = runpy.run_path(str(Path(__file__).resolve().with_name('_dotmemory.py')))
+        if not notebook['fresh'](home):
+            return []
         grant = json.loads(consent.read_text(encoding='utf-8')).get(str(repo))
         if not isinstance(grant, dict):
             return []

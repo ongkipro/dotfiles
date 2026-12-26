@@ -251,6 +251,10 @@ def open_index(path: Path, repos: list[Path]) -> sqlite3.Connection:
         db.close()
         raise ValueError('existing database is not an ai-recall index')
     os.chmod(path, 0o600)
+    return prepare_index(db)
+
+
+def prepare_index(db):
     db.execute('PRAGMA application_id=1095324227')
     db.execute('PRAGMA temp_store=MEMORY')
     try:
@@ -292,12 +296,24 @@ def main() -> int:
             reject_sensitive(str(repo), learning)
         collected = [(repo, *source_rows(repo, args.document, learning)) for repo in repos]
         scope_roots = list(repos)
+        private = False
         if args.memory:
             mem_root = (args.memory_root.expanduser().resolve() if args.memory_root else default_memory_root())
+            home = Path.home().resolve()
+            managed = home / '.local/share/dot/repos/dotmemory'
+            private = mem_root.is_relative_to(managed.resolve())
+            if private and managed.resolve() != managed:
+                raise ValueError('linked private storage is not allowed')
+            if private:
+                import runpy
+                notebook = runpy.run_path(str(Path(__file__).resolve().with_name('_dotmemory.py')))
+                if not notebook['fresh'](home):
+                    raise ValueError('private memory unavailable; run a verified device sync')
             reject_sensitive(str(mem_root), learning)
             collected.append((mem_root, *memory_rows(mem_root, learning)))
             scope_roots.append(mem_root)
-        db = open_index(args.index, scope_roots)
+        # Never persist a second copy of the managed notebook in a recall database.
+        db = prepare_index(sqlite3.connect(':memory:')) if private else open_index(args.index, scope_roots)
         try:
             with db:
                 for repo, rows, _ in collected:

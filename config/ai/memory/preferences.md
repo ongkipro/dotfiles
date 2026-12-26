@@ -6,8 +6,6 @@
 - **Repo content** language (different from conversation), matching the final dotfiles policy:
   - **dotfiles** → skills (`SKILL.md`), memory (`config/ai/memory/*`, `config/ai/project-memory/*`), & system docs all in **English** — these are AI-read artifacts, and English keeps programming terminology unambiguous.
   - **Reasoning/conversation with the user** stays Indonesian; technical terms stay English everywhere.
-  - **Kamus** (`kamus.ongki.pro`) → **Bahasa Indonesia** (not Malay/Melayu); technical & development terms stay English (*home* not "beranda", *campaign* not "kampanye", dashboard, deploy, commit, funnel).
-  - **Husbank** (`~/Projects/Husbank`, private family finance app) → planning docs (PRD, PLAN, TASKS, DESIGN, FLOWS, ADR) in **English**, edited with skill `writer` for plain, clear wording; **app UI copy in casual everyday Bahasa Indonesia** (santai, not formal; no "Anda") (owner decision 2026-12-01).
 - **Write dotfiles as if it were PUBLIC** (owner rule 2026-12-05; the repository is public again since 2026-12-24, and visibility can change). Commits, `CHANGELOG.md`, `TASKS.md`, ledger runs and tags record behaviour changes only: no router/proxy names, model ids, local endpoints/ports, personal paths, private project names, or a partner's private-doc findings; that detail goes to `~/Documents/work/` or `~/.config/ai-local/`. Pushed history is not rewritten.
 - Priority: lightweight, fast, simple, terminal-first.
 - Install: prefer no-sudo (mise). sudo only when the system truly needs it.
@@ -17,8 +15,6 @@
 - **Background watcher cadence**: Whenever a background watcher or long-running background task is active, slice waits into ≤15-minute windows so the session wakes up and reports concise status to Paduka Ongki every 15 minutes until completion.
 - Preferred form of address: Paduka Ongki.
 - **Session opener**: default native behavior of the active AI CLI — no custom opener, banners, ASCII templates, or ceremonial preambles; respond directly to the prompt.
-- For bio/credential/public profile: prefers a professional style like a clean GitHub README — capability-first, modern, and not feeling like a generic services ad.
-- For personal positioning: prefers to be presented as a builder / operator / strategist rather than merely a "freelancer" or "service provider".
 
 - **UI & Design Invariants** (owner rules: solid star ratings, Zero AI-Slop / no sparkles, per-project shape language, section transitions, no WhatsApp CTA spam, clean editorial article tags, inline Lucide SVG icons) live in [ui-design-invariants.md](ui-design-invariants.md). Load that card for any web UI/design work.
 

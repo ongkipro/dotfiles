@@ -445,6 +445,7 @@ git -C "$E_WORK" add -A; git -C "$E_WORK" commit -qm eco-v1
 git clone -q --bare "$E_WORK" "$E_BARE"
 git -C "$E_WORK" remote add origin "$E_BARE"
 cp "$ROOT/bin/dot-eco" "$MW/bin/dot-eco"; chmod +x "$MW/bin/dot-eco"
+cp "$ROOT/bin/_dotmemory.py" "$MW/bin/_dotmemory.py"
 printf 'dot-eco\n' >> "$MW/config/ai/runtime-commands.txt"
 cat > "$MW/config/dot-ecosystem.json" <<JSON
 {"schemaVersion":1,"reposRoot":"~/.local/share/dot/repos","skillsFarm":"~/.local/share/dot/skills","defaultProfiles":["workstation"],"modules":{"eco-demo":{"repo":"$E_BARE","branch":"main","profiles":["workstation"],"autoClone":true,"autoPull":true,"required":false}}}
@@ -460,6 +461,16 @@ rm -f "$MH/.state/dotsync/notice"
 check "autopull pulls companion repo updates even when dotfiles is up to date" "$rc" "0"
 check "companion command reflects pulled v2" "$("$MH/.local/bin/eco-tool" 2>/dev/null)" "eco-v2"
 check "companion update surfaces in one-shot dotsync notice" "$(grep -c 'dot-eco: updated eco-demo' "$MH/.state/dotsync/notice" 2>/dev/null || echo 0)" "1"
+# A failed public refresh revokes only the private read lease. Throttling isn't a failure.
+LEASE="$MH/.config/ai-local/dotmemory-mind"
+mkdir -p -m 700 "$LEASE"; touch "$LEASE/verified" "$LEASE/device"
+(cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" DOTSYNC_AUTOPULL_INTERVAL=3600 "$M/bin/dotsync" autopull >/dev/null 2>&1)
+check "throttled autopull keeps private read lease" "$(test -f "$LEASE/verified" && echo yes)" yes
+ORIGIN="$(git -C "$M" remote get-url origin)"
+git -C "$M" remote set-url origin "$TMP/unreachable.git"
+(cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" DOTSYNC_AUTOPULL_INTERVAL=0 "$M/bin/dotsync" autopull >/dev/null 2>&1)
+check "failed autopull invalidates lease without deleting device state" "$(test ! -e "$LEASE/verified" && test -f "$LEASE/device" && echo yes)" yes
+git -C "$M" remote set-url origin "$ORIGIN"
 # A brand-new companion module added in dotfiles origin/main must be cloned & linked in the SAME autopull run.
 E2_WORK="$TMP/eco2-work"; E2_BARE="$TMP/eco2-remote.git"; mkdir -p "$E2_WORK/bin"
 git -C "$E2_WORK" init -q -b main

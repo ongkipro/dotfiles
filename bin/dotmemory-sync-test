@@ -1,0 +1,182 @@
+#!/usr/bin/env python3
+"""Two isolated homes and a local bare remote. Never use live owner credentials."""
+import json
+import os
+import runpy
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+BIN = Path(__file__).resolve().parent
+ECO = runpy.run_path(str(BIN / 'dot-eco'))
+TOOLS = ECO['notebook_tools']()
+SYNC = ECO['sync_notebook']
+GIT = TOOLS['git']
+
+
+class Notebook(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        base = Path(tmp.name).resolve()
+        mask = os.umask(0o077)
+        self.addCleanup(os.umask, mask)
+        env = patch.dict(os.environ, {'PATH': os.environ['PATH'], 'HOME': str(base)}, clear=True)
+        env.start()
+        self.addCleanup(env.stop)
+        self.a, self.b = base / 'one', base / 'two'
+        self.remote = base / 'origin.git'
+        for home in (self.a, self.b):
+            home.mkdir()
+            (home / '.gitconfig').write_text('[user]\n name = Tester\n email = ' + TOOLS['EMAIL'] + '\n')
+            os.environ['HOME'] = str(home)
+            GIT(home, 'init', '-q', '-b', 'main', 'dotfiles')
+            GIT(home / 'dotfiles', 'remote', 'add', 'origin', 'https://github.com/ongkipro/dotfiles.git')
+        GIT(base, 'init', '-q', '-b', 'main', 'seed')
+        seed = base / 'seed'
+        (seed / 'memory').mkdir()
+        (seed / 'memory/style.md').write_text('# Style\nNotebookExample')
+        GIT(seed, 'add', 'memory/style.md')
+        GIT(seed, 'commit', '-qm', 'fixture')
+        GIT(base, 'clone', '-q', '--bare', 'seed', str(self.remote))
+        self.allowed = True
+        def authorize(mod):
+            mod['verifiedHead'] = GIT(self.remote, 'rev-parse', 'main')
+            return self.allowed
+        for mapping, values in [(SYNC.__globals__, {'memory_access_allowed': authorize, 'notebook_tools': lambda: TOOLS}),
+                                (TOOLS['publish'].__globals__, {'REMOTE': str(self.remote)})]:
+            change = patch.dict(mapping, values)
+            change.start()
+            self.addCleanup(change.stop)
+
+    def repo(self, home):
+        return home / '.local/share/dot/repos/dotmemory'
+
+    def sync(self, home, cfg=None):
+        os.environ['HOME'] = str(home)
+        mod = dict(name='dotmemory', enabled=False, checkout=self.repo(home), branch='main',
+                   repo=str(self.remote), effectiveAutoClone=True, effectiveAutoPull=True,
+                   sourceKind='managed', required=False)
+        return SYNC(mod, home, cfg or {}, True, False, home / 'dotfiles')[0]
+
+    def test_two_devices_and_private_only_recall(self):
+        self.assertEqual(self.sync(self.a), 'ok')
+        first = GIT(self.remote, 'rev-parse', 'main')
+        self.assertEqual(self.sync(self.a), 'ok')
+        self.assertEqual(first, GIT(self.remote, 'rev-parse', 'main'))
+        def queue(home, text):
+            return TOOLS['remember'](home, 'lab', 'sync', text)
+        a = queue(self.a, 'First observation')
+        self.assertEqual(a, queue(self.a, 'First observation'))
+        self.assertEqual(self.sync(self.b), 'ok')
+        b = queue(self.b, 'Second observation')
+        self.assertNotEqual(a[:16], b[:16])
+        (self.repo(self.a) / 'unrelated').write_text('never upload')
+        for home in (self.a, self.b, self.a):
+            self.assertEqual(self.sync(home), 'ok')
+        for home in (self.a, self.b):
+            for ref in (a, b):
+                self.assertTrue((self.repo(home) / f'devices/{ref}.json').is_file())
+        names = GIT(self.remote, 'ls-tree', '-r', '--name-only', 'main').splitlines()
+        self.assertEqual(len(names), 5)
+        self.assertNotIn('unrelated', names)
+        self.assertEqual(len([n for n in names if n.endswith('/registered')]), 2)
+        index = self.a / 'cache.sqlite3'
+        def recall():
+            return subprocess.run([sys.executable, str(BIN/'ai-recall'), 'NotebookExample', '--memory-root',
+                                   str(self.repo(self.a)), '--index', str(index)], capture_output=True, text=True)
+        self.assertIn('NotebookExample', recall().stdout)
+        self.assertFalse(index.exists())
+        self.allowed = False
+        self.assertEqual(self.sync(self.a), 'warn')
+        self.assertFalse(TOOLS['fresh'](self.a))
+        self.assertNotEqual(recall().returncode, 0)
+        self.assertTrue((self.repo(self.a) / f'devices/{a}.json').exists())
+
+    def test_failure_keeps_approved_bytes_and_never_sends_local_commits(self):
+        self.assertEqual(self.sync(self.a), 'ok')
+        repo = self.repo(self.a)
+        key = TOOLS['remember'](self.a, 'lab', 'sync', 'Approved')
+        receipt, = (TOOLS['state'](self.a)/'approved').iterdir()
+        data = receipt.read_bytes()
+        receipt.write_bytes(data.replace(b'Approved', b'Modified'))
+        first = GIT(self.remote, 'rev-parse', 'main')
+        self.assertEqual(self.sync(self.a), 'warn')
+        receipt.write_bytes(data)
+        GIT(repo, 'remote', 'set-url', '--push', 'origin', str(self.a / 'other.git'))
+        self.assertEqual(self.sync(self.a), 'warn')
+        self.assertEqual(receipt.read_bytes(), data)
+        GIT(repo, 'remote', 'set-url', '--push', 'origin', str(self.remote))
+        (repo / 'local').write_text('unrelated')
+        GIT(repo, 'add', 'local')
+        self.assertEqual(self.sync(self.a), 'warn')
+        self.assertEqual(GIT(repo, 'diff', '--cached', '--name-only'), 'local')
+        GIT(repo, 'commit', '-qm', 'local-only')
+        self.assertEqual(self.sync(self.a), 'warn')
+        self.assertEqual(GIT(self.remote, 'rev-parse', 'main'), first)
+        self.assertFalse((repo / f'devices/{key}.json').exists())
+        self.assertTrue(receipt.exists())
+
+    def test_rejected_and_read_only_devices(self):
+        self.assertEqual(self.sync(self.a, {'disabledModules': ['dotmemory']}), 'skip')
+        self.assertFalse(self.repo(self.a).exists())
+        first = GIT(self.remote, 'rev-parse', 'main')
+        self.assertEqual(self.sync(self.a, {'overrides': {'dotmemory': {'autoPush': False}}}), 'ok')
+        self.assertEqual(first, GIT(self.remote, 'rev-parse', 'main'))
+        for sample in ('', 'x'*12001, 'password=sample', 'Bearer sample', 'https://a:b@example.org'):
+            with self.assertRaises(ValueError):
+                TOOLS['remember'](self.a, 'lab', 'sync', sample)
+        (self.b / '.gitconfig').write_text('[user]\n email = other@example.org\n')
+        self.assertEqual(self.sync(self.b), 'skip')
+        self.assertFalse(self.repo(self.b).exists())
+
+    def test_interrupted_state_writes_do_not_poison_retries(self):
+        os.environ['HOME'] = str(self.a)
+        folder = TOOLS['state'](self.a)
+        with patch('os.fsync', side_effect=OSError('disk full')), self.assertRaises(OSError):
+            TOOLS['device'](self.a)
+        self.assertFalse((folder / 'device').exists())
+        key = TOOLS['device'](self.a)
+        self.assertEqual(TOOLS['device'](self.a), key)
+        note = TOOLS['remember'](self.a, 'lab', 'sync', 'Already approved')
+        with patch('os.fsync', side_effect=OSError('disk full')), self.assertRaises(OSError):
+            TOOLS['remember'](self.a, 'lab', 'sync', 'Retry')
+        self.assertEqual(len(list((folder / 'approved').glob(key + '-*'))), 1)
+        self.assertEqual(self.sync(self.a), 'ok')
+        self.assertTrue((self.repo(self.a) / f'devices/{note}.json').exists())
+        retry = TOOLS['remember'](self.a, 'lab', 'sync', 'Retry')
+        self.assertEqual(self.sync(self.a), 'ok')
+        self.assertTrue((self.repo(self.a) / f'devices/{retry}.json').exists())
+
+    def test_lost_response_and_remote_race(self):
+        self.assertEqual(self.sync(self.a), 'ok')
+        TOOLS['remember'](self.a, 'lab', 'sync', 'Keep until verified')
+        def fail_after_push(repo, *args, **opts):
+            result = GIT(repo, *args, **opts)
+            if 'push' in args:
+                raise subprocess.TimeoutExpired('push', 30)
+            return result
+        with patch.dict(TOOLS['publish'].__globals__, {'git': fail_after_push}):
+            self.assertEqual(self.sync(self.a), 'warn')
+        tip = GIT(self.remote, 'rev-parse', 'main')
+        self.assertEqual(self.sync(self.a), 'ok')
+        self.assertEqual(tip, GIT(self.remote, 'rev-parse', 'main'))
+        self.assertFalse(list((TOOLS['state'](self.a)/'approved').iterdir()))
+        TOOLS['remember'](self.a, 'lab', 'sync', 'Retry after race')
+        def race(repo, *args, **opts):
+            if 'push' in args:
+                tree = GIT(self.remote, 'rev-parse', 'main^{tree}')
+                rival = GIT(self.remote, 'commit-tree', tree, '-p', tip, '-m', 'concurrent writer')
+                GIT(self.remote, 'update-ref', 'refs/heads/main', rival, tip)
+            return GIT(repo, *args, **opts)
+        with patch.dict(TOOLS['publish'].__globals__, {'git': race}):
+            self.assertEqual(self.sync(self.a), 'warn')
+        self.assertEqual(self.sync(self.a), 'ok')
+        self.assertEqual(GIT(self.remote, 'log', '-1', '--format=%s', 'main~1'), 'concurrent writer')
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)

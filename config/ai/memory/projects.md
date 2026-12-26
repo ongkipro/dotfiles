@@ -1,17 +1,9 @@
-# Memory: Projects — per-project facts
-> Part of shared memory. Add/update when working on a project.
-> Format: `## <project name>` then bullets of important facts (path, stack, notes).
+# Project checkout conventions
+> Store private project details in the approved private notebook, not in this public guide.
 
 ## ⚠️ READ FIRST — about PATHS (paths are PER-DEVICE, check disk first)
 
-- `/home/fantastico/...` → user `fantastico` on the device `Fantastico` (ThinkPad X280, Ubuntu 26.04), registered 2026-08-15. This line used to say the user did not exist anywhere and should be ignored; that was true until the device joined, and acting on it now would mean discarding the paths of a live machine. Check `devices/` before deciding a path is dead.
-- **On `cuan` (Linux, user `ongki`), never assume a project is checked out locally** — verify with `ls ~/Projects` before using any `~/Projects/<other>` path there. (The note from Mac saying `~/Projects/` on cuan is EMPTY is **wrong** — Mac guessed about a machine that isn't its own. Don't write another machine's disk facts without checking them.)
-- **On a Mac (`ongkis-MacBook-Air` or `feris-MacBook-Air`), never rely on a memorized checkout list.** Verify with `find ~/Projects -mindepth 1 -maxdepth 1 -type d -exec basename {} \; | sort`. A project absent from that output is not checked out on this device.
-  - `~/Projects/kamus` is a tracked checkout on Mac; re-check disk before future work.
-  - (Mac only) The gitignored credentials (9 `.env` + dev sqlite) were secured to `~/Documents/work/secrets/projects-env-2026-07-14/` (mode 700). **After cloning, copy the `.env` back from there** — GitHub does not store them.
-  - (Mac only) The `.md` docs of all projects were archived to `~/Documents/work/notes/projects-md-archive-2026-07-14/`.
-
-**The source of truth for a project = its GitHub repo** (`github.com/ongkipro/<name>`). When memory and disk conflict → **disk wins**, then fix the memory.
+Verify the repository owner and origin before cloning. When memory and disk conflict, **disk wins**.
 Want to work on a project? `git clone` it first into **`~/Projects/<name>/`** (the official convention), then start. Check facts, don't guess: `ls ~/Projects`.
 
 ## Folder convention
@@ -19,8 +11,7 @@ Want to work on a project? `git clone` it first into **`~/Projects/<name>/`** (t
 - **Source code → `~/Projects/<project-name>/`** (everything inside: config, node_modules, .git).
 - AI output (PRD, research, content, notes) → `~/Documents/work/{prd,research,content,notes}/`.
 - **Windows / WSL2 rule:** Always store `~/Projects/` and `~/Documents/work/` inside the native WSL2 Linux `$HOME` filesystem, never under `/mnt/c/` on the Windows side.
-- AI memory → **`~/.config/ai/memory/`** (symlink → dotfiles). Old notes mentioning `~/Documents/memori ai/` or `~/dotfiles/memori-ai/` are **WRONG** — neither exists.
-- Main machine: Linux. macOS = secondary device for mobile/sync.
+- `~/.config/ai/memory/` points to public dotfiles. See [private sync](../../../docs/ai-memory-sync.md) for reviewed project notes.
 
 ## dotfiles
 - `~/dotfiles` → backup of all config, repo `github.com/ongkipro/dotfiles` — **public** again since 2026-12-24 (see [preferences.md](preferences.md)); keep server addresses, credentials, and client names out of new commits (see `config/ai/AGENTS.md`).
@@ -31,7 +22,7 @@ Want to work on a project? `git clone` it first into **`~/Projects/<name>/`** (t
 
 ## Project reference indexes
 
-This file owns only checkout/path conventions and the dotfiles project summary. Load a narrower portfolio reference for project-specific facts:
+Use these public references to locate the appropriate technical checks:
 
 - [Product platforms and admin applications](projects-platforms.md)
 - [Sites, commerce projects, reports, and repository history](projects-sites.md)

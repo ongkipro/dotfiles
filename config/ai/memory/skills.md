@@ -1,11 +1,6 @@
 # Skills & Capability Map
 > For "what skills does dotfiles own?", open the [generated catalog](../../../skills/local/README.md) (`~/dotfiles/skills/local/README.md`). For "what can the operator do?", use the profile below.
 
-## Operating profile
-- Role: full-stack website development + full-stack digital marketing.
-- Core mode: business system architect, not just task operator.
-- Strong preference: build reusable systems, workflows, SOPs, prompts, AI skills, automation, dashboards, and scalable web assets.
-
 ## Development
 - Web stack focus: Astro, Tailwind, Shopify/headless Shopify, Next.js for admin/client dashboards when needed, Cloudflare Workers, VPS, Git, Linux terminal workflow.
 - Shopify focus: standard Shopify store, Liquid/theme work, headless storefront, Storefront API, checkout flow, product/category structure, SEO, conversion, tracking.
@@ -23,21 +18,6 @@
   teardown → `DESIGN.md` → rendered `check`/`geometry`/`compare` → owner review);
   its `--help` and tests own the gate list, not memory.
 - Infrastructure interests: Cloudflare Workers/R2/D1/Queues, VPS, PostgreSQL (Drizzle), Supabase, queue systems, scraping, API architecture, multi-domain publishing. (plain PostgreSQL is the usual baseline; Supabase applicability follows the project contract, with `supabase` CLI managed via `config/mise-config.toml`.)
-
-## Marketing & conversion
-- Strong areas: Meta Ads, Google Ads, landing page copywriting, funnel strategy, product research, conversion optimization, tracking/attribution, ecommerce positioning. Skills: `meta-ads-cli` (in the `dotads` companion repository; official `meta-ads` CLI + `dotads-meta` per-project campaign/adset/creative/video/DCO automation via Business Manager System Users), `meta-ads-signal-engine` (Pixel + CAPI, deduplication event_id, identity normalization, outbox pattern), `google-ads-signal-engine` (Google Tag / GTM, Consent Mode v2, Enhanced Conversions, transaction_id, gclid/gbraid/wbraid, offline conversion upload), `tiktok-ads-signal-engine` (TikTok Pixel, Events API, ttclid/ttp, event_id dedup), and `hydrogen-headless-tracking` (Shopify Hydrogen event bus, Safari ITP 1-yr cookies, Cart Attributes cross-domain bridge, webhook Purchase CAPI outbox). **Signal engine skills do not pin API versions** — they carry "verify before you code" guidance against changelogs.
-- Evaluates ideas by profit, execution difficulty, compliance risk, scalability, maintenance cost, and speed to market.
-- Prefers direct, critical analysis over agreeable brainstorming.
-
-## SEO & content
-- Focus areas: Shopify SEO, Astro/static SEO, German SEO articles, Medium SEO, Pinterest SEO, affiliate SEO, indexing strategy, internal linking, semantic page structure, image optimization, AEO/GEO (Google AI Overviews, ChatGPT Search, Perplexity). Local skills: `ai-traffic-os` owns AI discovery and referral measurement; `automated-traffic-pipeline` owns indexing and distribution automation. Read their current contracts rather than treating word counts, crawler lists, or refresh intervals in memory as universal requirements.
-- Article preference: dynamic templates that can render guide, comparison, review, and FAQ content while remaining SEO-friendly.
-- Avoid claiming secret Google algorithm knowledge; use evidence labels and source-backed reasoning when current facts matter.
-
-## Affiliate & monetization
-- Affiliate interests: Germany-first affiliate, SaaS/tools affiliate, Amazon DE office products, Digistore24, Impact, CJ, Awin, PartnerStack, Amazon Associates.
-- Preferred monetization direction: tools directory, comparison/review content, AI productivity content, office/home-office products, SEO/product research portals.
-- Previously preferred tools-directory approach over broad portal/search-engine approach for affiliate software/tools.
 
 ## AI development system contract
 

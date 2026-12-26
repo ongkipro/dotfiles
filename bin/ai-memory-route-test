@@ -32,6 +32,7 @@ store.chmod(0o700)
 os.umask(0o077)  # Fixtures must pass ownership/mode checks unless explicitly testing failures.
 router = root/'bin/ai-memory-route'
 shutil.copyfile(sys.argv[1], router)
+shutil.copyfile(Path(sys.argv[1]).with_name('_dotmemory.py'), root/'bin/_dotmemory.py')
 public = root/'config/ai/public.md'
 public.write_text('public')
 public_routes = {'schemaVersion':1, 'projects':{'demo':[]}, 'shared':[{'path':'config/ai/public.md','triggers':['public']}]}
@@ -63,6 +64,19 @@ eco.write_text(json.dumps({'enabledModules':['dotmemory'],'disabledModules':['do
 eco.chmod(0o600)
 assert not run('alpha')['files']
 eco.write_text(json.dumps({'enabledModules':['dotmemory']}))
+assert not run('alpha')['files']
+stamp = grant.parent / 'dotmemory-mind/verified'
+stamp.parent.mkdir(mode=0o700)
+subprocess.run(['git', 'init', '-q', '-b', 'main', str(store)], check=True)
+subprocess.run(['git', '-C', str(store), '-c', 'user.name=fixture', '-c', 'user.email=fixture@example.invalid',
+                'commit', '--allow-empty', '-qm', 'fixture'], check=True)
+stamp.write_text('a'*40)
+assert not run('alpha')['files']  # A lease cannot follow a different checkout.
+stamp.write_text(subprocess.check_output(['git', '-C', str(store), 'rev-parse', 'HEAD'], text=True).strip())
+os.utime(stamp, (1,1))
+assert not run('alpha')['files']
+assert run('alpha public')['files'][0]['scope']=='shared'
+stamp.touch()
 result = run('alpha')
 assert [x['path'] for x in result['files']] == [str(note)] and 'body never sent' not in str(result)
 assert not run('alpha', cwd=other, target=other)['files'] and not run('alpha', cwd=other)['files']

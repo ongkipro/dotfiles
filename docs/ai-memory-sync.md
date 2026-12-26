@@ -25,10 +25,17 @@ reviewed Git change therefore updates the consumers immediately.
 A public install needs no additional repository, credentials or network calls for routing.
 Keep system dependencies, locked rules and public-safe reference material in dotfiles.
 Keep personal or client-specific notes in a separate private checkout at
-`~/.local/share/dot/repos/dotmemory` (directory mode 0700). No companion
-repository is enabled by default. A GitHub login alone does not enable it.
+`~/.local/share/dot/repos/dotmemory` (directory mode 0700). A GitHub login alone is not enough.
 
-On an approved device with Git and GitHub CLI access to the owner account:
+`dotsync pull` and shell `autopull` (normally every six hours when opening a shell)
+request notebook sync. Automatic owner enrollment requires the real `~/dotfiles`
+checkout with the canonical ongkipro/dotfiles origin, the owner's global GitHub
+noreply identity, the verified github.com owner and exact private repository below.
+`disabledModules` always wins. No public device list, hostname or copied ID grants access.
+Use `dot-eco disable dotmemory` to opt out or set `overrides.dotmemory.autoPush`
+to `false` in `~/.config/ai-local/ecosystem.json` for pull-only operation.
+
+For explicit pull-only access, or to enable routing on an approved device:
 
 ```sh
 dot-eco enable dotmemory
@@ -41,8 +48,33 @@ repository and private visibility. Missing CLI, wrong account, public remote or
 unverified access means no memory transfer. The manager uses the fixed managed
 path, never a development override, and ignores commands and hooks in this
 data repository. Subsequent managed pulls respect the same checks.
-Use `dot-eco disable dotmemory` to stop sync and automatic selection. This does
-not erase a clone or revoke direct Git access. Do not copy device-local grants.
+`dot-eco sync --module dotmemory --notebooks --strict` runs the device path now.
+The first writable sync registers `devices/<random-id>/registered` (no host details).
+This is a profile count, not proof a particular physical device is online.
+
+### Writing reviewed private memory
+
+Read the note first. Use `dot-eco remember SOURCE TOPIC --reviewed < reviewed.txt`
+with lowercase source and topic slugs and at most 12,000 characters of plain text.
+This explicitly approves those bytes for the private notebook. No raw sessions,
+credentials, customer data or logs. The secret checks are heuristic, not review.
+Approved notes wait under `~/.config/ai-local/dotmemory-mind/approved` (0700).
+The next writable sync rechecks the bytes and adds up to 50 records to
+`devices/<id>/<note>.json`, compatible with `mind.py find --all-devices`.
+Existing files, `mind.py add` drafts, public memory, AI capture inboxes, local commits,
+usage databases and routing grants are never swept up. This does not migrate old public notes.
+
+Writes use an isolated index and only add generated files on the verified remote tip.
+No force push. Divergence, changed bytes, dirty tracked files or a failed push leave
+notes pending; inspect `dot-eco status`, correct the problem and repeat the device sync.
+A lost response is retried by matching remote blobs. Do not copy device-local IDs or grants.
+
+Private routing and managed `ai-recall` require a successful sync less than 24 hours old.
+Each attempted dotsync refresh invalidates that local read lease before fetching, so
+failure pauses private reads; a throttled no-op does not renew it. Public routing stays
+available. Disable also invalidates the lease. This is NOT remote wipe: previous clones,
+Git history, older indexes, pending work and direct file access remain. Devices that never
+receive this update cannot be changed remotely by Git.
 
 For an existing checkout elsewhere, inspect `git worktree list`, move linked
 worktrees out of Projects first, then relocate the main checkout and repair
@@ -82,7 +114,8 @@ entries both use `project-memory/*.md`. Only regular, owner-controlled files
 directly in those directories qualify. A malformed entry is skipped; invalid
 JSON or an unsupported schema disables the private source. Both sources share one request budget. The public memory map, plain
 `ai-recall --memory`, and `ai-learn promote` remain public-only. For a deliberate
-cross-project private search use `ai-recall "terms" --memory-root "$HOME/.local/share/dot/repos/dotmemory" --index "$HOME/.config/ai-local/recall/dotmemory.sqlite3"`.
+cross-project private search use `ai-recall "terms" --memory-root "$HOME/.local/share/dot/repos/dotmemory"`.
+This managed root uses an in-memory index even when `--index` is supplied.
 
 Removing the device grant stops automatic selection, not local file access.
 Revoking GitHub access cannot erase prior clones, history or caches.

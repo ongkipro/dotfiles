@@ -5,7 +5,7 @@
 #   dotsync commit [message]
 #   dotsync push
 #   dotsync pull
-#   dotsync autopull   (non-interactive ff-only pull for shell start; never commits)
+#   dotsync autopull   (ff-only dotfiles; approved private notebook sync is separate)
 #   dotsync sync [message]
 #   dotsync doctor
 # Options:
@@ -130,13 +130,19 @@ append_notices() {
     LINK_NOTICES="$extra"
   fi
 }
+# Drop only the private read lease before a real sync attempt, never the notebook.
+expire_private_memory() {
+  if [ -f "$DOTFILES_ROOT/bin/_dotmemory.py" ] && [ -d "$HOME/.config/ai-local/dotmemory-mind" ]; then
+    python3 -B "$DOTFILES_ROOT/bin/_dotmemory.py" expire
+  fi
+}
 # Pull enabled dot* companion repositories declared in config/dot-ecosystem.json.
 # Independent of dotfiles git history: optional module failures record a NOTICE
 # without aborting dotfiles updates.
 sync_ecosystem() {
   local mode="${1:-pull}" eco_bin="$DOTFILES_ROOT/bin/dot-eco" eco_out
   [ -x "$eco_bin" ] && [ -f "$DOTFILES_ROOT/config/dot-ecosystem.json" ] || return 0
-  local args=(--dotfiles "$DOTFILES_ROOT" sync)
+  local args=(--dotfiles "$DOTFILES_ROOT" sync --notebooks)
   [ "$mode" = "autopull" ] && args+=(--autopull)
   if eco_out="$("$eco_bin" "${args[@]}" 2>&1)"; then
     append_notices "$eco_out"
@@ -268,7 +274,8 @@ write_notice() {
 autopull_state() { printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/dotsync"; }
 # Devices drift when pulls are manual (TASK-099). autopull runs from shell start
 # in the background: fast-forward only, never on a dirty tree or another branch,
-# never commits or pushes, throttled, and it records one line of outcome that the
+# never commits or pushes dotfiles. Private notebook sync is separately guarded.
+# Throttled, and it records one line of outcome that the
 # next shell and ai-doctor can show. `dotsync pull` keeps its confirmation.
 cmd_autopull() {
   require_git_repo
@@ -290,6 +297,7 @@ cmd_autopull() {
   # Expanded now: $state is local and gone by the time the EXIT trap runs.
   trap "rmdir $(printf '%q' "$state/lock") 2>/dev/null || true" EXIT
   touch "$stamp"
+  expire_private_memory
   [ -f "$state/fail-count" ] && fails="$(cat "$state/fail-count" 2>/dev/null || echo 0)"
   case "$fails" in ''|*[!0-9]*) fails=0 ;; esac
   record() {
@@ -386,6 +394,7 @@ cmd_pull() {
     say "Batal pull."
     exit 1
   fi
+  expire_private_memory
   git pull --ff-only
   say "✓ Pull selesai"
   LINK_NOTICES=""

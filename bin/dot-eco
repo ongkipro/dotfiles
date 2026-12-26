@@ -13,7 +13,8 @@ Manages independent companion repositories declared in config/dot-ecosystem.json
 
 Usage:
   dot-eco status [--json]
-  dot-eco sync [--module NAME] [--autopull] [--no-clone] [--strict]
+  dot-eco sync [--module NAME] [--autopull] [--no-clone] [--strict] [--notebooks]
+  dot-eco remember SOURCE TOPIC --reviewed < reviewed.txt
   dot-eco link [--check] [--module NAME]
   dot-eco skill-dirs [--json]
   dot-eco commands [--json]
@@ -28,6 +29,7 @@ import argparse
 import json
 import os
 import re
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -531,16 +533,17 @@ def memory_access_allowed(mod: dict[str, Any]) -> bool:
                 return False
         result = subprocess.run([
             'gh', 'api', '--hostname', 'github.com', 'graphql', '-f',
-            'query=query { viewer { login } repository(owner:"ongkipro",name:"dotmemory") { nameWithOwner isPrivate } }',
+            'query=query { viewer { login } repository(owner:"ongkipro",name:"dotmemory") { nameWithOwner isPrivate ref(qualifiedName:"refs/heads/main") { target { oid } } } }',
         ], env={**os.environ, 'GH_PROMPT_DISABLED': '1'}, capture_output=True, text=True, timeout=12)
         if result.returncode:
             return False
         payload = json.loads(result.stdout)
         data = payload['data']
+        mod['verifiedHead'] = ((data['repository'].get('ref') or {}).get('target') or {}).get('oid')
         return (not payload.get('errors') and data['viewer']['login'] == 'ongkipro'
                 and data['repository']['nameWithOwner'] == 'ongkipro/dotmemory'
                 and data['repository']['isPrivate'] is True)
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired):
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError, AttributeError, subprocess.TimeoutExpired):
         return False
 
 
@@ -694,6 +697,11 @@ def cmd_status(eco: dict[str, Any], local_cfg: dict[str, Any], home: Path, as_js
             except EcoError as exc:
                 manifest_status = "invalid"
                 manifest_err = str(exc)
+        if name == 'dotmemory':
+            current = notebook_tools()['fresh'](home)
+            manifest_status = 'private-current' if current else 'private-paused'
+            if current and not mod['enabled'] and 'dotmemory' not in local_cfg.get('disabledModules', []):
+                mod.update(enabled=True, enableReason='verified owner device')
         rows.append({
             "name": name,
             "enabled": mod["enabled"],
@@ -736,6 +744,40 @@ def cmd_status(eco: dict[str, Any], local_cfg: dict[str, Any], home: Path, as_js
     return 0
 
 
+def notebook_tools():
+    return runpy.run_path(str(Path(__file__).resolve().with_name('_dotmemory.py')))
+
+
+def sync_notebook(mod, home, cfg, autopull, no_clone, root):
+    mask = os.umask(0o077)
+    try:
+        if not mod['enabled'] and root is None:
+            return 'skip', 'dotmemory: no device opt-in', None
+        tools = notebook_tools()
+        tools['expire'](home)
+        if 'dotmemory' in cfg.get('disabledModules', []):
+            return 'skip', 'dotmemory: disabled locally', None
+        owner = (root is not None and not os.environ.get('DOT_ECO_LOCAL_CONFIG') and
+                 home == get_home() and tools['owner_install'](home, root))
+        if not mod['enabled'] and not owner:
+            return 'skip', 'dotmemory: no device opt-in', None
+        mod['enabled'] = True
+        status, msg, notice = sync_one_module(mod, autopull, no_clone)
+        if status != 'ok':
+            return 'warn', 'dotmemory: not refreshed; private recall paused', 'dotmemory: check private sync'
+        override = cfg.get('overrides', {}).get('dotmemory', {})
+        upload = owner and mod['effectiveAutoPull'] and override.get('autoPush', True) is True
+        count = tools['reconcile'](home, mod, upload)
+        if count:
+            notice = f'dotmemory: synced {count} approved note(s)'
+        mode = 'device sync' if upload else 'pull only'
+        return status, f'dotmemory: verified ({mode}, {count} approved notes synced)', notice
+    except (OSError, RuntimeError, ValueError, TypeError, KeyError, subprocess.SubprocessError):
+        return 'warn', 'dotmemory: sync incomplete; check access, checkout and queue', 'dotmemory: private recall paused'
+    finally:
+        os.umask(mask)
+
+
 def cmd_sync(
     eco: dict[str, Any],
     local_cfg: dict[str, Any],
@@ -744,6 +786,7 @@ def cmd_sync(
     autopull: bool,
     no_clone: bool,
     strict: bool,
+    notebook_root: Path | None = None,
 ) -> int:
     targets = sorted(eco["modules"])
     if only_module:
@@ -754,7 +797,10 @@ def cmd_sync(
     failures = 0
     for name in targets:
         mod = resolve_module_runtime(eco, local_cfg, home, name)
-        status, msg, notice = sync_one_module(mod, autopull=autopull, no_clone=no_clone)
+        if name == 'dotmemory':
+            status, msg, notice = sync_notebook(mod, home, local_cfg, autopull, no_clone, notebook_root)
+        else:
+            status, msg, notice = sync_one_module(mod, autopull=autopull, no_clone=no_clone)
         print(f"{status}: {msg}")
         if notice:
             print(f"NOTICE: {sanitize_text(notice)}")
@@ -1121,6 +1167,8 @@ def cmd_toggle(eco: dict[str, Any], home: Path, mod_name: str, enable: bool) -> 
     cfg["disabledModules"] = sorted(disabled)
     target = local_config_path(home, for_write=True)
     atomic_write_json(target, cfg)
+    if mod_name == 'dotmemory' and not enable:
+        notebook_tools()['expire'](home)
     action = "enabled" if enable else "disabled"
     print(f"dot-eco: {action} {mod_name} in {target}")
     # Module-gated MCP servers (config/ai/mcp-servers.json "module") follow this toggle.
@@ -1145,6 +1193,11 @@ def main(argv: list[str] | None = None) -> int:
     p_sync.add_argument("--autopull", action="store_true")
     p_sync.add_argument("--no-clone", action="store_true")
     p_sync.add_argument("--strict", action="store_true")
+    p_sync.add_argument('--notebooks', action='store_true', help='Register owner devices and send approved notes')
+    remember = sub.add_parser('remember', help='Queue reviewed private text from stdin for the next device sync')
+    remember.add_argument('source')
+    remember.add_argument('topic')
+    remember.add_argument('--reviewed', action='store_true', required=True)
 
     p_link = sub.add_parser("link", help="Reconcile ~/.local/bin command symlinks and offline postPullHooks")
     p_link.add_argument("--check", action="store_true")
@@ -1178,7 +1231,27 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "status":
             return cmd_status(eco, local_cfg, home, args.json)
         if args.command == "sync":
-            return cmd_sync(eco, local_cfg, home, args.module, args.autopull, args.no_clone, args.strict)
+            return cmd_sync(eco, local_cfg, home, args.module, args.autopull, args.no_clone, args.strict,
+                            dotfiles if args.notebooks else None)
+        if args.command == 'remember':
+            if 'dotmemory' in local_cfg.get('disabledModules', []):
+                raise EcoError('Private sync is disabled')
+            mask = os.umask(0o077)
+            try:
+                tools = notebook_tools()
+                if not tools['fresh'](home):
+                    raise EcoError('Run a verified private sync before queuing notes')
+                override = local_cfg.get('overrides', {}).get('dotmemory', {})
+                if (not tools['owner_install'](home, dotfiles) or os.environ.get('DOT_ECO_LOCAL_CONFIG')
+                        or override.get('autoPush', True) is not True or not override.get('autoPull', True)):
+                    raise EcoError('Pull-only device; private note not queued')
+                key = tools['remember'](home, args.source, args.topic, sys.stdin.read(12001))
+                print('Queued private note:', key)
+                return 0
+            except (ValueError, OSError, RuntimeError, TypeError):
+                raise EcoError('Note rejected; check sensitivity, format, length and device permissions') from None
+            finally:
+                os.umask(mask)
         if args.command == "link":
             return cmd_link(dotfiles, eco, local_cfg, home, args.check, args.module)
         if args.command == "skill-dirs":
