@@ -6,4 +6,4 @@
 - Install: pi.dev managed install only (never `npm i -g`); migrate via `pi-managed-migrate`, update via `pi-update-safe` (`config/pi/README.md` § Installation).
 - `/review` uses CORE cross-CLI routing, not a fixed subagent. Never use native Sonnet for Claude work.
 - `/goal --tokens <budget> <objective>` is TUI-only; limits are not dollar caps.
-- No dotfiles hooks; `cc-safety-net` guards destructive commands and secret reads, without replacing Paduka Ongki's approval gates.
+- No dotfiles hooks; `cc-safety-net` guards destructive commands and secret reads, without replacing Gus Ongki's approval gates.

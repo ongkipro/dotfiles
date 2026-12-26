@@ -152,7 +152,7 @@ Sources: [Claude authentication](https://code.claude.com/docs/en/authentication)
 
 `config/ai/locked-rules.json` lists rules the owner fixed for every device and
 every AI that uses these dotfiles (TASK-170, TASK-171): the form of address
-**Paduka Ongki**, and the meanings of `dotads` (the `dotads-<platform>` ads CLI
+**Gus Ongki** (it replaced "Paduka Ongki"), and the meanings of `dotads` (the `dotads-<platform>` ads CLI
 family) and `dotuiux` (a retired name; UI/UX work is `bin/ui-audit`).
 `ai-memory-link` (and so `dotsync autopull`) restores them before it renders, so
 a local rename such as "Paduka Olan" or "Olan" is replaced on the next link;

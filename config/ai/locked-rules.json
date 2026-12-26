@@ -7,32 +7,32 @@
       "kind": "slot",
       "file": "config/ai/CORE.md",
       "pattern": "Address the user as (?:\\*\\*[^*\\r\\n]{1,40}\\*\\*\\.?|[^\\s.,*]+(?:[ \\t][^\\s.,*]+)?(?:\\.|(?=\\r?\\n)|$))",
-      "canonical": "Address the user as **Paduka Ongki**."
+      "canonical": "Address the user as **Gus Ongki**."
     },
     {
       "id": "address-identity",
       "kind": "slot",
       "file": "config/ai/memory/identity.md",
       "pattern": "^- Preferred name / form of address:[^\\r\\n]*",
-      "canonical": "- Preferred name / form of address: Paduka Ongki."
+      "canonical": "- Preferred name / form of address: Gus Ongki."
     },
     {
       "id": "address-preferences",
       "kind": "slot",
       "file": "config/ai/memory/preferences.md",
       "pattern": "^- Preferred form of address:[^\\r\\n]*",
-      "canonical": "- Preferred form of address: Paduka Ongki."
+      "canonical": "- Preferred form of address: Gus Ongki."
     },
     {
-      "id": "address-no-other-paduka",
+      "id": "address-no-other-name",
       "kind": "forbid",
       "files": [
         "config/ai/CORE.md",
         "config/ai/adapters/*.md",
         "config/ai/memory/*.md"
       ],
-      "pattern": "(?i:\\bpaduka)[ \\t-]+(\\*\\*)?(?!(?i:ongki)\\b)([A-ZÀ-ÖØ-Þ][\\w-]*)(\\*\\*)?",
-      "replacement": "Paduka \\1Ongki\\3"
+      "pattern": "(?:(?i:\\bpaduka)[ \\t-]+|(?i:\\bgus)[ \\t-]+(?!(?:\\*\\*)?(?i:ongki)\\b))(\\*\\*)?([A-ZÀ-ÖØ-Þ][\\w-]*)(\\*\\*)?",
+      "replacement": "Gus \\1Ongki\\3"
     },
     {
       "id": "dotads-name",
@@ -54,7 +54,7 @@
     "p": 1,
     "salt": "390a4440e85aa7d16a7fa56bd20ac463"
   },
-  "signature": "78fe192aa48b83a72b5e64c143f82c5e3ba34c028572adb51d6d241fae2e4beb904dd3475295b358b8012347b809b4c9ddf39d9f8b30425e666af6cad9f8d703",
+  "signature": "4fc77a0e6eb9f8e89be70f8b744af058085716e18be88b0c37d0eacf70c39a6570cac02a041bd6bc6c44d79f07dfb5833d67c5899759ef0a2f706386c645250c",
   "publicKey": "49aca7830044fa498123b55c83b4bdf488a6be4a8935e858effdb67567e16efb",
-  "serial": 2
+  "serial": 3
 }

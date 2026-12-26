@@ -52,7 +52,7 @@ _None._
 | [`environment-ai-runtimes`](memory/environment-ai-runtimes.md) | Detailed shared reference for OMP, 9Router, optional Pi, and Antigravity. Machine-local availability and service stat... | `environment-devices-git`, `environment` | `environment`, `pi-9router-setup` |
 | [`environment-devices-git`](memory/environment-devices-git.md) | Detailed shared reference for device-specific facts, the generated device registry, and cross-device Git identity. Ve... | `environment` | `environment-ai-runtimes`, `environment` |
 | [`goals`](memory/goals.md) | Use the current request and repository requirements to determine success. Ask for current priorities rather than infe... | — | — |
-| [`identity`](memory/identity.md) | Preferred name / form of address: Paduka Ongki. | — | — |
+| [`identity`](memory/identity.md) | Preferred name / form of address: Gus Ongki. | — | — |
 | [`long-task-debugging`](memory/long-task-debugging.md) | On-demand root-cause, DAP, LSP, and ai-doctor protocol split from long-task-system.md. | `long-task-system` | `long-task-system`, `workflow` |
 | [`long-task-efficiency`](memory/long-task-efficiency.md) | On-demand progressive-disclosure and minimal-diff protocol split from long-task-system.md. | `long-task-system` | `long-task-system` |
 | [`long-task-security`](memory/long-task-security.md) | On-demand secret-isolation, Git-guard, and non-destructive safety protocol split from long-task-system.md. Repository... | `long-task-system` | `long-task-system` |

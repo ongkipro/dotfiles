@@ -195,11 +195,11 @@ Central repository for AI behavior, context distribution, and safety guards.
 ### 3.1 Policy & Context Files
 - [`config/ai/CORE.md`](config/ai/CORE.md) *(formerly `AGENTS.md`)*:
   **Function:** Canonical system prompt & operating contract for all AI models.
-  **Features:** Operating profile (Paduka Ongki), language rules (Indonesian conversation, English code/docs), approval gates (secrets, destructive actions, production deploys), lazy senior dev ladder, delivery ledger constraints.
+  **Features:** Operating profile (Gus Ongki), language rules (Indonesian conversation, English code/docs), approval gates (secrets, destructive actions, production deploys), lazy senior dev ladder, delivery ledger constraints.
 - [`config/ai/README.md`](config/ai/README.md):
   **Function:** Overview of the shared AI context architecture and memory link paths.
 - [`config/ai/locked-rules.json`](config/ai/locked-rules.json):
-  **Function:** Owner-locked rules (address "Paduka Ongki", `dotads` and `dotuiux` names) with their password signature; restored by `ai-memory-link`.
+  **Function:** Owner-locked rules (address "Gus Ongki", `dotads` and `dotuiux` names) with their password signature; restored by `ai-memory-link`.
 - [`config/ai/memory-router.json`](config/ai/memory-router.json):
   **Function:** Prompt/path-trigger mapping with file and byte budgets (`maxFiles: 3`, `maxBytes: 12000`).
 - [`config/ai/memory-hygiene.json`](config/ai/memory-hygiene.json):
@@ -462,7 +462,7 @@ Managed by `bin/device-register`, documenting exact hardware and OS specs:
 | [`rich.md`](devices/rich.md) | Dell OptiPlex 7050 (i7-7700T, 32GB RAM) | Ubuntu 24.04 LTS | Heavy workstation, local test runner, long background tasks |
 | [`Fantastico.md`](devices/Fantastico.md) | Lenovo ThinkPad X280 (i7-8650U, 16GB RAM) | Ubuntu 26.04 LTS | Portable Linux dev machine |
 | [`cuan.md`](devices/cuan.md) | Lenovo ThinkPad T480 (i7-8650U, 16GB RAM) | Ubuntu 26.04 LTS | Secondary Linux workstation |
-| [`ongkis-MacBook-Air.md`](devices/ongkis-MacBook-Air.md) | Apple MacBook Air (M1, 8GB RAM) | macOS 26.5 | Paduka Ongki's primary macOS laptop |
+| [`ongkis-MacBook-Air.md`](devices/ongkis-MacBook-Air.md) | Apple MacBook Air (M1, 8GB RAM) | macOS 26.5 | Gus Ongki's primary macOS laptop |
 | [`irwansyahs-MacBook-Air.md`](devices/irwansyahs-MacBook-Air.md) | Apple MacBook Air (M4, 16GB RAM) | macOS 26.5 | Irwansyah's primary machine |
 | [`feris-MacBook-Air.md`](devices/feris-MacBook-Air.md) | Apple MacBook Air (M1, 8GB RAM) | macOS 27.2 | Secondary macOS workstation |
 | [`Olans-MacBook-Pro.md`](devices/Olans-MacBook-Pro.md) | Apple MacBook Pro (M2, 8GB RAM) | macOS 26.5 | Secondary macOS workstation |

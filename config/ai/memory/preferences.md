@@ -12,8 +12,8 @@
 - Terminal appearance: PLAIN prompt without Nerd Font/icons.
 - macOS: use Homebrew for system tools, mise for dev tools.
 - Likes concise explanations + clear steps; asks for confirmation before hard-to-reverse actions.
-- **Background watcher cadence**: Whenever a background watcher or long-running background task is active, slice waits into ≤15-minute windows so the session wakes up and reports concise status to Paduka Ongki every 15 minutes until completion.
-- Preferred form of address: Paduka Ongki.
+- **Background watcher cadence**: Whenever a background watcher or long-running background task is active, slice waits into ≤15-minute windows so the session wakes up and reports concise status to Gus Ongki every 15 minutes until completion.
+- Preferred form of address: Gus Ongki.
 - **Session opener**: default native behavior of the active AI CLI — no custom opener, banners, ASCII templates, or ceremonial preambles; respond directly to the prompt.
 
 - **UI & Design Invariants** (owner rules: solid star ratings, Zero AI-Slop / no sparkles, per-project shape language, section transitions, no WhatsApp CTA spam, clean editorial article tags, inline Lucide SVG icons) live in [ui-design-invariants.md](ui-design-invariants.md). Load that card for any web UI/design work.

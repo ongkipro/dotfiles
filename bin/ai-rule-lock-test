@@ -25,21 +25,21 @@ CORE="$T/config/ai/CORE.md"
 ok "clean tree: no drift"
 
 # 1. bold rename in CORE
-sed -i.bak 's/Address the user as \*\*Paduka Ongki\*\*\./Address the user as **Paduka Olan**./' "$CORE"
+sed -i.bak 's/Address the user as \*\*Gus Ongki\*\*\./Address the user as **Paduka Olan**./' "$CORE"
 grep -q 'Paduka Olan' "$CORE" || fail "fixture rename did not apply"
 if "$L" check --root "$T" >/dev/null 2>&1; then fail "rename to Paduka Olan not detected"; fi
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "repair failed"
-grep -q 'Address the user as \*\*Paduka Ongki\*\*\.' "$CORE" || fail "CORE not restored"
+grep -q 'Address the user as \*\*Gus Ongki\*\*\.' "$CORE" || fail "CORE not restored"
 grep -q 'Paduka Olan' "$CORE" && fail "Paduka Olan survived repair"
 ok "Paduka Olan in CORE is detected and restored"
 
 # 2. bare name, no period, end of line
 python3 - "$CORE" <<'PY'
 import re, sys; p = sys.argv[1]; s = open(p).read()
-open(p, "w").write(s.replace("Address the user as **Paduka Ongki**.", "Address the user as Olan\n", 1))
+open(p, "w").write(s.replace("Address the user as **Gus Ongki**.", "Address the user as Olan\n", 1))
 PY
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "repair of bare name failed"
-grep -q 'Address the user as \*\*Paduka Ongki\*\*\.' "$CORE" || fail "bare 'Olan' not restored"
+grep -q 'Address the user as \*\*Gus Ongki\*\*\.' "$CORE" || fail "bare 'Olan' not restored"
 ok "bare 'Olan' is restored"
 
 # 3. memory slot and the Paduka guard
@@ -47,8 +47,8 @@ ID="$T/config/ai/memory/identity.md"
 sed -i.bak 's/^- Preferred name \/ form of address:.*$/- Preferred name \/ form of address: Olan/' "$ID"
 printf '\nNote: Paduka Olan prefers short replies. Paduka adalah sapaan.\n' >> "$T/config/ai/memory/workflow.md"
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "repair of memory failed"
-grep -q '^- Preferred name / form of address: Paduka Ongki\.$' "$ID" || fail "identity slot not restored"
-grep -q 'Note: Paduka Ongki prefers short replies\. Paduka adalah sapaan\.' "$T/config/ai/memory/workflow.md" \
+grep -q '^- Preferred name / form of address: Gus Ongki\.$' "$ID" || fail "identity slot not restored"
+grep -q 'Note: Gus Ongki prefers short replies\. Paduka adalah sapaan\.' "$T/config/ai/memory/workflow.md" \
   || fail "forbid guard wrong (must fix 'Paduka Olan', keep lowercase 'Paduka adalah')"
 ok "memory slot and 'Paduka <other name>' guard repaired; plain 'Paduka adalah' untouched"
 
@@ -70,7 +70,7 @@ ok "dotads block restored; deleted dotuiux block re-added"
 # 5. deleted slot cannot be guessed: it must fail loudly
 python3 - "$CORE" <<'PY'
 import sys; p = sys.argv[1]; s = open(p).read()
-open(p, "w").write(s.replace("Address the user as **Paduka Ongki**.", "", 1))
+open(p, "w").write(s.replace("Address the user as **Gus Ongki**.", "", 1))
 PY
 if "$L" repair --root "$T" >/dev/null 2>&1; then fail "deleted CORE slot passed repair"; fi
 if AI_DIR="$T/config/ai" "$T/bin/ai-memory-link" --check >/dev/null 2>&1; then fail "ai-memory-link --check passed a deleted slot"; fi
@@ -78,7 +78,7 @@ cp "$DOT/config/ai/CORE.md" "$CORE"
 ok "deleted slot fails repair and ai-memory-link --check"
 
 # 6. ai-memory-link --check reports drift; plain link mode would restore it
-sed -i.bak 's/Paduka Ongki\./Paduka Olan./' "$T/config/ai/memory/preferences.md"
+sed -i.bak 's/Gus Ongki\./Paduka Olan./' "$T/config/ai/memory/preferences.md"
 out="$(AI_DIR="$T/config/ai" "$T/bin/ai-memory-link" --check 2>&1 || true)"
 printf '%s' "$out" | grep -q 'locked rules drifted' || fail "ai-memory-link --check did not report locked drift: $out"
 "$L" repair --root "$T" >/dev/null 2>&1
@@ -88,8 +88,12 @@ ok "ai-memory-link --check reports locked drift"
 WF="$T/config/ai/memory/workflow.md"; cp "$DOT/config/ai/memory/workflow.md" "$WF"
 printf '\nA: Paduka **Olan** · B: PADUKA Olan · C: Paduka-Olan · D: Paduka Óscar\non behalf of Paduka\n\nAddress Rules stay. Paduka adalah sapaan.\n' >> "$WF"
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "repair of rename variants failed"
-grep -q 'A: Paduka \*\*Ongki\*\* · B: Paduka Ongki · C: Paduka Ongki · D: Paduka Ongki$' "$WF" || fail "rename variants not all restored: $(tail -4 "$WF")"
+grep -q 'A: Gus \*\*Ongki\*\* · B: Gus Ongki · C: Gus Ongki · D: Gus Ongki$' "$WF" || fail "rename variants not all restored: $(tail -4 "$WF")"
 grep -q '^on behalf of Paduka$' "$WF" && grep -q '^Address Rules stay\. Paduka adalah sapaan\.$' "$WF" || fail "guard crossed a paragraph or rewrote ordinary text"
+printf '\nE: Paduka Ongki · F: Gus Olan · G: Gus **Ongki** · H: Gus Ongki stays · I: Gus **Olan** · J: Gus adalah sapaan\n' >> "$WF"
+"$L" repair --root "$T" >/dev/null 2>&1 || fail "repair of the retired and foreign addresses failed"
+grep -q '^E: Gus Ongki · F: Gus Ongki · G: Gus \*\*Ongki\*\* · H: Gus Ongki stays · I: Gus \*\*Ongki\*\* · J: Gus adalah sapaan$' "$WF" || fail "retired 'Paduka Ongki' or 'Gus <other name>' not restored: $(tail -1 "$WF")"
+"$L" check --root "$T" >/dev/null 2>&1 || fail "check reports drift on repaired or correct addresses"
 before="$(cat "$T"/config/ai/memory/*.md "$CORE" | cksum)"
 "$L" repair --root "$T" >/dev/null 2>&1; [ "$(cat "$T"/config/ai/memory/*.md "$CORE" | cksum)" = "$before" ] || fail "second repair changed files"
 ok "markdown, upper-case, hyphen and accented renames restored; paragraphs and 'Paduka adalah' untouched; repair is idempotent"
@@ -112,12 +116,12 @@ import sys
 for p in sys.argv[1:]:
     b = open(p, "rb").read()
     assert b.count(b"\n") == b.count(b"\r\n"), p
-    assert b"Paduka Ongki." in b or b"locked:dotuiux-name" in b, p
+    assert b"Gus Ongki." in b or b"locked:dotuiux-name" in b, p
 PY
 cp "$DOT/config/ai/memory/identity.md" "$ID"; cp "$DOT/config/ai/memory/skills.md" "$T/config/ai/memory/skills.md"
 python3 - "$CORE" <<'PY'
 import sys; p = sys.argv[1]; s = open(p).read()
-open(p, "w").write(s.replace("Address the user as **Paduka Ongki**.", "Address the user as Olan", 1))
+open(p, "w").write(s.replace("Address the user as **Gus Ongki**.", "Address the user as Olan", 1))
 PY
 snap="$(cksum < "$CORE")"
 if "$L" repair --root "$T" >/dev/null 2>&1; then fail "a period-less rename mid-line passed repair"; fi
@@ -126,7 +130,7 @@ cp "$DOT/config/ai/CORE.md" "$CORE"
 for short in "Address the user as Olan Natural phrasing, no ritual." "Address the user as Olan, natural."; do
   SHORT="$short" python3 - "$CORE" <<'PY'
 import os, sys; p = sys.argv[1]; s = open(p).read()
-open(p, "w").write(s.replace("Address the user as **Paduka Ongki**.", os.environ["SHORT"], 1))
+open(p, "w").write(s.replace("Address the user as **Gus Ongki**.", os.environ["SHORT"], 1))
 PY
   snap="$(cksum < "$CORE")"
   if "$L" repair --root "$T" >/dev/null 2>&1; then fail "short trailing text swallowed: $short"; fi
@@ -134,7 +138,7 @@ PY
   cp "$DOT/config/ai/CORE.md" "$CORE"
 done
 printf "\nPaduka Olan's notes.\n" >> "$WF"
-"$L" repair --root "$T" >/dev/null 2>&1 && grep -q "^Paduka Ongki's notes\.$" "$WF" || fail "apostrophe lost in forbid repair"
+"$L" repair --root "$T" >/dev/null 2>&1 && grep -q "^Gus Ongki's notes\.$" "$WF" || fail "apostrophe lost in forbid repair"
 ok "CRLF kept; period-less mid-line rename fails without eating text; apostrophe kept"
 
 # 8. damaged markers: refuse and change nothing (a dangling opener once ate the file)
@@ -148,10 +152,10 @@ ok "a dangling locked marker fails repair and leaves the file untouched"
 
 # 9. a symlinked target is fixed through the link, and the link survives
 mv "$T/config/ai/memory/preferences.md" "$T/prefs-real.md"; ln -s ../../../prefs-real.md "$T/config/ai/memory/preferences.md"
-sed -i.bak 's/Paduka Ongki\./Olan./' "$T/prefs-real.md"
+sed -i.bak 's/Gus Ongki\./Olan./' "$T/prefs-real.md"
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "repair through symlink failed"
 [ -L "$T/config/ai/memory/preferences.md" ] || fail "repair replaced the symlink with a file"
-grep -q '^- Preferred form of address: Paduka Ongki\.$' "$T/prefs-real.md" || fail "symlink target not restored"
+grep -q '^- Preferred form of address: Gus Ongki\.$' "$T/prefs-real.md" || fail "symlink target not restored"
 ok "symlinked target restored through the link"
 
 # 10. ai-memory-link link mode reports a failed repair with a non-zero exit
@@ -163,7 +167,7 @@ done
 HOME="$H" "$T/bin/ai-memory-link" >/dev/null 2>&1 || fail "clean ai-memory-link run in a temp home failed"
 python3 - "$CORE" <<'PY'
 import sys; p = sys.argv[1]; s = open(p).read()
-open(p, "w").write(s.replace("Address the user as **Paduka Ongki**.", "", 1))
+open(p, "w").write(s.replace("Address the user as **Gus Ongki**.", "", 1))
 PY
 set +e; out="$(HOME="$H" "$T/bin/ai-memory-link" 2>&1)"; rc=$?; set -e
 cp "$DOT/config/ai/CORE.md" "$CORE"
@@ -198,7 +202,7 @@ AI_RULE_LOCK_KEY='wrong password 12' "$L" verify --root "$T" >/dev/null 2>&1; [ 
 "$L" verify --root "$T" >/dev/null 2>&1; [ $? -eq 2 ] || fail "missing key must exit 2"
 edit_rule "Address the user as **Paduka Olan**."
 AI_RULE_LOCK_KEY='correct horse 1' "$L" verify --root "$T" >/dev/null 2>&1; [ $? -eq 1 ] || fail "unsigned rule change verified"
-edit_rule "Address the user as **Paduka Ongki**."
+edit_rule "Address the user as **Gus Ongki**."
 set -e
 grep -q 'correct horse' "$J" && fail "password written to the lock file"
 ok "CI verify: right password passes; wrong/missing password and an unsigned edit are rejected; password never stored"
@@ -215,7 +219,7 @@ reject_case() { # $1=label; the lock file was tampered before the call
   set +e; out="$("$L" repair --root "$T" 2>&1)"; rc=$?; set -e
   [ "$rc" -eq 1 ] && printf '%s' "$out" | grep -q 'REJECTED' || fail "$1 was not rejected (rc=$rc): $out"
   [ "$(cat "$J")" = "$good" ] || fail "$1: lock file not restored to the signed version"
-  grep -q 'Address the user as \*\*Paduka Ongki\*\*\.' "$CORE" || fail "$1: CORE lost Paduka Ongki"
+  grep -q 'Address the user as \*\*Gus Ongki\*\*\.' "$CORE" || fail "$1: CORE lost Gus Ongki"
   if grep -q 'Paduka Olan' "$CORE"; then fail "$1: CORE took the tampered name"; fi
 }
 edit_rule "Address the user as **Paduka Olan**."; reject_case "rule edited without the password"
@@ -233,7 +237,7 @@ open(p, "w").write(json.dumps(d, indent=2, ensure_ascii=False) + "\n")
 PY
 reject_case "signature stripped"
 "$L" check --root "$T" >/dev/null 2>&1 || fail "check fails on the restored signed set"
-ok "device rejects an edited, foreign-signed or unsigned rule set and keeps Paduka Ongki"
+ok "device rejects an edited, foreign-signed or unsigned rule set and keeps Gus Ongki"
 
 # 13. the owner's own changes: same password accepted; a new password needs the old one
 AI_RULE_LOCK_KEY='correct horse 1' "$L" sign --root "$T" >/dev/null || fail "owner re-sign failed"
@@ -244,10 +248,10 @@ AI_RULE_LOCK_KEY='brand new pass 7' AI_RULE_LOCK_OLD_KEY='correct horse 1' "$L" 
 "$L" repair --root "$T" >/dev/null 2>&1 || fail "device rejected an endorsed key rotation"
 python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); p=json.load(open(sys.argv[2])); assert d["publicKey"]==p["publicKey"]' "$J" "$AI_RULE_LOCK_PIN" || fail "pin not moved to the endorsed key"
 ok "owner re-sign accepted; a new password only with the old one's endorsement"
-edit_rule "Address the user as **Paduka Ongki**!"
+edit_rule "Address the user as **Gus Ongki**!"
 set +e; AI_RULE_LOCK_KEY='another pass 88' "$L" sign --root "$T" >/dev/null 2>&1; rc=$?; set -e
 [ "$rc" -eq 1 ] || fail "an edited rule set was re-signed with a new password without the old one"
-edit_rule "Address the user as **Paduka Ongki**."
+edit_rule "Address the user as **Gus Ongki**."
 AI_RULE_LOCK_KEY='brand new pass 7' "$L" sign --root "$T" >/dev/null || fail "owner re-sign after a rule edit failed"
 ok "an edited rule set still needs the owner's password (no silent key change)"
 
@@ -287,10 +291,10 @@ ok "an older signed set (rollback), even with a forged serial, is refused and th
 
 # deleting the lock file on a pinned device does not switch enforcement off
 rm -f "$J"
-sed -i.bak 's/Address the user as \*\*Paduka Ongki\*\*\./Address the user as **Paduka Olan**./' "$CORE"
+sed -i.bak 's/Address the user as \*\*Gus Ongki\*\*\./Address the user as **Paduka Olan**./' "$CORE"
 set +e; out="$(HOME="$H" "$T/bin/ai-memory-link" 2>&1)"; rc=$?; set -e
 [ -f "$J" ] && [ "$(cat "$J")" = "$newer" ] || fail "deleted lock file not restored from the pin: $out"
-grep -q 'Address the user as \*\*Paduka Ongki\*\*\.' "$CORE" || fail "deleted lock file switched enforcement off"
+grep -q 'Address the user as \*\*Gus Ongki\*\*\.' "$CORE" || fail "deleted lock file switched enforcement off"
 [ "$rc" -ne 0 ] || fail "a deleted lock file passed silently"
 ok "a deleted lock file is restored from the pin and the name is still enforced"
 
@@ -301,7 +305,7 @@ for bad in '{' '[]' 'null' 'serial-string' 'serial-bool'; do
     serial-bool) python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); d["serial"]=True; open(sys.argv[1],"w").write(json.dumps(d))' "$J" ;;
     *) printf '%s' "$bad" > "$J" ;;
   esac
-  sed -i.bak 's/Address the user as \*\*Paduka Ongki\*\*\./Address the user as **Bos Olan**./' "$CORE"
+  sed -i.bak 's/Address the user as \*\*Gus Ongki\*\*\./Address the user as **Bos Olan**./' "$CORE"
   set +e; out="$("$L" repair --root "$T" 2>&1)"; rc=$?; set -e
   printf '%s' "$out" | grep -q Traceback && fail "malformed lock ($bad) crashed: $out"
   [ "$rc" -eq 1 ] || fail "malformed lock ($bad) passed silently"

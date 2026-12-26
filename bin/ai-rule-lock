@@ -7,7 +7,7 @@ config/ai/locked-rules.json declares each rule and where its text lives:
            replaced by the canonical text
   block    text between <!-- locked:<id> --> and <!-- /locked:<id> --> markers
   forbid   a regex that must never match in the listed files; every match is
-           replaced (e.g. "Paduka Olan" -> "Paduka Ongki")
+           replaced (e.g. "Paduka Olan" -> "Gus Ongki")
 
 The rule set is signed with Ed25519. The private key is derived from the
 owner's password (scrypt) and never stored; the public key and the signature
