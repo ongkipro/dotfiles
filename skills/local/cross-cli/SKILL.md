@@ -40,10 +40,22 @@ under 61,440 bytes; narrow the target explicitly rather than truncating.
 Check that the output addresses the packet, not just exit status. No automatic
 fallback or nested delegation. This routes review, not research or advice.
 
+**Screenshots:** add `--png-manifest` on the Neon routes (`claude`, `gpt-neon`).
+`--attach` is then a manifest, not a patch, with paths relative to `--cwd`:
+
+```bash
+cd DIR && sha256sum a.png b.png > shots.sha256
+ai-ask review claude --cwd DIR --attach DIR/shots.sha256 --png-manifest -- "what to check"
+```
+
+Limits: 1–8 PNGs of at most 2 MiB each, no symlinks or `..`, no `--json`; the
+review stops if the model asks for a tool. Images leave this device, so send
+only synthetic data: no customer, payment, or credential screens.
+
 ## `ai-ask`
 
 ```bash
-ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--json] [--dry-run] -- PROMPT
+ai-ask RUNTIME [--cwd DIR] [--attach FILE]... [--timeout SEC] [--write] [--json] [--png-manifest] [--dry-run] -- PROMPT
 ```
 
 | Runtime | Read-only mode used | Can run tools headless? |

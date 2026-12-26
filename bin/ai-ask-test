@@ -40,6 +40,25 @@ for family in unknown claude gemini; do
   [ "$?" = 2 ] && ok "reject $family invalid review" || bad "invalid review $family"
 done
 
+# PNG manifests are explicit, hash-bound and Neon-only. Never invoke a real model.
+python3 - "$R" <<'PY'
+from pathlib import Path
+import base64, hashlib, sys
+root = Path(sys.argv[1])
+data = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=')
+(root/'a.png').write_bytes(data)
+(root/'alias.png').symlink_to('a.png')
+for key, path in [('good','a.png'), ('link','alias.png'), ('escape','../a.png')]:
+    (root/key).write_text(hashlib.sha256(data).hexdigest()+'  '+path+'\n')
+PY
+png() { ask review "$1" --cwd "$R" --attach "$R/$2" --png-manifest --dry-run -- private; }
+[ "$(png claude good)" = 'agy acp --sandbox plan gemini-4-neon-high 1 PNG(s)' ] && ok 'private PNG dry run' || bad 'PNG dry run'
+for entry in 'gpt good' 'claude link' 'claude escape' 'claude f.txt'; do
+  png $entry >/dev/null 2>&1 && bad "accepted $entry" || ok "reject $entry"
+done
+printf x >> "$R/a.png"
+png claude good >/dev/null 2>&1 && bad 'accepted altered image' || ok 'reject altered image'
+
 # Read-only modes per runtime.
 OUT="$(ask codex --cwd "$R" -- review this)"
 grep -qx 'codex answered' <<<"$OUT" && ok "passes the CLI output through" || bad "output not passed through"

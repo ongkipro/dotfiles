@@ -155,7 +155,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Skill commands | [`skills/agents-bin/`](skills/agents-bin/) | 7 | linked from this page |
 | Skill tooling | [`skills/local/`](skills/local/) | 3 | linked from this page |
 | Registry indexes | [`devices/`](devices/) | 1 | linked from this page |
-| Command helpers | [`bin/`](bin/) | 6 | linked from this page |
+| Command helpers | [`bin/`](bin/) | 7 | linked from this page |
 | Research records | [`docs/research/`](docs/research/) | 9 | linked from this page |
 | Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
 | Device reports | [`docs/device-reports/`](docs/device-reports/) | 3 | count only |
@@ -364,7 +364,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-skill-evolution`](bin/ai-skill-evolution) (+ [`test`](bin/ai-skill-evolution-test)): Reports advisory recurring-pattern candidates for skill improvement; it does not promote or rewrite skills automatically.
 - [`ai-hooks-install`](bin/ai-hooks-install) (+ [`test`](bin/ai-hooks-install-test)): Installs and checks canonical Claude Code and Codex hooks, plus the `git-guard` hook for Antigravity (`agy`); native Codex trust remains an interactive runtime step.
 - [`ai-mcp-sync`](bin/ai-mcp-sync) (+ [`test`](bin/ai-mcp-sync-test)): Synchronizes and checks global MCP servers across AI CLI runtimes.
-- [`ai-ask`](bin/ai-ask) (+ [`test`](bin/ai-ask-test)): Hands one lane of work to another AI CLI, read-only by default.
+- [`ai-ask`](bin/ai-ask) (+ [`test`](bin/ai-ask-test)): Hands one lane of work to another AI CLI, read-only by default. [Neon PNG transport](bin/_ai-ask-png.py): `ai-ask review claude --cwd DIR --png-manifest --attach MANIFEST -- BRIEF` for approved synthetic screenshots only. Use 1–8 SHA-256 rows relative to DIR, 2 MiB per PNG, no secrets. Isolated plan-mode ACP, no tool calls, no fallback. Text reviews are unchanged.
 - [`ai-health-daily`](bin/ai-health-daily) (+ [`test`](bin/ai-health-daily-test)): Daily read-only health report for this device, built from existing checks.
 - [`ai-workflow-eval`](bin/ai-workflow-eval) (+ [`test`](bin/ai-workflow-eval-test)): Portable decision evals with guidance-read labels, plus an explicit local execution fixture; never certifies model reliability.
 
