@@ -1,8 +1,8 @@
 {
   "$schema": "https://pi.dev/schemas/settings.schema.json",
   "defaultProvider": "google-ai-ultra",
-  "defaultModel": "gemini-4-neon",
-  "defaultThinkingLevel": "high",
+  "defaultModel": "gemini-helium",
+  "defaultThinkingLevel": "medium",
   "enabledModels": [
     "google-ai-ultra/gemini-4-neon",
     "google-ai-ultra/gemini-4-carbon",
@@ -57,7 +57,8 @@
   "extensions": [
     "~/dotfiles/config/pi/extensions/agy-compaction.ts",
     "~/dotfiles/config/pi/extensions/codemap-brief.ts",
-    "~/dotfiles/config/pi/extensions/google-ai-ultra-usage.ts"
+    "~/dotfiles/config/pi/extensions/google-ai-ultra-usage.ts",
+    "~/dotfiles/config/pi/extensions/todo-progress.ts"
   ],
   "compaction": {
     "modelOverrides": {

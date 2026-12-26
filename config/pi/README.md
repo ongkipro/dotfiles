@@ -82,9 +82,9 @@ Advisor and evidence audit are separate roles.
 ## Tracked reference and local state
 
 - `settings.json` runs Pi on its documented defaults (`docs/settings.md` in the installed package):
-  it sets only the startup provider/model (`google-ai-ultra/gemini-4-neon`, owner
-  choice 2026-12-14) and thinking level (`high`; switch per task with `Shift+Tab`
-  or `/thinking`, e.g. `xhigh` when needed, and to Opus or Sonnet with `Ctrl+P`), the `enabledModels` scoped
+  it sets only the startup provider/model (`google-ai-ultra/gemini-helium`, falling back to `antigravity/gemini-helium` via `pi-9router-restore` when `google-ai-ultra` is not authenticated and `agy` is ready; owner
+  choice 2026-12-26) and thinking level (`medium`; switch per task with `Shift+Tab`
+  or `/thinking`, e.g. `high`/`xhigh` when needed, and to Neon/Opus/Sonnet with `Ctrl+P`), the `enabledModels` scoped
   list (Ctrl+P; Google AI Ultra and Antigravity `agy acp` Gemini 4 Neon/Carbon/Hydrogen plus a curated
   `9router-fantastico` daily set of `cc/` Claude and `cx/` GPT rows, no `ag/` since
   2026-12-02). A device without `google-ai-ultra` auth or `agy` login picks another model with
@@ -170,7 +170,7 @@ run with Pi's permissions, so add one only after reading its source.
 | Compaction model | `config/pi/extensions/agy-compaction.ts` (tracked `extensions`) | Pi has no compaction-model setting, so a `session_before_compact` hook runs Pi's exported `compact()` (same summary prompts and split-turn handling; Pi marks the entry `fromHook`, so the next compaction does not reuse its structured file lists) on `antigravity/gemini-4-neon`, which spends agy subscription quota instead of the active 9Router model. `PI_COMPACT_MODEL=<provider/model>` changes the target, `off` disables it. Skipped when the active model or the last assistant message is `antigravity/*`: pi-antigravity shares one ACP session, and a summary prompt would supersede an agy turn suspended on a Pi tool result (a model switch mid-turn). A summary from agy resets that ACP session; the next agy turn starts fresh with Pi's context handoff. A cancelled or blank summary response is rejected; a user abort cancels compaction; any other failure (no agy, unknown model, error) falls back to Pi's default compaction. Verified 2026-12-12 over RPC `compact`: Haiku session summarized by gemini-4-neon in ~19 s; with `PI_COMPACT_MODEL=antigravity/bogus` the default ran; with an agy assistant message last, the hook stepped aside and the default ran. The conversation text goes to Google through agy, same trust as using an agy model. |
 | Code map | `config/pi/extensions/codemap-brief.ts` (tracked `extensions`) | In a repository that keeps a `CODEMAP.md`, the session's first run gets `codemap --brief` as a `codemap` system prompt section (how to find code, the Quick find, whether the map is current, what changed since HEAD), computed once per session so later turns do not re-patch the prompt; the Pi counterpart of the codemap-brief SessionStart hook (TASK-245). Silent without a map, at `$HOME`, or when `codemap` fails. Tested by `bin/pi-extensions-test` without starting Pi. |
 | Google AI Ultra usage | `config/pi/extensions/google-ai-ultra-usage.ts` (tracked `extensions`) | `/google-ai-ultra.usage` queries Google's `GET generativelanguage.googleapis.com/v1alpha:getUsagePerUserQuota` using Pi's own `ctx.modelRegistry.getProviderAuth("google-ai-ultra")` Bearer header (no DPoP header, `redirect: "error"`, 8 s timeout) and reports the pooled monthly allowance, reset time, and each model's share of used quota (omitted at 0%). Distinct from `/antigravity.usage` (`agy usage`), which reads Google Antigravity's 5-hour/weekly quota pools. Never prints tokens or raw error bodies; missing readings fail as unavailable rather than 0% or 100%. Tested offline by `bin/pi-extensions-test`. |
-| Task list | `@juicesharp/rpiv-todo` | Model-maintained todo overlay that survives compaction. |
+| Task list | `@juicesharp/rpiv-todo` + `extensions/todo-progress.ts` | Upstream owns `/todos` and saved tasks. The tracked panel counts all non-deleted tasks in the current session branch, including completed rows hidden from the panel. |
 | Rewind | `pi-rewind-hook` | `/tree` or `/fork` restores files with the conversation. Stores snapshots under `refs/pi-rewind/store` in the project's own `.git` with a temporary index (never the working index); retention keeps it bounded. Needs a Git repository. |
 | Diagnostics | `@narumitw/pi-lsp` | `lsp_diagnostics`, `lsp_fix`; see `pi-lsp.json`. |
 | Search | `@ff-labs/pi-fff` | Fast fuzzy file/content search; see `pi-fff.json`. |
@@ -183,6 +183,14 @@ Considered and not installed: a per-call permission dialog (`cc-safety-net`
 plus plan mode already gate the risky cases without prompting on every edit)
 and bundles that also install sandboxes, model routing or memory (they overlap
 `focus`, `ai-memory-route`, `ai-recall` and 9Router).
+
+### Todo progress
+
+`/todo-progress` opens an interactive overlay with project subtotals, grouped milestones, filter tabs (`1`/`2`/`3` or `Tab`), scrolling (`↑↓`/`j`/`k`), and `Esc`/`q` to close (plain `notify` fallback outside TUI). `/todos` shows the original list, including completed tasks. Click the widget header or press Ctrl+Shift+T to fold or expand the themed progress panel. The time is the latest saved todo snapshot in local time, not a clock or a background heartbeat. Totals are per session branch, not percentages of a repository or a release. Switching branches, deleting or clearing tasks changes the denominator.
+
+For grouped work, use todo metadata such as `{"project":"dotteam","milestone":"Batch 04","bgTaskId":"bf4ba38d4"}`. Older untagged tasks remain untagged. An unfinished prerequisite shows as blocked. Matching open titles (case, spacing and Unicode normalized) in one group are flagged, never auto-deleted. Only explicitly linked background jobs show their latest recorded status. A successful process still needs verification; it cannot close a todo. No polling or separate task database.
+
+The restore script seeds `~/.config/rpiv-todo/config.json` (respects XDG) only if absent. On a customized device, merge `"maxWidgetLines":0,"collapseKey":"off"` into that file to avoid duplicate overlays and key bindings. Reload after existing background work finishes. To opt out locally, disable the tracked progress extension and restore the upstream widget settings.
 
 ## Multi-device setup and daily controls
 
@@ -236,7 +244,7 @@ enabled.
 |---|---|
 | `Ctrl+T` | Toggle the collapsed `Thinking...` block (`hideThinkingBlock: true` keeps reasoning collapsed by default). |
 | `Ctrl+O` | Toggle collapsed tool output (file reads, grep, bash). |
-| `Shift+Tab` or `/thinking` | Switch thinking level for the current task (`defaultThinkingLevel: "high"`). |
+| `Shift+Tab` or `/thinking` | Switch thinking level for the current task (`defaultThinkingLevel: "medium"`). |
 | `Ctrl+P` | Cycle across `enabledModels` (Gemini 4 Neon, Opus 5.6, Sonnet 5.6, GPT-6.x, etc.). |
 | `/plan <prompt>` | Enter read-only Plan mode (`@narumitw/pi-plan-mode`), clarify via structured questions, and review before edits. |
 | `/worktree` | Create, inspect, switch, or prune Git worktrees (`@narumitw/pi-worktree`) and transfer the active Pi session into the selected worktree. |

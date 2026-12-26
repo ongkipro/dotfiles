@@ -36,10 +36,17 @@ printf '%s\n' '#!/usr/bin/env bash' '[ "$1 $2" = "auth check" ] || exit 0' 'case
 chmod +x "$FAKE_BIN/uname" "$FAKE_BIN/pi"
 
 run_restore() {
-  HOME="$FAKE_HOME" DOTFILES_DIR="$FAKE_DOT" PATH="$FAKE_BIN:$PATH" bash "$RESTORE" >/dev/null 2>&1
+  HOME="$FAKE_HOME" XDG_CONFIG_HOME="$FAKE_HOME/.config" DOTFILES_DIR="$FAKE_DOT" PATH="$FAKE_BIN:$PATH" bash "$RESTORE" >/dev/null 2>&1
 }
 
+mkdir -p "$FAKE_DOT/config/pi/extensions"
+touch "$FAKE_DOT/config/pi/extensions/todo-progress.ts"
 run_restore
+todo_config="$FAKE_HOME/.config/rpiv-todo/config.json"
+grep -q '"maxWidgetLines":0,"collapseKey":"off"' "$todo_config"
+printf '%s\n' '{"maxWidgetLines":4}' > "$todo_config"
+run_restore
+grep -q '"maxWidgetLines":4' "$todo_config"
 [ -f "$FAKE_HOME/.pi/agent/settings.json" ] && [ ! -L "$FAKE_HOME/.pi/agent/settings.json" ]
 grep -q 'http://127.0.0.1:20128/v1' "$FAKE_HOME/.pi/agent/models.json"
 grep -q '"enableHomeDirScanning":false' "$FAKE_HOME/.pi/agent/pi-fff.json"
@@ -202,6 +209,19 @@ printf '#!/usr/bin/env bash\nexit 0\n' > "$FAKE_BIN/agy"; chmod +x "$FAKE_BIN/ag
 mkdir -p "$FAKE_HOME/.gemini/antigravity-cli"
 PI_NOT_READY="down-prov" run_restore
 python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert s["enabledModels"]==["local/x","ok-prov/a","ok-prov/c","antigravity/gemini-4-neon"], s; assert s["compaction"]["modelOverrides"]["antigravity/gemini-4-neon"]=={"reserveTokens":748576}, s' "$FAKE_HOME/.pi/agent/settings.json"
+# Default model fallback: google-ai-ultra/gemini-helium (medium) stays when
+# Ultra is ready, falls back to antigravity/gemini-helium (medium) when Ultra
+# is unavailable and Antigravity is ready, and never overrides a custom default.
+printf '%s\n' '{"defaultProvider":"google-ai-ultra","defaultModel":"gemini-helium","defaultThinkingLevel":"medium","enabledModels":["google-ai-ultra/gemini-helium","antigravity/gemini-helium"]}' > "$FAKE_DOT/config/pi/settings.json"
+rm -f "$FAKE_HOME/.pi/agent/settings.json"
+PI_NOT_READY="google-ai-ultra" run_restore
+python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert (s["defaultProvider"],s["defaultModel"],s["defaultThinkingLevel"])==("antigravity","gemini-helium","medium"), s' "$FAKE_HOME/.pi/agent/settings.json"
+rm -f "$FAKE_HOME/.pi/agent/settings.json"
+run_restore
+python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert (s["defaultProvider"],s["defaultModel"],s["defaultThinkingLevel"])==("google-ai-ultra","gemini-helium","medium"), s' "$FAKE_HOME/.pi/agent/settings.json"
+printf '%s\n' '{"defaultProvider":"local","defaultModel":"custom","defaultThinkingLevel":"high"}' > "$FAKE_HOME/.pi/agent/settings.json"
+PI_NOT_READY="google-ai-ultra" run_restore
+python3 -c 'import json,sys; s=json.load(open(sys.argv[1])); assert (s["defaultProvider"],s["defaultModel"],s["defaultThinkingLevel"])==("local","custom","high"), s' "$FAKE_HOME/.pi/agent/settings.json"
 rm -rf "$FAKE_HOME/.gemini" "$FAKE_BIN/agy"
 # Expired OAuth (exit 2, e.g. google-ai-ultra 7-day grant): missing rows are
 # skipped with a login hint, while already-enabled models still gain their

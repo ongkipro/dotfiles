@@ -166,6 +166,23 @@ def provider_ready(model):
             except (OSError, subprocess.TimeoutExpired):
                 provider_status[provider] = "not_ready"
     return provider_status[provider] == "ready"
+# Fallback startup default: if the live default points to the tracked
+# google-ai-ultra/gemini-helium but Ultra is not ready on this device, switch
+# to antigravity/gemini-helium when Antigravity is ready. Custom local defaults
+# stay untouched.
+if (
+    seed.get("defaultProvider") == "google-ai-ultra"
+    and seed.get("defaultModel") == "gemini-helium"
+    and settings.get("defaultProvider") == "google-ai-ultra"
+    and settings.get("defaultModel") == "gemini-helium"
+    and not provider_ready("google-ai-ultra/gemini-helium")
+    and provider_ready("antigravity/gemini-helium")
+):
+    settings["defaultProvider"] = "antigravity"
+    settings["defaultModel"] = "gemini-helium"
+    if not settings.get("defaultThinkingLevel") and "defaultThinkingLevel" in seed:
+        settings["defaultThinkingLevel"] = seed["defaultThinkingLevel"]
+    changed = True
 # Rows the tracked file once shared and dropped on 2026-11-13 (Ctrl+P keeps
 # only daily models). Restore only appends, so without this they would stay
 # on every device forever; rows a device added itself are not listed here.
@@ -254,6 +271,23 @@ print(
 PY
 else
   warn "Missing config/pi/settings.json"
+fi
+
+# Keep rpiv-todo's tool, persistence and /todos; only replace its fading widget.
+# Do not override device customizations, including a legacy config.
+if [ -f "$DOTFILES_DIR/config/pi/extensions/todo-progress.ts" ]; then
+  todo_root="${XDG_CONFIG_HOME:-$HOME/.config}"
+  case "$todo_root" in
+    '~') todo_root="$HOME" ;;
+    '~/'*) todo_root="$HOME/${todo_root:2}" ;;
+    /*) ;;
+    *) todo_root="$HOME/.config" ;;
+  esac
+  todo_conf="$todo_root/rpiv-todo/config.json"
+  if [ ! -e "$todo_conf" ] && [ ! -L "$todo_conf" ] && [ ! -e "$HOME/.config/rpiv-todo/config.json" ]; then
+    mkdir -p "$(dirname "$todo_conf")"
+    (set -C; printf '%s\n' '{"maxWidgetLines":0,"collapseKey":"off"}' > "$todo_conf")
+  fi
 fi
 
 models_source="$DOTFILES_DIR/config/pi/models.template.json"

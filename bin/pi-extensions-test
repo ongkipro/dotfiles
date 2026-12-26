@@ -3,7 +3,7 @@
 #
 # Node strips the TypeScript types (22.6+); the Pi package is imported only as
 # types, so no Pi install and no model call is needed. Covered today:
-# config/pi/extensions/codemap-brief.ts (TASK-245) and
+# config/pi/extensions/todo-progress.ts, codemap-brief.ts (TASK-245) and
 # config/pi/extensions/google-ai-ultra-usage.ts. agy-compaction.ts calls
 # Pi's compact() against a live model and is verified over Pi's RPC instead.
 set -uo pipefail
@@ -82,6 +82,12 @@ await check("the extension registers session_start and before_agent_start", asyn
 await handlers.session_start({ reason: "startup" }, {});
 const first = await run();
 await check("the first run gets a codemap section", async () => assert.match(first.codemap ?? "", /^Code map:/));
+await check("every system prompt section name matches Pi rules", async () => {
+  for (const name of Object.keys(first)) {
+    assert.match(name, /^[a-z][a-z0-9_-]*$/);
+    assert.notEqual(name, "preamble");
+  }
+});
 renameSync(join(mapped, "CODEMAP.md"), join(mapped, "CODEMAP.moved"));
 const second = await run();
 await check("later runs reuse the session's brief (no prompt re-patch)", async () => assert.equal(second.codemap, first.codemap));
@@ -219,7 +225,182 @@ console.log(results.map((r) => `  ${r}`).join("\n"));
 process.exit(results.some((r) => r.startsWith("FAIL")) ? 1 : 0);
 JS
 
-if DOTFILES_DIR="$ROOT" node --experimental-strip-types --no-warnings "$TMP/check.mjs" "$EXT" "$TMP" "$ROOT" \
+cat > "$TMP/check-todos.mjs" <<'JS'
+import assert from "node:assert/strict";
+import { pathToFileURL } from "node:url";
+const {default: register, progress, lines, visibleWidth, createTodoOverlay} = await import(pathToFileURL(process.argv[2]).href);
+const task = (id,status,subject="Task "+id,metadata={}) => ({id,status,subject,metadata});
+const snap = tasks => ({type:"custom",customType:"rpiv-todo-state",timestamp:"2026-12-26T14:30:00Z",data:{tasks,nextId:55}});
+const tags = {project:"Workspace",milestone:"A",bgTaskId:"job-1"};
+const tasks = [...Array.from({length:42},(_,i)=>task(i+1,"completed")),
+  task(43,"deleted"), task(44,"in_progress","Run tests",tags),
+  {...task(45,"pending","  RUN   tests ",tags),blockedBy:[1,44]},
+  task(46,"pending","Run tests",{project:"Other"}),
+  task(47,"pending","Run tests with a very long Indonesian subject that would wrap on narrow panes",{project:"Workspace",milestone:"B"}),
+  task(48,"pending","One\nline"), task(49,"pending")];
+const legacy = {type:"message",message:{role:"toolResult",toolName:"todo",details:{tasks:tasks.slice(0,1),nextId:2}}};
+const bg = {type:"message",message:{role:"toolResult",toolName:"bg_run",details:{task:{id:"job-1",status:"running"}}}};
+const notice = {type:"custom_message",customType:"background-task-notification",details:{id:"job-1",status:"completed"}};
+const branch = [snap(tasks), {type:"compaction"}, legacy, snap([{id:1}]), bg];
+const p = progress(branch);
+assert.match(p.heading,/42\/48 .*1 active .*4 waiting .*1 blocked/);
+assert.equal(p.rows.length,6);
+assert.equal(p.done,42);
+assert.equal(p.total,48);
+assert.equal(p.pct,87);
+assert.match(p.rows[0].note,/last seen running/);
+assert.equal(p.rows[0].bgStatus,"running");
+assert.equal(p.rows[1].duplicate,44);
+assert.match(p.rows[1].note,/blocked by #44/);
+assert.deepEqual(p.rows[1].blockers,[44]);
+assert.equal(p.rows[2].duplicate,undefined);
+assert.equal(p.rows[3].duplicate,undefined);
+assert.equal(p.rows[4].subject,"One line");
+assert.equal(p.projects.get("Workspace").total,3);
+assert.ok(lines(p).length<=10);
+assert.ok(lines(p,true).some(s=>s.includes("#49")));
+assert.equal(progress([legacy]).heading.includes("1/1"),true);
+assert.deepEqual(lines(progress([...branch,snap([]),legacy])),[]);
+for(const status of ["completed","failed","killed"]){
+  const q=progress([...branch,{...notice,details:{...notice.details,status}}]);
+  assert.match(q.rows[0].note,new RegExp(status==="completed"?"finished, verify":status));
+  assert.equal(q.rows[0].bgStatus,status);
+  assert.equal(q.heading,p.heading);
+}
+const stripAnsi = s => s.replace(/\x1b\[[0-9;?]*[ -/]*[@-~]/g, "");
+const ansiCodes = {accent:36,warning:33,success:32,error:31,muted:37,dim:90,text:39,borderAccent:36,borderMuted:90};
+const theme = {
+  fg: (c, t) => `\x1b[${ansiCodes[c] ?? 39}m${t}\x1b[0m`,
+  bold: t => `\x1b[1m${t}\x1b[0m`,
+};
+let renderCalls = [];
+const tui = { requestRender: (force = false) => renderCalls.push(force) };
+const events={};let commands={};let widgetFactory;let widgetOpts;let widgetClears=0;
+const init=()=>register({on:(k,v)=>events[k]=v,registerShortcut(){},registerCommand:(k,v)=>commands[k]=v});
+let currentBranch = branch;
+let notices = [];
+let customCalls = [];
+const ctx={
+  mode:"tui",
+  sessionManager:{getBranch:()=>currentBranch},
+  ui:{
+    setWidget:(_,v,opts)=>{
+      if(v===undefined){widgetFactory=undefined;widgetClears++;}
+      else{widgetFactory=v;widgetOpts=opts;}
+    },
+    notify:(msg,level)=>notices.push({msg,level}),
+    custom:async (factory,opts)=>{
+      customCalls.push(opts);
+      let closed=false;
+      const comp=factory(tui,theme,undefined,()=>{closed=true;});
+      return {comp,isClosed:()=>closed};
+    },
+  },
+};
+init();events.session_start({},ctx);
+assert.equal(typeof widgetFactory,"function");
+assert.deepEqual(widgetOpts,{placement:"aboveEditor"});
+const widget = widgetFactory(tui,theme);
+const wideLines = widget.render(88);
+assert.equal(wideLines.at(-1),"");
+const widePlain = wideLines.map(stripAnsi).join("\n");
+assert.match(widePlain,/█/);
+assert.match(widePlain,/░/);
+assert.match(widePlain,/#44/);
+assert.match(widePlain,/\[bg: running\]/);
+for (const l of wideLines) assert.ok(visibleWidth(l) <= 88, `wide overflow: ${visibleWidth(l)} > 88: ${stripAnsi(l)}`);
+
+const narrowLines = widget.render(44);
+for (const l of narrowLines) {
+  assert.ok(visibleWidth(l) <= 44, `narrow overflow: ${visibleWidth(l)} > 44: ${stripAnsi(l)}`);
+  if (stripAnsi(l).includes("…") && l.includes("\x1b[")) assert.ok(l.endsWith("\x1b[0m"), "truncated ANSI line must reset");
+}
+
+assert.equal(widget.handleMouse({type:"click",button:"left",y:1,shift:false,alt:false,ctrl:false}), undefined);
+assert.equal(widget.handleMouse({type:"click",button:"left",y:0,shift:false,alt:false,ctrl:true}), undefined);
+assert.deepEqual(widget.handleMouse({type:"click",button:"left",y:0,shift:false,alt:false,ctrl:false}), {handled:true});
+assert.equal(renderCalls.at(-1), true);
+const foldedLines = widget.render(88);
+assert.equal(foldedLines.length, 2);
+assert.match(stripAnsi(foldedLines[0]), /▸/);
+assert.deepEqual(widget.handleMouse({type:"click",button:"left",y:0,shift:false,alt:false,ctrl:false}), {handled:true});
+
+const beforeMsgEnd = renderCalls.length;
+events.message_end({message:{role:"toolResult",toolName:"todo"}}, ctx);
+assert.ok(renderCalls.length > beforeMsgEnd);
+
+events.session_compact({},ctx);
+const warning=events.tool_result({toolName:"todo",input:{action:"create"},content:[]},ctx);
+assert.match(warning.content[0].text,/#45 \/ #44/);
+
+await commands["todo-progress"].handler("", ctx);
+assert.equal(customCalls.length, 1);
+assert.equal(customCalls[0].overlay, true);
+
+let overlayDone = false;
+const overlayRenderCalls = [];
+const overlay = createTodoOverlay(p, {requestRender: () => overlayRenderCalls.push(1)}, theme, () => { overlayDone = true; });
+for (const w of [80, 52]) {
+  const oLines = overlay.render(w);
+  assert.match(stripAnsi(oLines[0]), /^╭─ Todo Progress ─+╮$/);
+  assert.match(stripAnsi(oLines.at(-1)), /^╰─+╯$/);
+  for (const l of oLines) assert.ok(visibleWidth(l) <= w, `overlay overflow at ${w}: ${visibleWidth(l)} > ${w}: ${stripAnsi(l)}`);
+}
+overlay.handleInput("2");
+assert.match(stripAnsi(overlay.render(80).join("\n")), /Active\/Blocked/);
+assert.doesNotMatch(stripAnsi(overlay.render(80).join("\n")), /#49/);
+overlay.handleInput("3");
+assert.match(stripAnsi(overlay.render(80).join("\n")), /Untagged/);
+overlay.handleInput("\t");
+assert.match(stripAnsi(overlay.render(80).join("\n")), /#49/);
+const manyTasks = Array.from({length:25},(_,i)=>task(i+1,"pending",`Item ${i+1}`,{project:"Big"}));
+const bigOverlay = createTodoOverlay(progress([snap(manyTasks)]), {requestRender(){}}, theme, ()=>{});
+const page1 = stripAnsi(bigOverlay.render(80).join("\n"));
+assert.match(page1, /Item 1/);
+assert.match(page1, /1–16\/26/);
+bigOverlay.handleInput("\x1b[B");
+bigOverlay.handleInput("j");
+const page2 = stripAnsi(bigOverlay.render(80).join("\n"));
+assert.match(page2, /3–18\/26/);
+assert.deepEqual(bigOverlay.handleMouse({type:"wheel",wheelDelta:1}), {handled:true});
+overlay.handleInput("\x1b");
+assert.equal(overlayDone, true);
+let qDone = false;
+const qOverlay = createTodoOverlay(p, {requestRender(){}}, theme, () => { qDone = true; });
+qOverlay.handleInput("q");
+assert.equal(qDone, true);
+
+await commands["todo-progress"].handler("", {...ctx, ui:{...ctx.ui, custom:undefined}});
+assert.ok(notices.some(n => n.msg.includes("42/48")));
+
+currentBranch = [];
+events.session_tree({}, ctx);
+assert.equal(widgetFactory, undefined);
+assert.ok(widgetClears >= 1);
+
+events.session_start({}, {...ctx,mode:"print"});
+assert.equal(widgetFactory, undefined);
+
+const promptEvent = {systemPromptOptions:{sections:{}}};
+events.before_agent_start(promptEvent, ctx);
+const sectionNames = Object.keys(promptEvent.systemPromptOptions.sections);
+assert.ok(sectionNames.includes("todo_progress"));
+assert.equal(promptEvent.systemPromptOptions.sections.todoProgress, undefined);
+assert.ok(typeof promptEvent.systemPromptOptions.sections.todo_progress === "string" && promptEvent.systemPromptOptions.sections.todo_progress.length > 0);
+for (const name of sectionNames) {
+  assert.match(name, /^[a-z][a-z0-9_-]*$/);
+  assert.notEqual(name, "preamble");
+}
+const printPromptEvent = {systemPromptOptions:{sections:{}}};
+events.before_agent_start(printPromptEvent, {...ctx, mode:"print"});
+assert.deepEqual(printPromptEvent.systemPromptOptions.sections, {});
+const missingSectionsEvent = {systemPromptOptions:{}};
+events.before_agent_start(missingSectionsEvent, ctx);
+console.log("  ok   todo totals, duplicates, groups, blockers, job evidence, clear, compaction, reload, branch isolation, themed widget, overlay and valid system prompt sections");
+JS
+
+if node --experimental-strip-types --no-warnings "$TMP/check-todos.mjs" "$ROOT/config/pi/extensions/todo-progress.ts" \
+  && DOTFILES_DIR="$ROOT" node --experimental-strip-types --no-warnings "$TMP/check.mjs" "$EXT" "$TMP" "$ROOT" \
   && node --experimental-strip-types --no-warnings "$TMP/check-ultra.mjs" "$ULTRA_EXT"; then
   echo "pi-extensions-test: PASS"
 else
