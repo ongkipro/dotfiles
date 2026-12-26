@@ -395,9 +395,10 @@ version-confirmed official method; do not add an analyzer speculatively.
 
 Motion: when to animate and with which tool is decided by `design-taste`
 `motion-craft.md` (§7, §7.1, §8.3). For the `motion` library import
-from `motion/react` (never alongside `framer-motion`) and look up its API via
-`mcp.motion.dev` or `motion.dev/llms-full.txt`; React `<ViewTransition>` rules
-stay in `react-performance-rules.md`.
+from `motion/react` (never alongside `framer-motion`; `motion/react-client` in
+server components) and follow `design-taste` `motion-library.md`; look up
+anything else via `mcp.motion.dev` or `motion.dev/llms-full.txt`; React
+`<ViewTransition>` rules stay in `react-performance-rules.md`.
 
 A build reports compilation/prerendering/output facts, not Core Web Vitals or UI
 correctness. Hand measured diagnosis to `web-perf` and browser behavior to

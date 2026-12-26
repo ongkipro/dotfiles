@@ -11,7 +11,10 @@ Adapted from LottieFiles' `motion-design-skill` (MIT), Emil Kowalski's
 `ui-skills` `fixing-motion-performance` (MIT), and the Vercel Web Interface
 Guidelines (MIT), paraphrased and filtered to what fits a restrained public-web
 policy. Platform support with dates: [motion-platform-support.md](motion-platform-support.md).
-Researched 2026-10-08; sources in that file.
+Researched 2026-10-08 (sources in that file); Motion facts rechecked
+2026-12-26 (sources in [motion-library.md](motion-library.md)).
+To name an effect described loosely: [animation-vocabulary.md](animation-vocabulary.md).
+Motion API rules (imports, presence, layout, Radix/Base UI): [motion-library.md](motion-library.md).
 
 ## 1. Decide in this order
 
@@ -269,7 +272,7 @@ block from §6. In Astro prefer `@view-transition { navigation: auto }` and use
 | State, hover, mount/unmount of native elements | CSS transitions, `@starting-style` | no dependency |
 | Predetermined or scroll-linked effect | CSS animation, scroll timelines in `@supports` | runs off the main thread |
 | Imperative one-off without a framework | WAAPI `element.animate()` | interruptible, returns a promise |
-| React/shadcn springs, layout, exit, drag | Motion (`motion` 14.x, MIT) | import from `motion/react`; never install alongside `framer-motion` |
+| React/shadcn springs, layout, exit, drag | Motion (`motion` 15.x, MIT) | import from `motion/react`; never install alongside `framer-motion`; API rules in [motion-library.md](motion-library.md) |
 | Timelines, pinning, scrub, SVG morph, text splitting | GSAP (3.15, `gsap-*` skills) | free incl. all plugins since 2025-04-30 under the GSAP Standard no-charge license, not an OSI license; it forbids building a tool that competes with Webflow's visual animation builder |
 | Illustrated interactive states | Rive or dotLottie | canvas has no accessibility tree: add text alternatives and a static poster |
 | List add/remove/move with no design input | auto-animate | turns itself off under reduced motion |
@@ -277,13 +280,9 @@ block from §6. In Astro prefer `@view-transition { navigation: auto }` and use
 Avoid: Theatre.js (public development dormant since 2024), `vaul` (README:
 unmaintained; shadcn's Drawer moved to Base UI), Lenis by default (§6.1).
 
-**Motion notes** (Motion `ai-kit` best practices, MIT): animating `transform`
-as a string runs on WAAPI and the compositor; the `x`/`y`/`scale` shorthands
-run on the main thread, so use them only to compose transforms or motion
-values. Set `will-change` for CSS transitions and independent transforms only,
-and remove it afterwards. `<MotionConfig reducedMotion="user">` at the root.
-For API questions query `mcp.motion.dev` or `motion.dev/llms-full.txt`
-rather than guessing; Motion+ (paid) components need the owner's consent.
+**Motion API** (imports, acceleration and `will-change`, presence, layout,
+Radix/Base UI, springs, Motion+ consent): [motion-library.md](motion-library.md)
+owns these rules; this file only decides when Motion is the right tool.
 
 ## 8. Quality checklist
 
@@ -304,7 +303,11 @@ Critical (block delivery):
 - No animation driven by `scroll` events or `scrollY` polling (use scroll
   timelines or IntersectionObserver); every `requestAnimationFrame` loop has a
   stop condition; one animation system per component.
-- Interruption works: re-triggering mid-animation, rapid hover, route change.
+- Interruption works: reverse it at about 30% and 70% of its duration, toggle
+  it five times in a second (it ends in the last state), press Escape mid-open
+  (focus returns to the trigger), click the page behind a closing overlay (the
+  click lands). State changes on the input, never when the animation ends, and
+  no trigger is disabled to wait for an animation (`ui-validation` §2).
 - Native scrolling, anchors, find-in-page, and Back/Forward behave normally.
 - Animation libraries load only on routes that use them; canvas/3D/Rive have a
   static poster and a clamped device pixel ratio.
@@ -361,4 +364,9 @@ popover, the §6 reduced-motion pattern.
 | Choppy | animating layout properties, big blur/filter, main-thread work | transform/opacity, isolate layer, measure |
 | Distracting | too many things moving, ambient loops | one lead element, cut ambient |
 | Flash of content then animation | animation starts after paint | set initial state in CSS, animate from it |
+| Jumps to fully open, then closes, when reversed | `@keyframes` always restart from their first frame | CSS transition between two states, entry via `@starting-style` or a mounted attribute |
+| Restarts from zero on every click | changing `key` or re-applied `initial` | keep the element mounted; change its state |
+| Clicks ignored until it finishes | `isAnimating` guard or disabled trigger | delete the guard |
+| Page blocked after an overlay closes | overlay still catches pointer events while fading | `pointer-events: none` when closing starts |
+| Vanishes or sticks after quick toggles | a stale timeout or `animationend` handler fires | cancel on every change; check current state before unmounting |
 | Different on phone | uncapped DPR/effects, no mobile scaling | scale durations, tier effects (`threejs` skill for canvas) |

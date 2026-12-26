@@ -411,5 +411,6 @@ Use the native `shadcn` CLI (`shadcn info --json`, `shadcn docs`, `shadcn search
 - Motion in components follows `design-taste` `references/motion-craft.md`
   §7.1 and §8.3: CSS first; the `motion` library (imported from
   `motion/react`, never alongside `framer-motion`) for springs, layout, and
-  exit animations. Look up its API via `mcp.motion.dev` or
-  `motion.dev/llms-full.txt` instead of guessing.
+  exit animations. API rules (presence, `layoutId`, Radix `forceMount`,
+  Base UI `render`): `design-taste` `references/motion-library.md`; anything
+  else via `mcp.motion.dev` or `motion.dev/llms-full.txt` instead of guessing.

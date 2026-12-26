@@ -42,6 +42,8 @@ rendered floor/slop checks first (360/768/1440 on public pages; 390/1366/1536 on
 | Astro island / hydrated component | Interact with it — a missing `client:*` directive still renders correct HTML that does nothing; no hydration error in console |
 | Theme change | Both themes; resolved theme survives reload without a flash |
 | Loading / empty / error / disabled | Trigger the state or a fixture; recovery keeps input |
+| Animation, overlay, or toggle | Interrupt it: reverse at ~30% and ~70%, toggle 5× in a second (ends in the last state), Escape mid-open returns focus, a click behind a closing overlay lands; repeat with reduced motion emulated (`design-taste` motion-craft §8) |
+| Component rendering data | One stress fixture (or a route intercept) at the data boundary, never edited markup, packing the extremes that apply per the schema: long and very short strings, an unbreakable token, missing optional fields, a large count, non-Latin text; plus a 1-item case where text pluralizes (empty is covered above) |
 | Shared component or regression-prone logic | Add or update the nearest focused Playwright test |
 | Changed control | Keyboard reach, focus order, visible focus, name, role, state; dialogs trap and return focus |
 

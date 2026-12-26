@@ -87,7 +87,9 @@ New direction, no contract: `ui-audit init` before discovery.
   [visual-asset-and-svg-craft.md](references/visual-asset-and-svg-craft.md).
 - **Motion.** Restrained feedback by default; narrative motion only when it
   explains something and degrades under reduced motion
-  ([motion-craft.md](references/motion-craft.md)).
+  ([motion-craft.md](references/motion-craft.md); effect names in
+  [animation-vocabulary.md](references/animation-vocabulary.md); Motion API in
+  [motion-library.md](references/motion-library.md)).
 - **Layout.** Repeat structure for comparable items; change it where the
   information changes. Hero size follows content. Plan the narrow
   transformation, not a scaled desktop. Keep DOM order meaningful.
