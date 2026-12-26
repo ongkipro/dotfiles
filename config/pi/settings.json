@@ -37,7 +37,7 @@
     "npm:pi-background-tasks",
     "npm:@ff-labs/pi-fff",
     "npm:@narumitw/pi-plan-mode",
-    "npm:@juicesharp/rpiv-todo",
+    "npm:@juicesharp/rpiv-todo@2.16.0",
     "npm:pi-rewind-hook",
     "npm:@narumitw/pi-worktree",
     "npm:@narumitw/pi-btw",
