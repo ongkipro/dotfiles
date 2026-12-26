@@ -1,7 +1,7 @@
 ---
 name: continuous-learning
 description: >-
-  Route session memory/recall before work and turn verified fixes into reviewed memory/skill candidates. Not repo status or truth; never auto-promotes unverified claims.
+  Route session memory/recall before work and turn verified fixes into reviewed memory/skill candidates; also when another repo's work needs a dotfiles change. Not repo status or truth; never auto-promotes unverified claims.
 ---
 
 # Continuous Learning
@@ -20,6 +20,7 @@ hygiene, lifecycle, skill attribution and evolution) are in
   recall.
 - A verified non-trivial fix just landed → §2.
 - Reviewing or promoting a candidate → §3.
+- Working in another repository and dotfiles should learn or change → §4.
 - Skill effectiveness or memory retention question → `tooling.md`
   § Memory lifecycle / § Skill attribution.
 
@@ -72,9 +73,26 @@ prose rules for genuine **judgement** calls. A one-off fix never becomes a skill
 extend the closest existing owner. Lifecycle and evolution reports are advisory:
 never auto-delete, archive, rewrite, or create from a score.
 
+## 4. From another repository
+
+Project work teaches dotfiles; it does not edit them on its own. `~/dotfiles`
+is live: an edit changes every CLI on this device at once, and until it is
+committed no other device has it.
+
+- **A lesson:** `ai-learn capture`, then carry on. Review happens later in a
+  dotfiles session (§3).
+- **A tool, skill, or rule must change:** tell the owner what and why in one
+  sentence, and edit only after a yes. Growing into this repository is scope
+  creep, not part of the project task.
+- **After a yes:** treat it as its own dotfiles task. Check `git status` there
+  first, touch only the files it needs, run their tests and `codemap --check`,
+  and end by offering a separate commit. Never leave it uncommitted silently.
+- **Only this project needs it:** keep it in the project's repository.
+
 ## Anti-patterns
 
-Capturing every successful task · branch, next task, CI-green claims, or
+A project session editing `~/dotfiles` unasked ·
+capturing every successful task · branch, next task, CI-green claims, or
 provider state in durable memory · root cause inferred from raw logs · all
 memories loaded because a project was mentioned · an LLM owning workflow
 state or permanent truth.

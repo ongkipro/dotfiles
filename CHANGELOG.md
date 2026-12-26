@@ -13,6 +13,7 @@ evidence outrank anything written here; where this file and `TASKS.md` disagree,
 - **Security floors**: Coolify `v4.7.13`, `@shopify/mini-oxygen` 4.5.0, `@astrojs/vercel` 12.0.2, `@astrojs/node` 11.2.0. `graphifyy` is pinned to 0.9.133 after its pilot passed. Mermaid guidance covers v13.
 - **`design-taste`**: new `motion-library.md` (Motion API rules) and `animation-vocabulary.md` (loose descriptions to effect names), interruption checks in `motion-craft.md` and `ui-validation`, and a review of Rewamp UI (reference only: unclear licence, unsafe CLI in shadcn projects).
 - **`ai-ask review --png-manifest`**: sends 1–8 hash-checked PNG screenshots to the Neon review route, without tool access. Usage: `cross-cli`.
+- **Changes wanted from another repository**: project sessions capture lessons with `ai-learn` and edit dotfiles only after the owner agrees (`continuous-learning` §4).
 - **MCP pins**: `@playwright/mcp` 0.0.88, `mcp-remote` 0.19.1, `@upstash/context7-mcp` 4.9.20.
 - **Fixed**: `ai-policy-lint` failed because `dotmemory-sync-test` was missing from `runtime-commands.txt`.
 
