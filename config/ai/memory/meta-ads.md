@@ -15,7 +15,7 @@ The standalone `dotads` companion repository (`ongkipro/dotads`, synced via `dot
 - `indonesia-market.md`: general province/city context for an explicitly selected ID market, not product demand or a spending prescription. Indonesian customer copy applies to that market only.
 - `terminal-control.md`, `account-workspace-runtime.md`, and `../GUIDE.id.md` (Indonesian, beside `SKILL.md`): operator boundaries, private account records and executable capabilities.
 Private account snapshots, reports, media and campaign observations belong under
-`~/Documents/dotads-meta-report/act_<id>--<slug>/`, with brand learning in
+`~/dotads/meta/<name> (<id>)/<account> (act_<id>)/` on new devices. Check `dotads-meta workspace status` before assuming a switch: legacy installs retain `~/Documents/dotads-meta-report/` until verified migration. Account learning lives in
 `memory/ads-memory.json` and `memory/MEMORY.md`. Dotfiles synchronization does not
 transfer these private files or credentials. Inspect the selected account's
 records before planning; never borrow another account's results implicitly.

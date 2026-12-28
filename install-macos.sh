@@ -64,17 +64,47 @@ retire_claude_account_profiles() {
 }
 
 ensure_meta_workspace() {
-  local root="$HOME/Documents/dotads-meta-report"
-  if [ -L "$root" ] || { [ -e "$root" ] && [ ! -d "$root" ]; }; then
-    echo "Workspace root must be a real directory, not a symlink or file: $root" >&2
+  # dot-eco reconciles named BMs. This fallback never reads profiles or copies data.
+  local parent="$HOME/dotads" legacy="$HOME/Documents/dotads-meta-report" root
+  if [ -n "${DOTADS_WORKSPACE_ROOT:-}" ]; then
+    echo "   dotads: custom workspace; use dotads-meta workspace status"
+    return 0
+  fi
+  if [ -L "$legacy" ] || { [ -e "$legacy" ] && { [ ! -d "$legacy" ] || [ ! -r "$legacy" ] || [ ! -x "$legacy" ]; }; }; then
+    echo "   dotads: nonstandard legacy path; check dotads-meta workspace status" >&2
+    return 0
+  fi
+  if [ ! -L "$parent" ] && [ ! -L "$parent/meta" ] && { [ -e "$parent/meta/.git" ] || [ -L "$parent/meta/.git" ]; }; then
+    echo "Meta data root is a checkout; check dotads-meta workspace status" >&2
     return 1
   fi
-  mkdir -p -m 0700 "$root" || return 1
-  chmod 0700 "$root" || return 1
-  if [ -L "$root" ] || [ -z "$(find "$root" -prune -type d -perm 0700 2>/dev/null)" ]; then
-    echo "Cannot verify workspace root permissions (0700): $root" >&2
+  if [ -d "$legacy" ]; then
+    for root in "$legacy"/* "$legacy"/.[!.]* "$legacy"/..?*; do
+      [ -e "$root" ] || [ -L "$root" ] || continue
+      case "${root##*/}" in .pi|.DS_Store) continue ;; esac
+      echo "   dotads: existing installation; check dotads-meta workspace status"
+      return 0
+    done
+  fi
+  if [ -L "$parent" ] || [ -e "$parent/.git" ] || [ -L "$parent/.git" ] ||
+     [ -L "$parent/meta" ] ||
+     [ -e "$parent/.meta-migration.lock" ] || [ -L "$parent/.meta-migration.lock" ]; then
+    echo "Unsafe or busy dotads location; check dotads-meta workspace status" >&2
     return 1
   fi
+  for root in "$parent" "$parent/meta"; do
+    if [ -L "$root" ] || { [ -e "$root" ] && { [ ! -d "$root" ] || [ ! -O "$root" ]; }; }; then
+      echo "Workspace must be an owned real directory: $root" >&2
+      return 1
+    fi
+    mkdir -p -m 0700 "$root" || return 1
+    chmod 0700 "$root" || return 1
+    if [ -L "$root" ] || [ -z "$(find "$root" -prune -type d -perm 0700 2>/dev/null)" ]; then
+      echo "Cannot verify workspace permissions (0700): $root" >&2
+      return 1
+    fi
+  done
+  echo "   ~/dotads/meta/ (0700)"
 }
 
 retire_omp_overrides() {
@@ -378,7 +408,6 @@ mkdir -p "$HOME/Documents/work/"{prd,research,content,notes}
 ensure_meta_workspace
 mkdir -p "$HOME/Projects"
 say "   ~/Documents/work/{prd,research,content,notes}"
-say "   ~/Documents/dotads-meta-report/ (0700)"
 say "   ~/Projects/"
 
 say "==> Patch ~/.zshrc dan ~/.bashrc (tanpa overwrite total)..."

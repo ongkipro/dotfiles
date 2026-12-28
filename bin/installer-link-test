@@ -523,16 +523,44 @@ for name in ('install.sh', 'install-macos.sh'):
     start = next(i for i, line in enumerate(lines) if '==> Create work folder structure' in line)
     end = next(i for i in range(start, len(lines)) if lines[i] == 'mkdir -p "$HOME/Projects"')
     script = 'say() { :; }\n' + function + '\n' + '\n'.join(lines[start:end + 1])
-    for case in ('fresh', 'existing', 'link', 'dangling', 'file', 'chmod-failed', 'chmod-noop'):
+    for case in ('fresh', 'existing', 'link', 'dangling', 'file', 'chmod-failed', 'chmod-noop',
+                 'legacy', 'override', 'parent-link', 'checkout', 'legacy-checkout', 'docs-link', 'docs-empty', 'nested-checkout', 'nested-legacy'):
         home = tmp / (name + '-workspace-' + case)
         documents = home / 'Documents'
         documents.mkdir(parents=True)
-        workspace = documents / 'dotads-meta-report'
+        legacy = documents / 'dotads-meta-report'
+        parent = home / 'dotads'
+        workspace = parent / 'meta'
         target = home / 'other-data'
         target.mkdir(mode=0o755)
         marker = target / 'keep.txt'
         marker.write_text('preserve')
         env = dict(os.environ, HOME=str(home))
+        env.pop('DOTADS_WORKSPACE_ROOT', None)
+        if case in ('docs-link', 'docs-empty'):
+            documents.rmdir()
+            documents.symlink_to(target, target_is_directory=True)
+            if case == 'docs-empty':
+                legacy.mkdir(mode=0o700)
+        elif case in ('nested-checkout', 'nested-legacy'):
+            if case == 'nested-legacy':
+                legacy.mkdir(mode=0o700)
+                (legacy/'keep.txt').write_text('preserve')
+            (workspace / '.git').mkdir(parents=True)
+            workspace.chmod(0o755)
+        elif case in ('legacy', 'legacy-checkout'):
+            if case == 'legacy-checkout':
+                (parent / '.git').mkdir(parents=True)
+            legacy.mkdir(mode=0o700)
+            (legacy / 'keep.txt').write_text('preserve')
+        elif case == 'override':
+            env['DOTADS_WORKSPACE_ROOT'] = str(target)
+        elif case == 'parent-link':
+            parent.symlink_to(target, target_is_directory=True)
+        elif case == 'checkout':
+            (parent / '.git').mkdir(parents=True)
+        elif case != 'fresh':
+            parent.mkdir(mode=0o700)
         if case in ('existing', 'chmod-failed', 'chmod-noop'):
             workspace.mkdir(mode=0o755)
             (workspace / 'notes.txt').write_text('preserve')
@@ -548,11 +576,19 @@ for name in ('install.sh', 'install-macos.sh'):
             command.chmod(0o755)
             env['PATH'] = str(fake) + os.pathsep + env['PATH']
         result = subprocess.run(['bash', '-euc', script], env=env, text=True, capture_output=True)
-        assert (result.returncode == 0) == (case in ('fresh', 'existing')), (name, case, result.stderr)
+        assert (result.returncode == 0) == (case in ('fresh', 'existing', 'legacy', 'override', 'legacy-checkout', 'docs-link', 'docs-empty')), (name, case, result.stderr)
+        if case in ('nested-checkout', 'nested-legacy'):
+            assert stat.S_IMODE(workspace.stat().st_mode) == 0o755
+        if case in ('legacy', 'override', 'parent-link', 'checkout', 'legacy-checkout'):
+            assert not workspace.exists()
+        if case in ('legacy', 'legacy-checkout', 'nested-legacy'):
+            assert (legacy / 'keep.txt').read_text() == 'preserve'
         assert marker.read_text() == 'preserve' and stat.S_IMODE(target.stat().st_mode) == 0o755, (name, case)
-        if case in ('fresh', 'existing'):
+        if case in ('fresh', 'existing', 'docs-link', 'docs-empty'):
             subprocess.run(['bash', '-euc', script], env=env, check=True, stdout=subprocess.DEVNULL)
             assert stat.S_IMODE(workspace.stat().st_mode) == 0o700
+            assert stat.S_IMODE(parent.stat().st_mode) == 0o700
+            assert (legacy.is_dir() and not any(legacy.iterdir())) if case == 'docs-empty' else not legacy.exists()
         if case in ('existing', 'chmod-failed', 'chmod-noop'):
             assert (workspace / 'notes.txt').read_text() == 'preserve'
         if case == 'file':
