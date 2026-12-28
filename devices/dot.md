@@ -1,7 +1,7 @@
 # Device: `dot`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2026-12-21**
+> Terakhir diperbarui: **2026-12-28**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -11,10 +11,10 @@
 | Hostname | `dot` |
 | Device | **LENOVO Yoga Book 9 13IRU8 (`82YQ`) · laptop** |
 | OS | Ubuntu 26.04.1 LTS |
-| Kernel | 7.0.0-48-generic · x86_64 |
+| Kernel | 7.0.0-56-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
-| Dotfiles | `e0aad92` · 2026-12-21 |
+| Dotfiles | `d096e5c` · 2026-12-26 |
 
 ## Hardware
 
@@ -23,7 +23,7 @@
 | CPU | 13th Gen Intel(R) Core(TM) i7-1355U (12 thread) |
 | RAM | 15.3 GB |
 | GPU | Intel Corporation Raptor Lake-P [Iris Xe Graphics] (rev 04) |
-| Disk (/) | 937G total, 796G free (11% used) |
+| Disk (/) | 937G total, 809G free (10% used) |
 
 ## AI CLI
 
@@ -31,10 +31,9 @@
 |---|---|---|
 | `claude` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/claude |
 | `codex` | terpasang | ~/.local/share/mise/installs/node/24.22.3/bin/codex |
-| `pi` | terpasang | ~/.pi/agent/bin/pi |
+| `pi` | terpasang | ~/.local/bin/pi |
 | `agy` | terpasang | ~/.local/bin/agy |
 | `omp` | terpasang | ~/.local/bin/omp |
-| `devin` | terpasang | ~/.local/bin/devin |
 
 ## Toolchain
 
@@ -77,7 +76,6 @@
 | memori → codex | `~/.codex/AGENTS.md` | ✅ ok |
 | memori → agy | `~/.gemini/GEMINI.md` | ✅ ok |
 | memori → omp | `~/.omp/agent/AGENTS.md` | ✅ ok |
-| memori → devin | `~/.config/devin/AGENTS.md` | ✅ ok |
 | skills → shared runtime | `~/.agents/local-skills` | ✅ ok |
 | skills → claude | `~/.claude/skills` | ✅ ok (72 per-skill links) |
 | skills → pi | `~/.pi/agent/skills` | ✅ ok |

@@ -1,7 +1,7 @@
 # Optional Pi Configuration
 
-Pi, OMP and Codex may use 9Router. Claude Code and Antigravity keep their own
-native logins. Each runtime owns its authentication; sharing a gateway does not
+Pi, OMP, Codex and Claude Code may use 9Router. Antigravity keeps its own
+native login. Each runtime owns its authentication; sharing a gateway does not
 copy credentials or make Pi an OMP prerequisite.
 
 ## Installation (all devices)

@@ -4,8 +4,10 @@
 
 ## Pi, OMP, and 9Router
 
-- Owner decision: **Pi, OMP and Codex may use 9Router; Claude Code and
-  Antigravity use their own native logins.** Codex's 9Router wiring is
+- Owner decision (updated 2026-12-28): **Pi, OMP, Codex and Claude Code may use
+  9Router; Antigravity uses its own native login.** Claude Code points at the
+  gateway on `rich` through device-local `env` keys in
+  `~/.claude/settings.json` (see [shared AI context](../README.md)). Codex's 9Router wiring is
   device-local (`~/.codex/config.toml`, written by 9Router's CLI Tools page). Shared dotfiles synchronization
   never copies accounts, tokens or auth stores between runtimes.
 - Owner rule 2026-12-07 (temporary): on every owner device Codex runs through

@@ -111,7 +111,7 @@ An MCP server enlarges both the capability surface and the trust boundary. Befor
 
 ### Keep CLI authentication independent
 
-9Router is used by **Pi, OMP and Codex**. Each runtime owns its provider definitions,
+9Router is used by **Pi, OMP, Codex and Claude Code**. Each runtime owns its provider definitions,
 model selection and credentials; sharing a gateway does not mean copying auth
 stores. Pi's `9router-fantastico` compatibility name and OMP's `9router` name may
 point to the same device-local endpoint. See [Pi](../pi/README.md) and
@@ -123,24 +123,36 @@ provider header) and `~/.codex/cx.config.toml` (`codex -p cx`). These files hold
 the gateway key: never track, render or overwrite them from dotfiles. Dotfiles
 owns only Codex's `AGENTS.md`, skills and hook wiring.
 
-Claude Code and Antigravity use their own native logins. Synchronizing
-rules, skills and supported hook/MCP wiring must not redirect them through
-9Router or reuse another CLI's account. Keep credentials and account identities
-out of tracked references.
+Owner decision 2026-12-28: Claude Code runs through the 9Router gateway hosted
+on `rich`; Claude Code on other devices points at it instead of a local gateway
+(Pi, OMP and Codex keep their own endpoint choice). The wiring is keys in the
+device-local `env` object of `~/.claude/settings.json` (`0600`):
+`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN` (the device's 9Router key, written
+from `secrets-env` when configuring the file), `ANTHROPIC_DEFAULT_*_MODEL`
+`cc/...` aliases, `ANTHROPIC_CUSTOM_HEADERS`, `CLAUDE_CODE_GATEWAY_HINT_HEADERS`
+and `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Copy the non-secret keys from a working
+device; never track or render them. Back up `settings.json` before editing.
+This auth source takes precedence over the saved claude.ai login and disables
+claude.ai connectors. Verify with
+`claude -p "ping" --output-format json`: `modelUsage` must name a `cc/...` model.
 
-For native Claude Code, remove authorized gateway `ANTHROPIC_BASE_URL` and
-`ANTHROPIC_AUTH_TOKEN` overrides, proxy-specific `cc/...` model aliases, and any
-proxy-only thread workaround. An external auth source such as
-`ANTHROPIC_API_KEY` or `apiKeyHelper` takes precedence over the saved login and
-disables claude.ai connectors. Inspect source names without exposing values;
-remove only the authorized override. Verify `claude auth status --json` reports
-`claude.ai` and the intended account, then test a native model. Preserve the
-existing login; never infer its identity from Pi, OMP or 9Router.
+Rollback (gateway unreachable): remove only those keys, keeping unrelated `env`
+entries, and keep the backup for re-enabling. Inspect key names without printing
+values and confirm no other override remains (`ANTHROPIC_*` in the shell,
+`apiKeyHelper`, `~/.claude/settings.local.json`, a `cc/...` `model`). Then
+`claude auth status --json` must report `claude.ai` and the intended account,
+and a native model test must pass. Never infer that account from Pi, OMP or
+9Router.
+
+Antigravity uses its own native login. Synchronizing rules, skills and
+supported hook/MCP wiring must not redirect it through 9Router or reuse another
+CLI's account. Keep credentials and account identities out of tracked
+references.
 
 A prior gateway diagnosis on Claude Code 2.1.312 established that wrapping
 HTTP 404 `thread_not_found` as HTTP 503 prevents the client's full-history replay
 branch from recognizing the error. Disabling server threads was tested as a
-proxy workaround, but is not part of the accepted native Claude profile.
+proxy workaround, but is not part of the accepted Claude profile.
 Restart the affected CLI and resume its saved conversation after changing auth
 sources; do not delete transcripts or rewrite message IDs. Keep local settings
 that contain credentials private (`0600`).
