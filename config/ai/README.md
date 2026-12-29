@@ -123,26 +123,29 @@ provider header) and `~/.codex/cx.config.toml` (`codex -p cx`). These files hold
 the gateway key: never track, render or overwrite them from dotfiles. Dotfiles
 owns only Codex's `AGENTS.md`, skills and hook wiring.
 
-Owner decision 2026-12-28: Claude Code runs through the 9Router gateway hosted
-on `rich`; Claude Code on other devices points at it instead of a local gateway
-(Pi, OMP and Codex keep their own endpoint choice). The wiring is keys in the
-device-local `env` object of `~/.claude/settings.json` (`0600`):
-`ANTHROPIC_BASE_URL`, `ANTHROPIC_AUTH_TOKEN` (the device's 9Router key, written
-from `secrets-env` when configuring the file), `ANTHROPIC_DEFAULT_*_MODEL`
-`cc/...` aliases, `ANTHROPIC_CUSTOM_HEADERS`, `CLAUDE_CODE_GATEWAY_HINT_HEADERS`
-and `CLAUDE_CODE_AUTO_COMPACT_WINDOW`. Copy the non-secret keys from a working
-device; never track or render them. Back up `settings.json` before editing.
-This auth source takes precedence over the saved claude.ai login and disables
-claude.ai connectors. Verify with
-`claude -p "ping" --output-format json`: `modelUsage` must name a `cc/...` model.
+Owner decision 2026-12-29 (supersedes 2026-12-28): plain `claude` uses the
+saved claude.ai login, and 9Router is the backup for when that account runs out
+of quota. `~/.claude/settings.json` carries no gateway keys (`ANTHROPIC_BASE_URL`,
+`ANTHROPIC_AUTH_TOKEN`, `ANTHROPIC_CUSTOM_HEADERS`, `ANTHROPIC_DEFAULT_*_MODEL`,
+`CLAUDE_CODE_GATEWAY_HINT_HEADERS`, `CLAUDE_CODE_AUTO_COMPACT_WINDOW`).
+The backup is a device-local launcher, `~/.local/bin/claude-backup`, not tracked
+here: it passes the gateway, the newest `cc/...` models and an `apiKeyHelper`
+(`secrets-env get NINEROUTER_REMOTE_KEY`) to one `claude` process through
+`--settings`, so it writes no file and shares the same `~/.claude` profile. It
+reads the gateway from the device's Pi `9router*` provider (or
+`CLAUDE_BACKUP_URL`) and refuses `login`/`logout`; change the saved login only
+with plain `claude`. It execs the binary directly, so shell wrappers around
+`claude` (such as a worktree collision prompt) do not run for it.
 
-Rollback (gateway unreachable): remove only those keys, keeping unrelated `env`
-entries, and keep the backup for re-enabling. Inspect key names without printing
-values and confirm no other override remains (`ANTHROPIC_*` in the shell,
-`apiKeyHelper`, `~/.claude/settings.local.json`, a `cc/...` `model`). Then
-`claude auth status --json` must report `claude.ai` and the intended account,
-and a native model test must pass. Never infer that account from Pi, OMP or
-9Router.
+Verify both paths with a one-line prompt:
+`claude -p "ping" --output-format json` must name a native model in
+`modelUsage` and `claude auth status --json` must report `claude.ai`;
+`claude-backup -p "ping" --output-format json` must name a `cc/...` model
+(`claude-backup --check` lists the gateway and models without starting a
+session). Back up `settings.json` before removing old gateway keys, and confirm
+no other override remains (`ANTHROPIC_*` in the shell, `apiKeyHelper`,
+`~/.claude/settings.local.json`, a `cc/...` `model`). Never infer the account
+from Pi, OMP or 9Router.
 
 Antigravity uses its own native login. Synchronizing rules, skills and
 supported hook/MCP wiring must not redirect it through 9Router or reuse another
