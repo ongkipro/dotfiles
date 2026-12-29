@@ -101,6 +101,7 @@ the server boundary whenever possible.
 - `_fbp`: Meta's browser ID. The Pixel mints it.
 - `_fbc`: Meta's click ID. Capture a valid `fbclid` landing as
   `fb.<subdomain_index>.<creation_time>.<fbclid>` before the Pixel loads.
+  Exact rules are in the next section.
 - Both: retain only for a deliberate first-party lifetime, then refresh from the
   current browser state; never hash them.
 
@@ -110,6 +111,44 @@ with Web Crypto, validate it server-side, retain it for a deliberate lifetime,
 and SHA-256 hash it on both Pixel and CAPI. Never accept it from a URL, use an
 order number, or send it raw to Meta. A phone-derived fallback may preserve an
 upgrade path, but must be replaced by the durable advertiser identity.
+
+## `fbc` rules (checked 2026-12-29)
+
+Source: [ClickID and the fbp and fbc parameters](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/fbp-and-fbc).
+
+- `creationTime` is **milliseconds**: when `_fbc` was stored, or when you
+  **first** observed that `fbclid` if you store no cookie. `subdomainIndex` is
+  `1` for `example.com`, `2` for `www.example.com`, and `1` when a server
+  generates the value without saving a cookie.
+- `fbclid` is case-sensitive. Never lowercase, trim or re-encode it.
+- Write `_fbc` (90 days) only when it is absent or holds a **different**
+  `fbclid`. Reopening the same ad link must not move `creationTime`.
+- Send the most recent click. Meta recommends `fbc` on every server event.
+
+Failures that unit tests usually miss:
+
+| Failure | Cause | Fix |
+| --- | --- | --- |
+| Server `fbc` differs from the Pixel's `_fbc` for one click | Each landing is stored as a new row and the newest row's time is used | Send the cookie as it is when it holds the same click; else date the click from its first sighting |
+| The first `ViewContent` after an ad click has no server `fbc` | Landing and view are two parallel requests, and `_fbc` does not exist until the Pixel's config has loaded | Read `fbclid` from the address of the page that sends the view |
+| An old stored click beats a newer `_fbc` | Landings are recorded on some routes only | Compare times and send the newer click |
+
+`fbp`: read the cookie when the event happens. The first server event of a new
+visitor often has none, because the Pixel writes it later; omit it.
+
+## Other customer parameters (checked 2026-12-29)
+
+Source: [customer information parameters](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/customer-information-parameters).
+
+- `country`: Meta asks to always include it, even when every customer is in one
+  country. Lowercase ISO 3166-1 alpha-2, then SHA-256.
+- `external_id` may also go through the Pixel: `fbq('init', ID, { external_id })`.
+  Observed in `fbevents.js` 2.9.451 (not documented): a 64-hex value is sent
+  unchanged, so a pre-hashed ID equals the server's hash. Re-check after a
+  library change.
+- `external_id` is user data. When consent separates ad storage from ad user
+  data, leave it out of `init` after a user-data opt-out. `init` cannot be
+  undone on a loaded page, so the change applies from the next page load.
 
 ## Email and absent fields
 
