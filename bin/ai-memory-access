@@ -133,6 +133,8 @@ def main():
                     summary = item.get('summary', '')
                     suffix = f" — {summary}" if summary else ""
                     print(f"  related   {item.get('path')} ({edge}){suffix}")
+            for reason in result.get('reason',[]):
+                if reason.startswith('PAUSED '): print(f'ai-memory-routing: {reason}')
             print('Context selection is advisory; it does not grant or deny memory access.')
         return 0
     except (OSError,ValueError,json.JSONDecodeError) as e:

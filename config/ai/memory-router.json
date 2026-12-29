@@ -33,12 +33,20 @@
         "campaign meta",
         "meta bid cap",
         "scale meta",
-        "scaling meta"
+        "scaling meta",
+        "ads",
+        "adset",
+        "kampanye",
+        "iklan",
+        "roas",
+        "cpr",
+        "winning",
+        "audience"
       ]
     },
     {
       "path": "config/ai/memory/meta-ads-lessons.md",
-      "priority": 79,
+      "priority": 89,
       "triggers": [
         "cpas",
         "shopee cpas",

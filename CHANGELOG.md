@@ -4,6 +4,15 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2026-12-30 — Past work can be found again
+
+- **`ai-recall --private`** searches the private notebook, including its current device notes, alone or ranked together with `--memory`. **`--notes DIR`** searches one folder of Markdown notes, such as `~/Documents/work/research` or an Obsidian vault. Neither is written to the on-disk index.
+- **A question finds its note.** Everyday Indonesian and English question words are ignored. Notes with every other word come first, then partial matches with the words they matched, and `match` says `all`, `partial`, `weak` or `none`. `--any` no longer changes anything, and `memory_recall` drops `any_term`. On 53 synthetic questions the right note was in the top three for 43; before, for 3 by default and 36 with `--any`. A second set of 28 went from 0 and 25 to 26. Notes with credentials in more shapes (JSON, `.env`, URLs, common tokens) are left out, and at most 10 excluded sources are listed next to their total.
+- **Paused private memory is reported.** While private memory was paused, the router answered as if nothing was recorded. It now says `PAUSED private memory` for approved projects. The usual cause, a dotfiles tree that cannot fast-forward, is TASK-263.
+- **Ad work finds its notes.** `meta-ads.md` now also loads for `ads`, `adset`, `kampanye`, `iklan`, `roas`, `cpr`, `winning` and `audience`: about 1 in 10 of the owner's past prompts. An automatic text search for prompts without a trigger was measured and not built: it would fire on 12% of them, and these words give most of its value.
+- **Obsidian** is optional and for people; agents read the Markdown directly. `docs/ai-memory-sync.md` names the two folders that must not be opened as a vault.
+- **Fixed:** `ai-recall --repo` on the managed notebook skipped its read lease and wrote to the on-disk index. `dot-eco remember` blamed the note when the real reason was a missing sync. `ai-memory-route-test` failed under umask 0002.
+
 ## 2026-12-26 — Skill refresh against upstream, motion references, MCP pins
 
 - **All 50 watched skills** were compared with their upstreams (`skill-upstream`) and the links of the 18 local-only ones were checked. Dead and moved documentation links are replaced.

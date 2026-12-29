@@ -282,10 +282,11 @@ a private review candidate; absent proposals, failed runs, and invalid evidence
 never invent lessons. `delivery-learning finalize` retries a failed harvest.
 Canonical memory and skill adoption remain reviewed operations.
 
-`ai-recall` refreshes a private SQLite FTS5 index of explicitly selected repo
-contracts and verified historical evidence. It returns source citations and
-provenance, excludes raw chats/logs and sensitive sources, and does not replace
-current repository checks.
+`ai-recall` searches explicitly selected sources: repo contracts and verified
+historical evidence, curated memory (`--memory`), the private notebook
+(`--private`), or one named folder of Markdown notes (`--notes`). It returns source
+citations and provenance, labels partial matches, excludes raw chats/logs and
+sensitive sources, and does not replace current repository checks.
 
 `ai-schedule` registers only allowlisted read-only jobs (`repo-status` and
 `dotads-validate`). It stores local summaries, supports one due tick or a

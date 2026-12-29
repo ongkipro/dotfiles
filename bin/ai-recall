@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Search curated repository references and verified learning across sessions.
+"""Search curated repository references, memory and explicitly named notes.
 
 The local SQLite FTS5 index is a rebuildable cache, never a source of current
-project truth. Raw conversations, check commands/output, and arbitrary files
-are outside the indexed source set.
+project truth. Raw conversations and check commands/output are outside the
+indexed source set. A notes folder is read only when the caller names it.
 """
 from __future__ import annotations
 
@@ -23,8 +23,37 @@ import sys
 CONTRACTS = ('STATUS.md', 'TASKS.md', 'PRD.md', 'DECISIONS.md', 'ARCHITECTURE.md', 'RELEASE.md')
 MEMORY_SUBDIRS = (('memory', 'shared-memory'), ('project-memory', 'project-memory'))
 MAX_BYTES = 262144
+MAX_NOTES = 2000  # lazy: one named folder of notes; a larger tree needs a persistent index
+MAX_WARNINGS = 10  # a repository with many unfinished runs printed 15 KB of them on every search
 LESSON_FIELDS = ('title', 'symptom', 'rootCause', 'invariant', 'fix', 'check')
 PROVENANCE_FIELDS = ('task', 'requirement', 'risk', 'job', 'capability', 'worker', 'model', 'provider', 'reasoningEffort', 'sourceHead', 'finishedAt')
+# Words of a question, not of its topic. Notes are mostly English, so BM25 took the rare Indonesian ones
+# for the topic and buried the answer. On 53 synthetic questions the right note reached the top three for
+# 3 when every word was required, 36 with any word, and 43 with any word outside this list (2026-12-30);
+# the 18 questions held back while choosing it stayed at 14, so the size of the gain is uncertain.
+# `us` and `do` are not listed: here they are also a market and Durable Objects.
+STOPWORDS = frozenset('''
+    apa apakah siapa kapan kenapa knp mengapa gimana gmn bagaimana berapa brp mana dimana yang yg dan atau di ke
+    dari dr pada buat untuk utk dengan dgn sama soal tentang ttg ini itu tuh nih sih ya dong deh kok kan lah pun
+    juga jg aja saja aku saya gue gw kita kami kamu lu dia mereka ada adalah jadi udah udh sudah sdh pernah prnh
+    belum blm lagi lg masih msh mau bisa bs harus nggak ngga enggak gak ga gk tidak tdk dulu dlu pas kalau kalo
+    klo karena krn biar supaya tapi tp terus trus tolong tlg
+    a an the is are was were be been does did have has had will would can could should what which who when
+    where why how i we you he she they it me my our your their this that these those of to in on at by for
+    from with about as and or but if so not no yes ever again any some there then than please
+'''.split())
+HINTS = {
+    'partial': 'No source has every word. Read these as leads and compare "matched" with "searched" before relying on one.',
+    'weak': 'Only single words matched. Open the top three before using them or before saying it was never recorded.',
+    'none': 'Nothing found for these words. Try others, in Indonesian and English, before concluding it was never recorded.',
+}
+# delivery-learning's filter knows `password: x`; hand-written notes also hold these shapes.
+CREDENTIAL_RE = re.compile(
+    r'''["'`](?:password|passwd|api[_-]?key|access[_-]?token|refresh[_-]?token|client[_-]?secret)["'`]\s*[:=]\s*["'`]?[^\s"'`<${]{4,}|'''
+    r'''\bkata sandi\s*[:=]\s*[^\s<$]{4,}|'''
+    r'''_(?:password|passwd|secret|token|key)\s*=\s*["']?(?=[^\s"']*\d)[^\s"'`<$({]{6,}|'''
+    r'''\w://[^\s/:@<$]+:[^\s/@<$]{4,}@|'''
+    r'''\b(?:sk[-_]|shp(?:at|ss|ca)_|whsec_|gh[os]_|EAA)(?=[\w-]*\d)[\w-]{16,}''', re.I)
 NOTICE = 'Recall is advisory. Historical verification describes its run; current repository files and checks remain authoritative.'
 
 
@@ -71,6 +100,8 @@ def repo_path(value: str) -> Path:
 
 def reject_sensitive(text: str, learning) -> None:
     learning.reject_sensitive([text])
+    if CREDENTIAL_RE.search(text):
+        raise ValueError('source looks like it holds a credential')
     if re.search(r'(?i)(?:internal[ -]only|private[ -]only|do not publish this)', text):
         raise ValueError('explicitly private source is excluded')
 
@@ -184,18 +215,81 @@ def extract_title(text: str, fallback: str) -> str:
     return (combined or fallback)[:300]
 
 
-def memory_rows(memory_root: Path, learning) -> tuple[list[dict], list[dict]]:
+def bounded_text(path: Path) -> str:
+    info = path.lstat()  # a symlink is not a regular file, so it is refused here too
+    if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES or info.st_nlink != 1:
+        raise ValueError('source must be a bounded regular file with one link')
+    return path.read_text(encoding='utf-8')
+
+
+def memory_row(relative: str, kind: str, title: str, body: str, learning, **origin) -> dict:
+    reject_sensitive('\n'.join((relative, kind, title, body)), learning)
+    return {'source': relative, 'kind': kind, 'title': title, 'body': body,
+            'run_id': '', 'provenance': {'scope': kind, **origin}}
+
+
+def exclusion(relative: str, exc: Exception, learning) -> dict:
+    try:
+        reject_sensitive(relative, learning)
+    except ValueError:
+        relative = '<sensitive-source-excluded>'
+    return {'source': relative, 'reason': 'memory excluded: ' + type(exc).__name__}
+
+
+def device_rows(memory_root: Path, learning) -> tuple[list[dict], list[dict]]:
+    """Reviewed device notes are data: JSON records whose newer version names the one it replaces."""
+    notes, warnings = {}, []
+    for path in sorted((memory_root / 'devices').glob('*/*.json')):
+        key = f'{path.parent.name}/{path.stem}'
+        try:
+            if path.resolve() != path or not re.fullmatch('[0-9a-f]{16}/[0-9a-f]{16}', key):
+                raise ValueError('unexpected device note path')
+            note = json.loads(bounded_text(path))
+            note['replaces'] = note.get('replaces') or ''
+            labels = note.get('labels') or []
+            fields = [note[field] for field in ('source', 'topic', 'date', 'text', 'replaces')]
+            if not all(isinstance(value, str) for value in (*fields, *labels, *note['from'])):
+                raise ValueError('invalid device note')
+            title = ' — '.join((*labels, note['topic'], note['source']))[:300]
+            notes[key] = note, memory_row(f'devices/{key}.json', 'device-note', title, note['text'], learning, date=note['date'])
+        except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+            warnings.append(exclusion(f'devices/{key}.json', exc, learning))
+    # Same rule as the notebook's own search: a replaced note is out, and so is
+    # every summary that cites a note which is replaced or no longer readable.
+    out = {note['replaces'] for key, (note, _) in notes.items()
+           if note['replaces'] in notes and note['replaces'][:16] == key[:16]
+           and all(notes[note['replaces']][0][field] == note[field] for field in ('source', 'topic'))}
+    while stale := {key for key, (note, _) in notes.items()
+                    if key not in out and any(ref in out or ref not in notes for ref in note['from'])}:
+        out |= stale
+    return [row for key, (_, row) in notes.items() if key not in out], warnings
+
+
+def note_rows(folder: Path, learning) -> tuple[list[dict], list[dict]]:
+    """Every Markdown note under one folder the caller named, such as an Obsidian vault."""
+    if not folder.is_dir():
+        raise ValueError(f'notes folder not found: {folder}')
+    paths = []
+    for parent, names, files in os.walk(folder):
+        names[:] = sorted(name for name in names if not name.startswith('.'))
+        paths.extend(Path(parent) / name for name in sorted(files) if name.endswith('.md') and not name.startswith('.'))
+        if len(paths) > MAX_NOTES:
+            raise ValueError(f'more than {MAX_NOTES} notes; name a narrower folder')
     rows, warnings = [], []
+    for path in paths:
+        relative = path.relative_to(folder).as_posix()
+        try:
+            text = bounded_text(path)
+            rows.append(memory_row(relative, 'note', extract_title(text, path.stem), text, learning))
+        except (OSError, ValueError, UnicodeError) as exc:
+            warnings.append(exclusion(relative, exc, learning))
+    return rows, warnings
+
+
+def memory_rows(memory_root: Path, learning) -> tuple[list[dict], list[dict]]:
     if not memory_root.is_dir():
         raise ValueError(f'memory root not found: {memory_root}')
-
-    def excluded(relative, reason):
-        try:
-            reject_sensitive(relative, learning)
-        except ValueError:
-            relative = '<sensitive-source-excluded>'
-        warnings.append({'source': relative, 'reason': reason})
-
+    rows, warnings = device_rows(memory_root, learning)
     for subdir, kind in MEMORY_SUBDIRS:
         folder = memory_root / subdir
         if folder.is_symlink():
@@ -208,19 +302,10 @@ def memory_rows(memory_root: Path, learning) -> tuple[list[dict], list[dict]]:
             if path.name.startswith('.'):
                 continue
             try:
-                if path.is_symlink():
-                    raise ValueError('symlink sources are excluded')
-                info = path.lstat()
-                if not stat.S_ISREG(info.st_mode) or info.st_size > MAX_BYTES or info.st_nlink != 1:
-                    raise ValueError('source must be a bounded regular file with one link')
-                text = path.read_text(encoding='utf-8')
-                title = extract_title(text, path.stem)
-                row = {'source': relative, 'kind': kind, 'title': title, 'body': text,
-                       'run_id': '', 'provenance': {'scope': kind}}
-                reject_sensitive('\n'.join((row['source'], row['kind'], row['title'], row['body'])), learning)
-                rows.append(row)
+                text = bounded_text(path)
+                rows.append(memory_row(relative, kind, extract_title(text, path.stem), text, learning))
             except (OSError, ValueError, UnicodeError) as exc:
-                excluded(relative, 'memory excluded: ' + type(exc).__name__)
+                warnings.append(exclusion(relative, exc, learning))
     return rows, warnings
 
 
@@ -272,7 +357,9 @@ def main() -> int:
     parser.add_argument('--document', action='append', default=[], help='additional explicitly selected .md file under docs/, relative to each repository')
     parser.add_argument('--memory', action='store_true', help='include curated shared and project memory (config/ai/memory + project-memory) in FTS5 recall')
     parser.add_argument('--memory-root', type=Path, help='override curated memory root (default: dotfiles/config/ai)')
-    parser.add_argument('--any', action='store_true', help='match any query term (OR) instead of requiring all terms (AND); ranked by BM25')
+    parser.add_argument('--private', action='store_true', help='include the private notebook: reviewed Markdown and current device notes (needs a verified sync under 24 hours old)')
+    parser.add_argument('--notes', action='append', type=Path, default=[], help='include every Markdown note under one folder you name, such as an Obsidian vault; repeatable, never stored on disk')
+    parser.add_argument('--any', action='store_true', help=argparse.SUPPRESS)  # no effect: partial matches are always listed; MCP servers started earlier still pass it
     parser.add_argument('--limit', type=int, default=8)
     parser.add_argument('--index', type=Path, default=Path.home() / '.config/ai-local/recall/index.sqlite3', help='private device-local SQLite cache outside source repositories')
     parser.add_argument('--json', action='store_true')
@@ -289,61 +376,83 @@ def main() -> int:
                 raise ValueError('--document must be a non-hidden Markdown path under docs/')
         if args.memory_root is not None:
             args.memory = True
-        repo_inputs = args.repo if args.repo else ([] if args.memory else ['.'])
+        repo_inputs = args.repo if args.repo else ([] if args.memory or args.private or args.notes else ['.'])
         repos = list(dict.fromkeys(repo_path(value) for value in repo_inputs))
-        learning = learning_module()
-        for repo in repos:
-            reject_sensitive(str(repo), learning)
-        collected = [(repo, *source_rows(repo, args.document, learning)) for repo in repos]
-        scope_roots = list(repos)
-        private = False
+        managed = Path.home().resolve() / '.local/share/dot/repos/dotmemory'
+        memory_roots = []
         if args.memory:
-            mem_root = (args.memory_root.expanduser().resolve() if args.memory_root else default_memory_root())
-            home = Path.home().resolve()
-            managed = home / '.local/share/dot/repos/dotmemory'
-            private = mem_root.is_relative_to(managed.resolve())
-            if private and managed.resolve() != managed:
+            memory_roots.append(args.memory_root.expanduser().resolve() if args.memory_root else default_memory_root())
+        if args.private:
+            memory_roots.append(managed)
+        memory_roots = list(dict.fromkeys(memory_roots))
+        folders = list(dict.fromkeys(folder.expanduser().resolve() for folder in args.notes))
+        roots = [*repos, *memory_roots, *folders]
+        # Any path into the managed notebook needs its read lease, whichever option names it;
+        # a notes folder is read recursively, so one that contains the notebook counts too.
+        store = managed.resolve()
+        private = any(root.is_relative_to(store) for root in roots) or any(store.is_relative_to(folder) for folder in folders)
+        if private:
+            if store != managed:
                 raise ValueError('linked private storage is not allowed')
-            if private:
-                import runpy
-                notebook = runpy.run_path(str(Path(__file__).resolve().with_name('_dotmemory.py')))
-                if not notebook['fresh'](home):
-                    raise ValueError('private memory unavailable; run a verified device sync')
-            reject_sensitive(str(mem_root), learning)
-            collected.append((mem_root, *memory_rows(mem_root, learning)))
-            scope_roots.append(mem_root)
-        # Never persist a second copy of the managed notebook in a recall database.
-        db = prepare_index(sqlite3.connect(':memory:')) if private else open_index(args.index, scope_roots)
+            import runpy
+            notebook = runpy.run_path(str(Path(__file__).resolve().with_name('_dotmemory.py')))
+            if not notebook['fresh'](Path.home().resolve()):
+                raise ValueError('private memory unavailable; run a verified device sync: dot-eco sync --module dotmemory --notebooks --strict')
+        learning = learning_module()
+        for root in roots:
+            reject_sensitive(str(root), learning)
+        collected = [(repo, *source_rows(repo, args.document, learning)) for repo in repos]
+        collected += [(root, *memory_rows(root, learning)) for root in memory_roots]
+        collected += [(folder, *note_rows(folder, learning)) for folder in folders]
+        # Never persist a second copy of the managed notebook or a named notes folder.
+        db = prepare_index(sqlite3.connect(':memory:')) if private or folders else open_index(args.index, roots)
         try:
             with db:
-                for repo, rows, _ in collected:
-                    db.execute('DELETE FROM documents WHERE repo=?', (str(repo),))
-                    db.executemany('INSERT INTO documents(repo, source, kind, run_id, title, body, provenance) VALUES (?, ?, ?, ?, ?, ?, ?)',
-                                   [(str(repo), row['source'], row['kind'], row['run_id'], row['title'], row['body'], json.dumps(row['provenance'], sort_keys=True)) for row in rows])
-            joiner = ' OR ' if args.any else ' AND '
-            query = joiner.join('"' + term.replace('"', '""') + '"' for term in terms)
-            placeholders = ','.join('?' for _ in scope_roots)
-            found = db.execute(f'''SELECT repo, source, kind, run_id, title,
-                snippet(documents, 5, '', '', ' … ', 32), provenance
-                FROM documents WHERE documents MATCH ? AND repo IN ({placeholders})
-                ORDER BY bm25(documents, 0, 0, 0, 0, 4, 1, 0), repo, source LIMIT ?''',
-                               (query, *(str(repo) for repo in scope_roots), args.limit)).fetchall()
+                db.executemany('DELETE FROM documents WHERE repo=?', [(str(root),) for root in roots])
+                db.executemany('INSERT INTO documents(repo, source, kind, run_id, title, body, provenance) VALUES (?, ?, ?, ?, ?, ?, ?)',
+                               [(str(root), row['source'], row['kind'], row['run_id'], row['title'], row['body'], json.dumps(row['provenance'], sort_keys=True))
+                                for root, rows, _ in collected for row in rows])
+            topic = list(dict.fromkeys(term.lower() for term in terms if term.lower() not in STOPWORDS)) or terms
+            literal = {term: '"' + term.replace('"', '""') + '"' for term in topic}
+            placeholders = ','.join('?' for _ in roots)
+            found, match = {}, 'none'
+            # Full matches first, then partial ones: an empty result reads as "never recorded", and a
+            # long note that happens to hold every word must not hide the right one.
+            for label, joiner in (('all', ' AND '), ('partial', ' OR ')):
+                for row in db.execute(f'''SELECT repo, source, kind, run_id, title,
+                    snippet(documents, 5, '', '', ' … ', 32), provenance, rowid
+                    FROM documents WHERE documents MATCH ? AND repo IN ({placeholders})
+                    ORDER BY bm25(documents, 0, 0, 0, 0, 4, 1, 0), repo, source LIMIT ?''',
+                                      (joiner.join(literal.values()), *(str(root) for root in roots), args.limit)).fetchall():
+                    found.setdefault(row[7], row)
+                if found and match == 'none':
+                    match = label
+            present = {term: {row[0] for row in db.execute('SELECT rowid FROM documents WHERE documents MATCH ?', (value,))}
+                       for term, value in literal.items()}
         finally:
             db.close()
         results = [{'repo': row[0], 'repo_id': hashlib.sha256(row[0].encode()).hexdigest()[:16],
                     'source': row[1], 'citation': str(Path(row[0]) / row[1]), 'kind': row[2],
                     'run_id': row[3] or None, 'title': row[4], 'snippet': row[5][:600],
-                    'provenance': json.loads(row[6])} for row in found]
-        payload = {'ok': True, 'notice': NOTICE, 'refreshed': [{'repo': str(repo), 'sources': len(rows)} for repo, rows, _ in collected],
-                   'warnings': [{'repo': str(repo), **warning} for repo, _, warnings in collected for warning in warnings], 'results': results}
+                    'matched': [term for term in literal if row[7] in present[term]],
+                    'provenance': json.loads(row[6])} for row in list(found.values())[:args.limit]]
+        if results and max(len(result['matched']) for result in results) == 1:
+            match = 'weak'  # one word proves little, even when it was the only one searched
+        warnings = [{'repo': str(repo), **warning} for repo, _, items in collected for warning in items]
+        payload = {'ok': True, 'notice': NOTICE, 'searched': list(literal), 'match': match, **({'hint': HINTS[match]} if match in HINTS else {}), 'refreshed': [{'repo': str(repo), 'sources': len(rows)} for repo, rows, _ in collected],
+                   'excluded': len(warnings), 'warnings': warnings[:MAX_WARNINGS], 'results': results}
         if args.json:
             print(json.dumps(payload, indent=2))
         else:
             print(NOTICE)
+            if match in HINTS:
+                print(HINTS[match])
             for result in results:
                 print(f"\n[{result['kind']}] {result['citation']}" + (f" ({result['run_id']})" if result['run_id'] else ''))
+                if len(result['matched']) < len(literal):
+                    print(f"matched {len(result['matched'])} of {len(literal)}: {', '.join(result['matched'])}")
                 print(result['snippet'])
-            print(f"\n{len(results)} result(s); {len(payload['warnings'])} source(s) excluded.")
+            print(f"\n{len(results)} result(s); {len(warnings)} source(s) excluded.")
         return 0
     except (OSError, ValueError, sqlite3.Error, subprocess.SubprocessError) as exc:
         print(f'ai-recall: ERROR: {exc}', file=sys.stderr)

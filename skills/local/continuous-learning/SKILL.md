@@ -32,6 +32,10 @@ hygiene, lifecycle, skill attribution and evolution) are in
    without a repository). Load only the returned files within the budget.
 3. For resume, current status, or next blocker read `STATUS.md`, `TASKS.md`,
    `.delivery/current.json`, and the code — not cross-session memory.
+4. Before saying something was never tried, decided or recorded, search once:
+   `ai-recall "<distinctive words, Indonesian and English>" --memory --json`. Add
+   `--private` when the owner asks about their own past work; it spans every
+   project (`tooling.md` § Curated cross-session recall).
 
 ## 2. After verified work
 

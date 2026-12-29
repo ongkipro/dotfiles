@@ -90,7 +90,7 @@ class MemoryMcpTests(unittest.TestCase):
             }},
             {"jsonrpc": "2.0", "id": 3, "method": "tools/call", "params": {
                 "name": "memory_recall",
-                "arguments": {"query": "WOFF2 nonexistentterm", "any_term": True},
+                "arguments": {"query": "WOFF2 nonexistentterm", "any_term": True},  # sent by older sessions
             }},
         ])
         r_route = responses[0]["result"]
@@ -107,7 +107,7 @@ class MemoryMcpTests(unittest.TestCase):
         r_any = responses[2]["result"]
         self.assertFalse(r_any["isError"])
         any_json = json.loads(r_any["content"][0]["text"])
-        self.assertEqual([r["source"] for r in any_json["results"]], ["memory/sample.md"])
+        self.assertEqual((any_json["match"], [r["source"] for r in any_json["results"]]), ("weak", ["memory/sample.md"]))
 
     def test_unknown_method_and_invalid_arguments(self):
         responses = self.rpc_session([

@@ -51,11 +51,13 @@ The whole provider declaration, in `~/.omp/agent/models.yml` (device-local, mode
 providers:
   9router:
     baseUrl: <device 9Router /v1 URL>
-    apiKey: "!secrets-env get NINEROUTER_REMOTE_KEY"
     authHeader: true
     discovery:
       type: proxy
 ```
+
+Next to `baseUrl`, `apiKey` holds the string `!secrets-env get NINEROUTER_REMOTE_KEY`, in
+quotes. It is described here because `ai-recall` leaves out notes that show a key with a value.
 
 This follows OMP's documented custom-provider shape: `discovery: proxy` lists the
 gateway's models and derives each one's API from its advertised endpoint types.

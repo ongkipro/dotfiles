@@ -4,21 +4,35 @@ Moved from SKILL.md 2026-10-30. Canonical usage and limits also live in `~/dotfi
 
 ## Curated cross-session recall
 
-When earlier decisions or lessons matter, query the affected repository:
+When earlier decisions or lessons matter, and always before saying that something
+was never tried, decided or recorded, search the sources in scope:
 
 ```bash
 ai-recall "atomic deployment state" --repo <repo> --limit 5 --json
-ai-recall "custom domain O2O" --memory --any --limit 5 --json
+ai-recall "custom domain O2O" --memory --private --limit 5 --json
+ai-recall "cardboard supplier" --notes <folder> --limit 5 --json
 ```
 
-Repeat `--repo` only for repositories in scope. Add `--document docs/FILE.md`
-only for an explicitly selected additional document. Pass `--memory` to include
-curated shared and project memory (`config/ai/memory` + `project-memory`) in
-FTS5 recall (`--memory-root` overrides the curated memory root), and `--any` to
-match any query term (OR, BM25-ranked) instead of requiring all terms (AND).
-Every query refreshes the selected sources and removes deleted or excluded
-records before searching local SQLite FTS5; this is literal-term retrieval, not
-semantic understanding.
+- **Words:** this is literal-term retrieval, not semantic understanding. Put every
+  distinctive word you have in one query, with its English equivalent: most notes are in
+  English, whatever language the owner asks in. In the benchmark three words found the
+  right note for 75% of the questions and eight for 96%. Then try synonyms.
+- **Reading the answer:** `"match": "partial"` lists leads; compare each result's
+  `matched` words with `searched` and open the source before relying on it. `"weak"`
+  (only one word) is a reason to open the top three, not an answer. `"none"` means
+  these words were not found. Say that, not "we never did this".
+- **Sources:** repeat `--repo` only for repositories in scope; add `--document
+  docs/FILE.md` for one more document. `--memory` is curated public memory
+  (`--memory-root` overrides its root). `--private` is the owner's whole private
+  notebook, including current device notes: unlike `ai-memory-access` it is not limited
+  to the current project, so a hit can belong to another client. Add it when the owner
+  asks about their own past work, and keep another project's private facts out of this
+  project's files, prompts and replies to third parties. When it reports that private
+  memory is unavailable, tell the owner and search without it. `--notes` reads one
+  folder the owner named, never a guess.
+
+Every query refreshes the selected sources and removes deleted or excluded records
+before searching local SQLite FTS5.
 
 MCP-capable runtimes can also call the read-only `ai-memory` MCP server
 (`config/ai/mcp-servers.json`), which exposes `memory_route` and `memory_recall`
@@ -26,12 +40,13 @@ under the same scope and provenance boundaries as `ai-memory-access` and
 `ai-recall`. To inspect the full cross-note link and supersede graph on demand,
 read `config/ai/MEMORY-MAP.md` or run `ai-memory-map [--check|--json]`.
 
-The default sources are repository contracts, structured verified `PASS` run
-metadata, and finalized learning signals. Results include source paths and
-provenance but remain historical/advisory. Reopen the source and verify current
-repository state before acting. Do not add raw chats, command output, private
-files, ignored files, or symlink sources to widen recall. The device-local index
-is a cache, never a second authority or a reason to load unrelated projects.
+With `--repo`, the default sources are repository contracts, structured verified
+`PASS` run metadata, and finalized learning signals. Results include source paths
+and provenance but remain historical/advisory. Reopen the source and verify current
+repository state before acting. `--private` and `--notes` are the only ways to widen
+recall: do not add raw chats, command output, ignored files, or symlink sources. The
+device-local index is a cache, never a second authority or a reason to load unrelated
+projects.
 
 ## After verified work
 

@@ -1262,6 +1262,8 @@ def main(argv: list[str] | None = None) -> int:
                 key = tools['remember'](home, args.source, args.topic, sys.stdin.read(12001))
                 print('Queued private note:', key)
                 return 0
+            except EcoError:
+                raise  # already names the reason; it is a RuntimeError too
             except (ValueError, OSError, RuntimeError, TypeError):
                 raise EcoError('Note rejected; check sensitivity, format, length and device permissions') from None
             finally:

@@ -1,6 +1,6 @@
 # Status — dotfiles
 
-Updated: 2026-12-23
+Updated: 2026-12-30
 Status: Active configuration repository
 State: READY
 
@@ -14,6 +14,16 @@ observed HEAD). No implementation claim is inferred from chat or memory.
 
 No active run is asserted by this file. Read `.delivery/current.json` and the
 referenced run evidence.
+
+## Handoff (2026-12-30): memory recall
+
+- **State:** the change is described at the top of `CHANGELOG.md`. On `dot`, 98 of
+  99 self-test suites passed on it. `omp-effective-routing-test` fails there with and
+  without the change: OMP on `dot` does not list the `9router` provider.
+  `ai-capacity-test` passes only with `AI_HEAVY_SLOTS` unset; `dot` exports it.
+- **Next action:** TASK-263, once the owner approves it with an independent review.
+- **Waiting for the owner:** TASK-263; whether to install Obsidian (needs `sudo`).
+- **Known:** private memory is paused on `dot` until a verified notebook sync.
 
 ## Handoff (2026-12-23)
 

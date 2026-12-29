@@ -64,7 +64,10 @@ TOOLS = [
         "description": (
             "Full-text SQLite FTS5 search across curated shared and project memory "
             "(and optionally repository contracts/verified learning). Use as fallback when "
-            "memory_route returns no match or for cross-session recall. Advisory only."
+            "memory_route returns no match, and before saying something was never tried or decided. "
+            "Put every distinctive word you have in one query, in Indonesian and English: most notes "
+            "are English. When 'match' is 'partial', results are only leads; when 'weak', open the "
+            "top three before using them. Public memory only. Advisory only."
         ),
         "inputSchema": {
             "type": "object",
@@ -72,11 +75,6 @@ TOOLS = [
                 "query": {
                     "type": "string",
                     "description": "1 to 32 literal words to search (FTS operators are not executed).",
-                },
-                "any_term": {
-                    "type": "boolean",
-                    "default": False,
-                    "description": "Match any query term (OR, ranked by BM25) instead of requiring all terms (AND).",
                 },
                 "repo": {
                     "type": "string",
@@ -152,11 +150,6 @@ def handle_memory_recall(args: dict) -> tuple[bool, str]:
     index_path = os.environ.get("AI_MEMORY_MCP_INDEX")
     if index_path:
         argv += ["--index", index_path]
-    any_term = args.get("any_term", False)
-    if not isinstance(any_term, bool):
-        return False, "any_term must be a boolean"
-    if any_term:
-        argv.append("--any")
     repo = args.get("repo")
     if repo is not None:
         if not isinstance(repo, str) or not repo.strip():

@@ -139,8 +139,42 @@ entries both use `project-memory/*.md`. Only regular, owner-controlled files
 directly in those directories qualify. A malformed entry is skipped; invalid
 JSON or an unsupported schema disables the private source. Both sources share one request budget. The public memory map, plain
 `ai-recall --memory`, and `ai-learn promote` remain public-only. For a deliberate
-cross-project private search use `ai-recall "terms" --memory-root "$HOME/.local/share/dot/repos/dotmemory"`.
-This managed root uses an in-memory index even when `--index` is supplied.
+cross-project private search use `ai-recall "terms" --private`, with `--memory` to rank
+public memory in the same answer. It reads the reviewed Markdown and every `devices/`
+note that no newer note replaced, needs the same lease, and never writes private text to
+the on-disk index. While the lease is paused, routing for an approved project answers
+`PAUSED private memory` instead of looking empty.
+
+### Obsidian or another Markdown editor
+
+Obsidian is optional and for people. Agents read the Markdown files directly, with the
+app closed. Keep human notes in a folder (vault) of their own and search it on request
+with `ai-recall "terms" --notes <folder>`; nothing is copied into dotfiles, the notebook
+or the on-disk index. Do not open these two as a vault:
+
+- `~/.local/share/dot/repos/dotmemory`: one saved edit to a tracked note pauses sync and
+  private recall, and Git ignores most new files there, so they never leave the device.
+  Add knowledge with `dot-eco remember`.
+- `~/dotfiles`: the repository is public, and a broad `git add` would publish
+  `.obsidian/` and any note written there.
+
+For a vault of your own (Obsidian 1.16.2, run in an isolated sandbox on 2026-12-30):
+
+- Install the current version. Before 1.14.0 a crafted note could run commands on the
+  computer (CVE-2026-104077, CVE-2026-104078). New notes follow the umask, so start the
+  app with `umask 077` when they are private.
+- Set **New link format** to *Path from current file* before the first rename. The default
+  turns `../projects/x.md` into `x.md`, which only Obsidian can follow.
+- Treat `~/.config/obsidian` as a second copy of the notes. The **File recovery** core
+  plugin keeps the text of every opened note there; with it off, headings and property
+  values of every note still stay. For private notes also start the app with
+  `XDG_CONFIG_HOME` on a memory-only folder, such as one under `$XDG_RUNTIME_DIR`.
+- Leave the **command line** and **community plugins** off. The command line needs the
+  running app, lists unranked paths, and can delete notes; plugins get the app's full
+  access.
+- An agent re-reads a note right before writing it. Obsidian merges edits in different
+  places, but an old copy written back erases the owner's edit without a warning, and two
+  edits to the same words garble each other.
 
 Removing the device grant stops automatic selection, not local file access.
 Revoking GitHub access cannot erase prior clones, history or caches.

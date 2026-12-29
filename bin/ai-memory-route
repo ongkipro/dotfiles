@@ -622,7 +622,14 @@ def device_home(root: Path) -> Path | None:
         return None
 
 
-def private_candidates(home: Path, repo: Path | None, query: str, scope: str, project: str | None) -> list[dict]:
+PRIVATE_PAUSED = (
+    "PAUSED private memory for this project: its last sync was not verified or is older than 24 hours, so "
+    "private notes were not checked. If they matter here, tell the owner once; "
+    "`dot-eco sync --module dotmemory --notebooks --strict` renews it."
+)
+
+
+def private_candidates(home: Path, repo: Path | None, query: str, scope: str, project: str | None, reasons: list[str]) -> list[dict]:
     """Device consent is outside both checkouts. Never discover projects by basename."""
     if not repo or scope == 'execution' or is_arithmetic(query):
         return []
@@ -650,14 +657,15 @@ def private_candidates(home: Path, repo: Path | None, query: str, scope: str, pr
             return []
         if 'dotmemory' not in enabled or 'dotmemory' in disabled:
             return []
-        notebook = runpy.run_path(str(Path(__file__).resolve().with_name('_dotmemory.py')))
-        if not notebook['fresh'](home):
-            return []
         grant = json.loads(consent.read_text(encoding='utf-8')).get(str(repo))
         if not isinstance(grant, dict):
             return []
         key = grant.get('project')
         if project and (not isinstance(key, str) or project.lower() != key.lower()):
+            return []
+        notebook = runpy.run_path(str(Path(__file__).resolve().with_name('_dotmemory.py')))
+        if not notebook['fresh'](home):
+            reasons.append(PRIVATE_PAUSED)  # an empty answer looked like "nothing recorded"
             return []
         data = json.loads(routes.read_text(encoding='utf-8'))
         if not isinstance(data, dict) or type(data.get('schemaVersion')) is not int or data['schemaVersion'] != 1:
@@ -977,7 +985,7 @@ def select(root: Path, manifest: dict, query: str, scope: str, repo: Path | None
     # Keep private notes out of the public graph, related summaries and telemetry.
     # Use the same execution precedence, deduplication and total budget as public notes.
     if home:
-        candidates.extend(private_candidates(home, repo, query, scope, project))
+        candidates.extend(private_candidates(home, repo, query, scope, project, reasons))
 
     # Exact duplicates removed, higher-priority form retained.
     by_path = {}
@@ -1133,7 +1141,7 @@ def main() -> int:
                 print(f"  related   {rpath} ({rel_item['edge']}, via {Path(rel_item['via']).name}) — {rel_item['summary']}")
         if not a.json:
             for reason in result["reason"]:
-                if reason.startswith("UNROUTABLE "):
+                if reason.startswith(("UNROUTABLE ", "PAUSED ")):
                     print(f"  WARNING {reason}")
         return OK
     except (ValueError, OSError, subprocess.CalledProcessError) as exc:

@@ -215,7 +215,9 @@ class RecallTests(unittest.TestCase):
 
     def test_query_operators_are_literal_and_invalid_limits_fail(self):
         (self.repo / 'ARCHITECTURE.md').write_text('# Atomic\n')
-        self.assertFalse(self.recall('atomic OR unknownword')['results'])
+        literal = self.recall('atomic OR unknownword')
+        self.assertEqual((literal['match'], {tuple(r['matched']) for r in literal['results']}), ('weak', {('atomic',)}))
+        self.assertEqual(self.recall('atomic NOT state')['results'][0]['matched'], ['atomic', 'state'])
         self.assertFalse(self.recall('" OR 1=1 --')['results'])
         self.assertNotEqual(self.recall('atomic', '--limit', '0', success=False).returncode, 0)
 
@@ -272,23 +274,156 @@ class RecallTests(unittest.TestCase):
         for marker in (b'OUTSIDE_SYMLINK_MARKER', b'synthetic-mem-secret', b'PRIVATE_MEM_MARKER'):
             self.assertNotIn(marker, raw)
 
-    def test_any_flag_matches_partial_terms_and_combines_with_repo(self):
+    def test_partial_matches_follow_full_ones_and_combine_with_repo(self):
         mem = self.base / 'ai-mem-any'
         (mem / 'memory').mkdir(parents=True)
         (mem / 'memory/one.md').write_text('# One\nContains alpha and beta.\n')
         (mem / 'memory/two.md').write_text('# Two\nContains only alpha.\n')
         (self.repo / 'ARCHITECTURE.md').write_text('# RepoArch\nContains gamma.\n')
-        # Strict AND finds nothing when a third word is absent
-        res_and = self.run_command([COMMAND, 'alpha beta nonexistentword', '--memory-root', mem, '--index', self.index, '--json'])
-        self.assertFalse(json.loads(res_and.stdout)['results'])
-        # --any finds both and ranks the multi-term match first
-        res_any = self.run_command([COMMAND, 'alpha beta nonexistentword', '--any', '--memory-root', mem, '--index', self.index, '--json'])
-        results = json.loads(res_any.stdout)['results']
-        self.assertEqual([r['source'] for r in results], ['memory/one.md', 'memory/two.md'])
+        # A full match comes first and never hides a partial one; the old --any changes nothing
+        full = json.loads(self.run_command([COMMAND, 'alpha beta', '--memory-root', mem, '--index', self.index, '--json']).stdout)
+        self.assertEqual((full['match'], [r['matched'] for r in full['results']]), ('all', [['alpha', 'beta'], ['alpha']]))
+        self.assertNotIn('hint', full)
+        wider = json.loads(self.run_command([COMMAND, 'alpha beta', '--any', '--memory-root', mem, '--index', self.index, '--json']).stdout)
+        self.assertEqual(wider['results'], full['results'])
+        # Without a full match, the source with more of the words ranks first
+        partial = json.loads(self.run_command([COMMAND, 'alpha beta nonexistentword', '--memory-root', mem, '--index', self.index, '--json']).stdout)
+        self.assertEqual((partial['match'], [r['source'] for r in partial['results']]), ('partial', ['memory/one.md', 'memory/two.md']))
         # Combined --repo + --memory searches both scopes
-        res_both = self.run_command([COMMAND, 'alpha gamma', '--any', '--repo', self.repo, '--memory-root', mem, '--index', self.index, '--json'])
+        res_both = self.run_command([COMMAND, 'alpha gamma', '--repo', self.repo, '--memory-root', mem, '--index', self.index, '--json'])
         kinds = {r['kind'] for r in json.loads(res_both.stdout)['results']}
         self.assertEqual(kinds, {'repository-reference', 'shared-memory'})
+
+    def device_note(self, root, device, name, text, **fields):
+        note = {'source': 'lab', 'topic': 'pricing', 'date': '2026-01-02', 'text': text, 'from': [], 'replaces': None, **fields}
+        folder = root / 'devices' / (device * 16)
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / (name * 16 + '.json')).write_text(json.dumps(note))
+        return f'{device * 16}/{name * 16}'
+
+    def test_device_notes_are_found_until_a_newer_note_replaces_them(self):
+        mem = self.base / 'notebook'
+        mem.mkdir()
+        old = self.device_note(mem, 'a', '1', 'Needle old price')
+        new = self.device_note(mem, 'a', '2', 'Needle new price', replaces=old, labels=['harga grosir'])
+        self.device_note(mem, 'a', '3', 'Needle summary of the old price', source='summary', **{'from': [old]})
+        cited = self.device_note(mem, 'a', '4', 'Needle second summary', source='summary', **{'from': [f'{"a" * 16}/{"3" * 16}']})
+        other = self.device_note(mem, 'b', '5', 'Needle from another device', replaces=new)
+        (mem / 'devices' / ('b' * 16) / ('6' * 16 + '.json')).write_text('{"broken": [')
+        self.device_note(mem, 'b', '7', 'Needle with a broken link', replaces=['x'])
+        payload = json.loads(self.run_command([COMMAND, 'needle', '--memory-root', mem, '--index', self.index, '--json']).stdout)
+        # Another device cannot retire a note, and one unreadable record cannot hide the rest.
+        self.assertEqual({r['source'] for r in payload['results']}, {f'devices/{key}.json' for key in (new, other)})
+        self.assertNotIn(cited, json.dumps(payload['results']))
+        self.assertEqual({r['kind'] for r in payload['results']}, {'device-note'})
+        self.assertEqual({r['provenance']['date'] for r in payload['results']}, {'2026-01-02'})
+        self.assertEqual(len(payload['warnings']), 2)
+        labelled = json.loads(self.run_command([COMMAND, 'harga grosir', '--memory-root', mem, '--index', self.index, '--json']).stdout)
+        self.assertEqual([r['source'] for r in labelled['results']], [f'devices/{new}.json'])
+
+    def notebook(self, lease=True):
+        mask = os.umask(0o077)
+        self.addCleanup(os.umask, mask)
+        store = self.home / '.local/share/dot/repos/dotmemory'
+        (store / 'memory').mkdir(parents=True)
+        (store / 'docs').mkdir()
+        (store / 'memory/private.md').write_text('# Quartz decision\nPrivate quartz reason.\n')
+        (store / 'docs/private.md').write_text('# Quartz document\n')
+        self.device_note(store, 'c', '8', 'Quartz observation')
+        git = ['git', '-C', store, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid']
+        for args in (['init', '--quiet', '-b', 'main'], ['add', '-A'], ['commit', '--quiet', '-m', 'fixture']):
+            self.run_command([*git, *args])
+        state = self.home / '.config/ai-local/dotmemory-mind'
+        state.mkdir(parents=True)
+        if lease:
+            (state / 'verified').write_text(self.run_command([*git, 'rev-parse', 'HEAD']).stdout.strip())
+        return store
+
+    def test_private_and_public_memory_are_ranked_together_in_memory_only(self):
+        self.notebook()
+        mem = self.base / 'public'
+        (mem / 'memory').mkdir(parents=True)
+        (mem / 'memory/open.md').write_text('# Quartz guide\nPublic quartz note.\n')
+        result = self.run_command([COMMAND, 'quartz', '--private', '--memory-root', mem, '--index', self.index, '--json'])
+        self.assertEqual({r['source'] for r in json.loads(result.stdout)['results']},
+                         {'memory/open.md', 'memory/private.md', f'devices/{"c" * 16}/{"8" * 16}.json'})
+        self.assertFalse(self.index.exists(), 'private text must not reach the on-disk index')
+
+    def test_no_option_reads_the_notebook_without_a_current_lease(self):
+        store = self.notebook(lease=False)
+        for args in (['--private'], ['--memory-root', store], ['--notes', store], ['--notes', store / 'memory'],
+                     ['--notes', store.parent], ['--repo', store, '--document', 'docs/private.md']):
+            result = self.run_command([COMMAND, 'quartz', *args, '--index', self.index, '--json'], success=False)
+            self.assertNotEqual(result.returncode, 0, args)
+            self.assertIn('verified device sync', result.stderr, args)
+            self.assertNotIn('uartz', result.stdout, args)
+        self.assertFalse(self.index.exists())
+
+    def test_named_notes_folder_is_searched_whole_and_never_stored(self):
+        vault = self.base / 'vault'
+        for name, text in {'Idea.md': '# Idea\nGranite plan.\n', 'Client/2026/Meeting.md': '---\ntitle: Meeting\n---\nGranite [[Idea]].\n',
+                           '.obsidian/plugin.md': 'Granite settings', '.trash/old.md': 'Granite deleted', 'Board.canvas': 'Granite',
+                           'Login.md': 'Granite access_token=synthetic-vault-secret\n'}.items():
+            (vault / name).parent.mkdir(parents=True, exist_ok=True)
+            (vault / name).write_text(text)
+        outside = self.base / 'outside.md'
+        outside.write_text('Granite outside\n')
+        (vault / 'link.md').symlink_to(outside)
+        (vault / 'linked').symlink_to(self.base / 'elsewhere')
+        payload = json.loads(self.run_command([COMMAND, 'granite', '--notes', vault, '--index', self.index, '--json']).stdout)
+        self.assertEqual({r['source'] for r in payload['results']}, {'Idea.md', 'Client/2026/Meeting.md'})
+        self.assertEqual({r['citation'] for r in payload['results']}, {str(vault / 'Idea.md'), str(vault / 'Client/2026/Meeting.md')})
+        self.assertEqual({w['source'] for w in payload['warnings']}, {'Login.md', 'link.md'})
+        self.assertNotIn('synthetic-vault-secret', json.dumps(payload))
+        self.assertFalse(self.index.exists(), 'a notes folder must not be copied into the on-disk index')
+        self.assertNotEqual(self.run_command([COMMAND, 'granite', '--notes', vault / 'missing'], success=False).returncode, 0)
+
+    def test_a_question_finds_its_note_and_weak_answers_are_labelled(self):
+        mem = self.base / 'memory-root'
+        (mem / 'memory').mkdir(parents=True)
+        (mem / 'memory/live.md').write_text('# Live selling cookware\nStopped: the margin was too thin.\n')
+        (mem / 'memory/noise.md').write_text('# Kenapa dulu kita\nPernah ada catatan lain.\n')
+        run = lambda query, *args: self.run_command([COMMAND, query, '--memory-root', mem, '--index', self.index, *args]).stdout
+        asked = json.loads(run('kenapa dulu kita pernah stop live selling?', '--json'))
+        self.assertEqual([(r['source'], r['matched']) for r in asked['results']], [('memory/live.md', ['live', 'selling'])])
+        self.assertEqual((asked['match'], 'leads' in asked['hint']), ('partial', True))
+        self.assertIn('matched 2 of 3: live, selling', run('kenapa dulu kita pernah stop live selling?'))
+        self.assertEqual(json.loads(run('kenapa dulu', '--json'))['results'][0]['source'], 'memory/noise.md')
+        nothing = json.loads(run('warehouse robot', '--json'))
+        self.assertEqual((nothing['match'], nothing['results']), ('none', []))
+        self.assertIn('Indonesian and English', nothing['hint'])
+        self.assertIn('Indonesian and English', run('warehouse robot'))
+
+    def test_a_long_note_with_every_word_does_not_hide_the_right_one(self):
+        mem = self.base / 'accidental'
+        (mem / 'memory').mkdir(parents=True)
+        (mem / 'memory/token.md').write_text('# Wrangler 403 after login\nA stale token wins over OAuth. Remove the variable.\n')
+        (mem / 'memory/long.md').write_text('# Many lessons\n' + 'Filler about builds and restores.\n' * 60 + 'wrangler, 403, login and fix all occur here by accident.\n')
+        (mem / 'memory/noise.md').write_text('# Kenapa dulu kita\nCatatan lain.\n')
+        run = lambda query, *extra: self.run_command([COMMAND, query, '--memory-root', mem, '--index', self.index, *extra]).stdout
+        both = json.loads(run('kenapa dulu wrangler 403 login fix?', '--json'))
+        self.assertEqual((both['match'], both['searched']), ('all', ['wrangler', '403', 'login', 'fix']))
+        self.assertEqual([(r['source'], len(r['matched'])) for r in both['results']], [('memory/long.md', 4), ('memory/token.md', 3)])
+        weak = json.loads(run('wrangler robot', '--json'))
+        self.assertEqual((weak['match'], 'Open the top three' in weak['hint']), ('weak', True))
+        self.assertIn('matched 1 of 2: wrangler', run('wrangler robot'))
+        # A question that boils down to one word proves as little as one match out of many
+        self.assertEqual(json.loads(run('wrangler kita apa ya?', '--json'))['match'], 'weak')
+        self.assertEqual(json.loads(run('what is the DO alarm for the US', '--json'))['searched'], ['do', 'alarm', 'us'])
+
+    def test_notes_that_hold_credentials_in_other_shapes_are_excluded(self):
+        vault = self.base / 'handover'
+        vault.mkdir()
+        key, value = 'pass' + 'word', 'hunter2'  # assembled here, or the repository's own secret scan flags this file
+        shapes = (f'"{key}": "{value}"', f'Kata sandi: {value}', f'DB_{key.upper()}={value}', f'postgres://admin:{value}@db.local/app', 'sk-' + 'a1' * 12)
+        for number, text in enumerate(shapes * 3):
+            (vault / f'secret-{number}.md').write_text(f'# Needle {number}\n{text}\n')
+        for number, text in enumerate((f'Set DB_{key.upper()}=<your own> first.', 'Tokens start with `shpat_`.', '| Password | string | required |', 'See https://example.com:8080/a@b')):
+            (vault / f'guide-{number}.md').write_text(f'# Needle guide\n{text}\n')
+        payload = json.loads(self.run_command([COMMAND, 'needle', '--notes', vault, '--limit', '50', '--json']).stdout)
+        self.assertEqual({r['source'] for r in payload['results']}, {f'guide-{number}.md' for number in range(4)})
+        self.assertEqual((payload['excluded'], len(payload['warnings'])), (15, 10))
+        self.assertNotIn('hunter2', json.dumps(payload))
 
 
 if __name__ == '__main__':

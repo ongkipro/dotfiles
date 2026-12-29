@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Two isolated homes and a local bare remote. Never use live owner credentials."""
+import contextlib
 import hashlib
+import io
 import json
 import os
 import sqlite3
@@ -173,10 +175,13 @@ class Notebook(unittest.TestCase):
         self.assertNotIn('unrelated', names)
         self.assertEqual(len([n for n in names if n.endswith('/registered')]), 2)
         index = self.a / 'cache.sqlite3'
-        def recall():
-            return subprocess.run([sys.executable, str(BIN/'ai-recall'), 'NotebookExample', '--memory-root',
-                                   str(self.repo(self.a)), '--index', str(index)], capture_output=True, text=True)
+        def recall(query='NotebookExample'):
+            return subprocess.run([sys.executable, str(BIN/'ai-recall'), query, '--private',
+                                   '--index', str(index)], capture_output=True, text=True)
         self.assertIn('NotebookExample', recall().stdout)
+        found = recall('observation').stdout
+        self.assertIn('First observation', found)
+        self.assertIn('Second observation', found)
         self.assertFalse(index.exists())
         self.allowed = False
         self.assertEqual(self.sync(self.a), 'warn')
@@ -207,6 +212,14 @@ class Notebook(unittest.TestCase):
         self.assertEqual(GIT(self.remote, 'rev-parse', 'main'), first)
         self.assertFalse((repo / f'devices/{key}.json').exists())
         self.assertTrue(receipt.exists())
+
+    def test_refusal_without_a_lease_names_the_sync_not_the_note(self):
+        os.environ['HOME'] = str(self.a)
+        shown = io.StringIO()
+        with contextlib.redirect_stderr(shown), patch.object(sys, 'stdin', io.StringIO('An ordinary reviewed note.')):
+            self.assertEqual(ECO['main'](['--dotfiles', str(BIN.parent), 'remember', 'lab', 'sync', '--reviewed']), 1)
+        self.assertIn('verified private sync', shown.getvalue())
+        self.assertNotIn('format', shown.getvalue())
 
     def test_rejected_and_read_only_devices(self):
         self.assertEqual(self.sync(self.a, {'disabledModules': ['dotmemory']}), 'skip')

@@ -312,6 +312,8 @@ raw chats or claim a model improved itself.
 ai-recall "atomic state replacement" --repo /path/to/repo --limit 5 --json
 ai-recall "migration" --repo /path/to/repo-a --repo /path/to/repo-b
 ai-recall "architecture" --repo /path/to/repo --document docs/guide.md
+ai-recall "live selling margin" --memory --private        # public and private memory, one ranking
+ai-recall "cardboard supplier" --notes ~/Documents/work/research   # one folder of Markdown notes
 ```
 
 Each query refreshes selected sources in a private SQLite FTS5 index at
@@ -319,12 +321,27 @@ Each query refreshes selected sources in a private SQLite FTS5 index at
 `STATUS.md`, `TASKS.md`, `PRD.md`, `DECISIONS.md`, `ARCHITECTURE.md`, and
 `RELEASE.md`, plus verified historical PASS metadata and finalized learning
 lessons. Additional documents must be explicitly selected with `--document` and be
-`.md` files under `docs/`. `--memory` adds curated shared and project memory, and is
-searched alone when no `--repo` is given; `--any` matches any term instead of all.
+`.md` files under `docs/`. `--memory` adds curated shared and project memory.
+`--private` adds the private notebook and needs its verified sync
+(`docs/ai-memory-sync.md`). It reads the whole notebook, across projects and clients, so
+use it when the owner asks about their own past work. `--notes DIR` adds the visible
+Markdown files under one folder, at most 2,000; name the narrowest one, because whatever
+is found goes to the calling CLI's AI provider. Without `--repo`, only the sources you
+name are searched. Private notes and named folders are indexed in memory, never on disk.
+
+Everyday question words, Indonesian and English, are ignored. Sources with every other
+word come first, then sources with some of them, each with the words it `matched` out of
+those `searched`. `match` rates the best one: `all`; `partial`, a lead to open and check;
+`weak`, only one word, so open the top three before using them; or `none`. On 69 test
+questions the first result was right for 28 of 37 `partial` answers and 4 of 20 `weak`
+ones. `none` means these words were not found, not that the work never happened. Most
+notes are in English: put every distinctive word in one query, in Indonesian and English.
+
 Results include
 source paths and provenance and are historical/advisory, never current build
 proof. Deleted, ignored, sensitive, symlinked, or invalid evidence is excluded
-on refresh. Raw chats, shell output, and verification logs are not indexed.
+on refresh. The sensitive-text filter knows common shapes only, so it is no reason to
+keep credentials in notes. Raw chats, shell output, and verification logs are not indexed.
 This is full-text retrieval, not semantic/vector search.
 
 ### Schedule offline checks explicitly

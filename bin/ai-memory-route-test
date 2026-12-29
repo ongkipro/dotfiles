@@ -26,10 +26,10 @@ repo = home / 'work/demo'
 other = home / 'untrusted/demo'
 store = home / '.local/share/dot/repos/dotmemory'
 grant = home / '.config/ai-local/dotmemory.json'
+os.umask(0o077)  # Fixtures must pass ownership/mode checks unless explicitly testing failures.
 for folder in (repo, other, store/'project-memory', store/'memory', grant.parent, root/'config/ai', root/'bin'):
     folder.mkdir(parents=True, exist_ok=True)
 store.chmod(0o700)
-os.umask(0o077)  # Fixtures must pass ownership/mode checks unless explicitly testing failures.
 router = root/'bin/ai-memory-route'
 shutil.copyfile(sys.argv[1], router)
 shutil.copyfile(Path(sys.argv[1]).with_name('_dotmemory.py'), root/'bin/_dotmemory.py')
@@ -74,10 +74,16 @@ stamp.write_text('a'*40)
 assert not run('alpha')['files']  # A lease cannot follow a different checkout.
 stamp.write_text(subprocess.check_output(['git', '-C', str(store), 'rev-parse', 'HEAD'], text=True).strip())
 os.utime(stamp, (1,1))
-assert not run('alpha')['files']
+paused = lambda answer: any(reason.startswith('PAUSED ') for reason in answer['reason'])
+assert not run('alpha')['files'] and paused(run('alpha')) and paused(run('nothing relevant'))
+assert not paused(run('alpha', cwd=other, target=other)), 'an ungranted project must not hear about private memory'
 assert run('alpha public')['files'][0]['scope']=='shared'
+shown = subprocess.check_output([sys.executable, str(Path(sys.argv[1]).resolve().with_name('ai-memory-access')), 'alpha', '--dotfiles', str(root),
+    '--repo', str(repo), '--telemetry-dir', str(home/'usage-paused')], cwd=repo, env={**os.environ,'HOME':str(home)}, text=True)
+assert 'PAUSED private memory' in shown and 'demo.md' not in shown, shown
 stamp.touch()
 result = run('alpha')
+assert not paused(result)
 assert [x['path'] for x in result['files']] == [str(note)] and 'body never sent' not in str(result)
 assert not run('alpha', cwd=other, target=other)['files'] and not run('alpha', cwd=other)['files']
 assert not run('alpha','--project','other')['files'] and not run('alpha','--scope','shared')['files']
@@ -683,6 +689,10 @@ for query, name, expected in (
     ("role based access control", "identity.md", False),
     ("buat halaman profile user", "identity.md", False),
     ("fix the target directory of the build", "goals.md", False),
+    # The owner's ad words; the two notes do not fit one budget, so the CPAS one must win a tie.
+    ("kampanye mana yang winning", "meta-ads.md", True),
+    ("cek ads cpas minggu ini", "meta-ads-lessons.md", True),
+    ("tambah kolom address di form", "meta-ads.md", False),
 ):
     selected = [Path(x["path"]).name for x in real_cli([query])["files"]]
     assert (name in selected) is expected, (query, selected)

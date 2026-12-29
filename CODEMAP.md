@@ -352,7 +352,7 @@ Commands, their tests, and helpers; counts live in the Inventory block and descr
 - [`ai-learn`](bin/ai-learn) (+ [`test`](bin/ai-learn-test)): Captures, lists, digests, and promotes reviewed lesson candidates; never ingests session logs.
 - [`delivery-learning`](bin/delivery-learning) (+ [`test`](bin/delivery-learning-test)): Stages explicit reusable lessons, finalizes verified PASS signals, and supports idempotent candidate retry.
 - [`ai-memory-harvest`](bin/ai-memory-harvest) (+ [`test`](bin/ai-memory-harvest-test)): Publishes verified lesson signals as private review candidates in the lesson inbox; never applies canonical changes.
-- [`ai-recall`](bin/ai-recall) (+ [`test`](bin/ai-recall-test)): Refreshes a private SQLite FTS5 index of selected contracts and verified historical evidence, returning advisory source citations.
+- [`ai-recall`](bin/ai-recall) (+ [`test`](bin/ai-recall-test)): Searches selected contracts, verified evidence, public memory (`--memory`), the private notebook and its device notes (`--private`) or a named notes folder (`--notes`) with SQLite FTS5; returns advisory citations and labels partial matches.
 - [`ai-schedule`](bin/ai-schedule) (+ [`test`](bin/ai-schedule-test)): Manages explicit offline `repo-status` and `dotads-validate` jobs, foreground ticks/loop, private history, and isolated failures; no service or real job is installed automatically.
 - [`ai-memory-access`](bin/ai-memory-access) (+ [`test`](bin/ai-memory-access-test)): Routes a request to the smallest relevant memory files and records privacy-minimal usage telemetry.
 - [`ai-memory-check`](bin/ai-memory-check) (+ [`test`](bin/ai-memory-check-test)): Verifies Markdown links in canonical memory by default, explicit paths, or the repository with `--all`.
