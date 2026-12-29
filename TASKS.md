@@ -1,17 +1,12 @@
 # Tasks — dotfiles
 
-Updated: 2026-12-18
+Updated: 2026-12-29
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-18](docs/archive/TASKS-index-2026-12-18.md): TASK-259, TASK-260; [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249–252, TASK-254–258).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-29](docs/archive/TASKS-index-2026-12-29.md): TASK-262; [2026-12-18](docs/archive/TASKS-index-2026-12-18.md): TASK-259, TASK-260; [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249–252, TASK-254–258).
 
 ## In progress
-
-### TASK-262: Bootstrap the private dotads workspace on Linux and macOS
-- **Risk Level:** R3.
-- **REQ-DOTADS-ROOT / R3:** create `~/dotads/meta` privately on fresh installs, leave explicit custom paths and legacy data to the companion module. Never move accounts, read credentials or sync workspace contents in the installer.
-- **Done when:** `bin/installer-link-test` covers both installers, repeats, legacy data, permission failures and linked paths; independent review approves the protected diff.
 
 ### TASK-233: Memory staleness audit and refresh
 

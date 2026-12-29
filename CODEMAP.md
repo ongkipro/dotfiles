@@ -159,7 +159,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Research records | [`docs/research/`](docs/research/) | 9 | linked from this page |
 | Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
 | Device reports | [`docs/device-reports/`](docs/device-reports/) | 3 | count only |
-| Archived task records | [`docs/archive/`](docs/archive/) | 76 | count only |
+| Archived task records | [`docs/archive/`](docs/archive/) | 77 | count only |
 
 <!-- codemap:inventory:end -->
 
