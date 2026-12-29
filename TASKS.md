@@ -9,6 +9,7 @@ Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-18](docs/archive/TASKS-in
 ## In progress
 
 ### TASK-262: Bootstrap the private dotads workspace on Linux and macOS
+- **Risk Level:** R3.
 - **REQ-DOTADS-ROOT / R3:** create `~/dotads/meta` privately on fresh installs, leave explicit custom paths and legacy data to the companion module. Never move accounts, read credentials or sync workspace contents in the installer.
 - **Done when:** `bin/installer-link-test` covers both installers, repeats, legacy data, permission failures and linked paths; independent review approves the protected diff.
 
