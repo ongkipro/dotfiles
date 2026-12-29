@@ -34,7 +34,8 @@ interface CapiEventPayload {
     currency?: string;
     value?: number;
     content_ids?: string[];
-    contents?: Array<{ id: string; quantity: number }>;
+    contents?: Array<{ id: string; quantity: number; item_price?: number }>;
+    num_items?: number; // InitiateCheckout only
     content_type?: 'product' | 'product_group';
     order_id?: string;
   };
@@ -53,23 +54,20 @@ export async function sendCapiEvents({
   testEventCode,
   events
 }: SendCapiParams): Promise<{ success: boolean; data?: any; error?: any }> {
-  // Send the live token via Authorization header, never a query string (URLs
-  // land in access logs, proxies, and error trackers).
+  // Meta documents `access_token` as a request parameter (query string or form
+  // field; using-the-api, checked 2026-12-29), not an Authorization header. Send
+  // it in the body: a URL lands in access logs, proxies, and error trackers.
   const url = `https://graph.facebook.com/${META_GRAPH_API_VERSION}/${pixelId}/events`;
 
-  const body = {
-    data: events,
-    ...(testEventCode ? { test_event_code: testEventCode } : {})
-  };
+  const body = new FormData();
+  body.set('data', JSON.stringify(events));
+  body.set('access_token', accessToken);
+  if (testEventCode) body.set('test_event_code', testEventCode);
 
   try {
     const res = await fetch(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${accessToken}`
-      },
-      body: JSON.stringify(body)
+      body
     });
 
     const result = await res.json();
@@ -84,6 +82,25 @@ export async function sendCapiEvents({
   }
 }
 ```
+
+---
+
+## Request rules that are easy to miss (checked 2026-12-29)
+
+- **Website events require** `client_user_agent`, `action_source` and
+  `event_source_url` ([parameters](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters)). `referrer_url` is optional:
+  the HTTP referrer seen by the page ([server event](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/server-event)).
+- **`test_event_code` is not a sandbox.** Meta: such events "are not dropped" and
+  are used for targeting and ads measurement ([using the API](https://developers.facebook.com/documentation/ads-commerce/conversions-api/using-the-api)).
+  Never test with a fake `Purchase` on a live dataset; use a low-value event, and
+  remove the code from production payloads.
+- **Limits:** up to 1,000 events in `data`; one `event_time` older than 7 days
+  fails the whole request.
+- **`num_items`** is for `InitiateCheckout` only ([custom data](https://developers.facebook.com/documentation/ads-commerce/conversions-api/parameters/custom-data)).
+- **US Limited Data Use** is `data_processing_options` with its country and state
+  fields. An empty array states that LDU is off
+  ([data processing options](https://developers.facebook.com/documentation/ads-commerce/marketing-api/overview/data-processing-options)).
+  Whether to send it is the owner's legal decision, not a match-quality fix.
 
 ---
 

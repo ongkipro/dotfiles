@@ -58,6 +58,27 @@ retrieval (**Andromeda** / **GenRecs**), foundation ranking (**GEM** /
 Meta reports an average 17.8% lower cost per result for advertisers with web
 CAPI versus without; no period, sample or method published. Not a forecast.
 
+## Pixel transport and CSP
+
+Read from `fbevents.js` 2.9.451 and reproduced in Chrome, 2026-12-29. This is
+library behaviour, not documented by Meta: re-check it after a version change.
+
+- An event goes out as an image `GET` to `https://www.facebook.com/tr/` while the
+  full address is shorter than 2,048 characters (32 KB in Meta's in-app browsers).
+- A longer event is submitted as a **hidden HTML form** to the same address. Many
+  cart lines, a long `fbclid`, long UTM values or automatic page data cause this.
+- `img-src` and `connect-src` do not govern a form. A policy with
+  `form-action 'self'` blocks it: the short `PageView` arrives, the richer
+  `ViewContent`, `InitiateCheckout` or `Purchase` is lost, and `fbq` reports no
+  error. The only sign is a `form-action` violation in the console.
+- Fix: add `https://www.facebook.com` to `form-action` on the public pages that
+  fire events. Keep `'self'` on sign-in, account and admin pages.
+- Test with a long payload (12 or more cart lines), not only with one product.
+- Load `script-src https://connect.facebook.net` as well; the Pixel's config comes
+  from that host.
+- Headless test browsers are often filtered by the site's own bot rule. Set a
+  normal user agent, and stub the Facebook hosts so no test event reaches Meta.
+
 ## Requirements checklist
 
 **Meta feature condition:** on-device conversions require the Pixel directly on

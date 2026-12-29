@@ -69,3 +69,5 @@ fbq('track', 'Purchase', {
 - **Missing `eventID` on Browser**: Sending CAPI with `event_id` while Pixel fires `fbq('track', 'Purchase')` without `eventID` causes Meta to log **2 separate Purchase events** (doubling reported conversions).
 - **Random UUIDs**: Generating a new UUID on the browser and a separate UUID on the server prevents Meta from matching the two events.
 - **Mismatching Event Names**: Sending `OrderPlaced` on CAPI and `Purchase` on Browser will fail deduplication.
+- **A browser-only event needs no `eventID`.** `PageView` without a server copy has nothing to pair with, so a missing `eid` there is not a defect. Add an ID only together with a server copy.
+- **A blocked browser leg looks like working dedup.** If a site policy blocks the Pixel request, only the server copy arrives. Check that both legs arrive: `PIXEL_2026_CHANGES.md`, "Pixel transport and CSP".

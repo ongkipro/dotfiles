@@ -36,6 +36,8 @@ step names it.
 - "Events arrive but EMQ/match is bad" or "DPA retargets nobody" → Audit
   first → `IDENTITY_NORMALIZATION.md` / catalog identity → evidence ladder.
 - COD store → `COD_VS_PREPAID_PURCHASE.md` before any Purchase event.
+- "PageView arrives but ViewContent/Purchase does not" in the browser →
+  `PIXEL_2026_CHANGES.md`, "Pixel transport and CSP".
 - "Reported conversions jumped/dropped without a sales change" → first
   `PIXEL_2026_CHANGES.md` (attribution and on-device measurement dates).
 
@@ -63,7 +65,7 @@ written.
 | Field | Canonical source | Browser/server transport | Outbound Meta value |
 | --- | --- | --- | --- |
 | `fbp` | Meta's first-party `_fbp` cookie | Read current cookie at send time | Raw |
-| `fbc` | Meta's `_fbc`, generated from a valid `fbclid` landing when absent | Preserve and refresh as first-party state | Raw |
+| `fbc` | Meta's `_fbc`, generated from a valid `fbclid` landing when absent | Preserve; replace only when the `fbclid` differs, dated at its first sighting | Raw |
 | `external_id` | Stable advertiser-issued customer or first-party visitor ID | Same identifier on every eligible event; never URL input | SHA-256 |
 | `em` | A real customer email | Optional; omit when unknown | Trim, lowercase, SHA-256 |
 | `ph` | Customer phone | Normalize to country-code digits | SHA-256 |
@@ -96,6 +98,7 @@ server-derived IP and user agent
 | --- | --- |
 | How Pixel/CAPI/datasets work; 2026 changes (Meta-enabled CAPI, Pixel AI, on-device conversions from 2026-11-12, attribution) and requirements | [Pixel 2026 changes](references/PIXEL_2026_CHANGES.md) |
 | CAPI server sender, payload structure & transactional outbox | [CAPI Sender Pattern](references/CAPI_SENDER.md) |
+| Pixel events missing in the browser: `form-action` CSP and long events | [Pixel transport and CSP](references/PIXEL_2026_CHANGES.md) |
 | Browser + Server Deduplication & `event_id` rules | [Deduplication & Event ID](references/DEDUPLICATION_EVENT_ID.md) |
 | Customer identity matching, E.164 phone normalization, SHA-256 hashing, `_fbp`/`_fbc` rules | [Identity Normalization](references/IDENTITY_NORMALIZATION.md) |
 | Purchase event taxonomy for Prepaid vs Cash On Delivery (COD) funnels | [COD vs Prepaid Purchase Signals](references/COD_VS_PREPAID_PURCHASE.md) |
