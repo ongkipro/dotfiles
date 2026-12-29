@@ -131,10 +131,17 @@ append_notices() {
   fi
 }
 # Drop only the private read lease before a real sync attempt, never the notebook.
+# No repository code runs here: a half-finished edit could keep the old lease alive.
 expire_private_memory() {
-  if [ -f "$DOTFILES_ROOT/bin/_dotmemory.py" ] && [ -d "$HOME/.config/ai-local/dotmemory-mind" ]; then
-    python3 -B "$DOTFILES_ROOT/bin/_dotmemory.py" expire
-  fi
+  rm -f "$HOME/.config/ai-local/dotmemory-mind/verified"
+}
+# A dirty, parked or diverged dotfiles tree says nothing about access to the private
+# notebook, so the notebook's own verified sync still decides that lease. Only main's
+# version of the code that transfers and screens notes may run unattended.
+renew_private_memory() {
+  [ -d "$HOME/.config/ai-local/dotmemory-mind" ] || return 0
+  git diff --quiet refs/heads/main -- bin/dot-eco bin/_dotmemory.py bin/delivery-learning config/dot-ecosystem.json 2>/dev/null || return 0
+  "$DOTFILES_ROOT/bin/dot-eco" --dotfiles "$DOTFILES_ROOT" sync --module dotmemory --notebooks --autopull </dev/null >/dev/null 2>&1 || true
 }
 # Pull enabled dot* companion repositories declared in config/dot-ecosystem.json.
 # Independent of dotfiles git history: optional module failures record a NOTICE
@@ -305,9 +312,9 @@ cmd_autopull() {
     case "$1" in fail:*) printf '%s\n' $((fails + 1)) > "$state/fail-count" ;; *) rm -f "$state/fail-count" ;; esac
   }
   branch="$(git rev-parse --abbrev-ref HEAD)"
-  [ "$branch" = main ] || { record "skip: on branch $branch, not main"; return 0; }
+  [ "$branch" = main ] || { renew_private_memory; record "skip: on branch $branch, not main"; return 0; }
   if ! git diff --quiet || ! git diff --cached --quiet; then
-    record "skip: local changes; run dotsync status"; return 0
+    renew_private_memory; record "skip: local changes; run dotsync status"; return 0
   fi
   # A background job must never open a prompt or a password window, and a
   # stalled transfer must give up. ssh options apply only when the device has
@@ -337,7 +344,7 @@ cmd_autopull() {
   fi
   before="$(git rev-parse --short HEAD)"
   if ! git merge -q --ff-only origin/main >/dev/null 2>&1; then
-    record "warn: cannot fast-forward (diverged, or local files in the way); run dotsync pull"; return 1
+    renew_private_memory; record "warn: cannot fast-forward (diverged, or local files in the way); run dotsync pull"; return 1
   fi
   # Run sync_ecosystem AFTER git merge so newly added/updated modules in the
   # pulled config/dot-ecosystem.json take effect in the same autopull run.

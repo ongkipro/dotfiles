@@ -492,6 +492,57 @@ OUT="$(cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" "$M/bin/dotsync" do
 has "doctor lists ecosystem module state" "eco-two"
 has "and the managed checkout path" "$MH/.local/share/dot/repos/eco-demo"
 
+# 17. The private read lease depends on the notebook's own verified sync, not on
+# whether dotfiles itself can be updated. A stub stands in for that sync: it
+# grants the lease only while $MH/notebook-ok exists.
+cat > "$MW/bin/dot-eco" <<'STUB'
+#!/usr/bin/env bash
+printf '%s\n' "$*" >> "$HOME/eco-calls"
+case " $* " in *" sync "*--notebooks*) [ -e "$HOME/notebook-ok" ] && touch "$HOME/.config/ai-local/dotmemory-mind/verified" ;; esac
+exit 0
+STUB
+printf 'plain\n' > "$MW/plain.txt"; printf '# screening\n' > "$MW/bin/delivery-learning"
+git -C "$MW" add -A; git -C "$MW" commit -qm stub-eco; git -C "$MW" push -q origin main
+lease_ap() { rm -f "$MH/eco-calls"; (cd "$OTHER" && HOME="$MH" XDG_STATE_HOME="$MH/.state" DOTSYNC_AUTOPULL_INTERVAL=0 "$M/bin/dotsync" autopull >/dev/null 2>&1); }
+lease() { [ -e "$LEASE/verified" ] && echo held || echo paused; }
+ran() { [ -e "$MH/eco-calls" ] && echo ran || echo idle; }
+last_m() { cut -d' ' -f3- "$MH/.state/dotsync/last-result" | cut -c1-"${1:-12}"; }
+touch "$MH/notebook-ok"; lease_ap
+check "fixture: a clean autopull holds the lease" "$(lease)" "held"
+printf 'local edit\n' >> "$M/plain.txt"; h="$(git -C "$M" rev-parse HEAD)"; touch "$LEASE/verified"
+lease_ap; rc=$?
+check "local changes do not pause private memory" "$(lease)" "held"
+check "and dotfiles itself is still skipped" "$rc $(last_m 19) $(git -C "$M" rev-parse HEAD)" "0 skip: local changes $h"
+check "with the local edit untouched" "$(git -C "$M" status --porcelain) $(tail -1 "$M/plain.txt")" " M plain.txt local edit"
+check "and only the notebook is synced" "$(sed "s|$M|M|" "$MH/eco-calls")" "--dotfiles M sync --module dotmemory --notebooks --autopull"
+rm "$MH/notebook-ok"; touch "$LEASE/verified"; lease_ap
+check "an unverified notebook pauses it even then" "$(lease) $(ran)" "paused ran"
+touch "$MH/notebook-ok"
+for f in bin/dot-eco bin/_dotmemory.py bin/delivery-learning config/dot-ecosystem.json; do
+  printf 'raise SystemExit(1)\n' >> "$M/$f"; touch "$LEASE/verified"; lease_ap; rc=$?
+  check "an uncommitted edit to $f never runs unattended" "$rc $(lease) $(ran) $(last_m 19)" "0 paused idle skip: local changes"
+  git -C "$M" checkout -q -- "$f"  # fixture repo only: restore committed content
+done
+git -C "$M" checkout -q -- plain.txt
+git -C "$M" remote set-url origin "$TMP/unreachable.git"; touch "$LEASE/verified"; lease_ap; rc=$?
+check "a failed dotfiles fetch pauses it although the notebook is fine" "$rc $(lease) $(ran)" "1 paused idle"
+git -C "$M" remote set-url origin "$ORIGIN"
+git -C "$M" checkout -q -b side; lease_ap; rc=$?
+check "another branch does not pause private memory" "$rc $(lease) $(last_m 20)" "0 held skip: on branch side"
+printf '# experiment\n' >> "$M/bin/dot-eco"; git -C "$M" -c user.name=t -c user.email=t@t commit -qam experiment; lease_ap
+check "a branch with different sync code does" "$(lease) $(ran)" "paused idle"
+git -C "$M" tag main side; lease_ap
+check "and a tag named main cannot stand in for the branch" "$(lease) $(ran)" "paused idle"
+git -C "$M" tag -d main >/dev/null; git -C "$M" checkout -q main
+printf 'local\n' > "$M/local.txt"; git -C "$M" add local.txt; git -C "$M" -c user.name=t -c user.email=t@t commit -qm local
+printf 'remote\n' > "$MW/remote.txt"; git -C "$MW" add remote.txt; git -C "$MW" commit -qm remote; git -C "$MW" push -q origin main
+h="$(git -C "$M" rev-parse HEAD)"; lease_ap; rc=$?
+check "a diverged history does not pause private memory" "$(lease)" "held"
+check "and is still reported as a failure, HEAD unmoved" "$rc $(last_m 25) $(git -C "$M" rev-parse HEAD)" "1 warn: cannot fast-forward $h"
+mv "$LEASE" "$LEASE.off"; lease_ap
+check "a device without the notebook makes no private call" "$(ran)" "idle"
+mv "$LEASE.off" "$LEASE"
+
 echo
 [ "$fails" -eq 0 ] && { echo "dotsync-test: all cases hold"; exit 0; }
 echo "dotsync-test: $fails case(s) failed"; exit 1

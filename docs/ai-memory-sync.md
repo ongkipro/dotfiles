@@ -70,17 +70,22 @@ notes pending; inspect `dot-eco status`, correct the problem and repeat the devi
 A lost response is retried by matching remote blobs. Do not copy device-local IDs or grants.
 
 Private routing and managed `ai-recall` require a successful sync less than 24 hours old.
-Each attempted dotsync refresh invalidates that local read lease before fetching, so
-failure pauses private reads; a throttled no-op does not renew it. Public routing stays
-available. Disable also invalidates the lease. This is NOT remote wipe: previous clones,
-Git history, older indexes, pending work and direct file access remain. Devices that never
-receive this update cannot be changed remotely by Git.
+Each attempted dotsync refresh drops that local read lease first, and only the notebook's
+own verified sync restores it. Local changes, another branch or a diverged history in
+dotfiles do not stop that sync. A failed dotfiles fetch, an unverified notebook, or
+sync code that differs from local `main` (`bin/dot-eco`, `bin/_dotmemory.py`,
+`bin/delivery-learning`, `config/dot-ecosystem.json`) keeps private reads paused; a
+throttled no-op does not renew them. Public routing stays available. Disable also
+invalidates the lease. This is NOT remote wipe: previous clones, Git history, older
+indexes, pending work and direct file access remain. Devices that never receive this
+update cannot be changed remotely by Git.
 
 ### Legacy cache migration: one global 30-day window
 
 From **2026-12-26 08:17:15 UTC** until **2027-01-25 08:17:15 UTC** (exclusive),
 a successful public `dotsync pull` or shell `autopull` that cannot sync the
-private notebook also checks the two legacy `ai-recall` indexes. There is no
+private notebook also checks the two legacy `ai-recall` indexes. So does an `autopull`
+that skips dotfiles but attempts the notebook sync. There is no
 per-device timer, renewal or daemon. An offline device that misses the window
 will not run this cleanup later. After the cutoff the cleanup is inert; normal
 Git updates and the 24-hour private read lease continue. The code and digest
