@@ -15,15 +15,16 @@ observed HEAD). No implementation claim is inferred from chat or memory.
 No active run is asserted by this file. Read `.delivery/current.json` and the
 referenced run evidence.
 
-## Handoff (2026-12-30): memory recall
+## Handoff (2026-12-30): memory recall and private lease
 
 - **State:** the change is described at the top of `CHANGELOG.md`. On `dot`, 98 of
   99 self-test suites passed on it. `omp-effective-routing-test` fails there with and
   without the change: OMP on `dot` does not list the `9router` provider.
   `ai-capacity-test` passes only with `AI_HEAVY_SLOTS` unset; `dot` exports it.
-- **Next action:** TASK-263, once the owner approves it with an independent review.
-- **Waiting for the owner:** TASK-263; whether to install Obsidian (needs `sudo`).
-- **Known:** private memory is paused on `dot` until a verified notebook sync.
+- **Done:** TASK-263 (`docs/archive/TASKS-index-2026-12-30.md`): local changes in
+  dotfiles no longer pause private memory.
+- **Next action:** none for this work. Other devices get it with their next pull.
+- **Waiting for the owner:** whether to install Obsidian (needs `sudo`).
 
 ## Handoff (2026-12-23)
 

@@ -4,23 +4,9 @@ Updated: 2026-12-30
 
 Queue rules: `config/templates/TASKS.md`; history: `docs/archive/`. Disk/tests win.
 
-Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-29](docs/archive/TASKS-index-2026-12-29.md): TASK-262; [2026-12-18](docs/archive/TASKS-index-2026-12-18.md): TASK-259, TASK-260; [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249–252, TASK-254–258).
+Done: `docs/archive/TASKS-index-*.md` (latest [2026-12-30](docs/archive/TASKS-index-2026-12-30.md): TASK-263; [2026-12-29](docs/archive/TASKS-index-2026-12-29.md): TASK-262; [2026-12-18](docs/archive/TASKS-index-2026-12-18.md): TASK-259, TASK-260; [2026-12-17](docs/archive/TASKS-index-2026-12-17.md): TASK-249–252, TASK-254–258).
 
 ## In progress
-
-### TASK-263: Private memory survives a stuck dotfiles tree
-
-- **Requirement:** REQ-PRIVATE-LEASE (proposed): the read lease depends only on the notebook's own sync.
-- **Risk Level:** R3.
-- **Allowed Paths:** `bin/dotsync`, `bin/dotsync-test`, `docs/ai-memory-sync.md`, `TASKS.md`.
-- **Protected Paths:** `bin/dotsync`.
-- **Canonical Contract Owners:** `sync.autopull`.
-- **Accepted Invariants:** a failed fetch or unverified notebook pauses reads; only `main`'s sync code runs unattended.
-- **Regression Checks:** `dotsync-test`, `dotmemory-sync-test`, `dot-eco-test`.
-- **Non-Scope:** lease length, `dotsync pull`.
-- **Reopen Conditions:** a dirty tree pauses reads.
-- **Escalation Conditions:** a lease without the access check.
-- **State:** waits for the owner and a review: `~/Documents/work/research/2026-12-30 - dotsync private lease.patch`.
 
 ### TASK-233: Memory staleness audit and refresh
 
