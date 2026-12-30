@@ -491,3 +491,25 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 - Tailscale SSH is the only remote entry; OpenSSH is not running. Remove the machine from the tailnet if it changes hands.
 - Backup limits: databases outside `~/Projects` are not included, both disks are in the same PC, and a failed run sends no alert (`journalctl --user -u projects-backup`).
 - Docker bypasses `ufw` for published ports: bind to `127.0.0.1:PORT:PORT`, and open dev servers from another device with `teman tunnel`.
+
+## 2026-12-27 — `rich` — Kernel HWE, ZRAM zstd fix, SSD/Docker tuning, and disk cleanup
+
+### Scope
+
+- Update Ubuntu packages, HWE kernel, AI CLIs, Pi extensions, and dev tools on `rich`; fix validated Linux/Docker/full-stack tuning gaps; reclaim `/` SSD space while archiving cold data to `/data`.
+
+### Actions
+
+1. **Updates**: `apt-get upgrade` (`linux-libc-dev`, `linux-tools-common` `6.8.0-155.155` → `6.8.0-163.163`) + `apt-get full-upgrade` (`linux-generic-hwe-24.04` `7.0.0-44-generic` → `7.0.0-56-generic`, 0 removals). `pi-update-safe --all` (`pi-agent-browser-native` `0.9.94` → `0.9.97`, `cc-safety-net` `2.12.0` → `2.12.3`, `pi-background-tasks` `2.8.0` → `2.8.1`), `mise up lazygit` (`0.68.0` → `0.69.0`), `npm install -g vercel@69.10.0 wrangler@4.177.0`, `pipx upgrade-all` (`rembg` `2.0.95` → `2.0.98`). Kept `typescript` `6.0.3`, `node` `24.22.3`, and `actionlint` `1.7.12` unchanged.
+2. **System tuning** (originals backed up to `/var/backups/rich-opt-2026-12-27/`): fixed stray newline in `/etc/systemd/zram-generator.conf` (`lzo-rle` → single-line `compression-algorithm = zstd`); added `vm.page-cluster = 0`, `vm.dirty_background_ratio = 3`, `vm.dirty_ratio = 10` to `/etc/sysctl.d/99-ai-dev-tuning.conf`; added `noatime` to `/` in `/etc/fstab` (`findmnt --verify` 0 errors); capped journald to `SystemMaxUse=200M` / `SystemKeepFree=2G` (`/etc/systemd/journald.conf.d/size-limit.conf`); added Docker `builder.gc` (`enabled: true`, `defaultKeepStorage: "2GB"`) validated via `dockerd --validate`; set `git config --global feature.manyFiles true`.
+3. **Cleanup & `/data` archive**: cleared npm/mise/uv caches, vacuumed journals (`337.5M`), ran `pnpm store prune`, removed 3 stale untracked >30d `.next` dirs (`kliniknuma`, `99ribu`, `geraiexpress`), removed unused Docker CI images (`ci-local/ubuntu`, `catthehacker/ubuntu`), pruned BuildKit cache (`2.09GB`), and removed dangling `act-toolcache` volume (`543M`). Archived `agy` >14d (`2.8G`), `claude` `.jsonl` >14d (`836M`), and 4 cold `~/Documents/work/research/` dirs (`~2.0G`, byte-verified + symlinked) to `/data/backups/`. Moved `permatamall`, `geraiexpress-ui`, and `numa-klinik-brief` to `/data/projects/` (entry-count verified + symlinked). Removed merged clean worktrees `tokophi/polish` and `clinic-dashboard/{w32-nightly,w33,w34,w41,w42,w43,w44}`.
+
+### Verification
+
+- Post-reboot: kernel `7.0.0-56-generic`, `zram0` `zstd` `7.8G` (prio `100`), `vm.page-cluster=0`, `vm.dirty_background_ratio=3`, `vm.dirty_ratio=10`, `/` and `/data` `rw,noatime`, `sda` `bfq`, `sdb` `mq-deadline`, `0` failed system/user units, `0` OOM kills this boot, `9router.service` active, 5 Docker containers running (`gxdb-postgres-1` and `gxdb-mailpit-1` healthy), all 7 symlinks resolve, journal `65.9M`.
+- Disk `/`: `169G / 218G` (`82%`, `39G` free) → `145G / 218G` (`70%`, `63G` free); `/data`: `100G / 916G` (`12%`).
+
+### Deferred / kept intact
+
+- 76 remaining `clinic-dashboard` worktrees (71 dirty, 5 clean unmerged), `adsbookcms` (3 unmerged), `cekat-shop` (1 unmerged), `bukalaris-wt/{after-93,l-ui}` (`l-ui` has 966 dirty PNGs + 1 MD), `~/Projects/agritani` (newer than `/data/projects/agritani`), all DB Docker volumes, and `.wrangler` dirs.
+- Uncommitted dotfiles from 2026-12-22 (`.github/workflows/*`, `docs/linux-maintenance-log.md`) left uncommitted.

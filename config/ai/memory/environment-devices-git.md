@@ -34,3 +34,26 @@ With a clean tree and no commits on the detached HEAD, git switch main restores 
 git -C ~/dotfiles symbolic-ref --short HEAD prints main, and find ~/.local/bin -type l ! -exec test -e {} \; -print prints nothing
 
 > Promoted from a reviewed local candidate on 2026-12-17.
+
+
+---
+
+
+## Lesson: Verify zram-generator syntax and probe storage/RAM before tuning any Linux host
+
+### Symptom
+On `rich`, `zram0` ran with `lzo-rle` instead of `zstd` despite `zstd` appearing in `/etc/systemd/zram-generator.conf`, and `/` on a 240GB DRAM-less SATA SSD reached 82% usage while multi-GB dirty writeback defaults and `relatime` remained active.
+
+### Root cause
+A stray newline after `compression-algorithm =` in `/etc/systemd/zram-generator.conf` caused `zram-generator` to ignore `zstd` and fall back to `lzo-rle`. Meanwhile, generic Linux defaults (`vm.page-cluster = 3`, `vm.dirty_ratio = 20`, `relatime`) did not fit that specific host (31Gi RAM + DRAM-less SATA SSD + separate HDD).
+
+### Durable invariant
+Keep every `key = value` line intact in `/etc/systemd/zram-generator.conf` and verify the live algorithm with `zramctl` after reboot/reload. Back up `/etc/*` configs and run `findmnt --verify` / `dockerd --validate` before applying changes. Never copy one machine's tuning numbers (`zram-size`, `vm.dirty_*`, `vm.swappiness`, I/O scheduler, `/data` paths) blindly to another device — always probe each device's RAM, CPU, and storage bus first per `docs/linux-dev-setup.md`.
+
+### Fix
+Example applied on `rich` (2026-12-27, device-specific values, NOT a template for other hosts): fixed `zram-generator.conf` to single-line `compression-algorithm = zstd`, set `vm.page-cluster = 0`, `vm.dirty_background_ratio = 3`, `vm.dirty_ratio = 10`, added `noatime` to `/`, capped journald (`200M`), added Docker `builder.gc` (`2GB`), set `git feature.manyFiles = true`, and moved cold data/repos to `/data` with verified symlinks (see `docs/linux-maintenance-log.md`).
+
+### Regression check
+On any Linux host after editing zram, sysctl, fstab, or Docker config: `zramctl` shows the intended algorithm; `sysctl vm.page-cluster vm.dirty_background_ratio vm.dirty_ratio` matches the host profile; `findmnt --verify` reports 0 errors; `df -h /` stays comfortably below the SSD headroom target.
+
+> Promoted from a reviewed local candidate on 2026-12-27.
