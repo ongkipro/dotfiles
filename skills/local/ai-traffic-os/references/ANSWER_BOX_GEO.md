@@ -66,7 +66,7 @@ const headingId = `answer-box-${slug}`;
 
   {sources.length > 0 && (
     <footer class="mt-4 border-t border-blue-200/60 pt-3 text-xs text-gray-600 dark:border-blue-900/40 dark:text-gray-400">
-      <span class="font-medium">Verified Sources:</span>
+      <span class="font-medium">Sources:</span>
       <ul class="inline-flex flex-wrap gap-2 ml-2">
         {sources.map(source => (
           <li>

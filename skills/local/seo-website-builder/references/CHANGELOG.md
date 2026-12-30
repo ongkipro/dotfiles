@@ -2,6 +2,10 @@
 
 This file records the retired `/home/fantastico/Documents/SEO` source pack and subsequent changes to the active skill.
 
+## 2026-12-30 — AEO/GEO audit playbook and product feeds
+
+- `ai-traffic-os`: new `AUDIT_PLAYBOOK.md` (ordered audit, raw-HTML check, off-site facts, report shape) and `PRODUCT_FEEDS.md` (ChatGPT, Shopify and Google routes with their market limits). The AnswerBox source label no longer claims verification.
+
 ## 2026-12-19 — December 2026 refresh (SEO, AEO/GEO)
 
 - `SKILL.md`: core-update diagnosis waits for dashboard completion plus a week (Google stay-informed); points to the update log for dated updates; `<lastmod>` significance and timezone rules; no visible date change without substantial change; googsrc detail moved to `ai-traffic-os` to stay under the 12 KiB SKILL ceiling.

@@ -1,7 +1,7 @@
 ---
 name: ai-traffic-os
 description: >-
-  AEO/GEO: AI-bot/agent access (robots.txt, IP verification), answer content, AI visibility/referral tracking. Not classic SEO (seo-website-builder) or pSEO pipeline. Triggers: ai traffic, AI overviews, agent traffic.
+  AEO/GEO: AI-bot/agent access (robots.txt, IP verification), answer content, AI visibility/referral tracking. Not classic SEO (seo-website-builder) or pSEO pipeline. Triggers: AEO, GEO, ai traffic, AI overviews, agent traffic.
 ---
 
 # AI Traffic OS
@@ -36,6 +36,12 @@ Primary starting points:
 - [OpenAI publishers FAQ](https://web.archive.org/web/20261004224023/https://help.openai.com/en/articles/12627856-publishers-and-developers-faq) (archived 2026-10-04: the live URL now serves an unrelated article)
 - [Bing: training and grounding preferences](https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/)
 - [Google: shared AI training control](https://developers.google.com/search/blog/2026/10/ai-training-control)
+
+## Start here
+
+- Audit or "is this site ready for AI search": follow the [audit playbook](references/AUDIT_PLAYBOOK.md); it orders the checks and names the owner of each fix.
+- Store or catalog: read [product feeds](references/PRODUCT_FEEDS.md) first; most AI shopping routes are limited by country.
+- One narrow question: open only the layer below that owns it.
 
 ## Five-layer architecture
 
