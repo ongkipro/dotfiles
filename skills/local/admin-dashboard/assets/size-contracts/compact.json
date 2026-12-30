@@ -18,6 +18,10 @@
     { "id": "gradient", "selector": "body *", "prop": "gradient", "forbid": true, "viewports": "all" },
     { "id": "icon-tile", "selector": "body *", "prop": "iconTile", "forbid": true, "viewports": "all" },
     { "id": "accent-surfaces", "selector": "body *", "prop": "accentSurface", "distinctMax": 5, "viewports": "desktop" },
-    { "id": "touch-target", "selector": "button, input, select, [role=checkbox], [role=switch]", "prop": "minSide", "warnBelow": 44, "viewports": "mobile" }
+    { "id": "touch-target", "selector": "button, input, select, [role=checkbox], [role=switch]", "prop": "minSide", "warnBelow": 44, "viewports": "mobile" },
+    { "id": "title-size", "selector": "main :is(h1, h2, h3)", "prop": "fontSize", "allowed": [14, 16, 20], "tol": 0, "viewports": "all" },
+    { "id": "title-line-height", "selector": ":is(h1, h2, h3), [data-slot=card-title], [data-slot=dialog-title]", "prop": "lineRatio", "warnBelow": 1.1, "tol": 0, "viewports": "all" },
+    { "id": "title-overlap", "selector": ":is(h1, h2, h3), [data-slot=dialog-title]", "prop": "titleOverlap", "forbid": true, "viewports": "all" },
+    { "id": "label-proximity", "selector": "label", "prop": "labelDrift", "forbid": true, "viewports": "all" }
   ]
 }

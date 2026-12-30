@@ -101,6 +101,19 @@ const measure = (checks) => String.raw`(() => {
       const own = Math.min(r.width, r.height); if (!lab || !native) return own;
       const lr = lab.getBoundingClientRect(); return Math.max(own, Math.min(lr.width, lr.height)); },
     fontSize: (el, r, s) => parseFloat(s.fontSize),
+    // Unitless line height of a title; 'normal' is the font's own and is not judged.
+    lineRatio: (el, r, s) => { const k = parseFloat(s.lineHeight) / parseFloat(s.fontSize); return k ? { exact: Math.round(k * 100) / 100 } : null; },
+    // 1 when a label above its field is not nearer to it than to the field above; beside-the-field and wrapping labels are skipped.
+    labelDrift: (el, r) => { const c = el.control || document.getElementById(el.htmlFor); if (!c || el.contains(c) || !visible(c)) return null;
+      const own = c.getBoundingClientRect().top - r.bottom; if (own < -2) return null;
+      const above = [...document.querySelectorAll('input, select, textarea, [role=combobox]')].filter((o) => o !== c && visible(o)).map((o) => o.getBoundingClientRect())
+        .filter((o) => o.right > r.left && o.left < r.right && o.bottom <= r.top + 1).map((o) => r.top - o.bottom);
+      return above.length && own >= Math.min(...above) ? 1 : null; },
+    // 1 when the text of a title lies over a control or another title of the same layer (dialog, pinned bar or scroller); other layers may cover it on purpose.
+    titleOverlap: (el) => { const layer = (n) => { for (let p = n.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p); if (/fixed|sticky/.test(c.position) || /auto|scroll/.test(c.overflowY)) return p; } return null; };
+      const g = document.createRange(); g.selectNodeContents(el); const lines = [...g.getClientRects()], own = layer(el);
+      return [...document.querySelectorAll('button, a[href], input, select, textarea, h1, h2, h3')].some((o) => o !== el && !el.contains(o) && !o.contains(el) && visible(o) && layer(o) === own
+        && (() => { const b = o.getBoundingClientRect(); return lines.some((t) => Math.min(t.right, b.right) - Math.max(t.left, b.left) > 1 && Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 1); })()) ? 1 : null; },
     // Text the reader sees: only elements with their own non-empty text node (not inherited wrappers).
     // Text-bearing inputs count by value or placeholder; SVG text is scaled to rendered px. Pseudo-element text is not measured.
     textSize: (el, r, s) => {

@@ -39,7 +39,8 @@ Before building or changing any admin screen read
 surface contract per product (repository contract > house default; compact or
 comfort only when the owner or brief names them),
 mapped to Tailwind/shadcn classes, measured by `scripts/admin-geometry.mjs`
-at 390/1366/1536 against `assets/size-contracts/*.json`. Exit 1 is REVISE;
+at 390/1366/1536 against `assets/size-contracts/*.json`. It also owns title
+spacing, page header and component anatomy. Exit 1 is REVISE;
 exit 3 or `NOT-CHECKED` is reported as not checked. Numbers elsewhere in this
 skill are background; the contract decides.
 
@@ -55,9 +56,8 @@ Analytics shell: sidebar + header → KPI summary → trend charts → detail
 table ("overview first, zoom and filter, then details on demand"). Most
 important metric top-left. One shell, reused across pages.
 
-Density ladder for rows and controls: 32 px compact (mouse/keyboard back
-office), 40 default, 48 comfortable, ≥ 44 on touch. Offer a density toggle
-only on views scanned for long periods.
+Row and control heights come from the contract; ≥ 44 on touch. Offer a
+density toggle only on views scanned for long periods.
 
 States: loading = skeleton shaped like the final layout; empty distinguishes
 **first-run** (what will appear, how to create/import), **filtered-empty**

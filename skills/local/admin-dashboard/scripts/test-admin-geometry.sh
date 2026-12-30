@@ -109,6 +109,25 @@ HTML
   t="$(grep -A6 'FAIL 390px toggle' "$TMP/toggle.md")"
   ! grep -q 'row-ok' <<<"$t" && grep -q 'narrow' <<<"$t" && grep -q 'no-input' <<<"$t" && grep -q 'bare' <<<"$t" \
     && ok "labelTarget: full row passes; narrow label, label without native input, and bare switch fail" || bad "labelTarget: $t"
+  # Titles and labels: each planted defect fails, its good twin passes.
+  cat > "$TMP/site/titles.html" <<'HTML'
+<!doctype html><html><head><meta name=viewport content="width=device-width"><style>*{margin:0} input,button{display:block;height:36px;box-sizing:border-box} label{display:block;line-height:20px}</style></head>
+<body style="font:14px/20px system-ui"><main style="width:300px">
+<h1 style="font-size:24px;line-height:32px">Good title</h1>
+<h2 style="font-size:18px;line-height:18px">Tight title</h2>
+<div style="position:relative;height:40px"><h3 style="font-size:16px;line-height:24px">Covered title that is long</h3><button style="position:absolute;left:120px;top:0">X</button></div>
+<div style="position:relative;height:40px"><h3 style="font-size:16px;line-height:24px">Under a pinned bar</h3><div style="position:fixed;top:0;left:0;height:300px"><button style="margin-top:90px">Pinned</button></div></div>
+<label for=a>Name good</label><input id=a style="margin-top:6px">
+<label for=b style="margin-top:20px">Mail good</label><input id=b style="margin-top:6px">
+<label for=c style="margin-top:8px">Phone drift</label><input id=c style="margin-top:16px">
+</main></body></html>
+HTML
+  node "$HERE/admin-geometry.mjs" "http://127.0.0.1:$PORT/titles.html" --contract "$HERE/../assets/size-contracts/volum-default.json" --viewports 390 >"$TMP/titles.md" 2>&1
+  one() { local b; b="$(grep -A6 -E "^- (FAIL|WARN) 390px $1 " "$TMP/titles.md" | awk 'NR>1&&/^- /{exit}{print}')"; grep -q "$2" <<<"$b" && ! grep -qE "$3" <<<"$b" && ok "$1: flags only the planted defect" || bad "$1: $(grep -A4 "$1" "$TMP/titles.md")"; }
+  one title-size 'Tight title' 'Good title|Covered'
+  one title-line-height 'Tight title' 'Good title|Covered'
+  one title-overlap 'Covered title' 'Good title|Under a pinned'
+  one label-proximity 'Phone drift' 'Name good|Mail good'
 fi
 
 [ "$fails" -eq 0 ] && echo "admin-geometry: all checks passed" || { echo "admin-geometry: $fails failure(s)"; exit 1; }

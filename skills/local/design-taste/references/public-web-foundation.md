@@ -27,7 +27,8 @@ catalog, publication, and SaaS landing have different decision sequences.
   test long/localized content, mixed scripts, zoom, and font loading.
 - **Color:** neutral structure with a clear primary action and meaningful state
   colors. Use semantic tokens, not a prescribed Apple blue or Google palette.
-- **Spacing:** a compact coherent scale; separate groups more than their parts.
+- **Spacing:** a compact coherent scale; separate groups more than their parts,
+  a label nearer its own field, and more space above a heading than below it.
   Adapt density to reading/comparison/action, not a fixed section-padding quota.
 - **Shape:** consistent purposes for controls, groups, media, and overlays.
   A pill can be right for a chip and wrong for an entire article section.

@@ -66,6 +66,7 @@ an intended deviation recorded in the project contract with its reason.
 | Body, table cell, form control text | 14px | 14px | 16px | `text-sm` → comfort `text-base` (inputs `text-base md:text-sm` → `text-base` always) |
 | Meta, table header label, badge | 12px | 12px | 14px | `text-xs` → comfort `text-sm` |
 | Section / card title | 16px / 600 | 16px / 600 | 18px / 600 | `text-base font-semibold` → comfort `text-lg` |
+| Dialog / sheet title | 18px / 600 | 16px / 600 | 20px / 600 | stock `text-lg` → `text-base` / `text-xl`; replace stock `leading-none` (below) |
 | Page title | 24px / 700 | 20px / 600 | 28px / 700 | `text-2xl font-bold tracking-[-0.02em]` → `text-xl` / `text-[28px]` |
 | KPI value | 24px / 700 | 20px / 600 | 28px / 700 | same as page title; never larger than it |
 | Button: sm / default / lg | 32 / 36 / 40 | 28 / 32 / 36 | 36 / 40 / 44 | `h-8/h-9/h-10` → `h-7/h-8/h-9` / `h-9/h-10/h-11`; comfort forms pair `lg` (44) with 44px inputs, toolbars pair `default` (40) with 40px controls |
@@ -77,7 +78,7 @@ an intended deviation recorded in the project contract with its reason.
 | Table header row | 40px | 32px | 44px | `TableHead h-10` → `h-8` / `h-11` |
 | Table cell padding (vertical × horizontal) | 8 × 8px | 6 × 8px | 8 × 12px | `TableCell p-2` → `px-2 py-1.5` / `px-3 py-2` |
 | Page padding | 16px × 24px | 16px | 16px × 24px | `Main` `px-4 py-6` → `p-4` |
-| Gap: related / section | 8 / 16 or 24 | 8 / 16 | 8 / 24 | `gap-2` / `gap-4`, `space-y-6` between page sections |
+| Gap: related / section | 8 / 16 or 24 | 8 / 16 | 8 / 24 | `gap-2` / `gap-4`, `flex flex-col gap-6` between page sections |
 | Icon in text | 16px | 16px | 20px | `size-4` → comfort `size-5`, `text-muted-foreground` |
 | Touch (`pointer: coarse`) | ≥ 44px hit area | ≥ 44px | ≥ 48px (advisory `touch-target` warns below 48) | raise height or hit area; WCAG 2.5.8 floor is 24px |
 
@@ -93,6 +94,46 @@ placeholder), skips visually hidden `sr-only` text, and scales SVG `<text>` to
 rendered px; CSS `::before`/`::after` text is not measured — review it by eye.
 Per-call `className="h-7"` sprinkled through features is exactly the drift this
 contract prevents.
+
+### Rhythm and anatomy
+
+Sizes above, distances here (`volum-default`; compact takes the lower end of a
+range, comfort the upper). Sources per rule: [sources.md](sources.md). Numbers marked † are
+the house pick where design systems differ.
+
+- **Steps:** 4, 8, 12, 16, 24, 32; 2 and 6 only inside a control. Inside a group is
+  always tighter than between groups, on phones too.
+- **Titles:** three visible levels at most (page, section, body or label), each
+  a clear size step apart. Line height 1.25–1.5†; stock `CardTitle` and
+  `DialogTitle` ship `leading-none`, so a second line collides: use
+  `leading-snug` in the primitive.
+- **Title spacing:** more space above a title than below it: 24 above, 12 below†;
+  title to its meta line 4†.
+- **One `h1`** naming the page, no skipped level; a dialog has its own title. A
+  second title directly under the first needs a different job (parent, record
+  type, status); if it repeats the first, delete it. Same for dialog and section
+  descriptions: only when the title does not already say it.
+- **Page header:** the title wraps, never truncates. Actions sit at its end and
+  align to its first line; when it is long or the screen narrow, the title takes its
+  own full-width row. One primary action. Give the title block a real basis
+  (`flex-[1_1_15rem] min-w-0`): with `flex-1` a wrapping row never wraps and two
+  buttons crush the title on a phone. A dialog title clears the close button at every
+  width (`pe-10`).
+- **Before the first record:** title, one filter row, table head. Anything else
+  above it needs a reason; measure its `y` before and after a change.
+- **Pinned height:** pin only what is used while scrolling. Below 480px of
+  viewport height (200% zoom on a 768px laptop leaves 384px) unpin headers, toolbars
+  and footers with `@media (min-height: 480px)`.
+
+| Part | Inside | Around |
+|---|---|---|
+| Field | 12 horizontal | label 8, help or error 4, next field 16–24, next group one step more; label always nearer its own field |
+| Button | 16 horizontal, 12 for `sm`; icon gap 8 | 8 between buttons, 12 on touch |
+| Row | one line 36–40, two lines 56–64† | head and data rows the same density; one control height per toolbar |
+| Dialog | 24 padding, 16 between parts | 16px screen margin at least; head and foot stay, body scrolls, never sideways |
+| Tab, menu item | tab 36, item 32, 8 horizontal | ≥ 44 on touch |
+| Notice | 12 × 16, icon 16, icon gap 12 | title may wrap: drop stock `line-clamp-1` on `AlertTitle` |
+| Empty state | text ≤ 384px wide, title to text 8, action 16–24 below | in a section or table: start-aligned with the content†; whole page: centred |
 
 ## 3. Clean surfaces — the anti-slop list
 

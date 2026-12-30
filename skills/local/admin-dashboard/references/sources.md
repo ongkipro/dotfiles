@@ -21,6 +21,15 @@ any version-specific claim.
 - OWASP Logging Cheat Sheet; NIST 800-53 r5 AU-9.
 - MDN `Intl.NumberFormat` (2026-08-21) plus a local Node 24 check (2026-10-08).
 
+## Rhythm and anatomy (read 2026-12-28)
+
+- Proximity and label placement: NN/g proximity (2020-08-02) and form white space; Carbon and Fluent 2 spacing pages.
+- Title sizes and line heights: Atlassian and Polaris tokens, Primer primitives, Fluent 2 type ramp, Carbon type; they range 1.17–1.6. GOV.UK type styles put 30px above and 20px below an `h2`.
+- One `h1`, no skipped level: WAI headings tutorial, Primer and Atlassian heading pages (advice, not a WCAG failure).
+- Anatomy: Carbon form, modal, data-table, menu and notification style pages; shadcn `new-york-v4` source; Polaris Page header source (title over 34 characters gets its own row).
+- Title basis and dialog clearance: measured in an owned admin at 390 and 1366 (2026-12-28): 80px left for a title beside two buttons; a long dialog title 13px under the close button.
+- Pinned bars: WCAG technique C34 (480px is its example, not a limit) and 1.4.10 Understanding; NN/g sticky headers.
+
 ## Libraries (volatile — read the lockfile first)
 
 - TanStack Table v9 (Aug 2026): `useTable`, opt-in `tableFeatures`, row models renamed; `@tanstack/react-table/legacy` is a bridge. The v9 tarball (latest 9.3.1, re-verified 2026-12-07) ships agent skills under `node_modules/@tanstack/react-table/skills/`.

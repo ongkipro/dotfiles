@@ -51,6 +51,7 @@ Run each only when the change creates the risk:
   single-pointer clicks; exercise that alternative.
 - **1.4.10 Reflow** — material public layout changes: check 320 CSS px and
   zoom; tables may stay two-dimensional while surrounding content reflows.
+  With pinned bars also open 683×384 (1366×768 at 200%): content must stay readable.
 
 ## axe
 
