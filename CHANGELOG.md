@@ -4,6 +4,10 @@ Dated releases, newest first. `vYYYY.MM.DD`. Repository tests and runtime
 evidence outrank anything written here; where this file and `TASKS.md` disagree,
 `TASKS.md` and the `.delivery/` run records are authoritative.
 
+## 2027-01-01 — Hourly sync on long-running devices
+
+- **`dotsync-autopull.timer`** (opt-in, Linux user timer) runs `dotsync autopull` every hour. Shell start was the only trigger, so a device whose terminals stay open for days did not sync dotfiles or the private notebook. Setup: `docs/ai-memory-sync.md`.
+
 ## 2026-12-30 — Past work can be found again
 
 - **`ai-recall --private`** searches the private notebook, including its current device notes, alone or ranked together with `--memory`. **`--notes DIR`** searches one folder of Markdown notes, such as `~/Documents/work/research` or an Obsidian vault. Neither is written to the on-disk index.

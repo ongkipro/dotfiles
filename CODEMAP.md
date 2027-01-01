@@ -157,7 +157,7 @@ new, not ignored), so a new file counts without staging: link it here, then run
 | Registry indexes | [`devices/`](devices/) | 1 | linked from this page |
 | Command helpers | [`bin/`](bin/) | 7 | linked from this page |
 | Research records | [`docs/research/`](docs/research/) | 9 | linked from this page |
-| Environment and bootstrap | [`config/`](config/) | 44 | linked from this page |
+| Environment and bootstrap | [`config/`](config/) | 46 | linked from this page |
 | Device reports | [`docs/device-reports/`](docs/device-reports/) | 3 | count only |
 | Archived task records | [`docs/archive/`](docs/archive/) | 78 | count only |
 
@@ -542,6 +542,7 @@ What a new machine gets, and where each terminal, editor, and Git setting lives.
 
 ### 11.4 Scheduled Health Report
 - **Daily ai-health-daily:** [`config/systemd/ai-health-daily.service`](config/systemd/ai-health-daily.service), [`config/systemd/ai-health-daily.timer`](config/systemd/ai-health-daily.timer), [`config/launchd/com.dotfiles.ai-health-daily.plist`](config/launchd/com.dotfiles.ai-health-daily.plist): Linux timer and macOS launchd job that run the read-only daily health report.
+- **Hourly dotsync autopull:** [`config/systemd/dotsync-autopull.service`](config/systemd/dotsync-autopull.service), [`config/systemd/dotsync-autopull.timer`](config/systemd/dotsync-autopull.timer): opt-in Linux user timer that runs `dotsync autopull` without waiting for a new shell; setup in [`docs/ai-memory-sync.md`](docs/ai-memory-sync.md).
 - **Codex sandbox AppArmor profile:** [`config/apparmor/codex-sandbox`](config/apparmor/codex-sandbox): grants user namespaces to the Codex CLI binary only, so its sandbox starts on Ubuntu 23.10+; manual sudo install, commands in the file.
 
 ### 11.5 Windows and WSL

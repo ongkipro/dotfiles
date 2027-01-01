@@ -52,6 +52,22 @@ data repository. Subsequent managed pulls respect the same checks.
 The first writable sync registers `devices/<random-id>/registered` (no host details).
 This is a profile count, not proof a particular physical device is online.
 
+### Hourly sync without opening a shell
+
+Shell `autopull` never runs on a device whose terminals stay open for days. On Linux an
+opt-in user timer runs the same guarded command every hour:
+
+```sh
+mkdir -p ~/.config/systemd/user
+ln -sf ~/dotfiles/config/systemd/dotsync-autopull.{service,timer} ~/.config/systemd/user/
+systemctl --user daemon-reload && systemctl --user enable --now dotsync-autopull.timer
+```
+
+Nothing else changes: a dirty or diverged dotfiles tree is left alone, dotfiles are never
+committed or pushed, and only notes approved with `dot-eco remember` leave the device.
+The result is in `~/.local/state/dotsync/last-result`. Remove it with
+`systemctl --user disable --now dotsync-autopull.timer`.
+
 ### Writing reviewed private memory
 
 Read the note first. Use `dot-eco remember SOURCE TOPIC --reviewed < reviewed.txt`

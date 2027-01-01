@@ -1,0 +1,10 @@
+[Unit]
+Description=Fast-forward dotfiles and sync the dot* companions, private notebook included (dotsync autopull)
+
+[Service]
+Type=oneshot
+# Login shell: gh, git and node come from the mise PATH. 3000 s is below the timer's hour, above shell-start repeats.
+Environment=DOTSYNC_AUTOPULL_INTERVAL=3000
+ExecStart=/bin/bash -lc 'exec "$HOME/dotfiles/bin/dotsync" autopull'
+Nice=10
+TimeoutStartSec=10min

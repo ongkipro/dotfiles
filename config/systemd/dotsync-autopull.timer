@@ -1,0 +1,11 @@
+[Unit]
+Description=Run dotsync autopull every hour, so a device with only long-lived terminals still syncs
+
+[Timer]
+OnBootSec=3min
+OnCalendar=hourly
+Persistent=true
+RandomizedDelaySec=5m
+
+[Install]
+WantedBy=timers.target
