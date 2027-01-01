@@ -5,8 +5,26 @@
 set -uo pipefail
 ROOT="${1:-$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)}"
 CMD="$ROOT/bin/device-register"
-TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
+TMP="$(mktemp -d "${TMPDIR:-/tmp}/device-register-test.XXXXXXXX")" || exit 1
+trap 'rm -rf "$TMP"' EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM HUP
 f=0; ok(){ printf '  ✓ %s\n' "$1"; }; bad(){ echo "  FAIL $1" >&2; f=$((f+1)); }
+
+# Keep the host's package-manager shims out of all fixture HOMEs. A version probe can otherwise
+# install an entire toolchain for each HOME. Reuse the minimal PATH from the capacity cases.
+mkpath() {
+  local d="$1" c p
+  shift
+  mkdir -p "$d" || return 1
+  for c in bash git tar mktemp mkdir date hostname sed awk grep cut tr head tail sort uname cat ls \
+           readlink dirname basename id wc rm ln cp mv env python3 df paste "$@"; do
+    p="$(type -P "$c")" && ln -sf "$p" "$d/$c" || return 1
+  done
+}
+mkpath "$TMP/tools" chmod ssh-keygen || exit 1
+export PATH="$TMP/tools" HOME="$TMP" CLAUDE_CONFIG_DIR="$TMP/empty-profile"
+export MISE_AUTO_INSTALL=false MISE_NOT_FOUND_AUTO_INSTALL=false MISE_OFFLINE=true
 
 # Point the subject at a scratch copy and DELETE the record it would write, so
 # absence is the assertion. Measuring git status in $ROOT proved nothing twice
@@ -104,7 +122,8 @@ mkdir -p "$FH/.claude-accounts"                         # retired switcher resid
 printf '{"permissions":{"deny":["Read(**/.env)"]}}\n' > "$CC/settings.json"
 printf '#!/bin/sh\nexit 0\n' > "$STUBS/claude"
 printf '#!/bin/sh\nexit 0\n' > "$STUBS/ai-hooks-install"
-chmod +x "$STUBS/claude" "$STUBS/ai-hooks-install"
+printf '#!/bin/sh\necho "Corepack: Network access disabled" >&2\nexit 1\n' > "$STUBS/pnpm"
+chmod +x "$STUBS/claude" "$STUBS/ai-hooks-install" "$STUBS/pnpm"
 fixture() { HOME="$FH" CLAUDE_CONFIG_DIR="$CC" PATH="$STUBS:$PATH" DOTFILES_DIR="$SCRATCH" bash "$CMD" "$@" 2>&1; }
 row() { printf '%s\n' "$FOUT" | grep -F "$1"; }
 FOUT="$(fixture --dry-run)"
@@ -154,7 +173,6 @@ BOUT="$(HOME="$FH" CLAUDE_CONFIG_DIR="$CC" PATH="$STUBS:$PATH" DOTFILES_DIR="$DR
 printf '%s\n' "$BOUT" | grep -q 'tertinggal' \
   && bad "an up-to-date checkout was warned about" || ok "an up-to-date checkout is not warned about"
 
-mkpath() { local d="$1"; shift; mkdir -p "$d"; for c in bash git tar mktemp mkdir date hostname sed awk grep cut tr head tail sort uname cat ls readlink dirname basename id wc rm ln cp mv env python3 "$@"; do p="$(command -v "$c" 2>/dev/null)" && ln -sf "$p" "$d/$c"; done; }
 # The positive path must not depend on what the CI runner happens to have on PATH: feed the generator a stub ai-capacity with
 # fixed JSON and check every row, for both values of the two switches that change wording.
 stubcap() {  # $1 dir, $2 source (measured|defaults), $3 degraded (true|false)
@@ -196,5 +214,8 @@ mkpath "$TMP/badjson"; printf '#!/bin/sh\necho not-json\n' > "$TMP/badjson/ai-ca
 OUT4="$(PATH="$TMP/badjson" DOTFILES_DIR="$SCRATCH" bash "$CMD" --dry-run 2>&1)"; rc4=$?
 [ "$rc4" -eq 0 ] && ! printf '%s' "$OUT4" | grep -qF '## Kapasitas AI paralel' && ok "malformed ai-capacity output leaves no section" || bad "malformed output handled wrongly (rc=$rc4)"
 
+for h in "$FH" "$TMP/home-cm" "$TMP/home-rel"; do
+  [ ! -d "$h/.local/share/mise/installs" ] || bad "version probes installed tools into a test HOME"
+done
 [ "$f" -eq 0 ] && { echo "device-register-test: PASS"; exit 0; }
 echo "device-register-test: $f case(s) failed" >&2; exit 1

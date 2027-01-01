@@ -62,6 +62,35 @@ with tempfile.TemporaryDirectory(prefix='heavy-run-test.') as tmp:
     assert run('--wait-max', '3', '--', 'true').returncode == 0
     holder.terminate(); holder.wait(timeout=10)
 
+    # Exercise actual argv and flock contention without launching a browser or contacting a registry.
+    runner = Path(tmp) / 'playwright'
+    runner.write_text('#!/bin/sh\nprintf "%s\\n" "$AI_HEAVY_LOCKS" "$@"\n')
+    runner.chmod(0o755)
+    r = run('--lock', 'shop-env', '--', str(runner), 'test', 'a b.spec.ts')
+    assert r.stdout.splitlines() == ['browser-e2e,shop-env', 'test', '--workers=1', 'a b.spec.ts'], r
+    for args in (['--workers=2'], ['--workers', '1'], ['-j2'], ['-j', '1']):
+        r = run('--', str(runner), 'test', *args)
+        assert r.stdout.splitlines() == ['browser-e2e', 'test', *args], r
+    for args in (['--workers=50%'], ['-j8'], ['--workers', '3'], ['-j', '0'], ['-j1', '--workers=7']):
+        r = run('--', str(runner), 'test', *args)
+        assert r.returncode == 2 and not r.stdout, r
+    assert run('--', str(runner), 'install').stdout.splitlines() == ['', 'install']
+    assert run('--', HEAVY, '--', str(runner), 'test').returncode == 2
+    assert run('--browser', '--', HEAVY, '--', str(runner), 'test').returncode == 0
+    holder = start('--browser', '--repo', 'alpha', '--', 'sleep', '12')
+    try:
+        wait_busy('lock', 'browser-e2e')
+        for prefix in (['pnpm', 'exec'], ['npx'], ['pnpm'], ['yarn']):
+            # Never run a real package manager if detection regresses.
+            shim = Path(tmp) / prefix[0]
+            if not shim.exists():
+                shim.symlink_to(runner)
+            r = run('--repo', 'beta', '--wait-max', '0', '--', str(shim), *prefix[1:], 'playwright', 'test')
+            assert r.returncode == 75 and 'browser-e2e' in r.stderr, r
+        assert run('--wait-max', '1', '--', 'true').returncode == 0
+    finally:
+        holder.terminate(); holder.wait(timeout=10)
+
     # SIGKILL of the wrapper must not free the lock while the job still runs, and killing the job frees it.
     # The job records its own pid so the test kills only its process group, never unrelated processes.
     pid_file = Path(tmp) / 'job.pid'

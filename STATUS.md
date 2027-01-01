@@ -15,11 +15,26 @@ observed HEAD). No implementation claim is inferred from chat or memory.
 No active run is asserted by this file. Read `.delivery/current.json` and the
 referenced run evidence.
 
+## Handoff (2026-12-30): workstation resource limits and cleanup
+
+- **State:** committed locally on `dot` on 2027-01-01 on top of `34dcd18`; not pushed.
+  `bin/heavy-run` serializes wrapped browser suites; recognized Playwright test
+  commands default to one worker (two maximum). For opaque runners use `--browser`
+  and limit workers in the runner. Unwrapped GUI/MCP jobs are not constrained.
+- **Capacity:** `bin/ai-capacity` estimates terminals by TTY and flags WebKit bursts.
+  Its test now isolates the file-based slot check from the host's `AI_HEAVY_SLOTS`.
+- **Cleanup:** `bin/device-register-test` isolates version probes and cleans its own
+  fixtures. Keep the existing Linux tmpfiles timer; no scheduled cache wipe added.
+  See `docs/parallel-ai-dev-machine.md` §3 and `skills/local/ui-validation/SKILL.md`.
+- **Resume:** local suites passed (`heavy-run-test`, `ai-capacity-test`,
+  `device-register-test`). During the next real browser workload, compare
+  `heavy-run --status` and `ai-capacity status` with observed responsiveness.
+  Real workload improvement remains unverified. No push or reboot authorized.
+
 ## Handoff (2026-12-30): memory recall and private lease
 
-- **State:** the change is described at the top of `CHANGELOG.md`. The self-test suites
-  pass on `dot`, except that `ai-capacity-test` needs `AI_HEAVY_SLOTS` unset; `dot`
-  exports it.
+- **State:** the change is described in `CHANGELOG.md`. The earlier test issue
+  with the exported slot limit is addressed in the handoff above.
 - **OMP:** removed from `dot`, `teman` and `rich` on 2026-12-30 at the owner's request.
   The repository still supports it, so a sync recreates its small `~/.omp/agent` links.
 - **Done:** TASK-263 (`docs/archive/TASKS-index-2026-12-30.md`): local changes in

@@ -16,6 +16,14 @@ rendered floor/slop checks first (360/768/1440 on public pages; 390/1366/1536 on
 
 ## 1. Find the project's harness
 
+On a shared workstation run browser suites through
+`heavy-run --browser --lock <repo>-env -- <repo command>` (outermost call).
+Use one worker by default. Direct `pnpm exec playwright test` under heavy-run
+sets it automatically; for custom scripts set the runner's own concurrency.
+Do not fan out tabs or browser MCP calls across agents. Run viewports and
+browser projects sequentially, keeping all required coverage. If a job is
+already wrapped, verify the outer locks instead of taking new locks inside.
+
 1. Read `package.json` and the lockfile. Look for a browser layer in three
    shapes: a Playwright config + test dir; a runner script under `scripts/`
    (`from 'playwright'`, `chromium.launch`) with no config; `package.json`

@@ -53,6 +53,42 @@ How many agents? Public guidance puts the sweet spot at three to five and names 
 CPU, as the first limit [sourced: A2]. `rich` runs four. How many heavy jobs? Two on four cores [measured]; whether
 a third helps on a bigger CPU is not established.
 
+### Browser bursts and build capacity
+
+Use `heavy-run --browser --lock shop-env -- pnpm exec playwright test` (replace
+`shop` with the repo). Keep the repo lock even for cross-browser tests.
+`--browser` adds one shared `browser-e2e` lock to the existing pool. Place it
+on the **outermost** call. Direct `playwright test`, `pnpm exec playwright test`,
+`pnpm playwright test`, `yarn playwright test`, `npx playwright test` and
+`npm exec -- playwright test` take the lock automatically and default to
+`--workers=1`. Only explicit 1 or 2 are accepted; percentages depend on CPU
+count, not free RAM. A worker can still create multiple WebKit processes.
+For opaque package scripts or custom runners use `--browser` and set the
+runner's own concurrency. Shell locks cannot regulate unrelated GUI/MCP
+sessions or jobs that bypass the wrapper. Keep those checks sequential.
+
+`ai-capacity status` estimates terminal count by controlling TTY on Linux
+(counting unknowns individually). Four or more WPEWebProcess instances
+outside the heavy slice trigger advice, not attribution to a specific test.
+When available memory falls below reserve, defer new heavy work; never wait
+for idle CPU from inside a held slot. Check pressure during the slowdown,
+not just the amount of swap in use.
+
+### Routine cleanup without sweeping active sessions
+
+- Linux: check `systemctl list-timers systemd-tmpfiles-clean.timer` and
+  `systemd-tmpfiles --cat-config` for the host policy. Leave scheduled
+  cleanup to the OS. System and user policies differ. Never clear /tmp,
+  live browser profiles, agent scratchpads, test databases or Docker volumes on a timer.
+- For disposable tests use a unique `mktemp -d` directory and an exit trap.
+  Keep version probes off installer shims in fake HOMEs. SIGKILL skips
+  traps; identify the exact fixture and check ownership, mounts, open files
+  and active jobs before asking to remove a leftover.
+- When space is low, compare `df -h / /tmp` with scoped `du -sh` on known
+  cache directories. After approval and outside active installs, use
+  `pnpm store prune` or `uv cache prune` for unused entries. Do not schedule
+  npm cache wipes: cached packages can still be needed offline. Measure again.
+
 ## 4. Reproduce on another Linux device
 
 1. `install.sh`, then `mise install` (tools come from `config/mise-config.toml`).

@@ -68,7 +68,8 @@ grep -l '"maxTasks": 9' "$h"/.config/ai-local/backups/ai-capacity-*/config.json 
 if [ "$(uname)" = Linux ]; then grep -q '^MemoryMax=8192M' "$h/.config/systemd/user/ai-heavy.slice"; grep -q 'NOT loaded' "$t/apply.out"; fi
 # The parent slice carries the low weight: it, not ai-heavy.slice, competes with app.slice.
 if [ "$(uname)" = Linux ]; then grep -q '^CPUWeight=20' "$h/.config/systemd/user/ai.slice"; fi
-HOME="$h" AI_HEAVY_DIR="$t/state" bin/heavy-run --status --json | python3 -c "import json,sys; assert json.load(sys.stdin)['pool_size'] == 2"
+# The first probe tests the generated file, not the caller's live slot override. The next one tests precedence.
+env -u AI_HEAVY_SLOTS HOME="$h" AI_HEAVY_DIR="$t/state" bin/heavy-run --status --json | python3 -c "import json,sys; assert json.load(sys.stdin)['pool_size'] == 2"
 HOME="$h" AI_HEAVY_DIR="$t/state" AI_HEAVY_SLOTS=3 bin/heavy-run --status --json | python3 -c "import json,sys; assert json.load(sys.stdin)['pool_size'] == 3"
 
 # Preserves device-local AI_HEAVY_REPO_SLOTS[_<REPO>] overrides across ai-capacity apply.
@@ -207,7 +208,7 @@ sys.dont_write_bytecode = True
 loader = importlib.machinery.SourceFileLoader('aicap', 'bin/ai-capacity')
 spec = importlib.util.spec_from_loader('aicap', loader); m = importlib.util.module_from_spec(spec); loader.exec_module(m)
 plan = m.plan(31.2, 8, dict(m.DEFAULT_COSTS))
-AGENT = ('1', ['pi'], '')
+AGENT = (None, ['pi'], '')
 def state(agents, mem, h):
     m.proc_table = lambda: [AGENT] * agents
     m.available_gb = lambda: mem
@@ -223,6 +224,17 @@ rc, out = state(*below, hog); assert rc == 0 and 'ADVICE long-running CPU user o
 rc, out = state(*above, []);  assert rc == 1 and 'ABOVE PLAN' in out, (rc, out)
 rc, out = state(*above, hog); assert rc == 1 and 'ABOVE PLAN' in out and 'ADVICE' in out, (rc, out)
 rc, out = state(plan['terminals']['comfortable'], plan['reserve_gb'] - 1.0, []); assert rc == 1, rc   # low memory is still above plan
+# Pi can spawn agy on the same TTY. Detached agents must still count separately.
+m.agent_tty = lambda pid: {'10': '22', '11': '22'}.get(pid)
+rows = [('10', ['pi'], ''), ('11', ['agy'], ''), ('12', ['claude'], ''), ('13', ['claude'], '')]
+assert m.terminal_count(rows) == 3
+assert m.terminal_count([(None, ['pi'], ''), (None, ['agy'], '')]) == 2
+outside = [('22', ['/x/WPEWebProcess'], '/app.slice/example')]*5
+m.proc_table = lambda: rows + outside + [('33', ['WPEWebProcess'], '/ai.slice/ai-heavy.slice/run.scope')]
+m.available_gb = lambda: 10
+buf = io.StringIO()
+with contextlib.redirect_stdout(buf): rc = m.status(plan)
+assert rc == 0 and '5 WebKit' in buf.getvalue() and 'browser-e2e' in buf.getvalue(), buf.getvalue()
 print('status: advice only, exit code unchanged')
 PY3
 echo "ai-capacity-test: ok"

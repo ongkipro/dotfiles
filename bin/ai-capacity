@@ -209,7 +209,7 @@ def plan(ram, threads, costs=None):
         'subagents': {'total_target': total, 'per_terminal_target': 0 if degraded else children},
         'pi_subagents': {'parallel.concurrency': children, 'globalConcurrencyLimit': children,
                          'maxActiveAsyncRunsPerSession': async_runs, 'worst_case_per_terminal': children * async_runs},
-        'browsers_e2e': 1 if slots < 3 else 2,
+        'browsers_e2e': 1,  # one shared browser-e2e lock, independent of build slots
         'by_terminals': table,
     }
 
@@ -235,7 +235,7 @@ def show(p, enforcement=None):
           'background children; foreground runs and explicit overrides are not capped')
     print(f"- Heavy jobs: {h['slots']} at once [{label('slots', 'enforced by heavy-run')}], {h['memory_max_gb']} GB together "
           f"[{label('slice', 'enforced by ai-heavy.slice')}]; "
-          f"browser e2e at once [target]: {p['browsers_e2e']}")
+          f"browser e2e at once [heavy-run --browser]: {p['browsers_e2e']}")
     if not p['by_terminals']:
         return
     print('\n| Busy terminals | Subagents total | Per terminal |\n|---|---|---|')
@@ -395,6 +395,23 @@ def available_gb():
     return int(re.search(r'MemAvailable:\s+(\d+)', meminfo.read_text()).group(1)) / 1048576
 
 
+def agent_tty(pid):
+    if pid is not None:
+        try:
+            # /proc/<pid>/stat: field 7 (tty_nr); command names can contain spaces and ')'.
+            tty = Path(f'/proc/{pid}/stat').read_text().rsplit(')', 1)[1].split()[4]
+            return tty if tty != '0' else None
+        except (OSError, IndexError, UnicodeError):
+            pass
+    return None
+
+
+def terminal_count(agents):
+    # Multiple CLI processes can share one pane. Never merge unrelated detached/unknown terminals.
+    ttys = [agent_tty(pid) for pid, _, _ in agents]
+    return len(set(ttys) - {None}) + ttys.count(None)
+
+
 def status(p):
     rows = proc_table()
     if rows is None:
@@ -403,14 +420,20 @@ def status(p):
             print(f'ai-capacity: cannot list processes ({result.stderr.strip()}); load unknown', file=sys.stderr)
             return 2
         rows = [(None, line.split(), '') for line in result.stdout.splitlines()]
-    agents = sum(1 for _, argv, _ in rows if classify(argv) == 'agent')
+    agents = [row for row in rows if classify(row[1]) == 'agent']
+    terminals = terminal_count(agents)
     subagents = sum(1 for _, argv, _ in rows if classify(argv) == 'subagent')
     available = available_gb()
-    print(f"Agent processes: {agents} (target: comfortable {p['terminals']['comfortable']}, max {p['terminals']['max']})")
+    print(f"Agent processes: {len(agents)}; estimated terminals: {terminals} (target: comfortable {p['terminals']['comfortable']}, max {p['terminals']['max']})")
     print(f"Subagent processes: {subagents} (target {p['subagents']['total_target']}; one run can host several)")
     if available is not None:
         print(f"Memory available: {available:.1f} GB of {p['device']['ram_gb']} GB (reserve {p['reserve_gb']} GB)")
-    over = agents > p['terminals']['max'] or subagents > max(1, p['subagents']['total_target']) or (available is not None and available < p['reserve_gb'])
+    webkit = sum(1 for pid, argv, group in rows if pid and argv and
+                 os.path.basename(argv[0]) == 'WPEWebProcess' and 'ai-heavy.slice' not in group.split('/'))
+    if webkit >= 4:
+        print(f'ADVICE {webkit} WebKit processes outside ai-heavy.slice. Check the parent; for automation '
+              'use heavy-run --browser (browser-e2e lock) and one worker.')
+    over = terminals > p['terminals']['max'] or subagents > max(1, p['subagents']['total_target']) or (available is not None and available < p['reserve_gb'])
     for pid, age, avg, ppid, name in hogs(rows):
         print(f"ADVICE long-running CPU user outside heavy-run: pid {pid} {name} (parent {ppid}) up {age / 3600:.1f} h, averaging {avg:.1f} cores. "
               "Expected for a long build? If not (an orphan of a dead build or test), stop it by exact PID. Not stopped automatically.")
