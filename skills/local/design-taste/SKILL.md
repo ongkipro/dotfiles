@@ -71,6 +71,7 @@ New direction, no contract: `ui-audit init` before discovery.
   long titles and translations.
   Size floor: body ≥ 16px (17–19px for 45+ readers), nothing below 12px,
   phone inputs 16px, zoom never locked ([accessibility-notes.md](references/accessibility-notes.md)).
+  Per role: [sizes-and-type.md](references/sizes-and-type.md).
 - **Color, shape, elevation.** Semantic tokens for canvas, text, action,
   border, state. One small radius and shadow vocabulary with fixed purposes.
   Hierarchy comes from scale, whitespace, alignment, and media placement
@@ -191,6 +192,7 @@ or a sandbox for purchase, account, and destructive flows.
 | Choosing where to look for references, or reading screens for what transfers | reference-sources.md, reference-reading.md |
 | Choosing between several references, or recording a composition contract | design-discovery.md |
 | Matching a strong reference's geometry exactly, then improving it | reference-fidelity.md |
+| Choosing font sizes, control heights, icon sizes or distances | sizes-and-type.md |
 | Editorial / media / funnel page, or a redesign of a live site | surface-and-mode-rules.md |
 | Starting a brand in a listed niche (F&B, skincare, logistics, SaaS, …) | niche-patterns/README.md |
 | New brand: palette from one seed color, type pairing; skinning a shared template | color-scales-and-skinning.md |

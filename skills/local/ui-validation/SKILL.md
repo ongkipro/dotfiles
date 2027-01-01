@@ -46,6 +46,7 @@ already wrapped, verify the outer locks instead of taking new locks inside.
 |---|---|
 | Copy, color, spacing | Open the route at the relevant viewport; look |
 | Responsive layout | One narrow (360–390) and one wide (1280–1440; admin: 390/1366/1536) viewport; clipping, overlap, horizontal overflow |
+| Page spacing, new or reworked page | Look at the whole rendered page first, then run the rhythm and width sweep ([recipe](references/playwright-checks.md#layout-rhythm-and-width-sweep)); "fits the first screen" never justifies squeezed groups |
 | Interaction or form | Perform the action; assert the visible result and persistence/navigation |
 | Astro island / hydrated component | Interact with it — a missing `client:*` directive still renders correct HTML that does nothing; no hydration error in console |
 | Theme change | Both themes; resolved theme survives reload without a flash |

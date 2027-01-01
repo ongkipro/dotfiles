@@ -238,6 +238,10 @@ console.log("3a. owner decisions (blank-noopener warn, D4 blur, D9 checkout hand
     "admin surface: dominant text below 14px still warns body-size");
   expect(st(admRes, "first-viewport-words").status === "not-checked" && st(admRes, "hero-height").status === "not-checked",
     "admin surface: landing-page first-viewport-words and hero-height are skipped (not-checked)");
+  const contacts = [{ width: 1366, height: 900, contacts: [{ el: "a", href: "mailto:a@b.test", placement: ["repeated items"] }, { el: "a", href: "tel:+62", placement: ["dialog"] }] }];
+  const onAdmin = m.evaluate(contacts, new Map(), { surface: "admin" }), onPublic = m.evaluate(contacts, new Map(), { surface: "public" });
+  expect(["contact-count", "contact-placement"].every((id) => st(onAdmin, id).status === "not-checked" && st(onPublic, id).status === "fail"),
+    "admin surface lists contacts of records; the same page fails on a public surface");
   expect(st(admRes, "reduced-motion").status === "pass", "admin surface: reduced-motion probed at 390 passes across 390/1366/1536");
   expect(m.parseViewports(null, "public").map((v) => v.width).join() === "360,768,1440"
     && m.parseViewports(null, "admin").map((v) => v.width).join() === "390,1366,1536"

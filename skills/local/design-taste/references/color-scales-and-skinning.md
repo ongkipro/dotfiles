@@ -48,6 +48,8 @@ perceptual lightness (`L: 0..1`), chroma (`C: 0..0.37`), and hue (`H: 0..360deg`
 
 ### Fluid Type Scale (`390px` → `1440px`)
 
+Which role gets which size: [sizes-and-type.md](sizes-and-type.md).
+
 Use bounded `clamp(min, preferred, max)` tokens that retain a `rem` term (so
 browser zoom works) and tighten `line-height` as font size increases:
 

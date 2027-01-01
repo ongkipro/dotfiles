@@ -21,6 +21,30 @@ overflow on any page with a vertical scrollbar). On failure walk the DOM for
 the widest offender and name it; exclude `position: fixed` subtrees and
 intentional horizontal scroll containers, and assert those separately.
 
+## Layout rhythm and width sweep
+
+An overflow check passes on a page whose header, title, facts and card are
+glued together. Measure the distances too:
+
+1. **Rhythm.** For each page list the groups top to bottom and measure
+   `next.top - previous.bottom`. Inside a group < between groups < between
+   sections, including header to title. Steps come from the project's scale;
+   sources give the principle and the multiples of 4/8, not the exact step.
+2. **Every width, one page load.** Resize from 320 to 1920 in steps of 20-40
+   plus 1 px below each breakpoint. Assert no sideways scroll, no overlapping
+   or cut text blocks, the rhythm order, wrapped text up to 75-80 characters.
+3. **Content.** Repeat with long names/addresses and with optional parts gone.
+4. **Short height.** 667x375 and 844x390: pinned header plus bottom bar must
+   not eat the screen; with `viewport-fit=cover` the left/right safe-area
+   insets are needed as well.
+5. **Look** at the narrow, tablet and wide renders as whole pages. A test that
+   asserts "the form fits above the bar" needs a distance assertion beside it,
+   or the fit gets bought with squeezed spacing.
+
+Run the script against the version with the complaint first: if it reports
+nothing there, it measures the wrong thing. Ignore content in closed
+`<details>`, which still returns boxes.
+
 ## Composite-widget keyboard contracts (WAI-ARIA APG)
 
 - **Modal dialog** — focus moves inside on open (least destructive control for

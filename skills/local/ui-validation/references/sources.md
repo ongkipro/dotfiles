@@ -13,6 +13,8 @@ project compatibility before changing tool-selection guidance.
 | https://playwright.dev/docs/accessibility-testing | `AxeBuilder` scoping and tags in `playwright-checks.md` | Checked 2026-12-07 (`@axe-core/playwright` / `axe-core` latest 4.14.1) |
 | https://www.w3.org/WAI/ARIA/apg/patterns/ (dialog-modal, combobox, grid) | Keyboard contracts in `playwright-checks.md` | W3C WAI APG, checked 2026-10-02 |
 | https://web.dev/articles/inp | Event Timing observer thresholds (104 ms default, 16 ms minimum) | Checked 2026-09-29 |
+| https://www.nngroup.com/articles/gestalt-proximity/, https://carbondesignsystem.com/elements/spacing/overview/, https://developer.android.com/design/ui/mobile/guides/layout-and-content/grids-and-units | Group distances and 4/8 steps in the rhythm recipe | Read 2027-01-01; Material and Apple HIG layout pages returned only a title, so not used |
+| https://web.dev/articles/responsive-web-design-basics, https://design-system.service.gov.uk/styles/layout/, https://developer.android.com/develop/ui/compose/layouts/adaptive/use-window-size-classes | No reliance on one width, 75 characters a line, short height below 480 | Read 2027-01-01 |
 
 Storybook, Lighthouse CI, and visual-regression tooling are deliberately absent
 from this ledger: the skill only uses them where a project already ships them,

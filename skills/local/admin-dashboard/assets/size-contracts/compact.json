@@ -14,7 +14,7 @@
     { "id": "table-head-height", "selector": "[data-slot=table-head], th", "prop": "height", "allowed": [32], "viewports": "desktop" },
     { "id": "table-cell-font", "selector": "[data-slot=table-cell], td", "prop": "fontSize", "allowed": [14], "viewports": "all" },
     { "id": "radius", "selector": "body *", "prop": "borderRadius", "allowed": [4, 6, 8], "allowPill": true, "viewports": "desktop" },
-    { "id": "shadow", "selector": "body *", "prop": "shadowBlur", "max": 0, "ignore": "[role=dialog], [role=menu], [role=listbox], [data-slot=popover-content], [data-slot=tooltip-content], [data-sonner-toaster]", "viewports": "desktop" },
+    { "id": "shadow", "selector": "body *", "prop": "shadowBlur", "max": 0, "ignore": "[role=dialog], [role=alertdialog], [role=menu], [role=listbox], [data-slot=popover-content], [data-slot=tooltip-content], [data-sonner-toaster]", "viewports": "desktop" },
     { "id": "gradient", "selector": "body *", "prop": "gradient", "forbid": true, "viewports": "all" },
     { "id": "icon-tile", "selector": "body *", "prop": "iconTile", "forbid": true, "viewports": "all" },
     { "id": "accent-surfaces", "selector": "body *", "prop": "accentSurface", "distinctMax": 5, "viewports": "desktop" },

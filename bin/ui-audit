@@ -178,9 +178,11 @@ export const RULES = [
     judge: (f) => f.viewportMeta === undefined ? null : [].concat(f.viewportMeta ?? []).filter((c) => zoomLock(c)).map((c) => off("meta viewport", c)) },
   { id: "img-alt", tier: "fail", spec: "§16", desc: "<img> without alt, or generic alt",
     judge: (f) => has(f.images) ? f.images.filter((i) => i.alt == null || GENERIC_ALT.test(i.alt.trim())).map((i) => off(i.el, i.alt == null ? "no alt" : `alt="${i.alt}"`)) : null },
-  { id: "contact-count", tier: "fail", spec: "§14", desc: `> ${CONTACT_MAX} contact link (wa.me, whatsapp:, tel:, mailto:, m.me, t.me) per page`,
+  { id: "contact-count", tier: "fail", spec: "§14", desc: `> ${CONTACT_MAX} contact link (wa.me, whatsapp:, tel:, mailto:, m.me, t.me) per page (public surface)`,
+    applies: (_f, o) => o.surface !== "admin", // an admin screen lists the contacts of records
     judge: (f) => has(f.contacts) ? (f.contacts.length > CONTACT_MAX ? f.contacts.map((c) => off(c.el, c.href)) : []) : null },
-  { id: "contact-placement", tier: "fail", spec: "§14", desc: "contact link in header/nav, hero, fixed/sticky, dialog, or repeated items",
+  { id: "contact-placement", tier: "fail", spec: "§14", desc: "contact link in header/nav, hero, fixed/sticky, dialog, or repeated items (public surface)",
+    applies: (_f, o) => o.surface !== "admin",
     // D9: with --checkout-handoff a WhatsApp link may sit in the hero; every other placement still fails.
     judge: (f, o) => has(f.contacts) ? f.contacts
       .map((c) => ({ c, p: o.checkoutHandoff && WHATSAPP_RE.test(c.href) ? c.placement.filter((x) => x !== "hero") : c.placement }))
@@ -1394,7 +1396,7 @@ async function cmdCompare(argv) {
 
 function report(url, results, notes, { handoff = false, surface = "public", viewports = VIEWPORTS, reducedMotionWidth = REDUCED_MOTION_WIDTH } = {}) {
   const L = [`ui-audit check ${url}`, `viewports ${viewports.map((v) => v.width).join("/")} · reduced motion at ${reducedMotionWidth}`];
-  if (surface === "admin") L.push(`mode: --surface admin (body ≥ ${ADMIN_BODY_MIN_PX}px; public hero-height and first-viewport-words skipped)`);
+  if (surface === "admin") L.push(`mode: --surface admin (body ≥ ${ADMIN_BODY_MIN_PX}px; public hero-height, first-viewport-words and contact rules skipped)`);
   if (handoff) L.push("mode: --checkout-handoff (D9): one WhatsApp link may sit in the hero; other contact rules unchanged");
   L.push("");
   const order = { fail: 0, warn: 1, allowed: 2, "not-checked": 3, pass: 4 };

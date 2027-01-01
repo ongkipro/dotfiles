@@ -67,6 +67,8 @@ const measure = (checks) => String.raw`(() => {
   // Visually hidden (sr-only: 1px box, clip rect(0 0 0 0) or clip-path inset(50%)) and opacity-0 ancestors are not seen.
   const hiddenClip = (s) => /rect\(0(px)?,? 0(px)?,? 0(px)?,? 0(px)?\)/.test(s.clip) || s.clipPath === 'inset(50%)';
   const faded = new Map(); // DOM is static during measure(): memoize the opacity-0 ancestor walk
+  // The layer an element lies in: its nearest dialog, pinned bar or scroller.
+  const layer = (n) => { for (let p = n.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p); if (/fixed|sticky/.test(c.position) || /auto|scroll/.test(c.overflowY)) return p; } return null; };
   const fadedUp = (a) => { if (!a || a.nodeType !== 1) return false; if (faded.has(a)) return faded.get(a);
     const v = +getComputedStyle(a).opacity === 0 || fadedUp(a.parentElement); faded.set(a, v); return v; };
   const visible = (el) => { const r = el.getBoundingClientRect(); const s = getComputedStyle(el);
@@ -103,15 +105,14 @@ const measure = (checks) => String.raw`(() => {
     fontSize: (el, r, s) => parseFloat(s.fontSize),
     // Unitless line height of a title; 'normal' is the font's own and is not judged.
     lineRatio: (el, r, s) => { const k = parseFloat(s.lineHeight) / parseFloat(s.fontSize); return k ? { exact: Math.round(k * 100) / 100 } : null; },
-    // 1 when a label above its field is not nearer to it than to the field above; beside-the-field and wrapping labels are skipped.
+    // 1 when a label above its field is not nearer to it than to the field above; beside-the-field and wrapping labels and fields of another layer (the page under a dialog) are skipped.
     labelDrift: (el, r) => { const c = el.control || document.getElementById(el.htmlFor); if (!c || el.contains(c) || !visible(c)) return null;
       const own = c.getBoundingClientRect().top - r.bottom; if (own < -2) return null;
-      const above = [...document.querySelectorAll('input, select, textarea, [role=combobox]')].filter((o) => o !== c && visible(o)).map((o) => o.getBoundingClientRect())
+      const above = [...document.querySelectorAll('input, select, textarea, [role=combobox]')].filter((o) => o !== c && visible(o) && layer(o) === layer(el)).map((o) => o.getBoundingClientRect())
         .filter((o) => o.right > r.left && o.left < r.right && o.bottom <= r.top + 1).map((o) => r.top - o.bottom);
       return above.length && own >= Math.min(...above) ? 1 : null; },
     // 1 when the text of a title lies over a control or another title of the same layer (dialog, pinned bar or scroller); other layers may cover it on purpose.
-    titleOverlap: (el) => { const layer = (n) => { for (let p = n.parentElement; p; p = p.parentElement) { const c = getComputedStyle(p); if (/fixed|sticky/.test(c.position) || /auto|scroll/.test(c.overflowY)) return p; } return null; };
-      const g = document.createRange(); g.selectNodeContents(el); const lines = [...g.getClientRects()], own = layer(el);
+    titleOverlap: (el) => { const g = document.createRange(); g.selectNodeContents(el); const lines = [...g.getClientRects()], own = layer(el);
       return [...document.querySelectorAll('button, a[href], input, select, textarea, h1, h2, h3')].some((o) => o !== el && !el.contains(o) && !o.contains(el) && visible(o) && layer(o) === own
         && (() => { const b = o.getBoundingClientRect(); return lines.some((t) => Math.min(t.right, b.right) - Math.max(t.left, b.left) > 1 && Math.min(t.bottom, b.bottom) - Math.max(t.top, b.top) > 1); })()) ? 1 : null; },
     // Text the reader sees: only elements with their own non-empty text node (not inherited wrappers).

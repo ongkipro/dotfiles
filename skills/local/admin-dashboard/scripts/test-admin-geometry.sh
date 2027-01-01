@@ -120,6 +120,7 @@ HTML
 <label for=a>Name good</label><input id=a style="margin-top:6px">
 <label for=b style="margin-top:20px">Mail good</label><input id=b style="margin-top:6px">
 <label for=c style="margin-top:8px">Phone drift</label><input id=c style="margin-top:16px">
+<div style="position:relative;height:60px"><input aria-label="Page field" style="margin-top:8px;height:24px"><div role="dialog" style="position:fixed;left:0;margin-top:2px"><label for=d style="display:block">Dialog field</label><input id=d style="margin-top:6px"></div></div>
 </main></body></html>
 HTML
   node "$HERE/admin-geometry.mjs" "http://127.0.0.1:$PORT/titles.html" --contract "$HERE/../assets/size-contracts/volum-default.json" --viewports 390 >"$TMP/titles.md" 2>&1
@@ -127,7 +128,7 @@ HTML
   one title-size 'Tight title' 'Good title|Covered'
   one title-line-height 'Tight title' 'Good title|Covered'
   one title-overlap 'Covered title' 'Good title|Under a pinned'
-  one label-proximity 'Phone drift' 'Name good|Mail good'
+  one label-proximity 'Phone drift' 'Name good|Mail good|Dialog field'
 fi
 
 [ "$fails" -eq 0 ] && echo "admin-geometry: all checks passed" || { echo "admin-geometry: $fails failure(s)"; exit 1; }
