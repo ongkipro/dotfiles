@@ -2,6 +2,7 @@ name: Development Specification Suite
 
 on:
   push:
+    branches: [main]
     paths:
       - "skills/local/development-spec-suite/**"
       - ".github/workflows/development-spec-suite.yml"
@@ -26,6 +27,7 @@ jobs:
   test:
     name: ${{ matrix.os }} / Python ${{ matrix.python-version }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:

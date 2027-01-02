@@ -437,10 +437,12 @@ Docker images, volumes, build cache, system journals, and `libfwupd2` remain unt
 4. npm global patch updates: `wrangler` 4.176.0 → 4.176.1, `@shopify/cli` 5.2.8 → 5.2.9. npm 12 skipped the `esbuild`/`workerd` postinstall scripts; the `workerd` binary still runs (2026-12-17), so `allow-scripts` was left unchanged.
 5. `mise up starship` 1.28.0 → 1.28.1; `pipx upgrade-all`: `rembg` 2.0.91 → 2.0.94.
 6. `sudo apt-get update` + `upgrade -y` (no `autoremove`): 7 security packages (`jq`, `libjq1` 1.7.1-3ubuntu0.24.04.4; `krb5-locales`, `libkrb5-3`, `libgssapi-krb5-2`, `libk5crypto3`, `libkrb5support0` 1.20.1-6ubuntu2.13), 0 removed, no reboot required. The `packagekit.service is masked` message is expected on this host.
+7. Evaluated `arbitre 3.1.0` ad-hoc: retained `actionlint 1.7.12` as canonical gate alongside pinned `zizmor 1.33.1` and `act 0.2.99` (matching CI SHA-256 pin), applied the 3 workflow hygiene fixes it surfaced (`concurrency` in `.github/workflows/core-runtime.yml`; `push.branches: [main]` + `timeout-minutes: 15` in `.github/workflows/development-spec-suite.yml`), and uninstalled temporary `arbitre@3.1.0`.
 
 ### Verification
 
 - `ai-doctor`: SEHAT; `ai-memory-link --check`: rendered context matches sources; `dotsync status`: `main...origin/main` in sync.
+- Workflow hardening gates: `actionlint`, `zizmor .github/workflows`, `arbitre 3.1.0`, `bin/ai-policy-lint`, `bin/ai-policy-lint-test`, and `skills/local/development-spec-suite/scripts/test-suite.py` (37 tests) all exited `0`.
 
 ### Deferred on purpose
 

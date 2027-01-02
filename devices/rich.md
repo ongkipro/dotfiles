@@ -1,7 +1,7 @@
 # Device: `rich`
 
 > Dibuat otomatis oleh `bin/device-register` — **jangan edit manual**, jalankan ulang scriptnya.
-> Terakhir diperbarui: **2027-01-01**
+> Terakhir diperbarui: **2027-01-02**
 > Fakta device yang TIDAK boleh di-sync (IP, key, catatan pribadi) → `~/.config/ai-local/device.md`.
 
 ## Identitas
@@ -14,7 +14,7 @@
 | Kernel | 7.0.0-56-generic · x86_64 |
 | Service manager | systemd --user |
 | Package manager | apt |
-| Dotfiles | `93459278` · 2026-12-30 |
+| Dotfiles | `b11d2cf7` · 2027-01-01 |
 
 ## Hardware
 
@@ -23,7 +23,7 @@
 | CPU | Intel(R) Core(TM) i7-7700T CPU @ 2.90GHz (8 thread) |
 | RAM | 31.2 GB |
 | GPU | Intel Corporation HD Graphics 630 (rev 04) |
-| Disk (/) | 218G total, 13G free (94% used) |
+| Disk (/) | 218G total, 73G free (66% used) |
 
 ## AI CLI
 
@@ -43,7 +43,7 @@
 | pnpm | 12.21.0 |
 | bun | 1.5.0 |
 | python3 | Python 3.12.3 |
-| mise | 2026.12.22 linux-x64 (2026-12-30) |
+| mise | 2026.12.23 linux-x64 (2026-12-31) |
 | git | git version 2.43.0 |
 
 ## Profil Claude Code

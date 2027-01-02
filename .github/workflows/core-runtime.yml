@@ -65,6 +65,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: core-runtime-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   self-test:
     name: Self-test (${{ matrix.os }})
